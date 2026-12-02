@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
+import { UserAvatar, PresenceDot } from "@/components/user-avatar";
 import Navigation from "@/components/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -87,7 +88,19 @@ const SAMPLE_MEMORIES: MemoryKeepsake[] = [
 ];
 
 export default function DashboardPage() {
-  const { user, profile, pair, partner, loading, refreshSession } = useAuth();
+  const {
+    user,
+    profile,
+    pair,
+    partner,
+    loading,
+    authStatus,
+    pairingStatus,
+    presenceStatus,
+    partnerOnline,
+    profilePresence,
+    refreshSession,
+  } = useAuth();
   const { isPlus, isTrial, daysRemaining } = useSubscription();
 
   const [momentsCount, setMomentsCount] = useState(0);
@@ -281,7 +294,16 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between pt-2">
             <div>
               <h1 className="text-2xl sm:text-4xl font-heading font-black text-stone-900 tracking-tight">
-                {profile?.display_name ? `Hi ${profile.display_name}` : "Hi there"}
+                {authStatus === "loading" ? (
+                  <span
+                    className="inline-block h-8 sm:h-10 w-36 sm:w-44 rounded-xl bg-[#FFE4EA] animate-pulse align-middle"
+                    aria-label="Loading profile greeting"
+                  />
+                ) : profile?.display_name ? (
+                  `Hi ${profile.display_name}`
+                ) : (
+                  "Hi there"
+                )}
               </h1>
               <p className="text-xs sm:text-sm font-mono text-stone-500 mt-1">
                 {todayFormatted}
@@ -297,61 +319,116 @@ export default function DashboardPage() {
                 <Bell className="w-4 h-4" />
               </button>
 
-              {/* Partner Avatar Ring with Animated Breathing Halo Pulse */}
-              <div
-                className="relative flex items-center group cursor-pointer"
-                title={`${partnerDisplayName} is connected`}
+              {/* Unified Partner Presence Indicator (single source of truth from AuthProvider) */}
+              <Link
+                href="/profile"
+                data-testid="dashboard-partner-presence"
+                data-presence-state={profilePresence.key}
+                data-realtime-status={presenceStatus}
+                data-partner-online={partnerOnline ? "true" : "false"}
+                aria-label={profilePresence.accessibleStatus}
+                title={profilePresence.dashboardTooltip}
+                className="group relative inline-flex items-center gap-2.5 rounded-full bg-white/90 border border-[#F5CAD6] pl-1.5 pr-3 py-1 shadow-2xs hover:bg-[#FFF9FB] hover:border-[#F0B4C5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] focus-visible:ring-offset-2 transition-all"
               >
-                {/* Multi-layered breathing halo pulse */}
-                <motion.span
-                  className="absolute -inset-1.5 rounded-full bg-emerald-400/35 pointer-events-none"
-                  animate={{
-                    scale: [1, 1.35, 1],
-                    opacity: [0.8, 0.15, 0.8],
-                  }}
-                  transition={{
-                    duration: 2.8,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                />
-                <motion.span
-                  className="absolute -inset-3 rounded-full bg-rose-400/20 pointer-events-none"
-                  animate={{
-                    scale: [1, 1.55, 1],
-                    opacity: [0.55, 0.05, 0.55],
-                  }}
-                  transition={{
-                    duration: 2.8,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    delay: 0.45,
-                  }}
-                />
+                <span className="relative flex items-center justify-center shrink-0">
+                  {/* Breathing halo pulse rendered strictly when Realtime confirms partner is online */}
+                  {profilePresence.key === "partner_online" && (
+                    <>
+                      <motion.span
+                        aria-hidden="true"
+                        className="absolute -inset-1.5 rounded-full bg-emerald-400/35 pointer-events-none"
+                        animate={{
+                          scale: [1, 1.35, 1],
+                          opacity: [0.8, 0.15, 0.8],
+                        }}
+                        transition={{
+                          duration: 2.8,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }}
+                      />
+                      <motion.span
+                        aria-hidden="true"
+                        className="absolute -inset-2.5 rounded-full bg-rose-400/20 pointer-events-none"
+                        animate={{
+                          scale: [1, 1.5, 1],
+                          opacity: [0.55, 0.05, 0.55],
+                        }}
+                        transition={{
+                          duration: 2.8,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                          delay: 0.45,
+                        }}
+                      />
+                    </>
+                  )}
 
-                <Link
-                  href="/profile"
-                  className="relative w-10 h-10 rounded-full border-2 border-emerald-500 overflow-hidden bg-rose-100 flex items-center justify-center font-bold text-rose-600 text-sm shadow-2xs hover:scale-105 transition-transform"
-                >
-                  <Image
-                    src="/booth/couple-peace.jpg"
-                    alt={partnerDisplayName}
-                    fill
-                    className="object-cover"
-                    sizes="40px"
+                  <UserAvatar
+                    avatarUrl={partner?.avatar_url}
+                    displayName={
+                      pairingStatus === "active" ? partnerDisplayName : undefined
+                    }
+                    alt={
+                      pairingStatus === "active"
+                        ? `${partnerDisplayName} avatar`
+                        : "Partner status avatar"
+                    }
+                    isLoading={authStatus === "loading" || pairingStatus === "loading"}
+                    fallbackInitial={
+                      authStatus === "signed_out"
+                        ? "G"
+                        : pairingStatus === "pending"
+                        ? "…"
+                        : "?"
+                    }
+                    size="lg"
+                    className={
+                      profilePresence.key === "partner_online"
+                        ? "border-2 border-emerald-500"
+                        : "border border-[#F5CAD6]"
+                    }
                   />
-                </Link>
 
-                {/* Connected indicator beacon */}
-                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow-xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                  {authStatus !== "loading" && pairingStatus !== "loading" && (
+                    <span className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-white p-[2px] border border-[#F5CAD6] shadow-xs">
+                      <PresenceDot
+                        tone={profilePresence.dotTone}
+                        showPulse={profilePresence.showOnlinePulse}
+                      />
+                    </span>
+                  )}
                 </span>
 
-                {/* Subtle Hover Tooltip */}
-                <div className="absolute right-0 top-12 px-2.5 py-1 rounded-lg bg-stone-900/90 text-white text-[11px] font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-30 shadow-md">
-                  {partner?.display_name ? `${partner.display_name} is connected ♡` : "Live partner presence active"}
-                </div>
-              </div>
+                <span className="flex flex-col min-w-0 text-left">
+                  {authStatus === "loading" || pairingStatus === "loading" ? (
+                    <>
+                      <span className="h-3 w-16 rounded bg-[#FFE4EA] animate-pulse mb-1" />
+                      <span className="h-2.5 w-20 rounded bg-stone-100 animate-pulse" />
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-heading font-bold text-xs text-[#24141E] truncate max-w-[112px] sm:max-w-[150px]">
+                        {pairingStatus === "active"
+                          ? partnerDisplayName
+                          : authStatus === "signed_out"
+                          ? "Guest mode"
+                          : pairingStatus === "pending"
+                          ? "Invite sent"
+                          : "Shared space"}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#573846] truncate max-w-[112px] sm:max-w-[150px]">
+                        {profilePresence.label}
+                      </span>
+                    </>
+                  )}
+                </span>
+
+                {/* Desktop Hover Tooltip */}
+                <span className="hidden sm:block absolute right-0 top-13 px-2.5 py-1 rounded-lg bg-[#24141E]/95 text-white text-[11px] font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity pointer-events-none z-30 shadow-md">
+                  {profilePresence.dashboardTooltip}
+                </span>
+              </Link>
             </div>
           </div>
 
@@ -509,32 +586,84 @@ export default function DashboardPage() {
                   />
                 </div>
 
-                {/* Subtext with Live Partner Presence Indicator */}
-                <div className="flex items-center gap-2.5 text-xs font-sans text-rose-100">
+                {/* Subtext synced with single source of truth Partner Presence state */}
+                <div
+                  data-testid="dashboard-hero-presence"
+                  data-presence-state={profilePresence.key}
+                  className="flex items-center gap-2.5 text-xs font-sans text-rose-100 flex-wrap"
+                >
                   <div className="relative flex items-center justify-center">
-                    <motion.span
-                      className="absolute -inset-1 rounded-full bg-white/40 pointer-events-none"
-                      animate={{
-                        scale: [1, 1.45, 1],
-                        opacity: [0.7, 0.1, 0.7],
-                      }}
-                      transition={{
-                        duration: 2.4,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }}
+                    {profilePresence.key === "partner_online" && (
+                      <motion.span
+                        aria-hidden="true"
+                        className="absolute -inset-1 rounded-full bg-white/40 pointer-events-none"
+                        animate={{
+                          scale: [1, 1.45, 1],
+                          opacity: [0.7, 0.1, 0.7],
+                        }}
+                        transition={{
+                          duration: 2.4,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }}
+                      />
+                    )}
+                    <UserAvatar
+                      avatarUrl={partner?.avatar_url}
+                      displayName={
+                        pairingStatus === "active" ? partnerDisplayName : undefined
+                      }
+                      alt={
+                        pairingStatus === "active"
+                          ? `${partnerDisplayName} avatar`
+                          : "Shared space avatar"
+                      }
+                      isLoading={authStatus === "loading" || pairingStatus === "loading"}
+                      fallbackInitial={
+                        pairingStatus === "pending"
+                          ? "…"
+                          : authStatus === "signed_out"
+                          ? "G"
+                          : "♡"
+                      }
+                      size="sm"
+                      className="!w-5 !h-5 !text-[10px] !border-white/60 !bg-white/25 !text-white relative z-10"
                     />
-                    <div className="w-5 h-5 rounded-full bg-white/30 backdrop-blur-xs border border-white/60 flex items-center justify-center text-[10px] font-bold text-white relative z-10">
-                      {partner?.display_name ? partner.display_name.charAt(0).toUpperCase() : "♥"}
-                    </div>
-                    <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-white shadow-xs" />
                   </div>
                   <span className="font-medium">
-                    {partner?.display_name ? `Connected with ${partner.display_name}` : "Connected and waiting for partner"}
+                    {authStatus === "loading" || pairingStatus === "loading"
+                      ? "Checking shared space..."
+                      : authStatus === "signed_out"
+                      ? "Sign in to share daily questions"
+                      : pairingStatus === "active"
+                      ? `Paired with ${partnerDisplayName}`
+                      : pairingStatus === "pending"
+                      ? "Invite pending"
+                      : pairingStatus === "inactive"
+                      ? "Pair inactive"
+                      : pairingStatus === "unavailable"
+                      ? "Status unavailable"
+                      : "Not paired yet"}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-[10px] font-mono text-emerald-100">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" /> Live
-                  </span>
+                  {authStatus !== "loading" && pairingStatus !== "loading" && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono ${
+                        profilePresence.key === "partner_online"
+                          ? "bg-emerald-500/25 border border-emerald-300/40 text-emerald-100"
+                          : "bg-white/15 border border-white/25 text-rose-50"
+                      }`}
+                    >
+                      <PresenceDot
+                        tone={profilePresence.dotTone}
+                        showPulse={profilePresence.showOnlinePulse}
+                      />
+                      <span>
+                        {profilePresence.key === "partner_online"
+                          ? "Live"
+                          : profilePresence.label}
+                      </span>
+                    </span>
+                  )}
                 </div>
 
                 {/* Actions */}

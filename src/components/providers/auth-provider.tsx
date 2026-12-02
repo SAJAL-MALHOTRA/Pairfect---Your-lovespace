@@ -1,16 +1,34 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createClient } from "@/lib/supabase/client";
-import { User } from "@supabase/supabase-js";
+import { Session, User } from "@supabase/supabase-js";
 import { useRouter, usePathname } from "next/navigation";
 import { autoRecoverVaultKeyIfMissing } from "@/lib/crypto/e2ee";
+import {
+  AuthStatus,
+  PairingStatus,
+  PresenceRecord,
+  ProfilePresenceUI,
+  RealtimePresenceStatus,
+  deriveProfilePresenceUI,
+  extractPartnerOnline,
+  getPairPresenceChannelName,
+} from "@/lib/presence/pair-presence";
 
-interface UserProfile {
+/** Verified public.users row shape matching supabase/schema.sql and migrations v21, v30. */
+export interface UserProfile {
   id: string;
   display_name: string;
   avatar_url: string | null;
-  avatar_config?: any;
   spotify_connected: boolean;
   city?: {
     name: string;
@@ -21,14 +39,16 @@ interface UserProfile {
     partner_check_in?: boolean;
     new_gratitude?: boolean;
   } | null;
+  created_at?: string;
 }
 
-interface Pair {
+export interface Pair {
   id: string;
   user_a_id: string;
   user_b_id: string | null;
   invite_code: string;
-  status: "pending" | "active" | "archived" | "unlinked";
+  /** Live Postgres pair_status enum values: 'pending' | 'active' | 'archived' */
+  status: "pending" | "active" | "archived";
   started_dating_date: string | null;
   created_at: string;
   current_streak?: number;
@@ -50,9 +70,23 @@ interface AuthContextType {
   pair: Pair | null;
   partner: UserProfile | null;
   loading: boolean;
+  authStatus: AuthStatus;
+  pairingStatus: PairingStatus;
+  presenceStatus: RealtimePresenceStatus;
+  partnerOnline: boolean;
+  profilePresence: ProfilePresenceUI;
+  selfAvatarUrl: string | null;
   refreshSession: (showLoadingSpinner?: boolean) => Promise<void>;
   signOut: () => Promise<void>;
 }
+
+const DEFAULT_LOADING_PRESENCE = deriveProfilePresenceUI({
+  authStatus: "loading",
+  pairingStatus: "loading",
+  presenceStatus: "idle",
+  partnerOnline: false,
+  partnerDisplayName: null,
+});
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
@@ -60,9 +94,19 @@ const AuthContext = createContext<AuthContextType>({
   pair: null,
   partner: null,
   loading: true,
-  refreshSession: async (showLoadingSpinner?: boolean) => {},
+  authStatus: "loading",
+  pairingStatus: "loading",
+  presenceStatus: "idle",
+  partnerOnline: false,
+  profilePresence: DEFAULT_LOADING_PRESENCE,
+  selfAvatarUrl: null,
+  refreshSession: async () => {},
   signOut: async () => {},
 });
+
+const PRESENCE_CONNECT_TIMEOUT_MS = 6000;
+const PRESENCE_RETRY_DELAY_MS = 3000;
+const PRESENCE_HEARTBEAT_TRACK_MS = 45000;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -70,158 +114,267 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pair, setPair] = useState<Pair | null>(null);
   const [partner, setPartner] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+
+  const [pairingStatus, setPairingStatus] = useState<PairingStatus>("loading");
+  const [presenceState, setPresenceState] = useState<{
+    channelKey: string | null;
+    status: RealtimePresenceStatus;
+    partnerOnline: boolean;
+  }>({
+    channelKey: null,
+    status: "idle",
+    partnerOnline: false,
+  });
+  const [presenceReconnectNonce, setPresenceReconnectNonce] = useState(0);
+
+  const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const pathname = usePathname();
 
   const inFlightPromiseRef = useRef<Promise<void> | null>(null);
   const loadedUserRef = useRef<string | null>(null);
-
-  const fetchUserData = async (currentUser: User) => {
-    // Await any in-flight fetch for this user session
-    if (inFlightPromiseRef.current) {
-      return inFlightPromiseRef.current;
-    }
-
-    const fetchPromise = (async () => {
-      try {
-      // 1. Fetch user profile
-      let { data: profileData } = await supabase
-        .from("users")
-        .select("*")
-        .eq("id", currentUser.id)
-        .maybeSingle();
-
-      if (!profileData) {
-        const fallbackName =
-          currentUser.user_metadata?.display_name ||
-          currentUser.email?.split("@")[0] ||
-          "Partner";
-        const { data: createdProfile } = await supabase
-          .from("users")
-          .upsert({
-            id: currentUser.id,
-            display_name: fallbackName,
-          })
-          .select("*")
-          .single();
-        profileData = createdProfile;
-      }
-
-      // 2. Fetch active pair first; if none, check for pending pair
-      const { data: activePairs } = await supabase
-        .from("pairs")
-        .select("*")
-        .or(`user_a_id.eq.${currentUser.id},user_b_id.eq.${currentUser.id}`)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      let pairData = activePairs && activePairs.length > 0 ? activePairs[0] : null;
-
-      if (!pairData) {
-        const { data: pendingPairs } = await supabase
-          .from("pairs")
-          .select("*")
-          .or(`user_a_id.eq.${currentUser.id},user_b_id.eq.${currentUser.id}`)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false })
-          .limit(1);
-
-        pairData = pendingPairs && pendingPairs.length > 0 ? pendingPairs[0] : null;
-      }
-
-      let partnerData = null;
-      if (pairData) {
-        const partnerId =
-          pairData.user_a_id === currentUser.id
-            ? pairData.user_b_id
-            : pairData.user_a_id;
-
-        if (partnerId) {
-          const { data: pData } = await supabase
-            .from("users")
-            .select("*")
-            .eq("id", partnerId)
-            .maybeSingle();
-          partnerData = pData || null;
-        }
-      }
-
-      // Batch all updates together
-      setProfile(profileData || null);
-      setPair(pairData);
-      setPartner(partnerData);
-      loadedUserRef.current = currentUser.id;
-
-      // Silently restore zero-knowledge vault key if missing on this device
-      if (pairData?.id && pairData.status === "active" && pairData.invite_code) {
-        autoRecoverVaultKeyIfMissing(pairData.id, pairData.invite_code).catch(() => {});
-      }
-      } catch (err) {
-        console.error("Error loading user profile or pair details:", err);
-        setPair(null);
-        setPartner(null);
-      } finally {
-        inFlightPromiseRef.current = null;
-      }
-    })();
-
-    inFlightPromiseRef.current = fetchPromise;
-    return fetchPromise;
-  };
-
-  const refreshSession = async (showLoadingSpinner = false) => {
-    if (showLoadingSpinner || !user) {
-      setLoading(true);
-    }
-    try {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      setUser(currentUser);
-      if (currentUser) {
-        await fetchUserData(currentUser);
-      } else {
-        setProfile(null);
-        setPair(null);
-        setPartner(null);
-        loadedUserRef.current = null;
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    // Initial fetch
-    refreshSession(true);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-    // Subscribe to auth changes (prevent duplicate fetch on initial mount)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event: any, session: any) => {
-        const currentUser = session?.user || null;
-        setUser(currentUser);
-        if (currentUser) {
-          if (loadedUserRef.current !== currentUser.id) {
-            await fetchUserData(currentUser);
+  const authStatus: AuthStatus = loading
+    ? "loading"
+    : user
+    ? "authenticated"
+    : "signed_out";
+
+  const fetchUserData = useCallback(
+    async (currentUser: User) => {
+      if (inFlightPromiseRef.current) {
+        return inFlightPromiseRef.current;
+      }
+
+      const fetchPromise = (async () => {
+        try {
+          // 1. Fetch user profile
+          const { data: initialProfileData } = await supabase
+            .from("users")
+            .select("*")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+          let profileData = initialProfileData as UserProfile | null;
+
+          if (!profileData) {
+            const fallbackName =
+              currentUser.user_metadata?.display_name ||
+              currentUser.user_metadata?.full_name ||
+              currentUser.email?.split("@")[0] ||
+              "Partner";
+            const metaAvatar =
+              typeof currentUser.user_metadata?.avatar_url === "string"
+                ? currentUser.user_metadata.avatar_url
+                : null;
+
+            const { data: createdProfile } = await supabase
+              .from("users")
+              .upsert({
+                id: currentUser.id,
+                display_name: fallbackName,
+                avatar_url: metaAvatar,
+              })
+              .select("*")
+              .single();
+            profileData = (createdProfile as UserProfile | null) || null;
           }
-        } else {
+
+          // 2. Fetch all pair rows visible to this user in a single query without assuming non-existent enum values
+          const { data: userPairs, error: pairQueryErr } = await supabase
+            .from("pairs")
+            .select("*")
+            .or(`user_a_id.eq.${currentUser.id},user_b_id.eq.${currentUser.id}`)
+            .order("created_at", { ascending: false })
+            .limit(10);
+
+          if (pairQueryErr) {
+            if (!mountedRef.current) return;
+            setProfile(profileData);
+            setPair(null);
+            setPartner(null);
+            setPairingStatus("unavailable");
+            loadedUserRef.current = currentUser.id;
+            return;
+          }
+
+          const rows = (userPairs as Pair[] | null) || [];
+          const activeRow = rows.find((p) => p.status === "active") || null;
+          const pendingRow = rows.find((p) => p.status === "pending") || null;
+
+          let pairData: Pair | null = activeRow || pendingRow || null;
+          let nextPairingStatus: PairingStatus = "none";
+          let partnerData: UserProfile | null = null;
+
+          if (activeRow) {
+            const partnerId =
+              activeRow.user_a_id === currentUser.id
+                ? activeRow.user_b_id
+                : activeRow.user_a_id;
+
+            if (!partnerId) {
+              nextPairingStatus = "unavailable";
+            } else {
+              const { data: pData, error: partnerErr } = await supabase
+                .from("users")
+                .select("*")
+                .eq("id", partnerId)
+                .maybeSingle();
+
+              if (partnerErr || !pData) {
+                nextPairingStatus = "unavailable";
+                partnerData = null;
+              } else {
+                nextPairingStatus = "active";
+                partnerData = pData as UserProfile;
+              }
+            }
+          } else if (pendingRow) {
+            pairData = pendingRow;
+            nextPairingStatus = "pending";
+          } else if (rows.length > 0) {
+            // Historical pairs exist (e.g., status = 'archived'), none currently active or pending
+            nextPairingStatus = "inactive";
+          } else {
+            nextPairingStatus = "none";
+          }
+
+          if (!mountedRef.current) return;
+
+          setProfile(profileData);
+          setPair(pairData);
+          setPartner(partnerData);
+          setPairingStatus(nextPairingStatus);
+          loadedUserRef.current = currentUser.id;
+
+          if (
+            nextPairingStatus === "active" &&
+            pairData?.id &&
+            pairData.invite_code
+          ) {
+            autoRecoverVaultKeyIfMissing(pairData.id, pairData.invite_code).catch(
+              () => {}
+            );
+          }
+        } catch (err) {
+          console.error("Error loading user profile or pair details:", err);
+          if (!mountedRef.current) return;
+          setPair(null);
+          setPartner(null);
+          setPairingStatus("unavailable");
+        } finally {
+          inFlightPromiseRef.current = null;
+        }
+      })();
+
+      inFlightPromiseRef.current = fetchPromise;
+      return fetchPromise;
+    },
+    [supabase]
+  );
+
+  const refreshSession = useCallback(
+    async (showLoadingSpinner = false) => {
+      if (showLoadingSpinner) {
+        setLoading(true);
+        setPairingStatus("loading");
+      }
+      try {
+        const {
+          data: { user: currentUser },
+          error: userErr,
+        } = await supabase.auth.getUser();
+
+        if (!mountedRef.current) return;
+
+        if (userErr || !currentUser) {
+          setUser(null);
           setProfile(null);
           setPair(null);
           setPartner(null);
+          setPairingStatus("none");
+          setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
+          loadedUserRef.current = null;
+        } else {
+          setUser(currentUser);
+          await fetchUserData(currentUser);
+        }
+      } catch {
+        if (!mountedRef.current) return;
+        setUser(null);
+        setProfile(null);
+        setPair(null);
+        setPartner(null);
+        setPairingStatus("none");
+        setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
+        loadedUserRef.current = null;
+      } finally {
+        if (mountedRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [fetchUserData, supabase]
+  );
+
+  useEffect(() => {
+    const cancelInitial = { cancelled: false };
+    queueMicrotask(() => {
+      if (!cancelInitial.cancelled && mountedRef.current) {
+        void refreshSession(false);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      async (event: string, session: Session | null) => {
+        // Initial mount resolution is handled explicitly by refreshSession() via auth.getUser()
+        if (event === "INITIAL_SESSION") return;
+
+        const currentUser = session?.user || null;
+        if (!mountedRef.current) return;
+
+        if (currentUser) {
+          setUser(currentUser);
+          if (loadedUserRef.current !== currentUser.id) {
+            setLoading(true);
+            setPairingStatus("loading");
+            await fetchUserData(currentUser);
+          }
+        } else {
+          setUser(null);
+          setProfile(null);
+          setPair(null);
+          setPartner(null);
+          setPairingStatus("none");
+          setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
           loadedUserRef.current = null;
         }
-        setLoading(false);
+
+        if (mountedRef.current) {
+          setLoading(false);
+        }
       }
     );
 
     return () => {
+      cancelInitial.cancelled = true;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [fetchUserData, refreshSession, supabase]);
 
-  // Listen for real-time changes ONLY to this specific user's pair row
+  // Listen for real-time Postgres changes to this specific user's pair rows
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
 
     const channel = supabase
       .channel(`auth-user-pairs-${user.id}`)
@@ -254,9 +407,263 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user?.id, refreshSession, supabase]);
 
-  // Redirect users on authentication & onboarding state checks
+  // Single authoritative Realtime Presence channel for an active paired couple
+  const hasPresencePrerequisites =
+    authStatus === "authenticated" &&
+    pairingStatus === "active" &&
+    Boolean(user?.id && pair?.id && partner?.id);
+
+  useEffect(() => {
+    if (
+      !hasPresencePrerequisites ||
+      !user?.id ||
+      !pair?.id ||
+      !partner?.id
+    ) {
+      return;
+    }
+
+    const channelName = getPairPresenceChannelName(pair.id);
+    let disposed = false;
+    let isSubscribed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let connectWatchdog: ReturnType<typeof setTimeout> | null = null;
+    let heartbeatTrackTimer: ReturnType<typeof setInterval> | null = null;
+
+    const scheduleRetry = () => {
+      if (disposed || retryTimer) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (!disposed) {
+          setPresenceReconnectNonce((n) => n + 1);
+        }
+      }, PRESENCE_RETRY_DELAY_MS);
+    };
+
+    const handleOffline = () => {
+      if (disposed) return;
+      isSubscribed = false;
+      setPresenceState({
+        channelKey: channelName,
+        status: "unavailable",
+        partnerOnline: false,
+      });
+      if (connectWatchdog) {
+        clearTimeout(connectWatchdog);
+        connectWatchdog = null;
+      }
+    };
+
+    const handleOnline = () => {
+      if (disposed) return;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      setPresenceState({
+        channelKey: channelName,
+        status: "connecting",
+        partnerOnline: false,
+      });
+      setPresenceReconnectNonce((n) => n + 1);
+      void refreshSession(false);
+    };
+
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      queueMicrotask(() => {
+        if (!disposed) {
+          setPresenceState({
+            channelKey: channelName,
+            status: "unavailable",
+            partnerOnline: false,
+          });
+        }
+      });
+      return () => {
+        disposed = true;
+        window.removeEventListener("offline", handleOffline);
+        window.removeEventListener("online", handleOnline);
+      };
+    }
+
+    queueMicrotask(() => {
+      if (!disposed) {
+        setPresenceState({
+          channelKey: channelName,
+          status: "connecting",
+          partnerOnline: false,
+        });
+      }
+    });
+
+    const channel = supabase.channel(channelName, {
+      config: { presence: { key: user.id } },
+    });
+
+    const syncFromPresenceState = () => {
+      if (disposed) return;
+      const state = channel.presenceState() as Record<string, PresenceRecord[]>;
+      const online = extractPartnerOnline(state, user.id, partner.id);
+      setPresenceState({
+        channelKey: channelName,
+        status: isSubscribed ? "subscribed" : "connecting",
+        partnerOnline: online,
+      });
+    };
+
+    const handleVisibilityChange = () => {
+      if (disposed) return;
+      if (document.visibilityState === "visible") {
+        if (isSubscribed) {
+          channel
+            .track({
+              user_id: user.id,
+              online_at: new Date().toISOString(),
+            })
+            .then(() => syncFromPresenceState())
+            .catch(() => {});
+        } else if (
+          typeof navigator === "undefined" ||
+          navigator.onLine !== false
+        ) {
+          setPresenceReconnectNonce((n) => n + 1);
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    connectWatchdog = setTimeout(() => {
+      if (!disposed && !isSubscribed) {
+        setPresenceState({
+          channelKey: channelName,
+          status: "unavailable",
+          partnerOnline: false,
+        });
+        scheduleRetry();
+      }
+    }, PRESENCE_CONNECT_TIMEOUT_MS);
+
+    try {
+      supabase.realtime?.onHeartbeat?.((hbStatus: string) => {
+        if (disposed) return;
+        if (hbStatus === "error" || hbStatus === "timeout") {
+          isSubscribed = false;
+          setPresenceState({
+            channelKey: channelName,
+            status: "unavailable",
+            partnerOnline: false,
+          });
+          scheduleRetry();
+        } else if (hbStatus === "ok" && channel.state === "joined") {
+          isSubscribed = true;
+          syncFromPresenceState();
+        }
+      });
+    } catch {}
+
+    channel
+      .on("presence", { event: "sync" }, syncFromPresenceState)
+      .on("presence", { event: "join" }, syncFromPresenceState)
+      .on("presence", { event: "leave" }, syncFromPresenceState)
+      .subscribe(async (status: string) => {
+        if (disposed) return;
+
+        if (status === "SUBSCRIBED") {
+          isSubscribed = true;
+          if (connectWatchdog) {
+            clearTimeout(connectWatchdog);
+            connectWatchdog = null;
+          }
+          if (retryTimer) {
+            clearTimeout(retryTimer);
+            retryTimer = null;
+          }
+
+          setPresenceState((prev) => ({
+            channelKey: channelName,
+            status: "subscribed",
+            partnerOnline:
+              prev.channelKey === channelName ? prev.partnerOnline : false,
+          }));
+          try {
+            await channel.track({
+              user_id: user.id,
+              online_at: new Date().toISOString(),
+            });
+          } catch {
+            // Presence tracking error keeps subscribed listener active without throwing
+          }
+          syncFromPresenceState();
+        } else if (
+          status === "CHANNEL_ERROR" ||
+          status === "TIMED_OUT" ||
+          status === "CLOSED"
+        ) {
+          isSubscribed = false;
+          if (connectWatchdog) {
+            clearTimeout(connectWatchdog);
+            connectWatchdog = null;
+          }
+          setPresenceState({
+            channelKey: channelName,
+            status: "unavailable",
+            partnerOnline: false,
+          });
+          scheduleRetry();
+        }
+      });
+
+    heartbeatTrackTimer = setInterval(() => {
+      if (
+        disposed ||
+        !isSubscribed ||
+        (typeof navigator !== "undefined" && navigator.onLine === false)
+      ) {
+        return;
+      }
+      channel
+        .track({
+          user_id: user.id,
+          online_at: new Date().toISOString(),
+        })
+        .then(() => syncFromPresenceState())
+        .catch(() => {});
+    }, PRESENCE_HEARTBEAT_TRACK_MS);
+
+    return () => {
+      disposed = true;
+      if (connectWatchdog) clearTimeout(connectWatchdog);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (heartbeatTrackTimer) clearInterval(heartbeatTrackTimer);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      try {
+        supabase.realtime?.onHeartbeat?.(() => {});
+      } catch {}
+      try {
+        Promise.resolve(channel.untrack()).catch(() => {});
+      } catch {}
+      supabase.removeChannel(channel);
+    };
+  }, [
+    hasPresencePrerequisites,
+    pair?.id,
+    partner?.id,
+    user?.id,
+    presenceReconnectNonce,
+    refreshSession,
+    supabase,
+  ]);
+
+  // Redirect users on authentication and onboarding state checks
   useEffect(() => {
     if (!loading && user) {
       const isPendingOnboarding = !pair || pair.status !== "active";
@@ -273,9 +680,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         pathname.startsWith("/moments") ||
         pathname.startsWith("/stories") ||
         pathname.startsWith("/play");
-      const isSettingsRoute = pathname.startsWith("/settings");
 
-      // 1. If authenticated user is on landing page or auth routes, route them into app
       if (isRootOrAuthRoute) {
         let safeRedirect = isPendingOnboarding ? "/onboarding" : "/dashboard";
         if (typeof window !== "undefined") {
@@ -292,13 +697,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
         router.push(safeRedirect);
-      }
-      // 2. If user hasn't finished pairing, prevent accessing protected dashboard routes
-      else if (isPendingOnboarding && isProtectedRoute) {
+      } else if (isPendingOnboarding && isProtectedRoute) {
         router.push("/onboarding");
-      }
-      // 3. If user has active pair, prevent staying on onboarding unless in restore mode
-      else if (!isPendingOnboarding && isOnboardingRoute) {
+      } else if (!isPendingOnboarding && isOnboardingRoute) {
         const isRestoreMode =
           typeof window !== "undefined" &&
           (window.location.search.includes("restore") ||
@@ -310,14 +711,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, pair, loading, pathname, router]);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
     setPair(null);
     setPartner(null);
+    setPairingStatus("none");
+    setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
+    loadedUserRef.current = null;
     router.push("/login");
-  };
+  }, [router, supabase]);
+
+  const activeChannelKey =
+    hasPresencePrerequisites && pair?.id
+      ? getPairPresenceChannelName(pair.id)
+      : null;
+
+  const presenceStatus: RealtimePresenceStatus = !activeChannelKey
+    ? "idle"
+    : presenceState.channelKey === activeChannelKey
+    ? presenceState.status
+    : "connecting";
+
+  const partnerOnline =
+    Boolean(activeChannelKey) &&
+    presenceStatus === "subscribed" &&
+    presenceState.channelKey === activeChannelKey &&
+    presenceState.partnerOnline;
+
+  const profilePresence = useMemo(
+    () =>
+      deriveProfilePresenceUI({
+        authStatus,
+        pairingStatus,
+        presenceStatus,
+        partnerOnline,
+        partnerDisplayName: partner?.display_name,
+      }),
+    [authStatus, pairingStatus, presenceStatus, partnerOnline, partner?.display_name]
+  );
+
+  const selfAvatarUrl =
+    profile?.avatar_url ||
+    (typeof user?.user_metadata?.avatar_url === "string"
+      ? user.user_metadata.avatar_url
+      : null);
 
   return (
     <AuthContext.Provider
@@ -327,6 +766,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         pair,
         partner,
         loading,
+        authStatus,
+        pairingStatus,
+        presenceStatus,
+        partnerOnline,
+        profilePresence,
+        selfAvatarUrl,
         refreshSession,
         signOut,
       }}

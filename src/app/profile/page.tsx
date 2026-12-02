@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import Navigation from "@/components/navigation";
+import { UserAvatar, PresenceDot } from "@/components/user-avatar";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import {
   Settings,
@@ -18,7 +19,6 @@ import {
   Info,
 } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import PlusPaywallModal from "@/components/plus-paywall-modal";
 
@@ -349,7 +349,14 @@ function InteractiveBadgesCard() {
 }
 
 export default function ProfilePage() {
-  const { user, profile } = useAuth();
+  const {
+    profile,
+    partner,
+    authStatus,
+    pairingStatus,
+    profilePresence,
+    selfAvatarUrl,
+  } = useAuth();
   const [stripsCount] = useState(0);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
 
@@ -386,32 +393,76 @@ export default function ProfilePage() {
             
             {/* User details */}
             <div className="flex items-center gap-4">
-              <div className="relative w-16 h-16 rounded-full bg-rose-100 border-2 border-rose-300 overflow-hidden flex items-center justify-center text-xl font-bold text-rose-600 shadow-xs">
-                <Image
-                  src="/booth/couple-heart.jpg"
-                  alt="Avatar"
-                  fill
-                  className="object-cover"
-                  sizes="64px"
+              <div className="relative shrink-0">
+                <UserAvatar
+                  avatarUrl={selfAvatarUrl}
+                  displayName={profile?.display_name}
+                  alt={
+                    profile?.display_name
+                      ? `${profile.display_name} avatar`
+                      : authStatus === "signed_out"
+                      ? "Guest avatar"
+                      : "Profile avatar"
+                  }
+                  isLoading={authStatus === "loading"}
+                  fallbackInitial={authStatus === "signed_out" ? "G" : undefined}
+                  size="xl"
+                  className="border-2 border-rose-300 shadow-xs"
                 />
+                {authStatus !== "loading" && (
+                  <span className="absolute bottom-0 right-0 flex items-center justify-center rounded-full bg-white p-[2.5px] border border-rose-200 shadow-xs">
+                    <PresenceDot
+                      tone={profilePresence.dotTone}
+                      showPulse={profilePresence.showOnlinePulse}
+                    />
+                  </span>
+                )}
               </div>
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-heading font-black text-xl text-stone-900">
-                    {profile?.display_name || "Guest"}
-                  </h2>
-                  {!user && (
-                    <Link
-                      href="/login"
-                      className="px-3 py-1 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-[11px] font-bold transition-colors"
+                {authStatus === "loading" ? (
+                  <>
+                    <div
+                      className="h-6 w-32 rounded-lg bg-[#FFE4EA] animate-pulse"
+                      aria-label="Loading display name"
+                    />
+                    <div
+                      className="h-3.5 w-40 rounded bg-stone-100 animate-pulse"
+                      aria-label="Loading profile status"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="font-heading font-black text-xl text-stone-900">
+                        {profile?.display_name ||
+                          (authStatus === "signed_out" ? "Guest" : "Pairfect Member")}
+                      </h2>
+                      {authStatus === "signed_out" && (
+                        <Link
+                          href="/login"
+                          className="px-3 py-1 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-[11px] font-bold transition-colors"
+                        >
+                          Sign in
+                        </Link>
+                      )}
+                    </div>
+                    <p
+                      data-testid="profile-banner-status"
+                      data-presence-state={profilePresence.key}
+                      className="inline-flex items-center gap-1.5 text-xs font-mono text-stone-500"
                     >
-                      Sign in
-                    </Link>
-                  )}
-                </div>
-                <p className="text-xs font-mono text-stone-400">
-                  {user ? "Pairfect account · active" : "Guest · saved on this phone only"}
-                </p>
+                      <PresenceDot
+                        tone={profilePresence.dotTone}
+                        showPulse={profilePresence.showOnlinePulse}
+                      />
+                      <span>
+                        {authStatus === "signed_out"
+                          ? "Guest · saved on this phone only"
+                          : profilePresence.label}
+                      </span>
+                    </p>
+                  </>
+                )}
               </div>
             </div>
 
@@ -493,37 +544,159 @@ export default function ProfilePage() {
                 </motion.button>
               </div>
 
-              {/* Play together, connected card */}
-              <div className="p-6 rounded-3xl bg-white border border-stone-200/90 shadow-2xs text-center space-y-3">
-                <div className="flex items-center justify-center gap-3 relative py-2">
-                  <CoupleBeansMascot className="w-24 h-16" />
-                  <div className="absolute top-0 right-16 text-rose-400 text-xs font-mono">
-                    ✈
+              {/* Shared space / partner presence card */}
+              <div
+                data-testid="profile-partner-card"
+                data-presence-state={profilePresence.key}
+                className="p-6 rounded-3xl bg-white border border-stone-200/90 shadow-2xs text-center space-y-3"
+              >
+                {authStatus === "loading" || pairingStatus === "loading" ? (
+                  <div className="space-y-3 py-4" aria-label="Loading pair status">
+                    <div className="w-14 h-14 mx-auto rounded-full bg-[#FFE4EA] animate-pulse" />
+                    <div className="h-4 w-36 mx-auto rounded bg-stone-100 animate-pulse" />
+                    <div className="h-3 w-52 mx-auto rounded bg-stone-100 animate-pulse" />
                   </div>
-                </div>
-                <h3 className="font-heading font-black text-base text-stone-900">
-                  Play together, connected
-                </h3>
-                <p className="text-xs font-sans text-stone-500 max-w-xs mx-auto">
-                  Sign in, then invite your partner with a link or a code.
-                </p>
-                <div className="pt-1">
-                  {!user ? (
-                    <Link
-                      href="/login"
-                      className="inline-block px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider"
-                    >
-                      Sign in
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/onboarding"
-                      className="inline-block px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider"
-                    >
-                      Invite partner
-                    </Link>
-                  )}
-                </div>
+                ) : pairingStatus === "active" ? (
+                  <>
+                    <div className="flex items-center justify-center gap-3 relative py-2">
+                      <CoupleBeansMascot className="w-20 h-14" />
+                      <UserAvatar
+                        avatarUrl={partner?.avatar_url}
+                        displayName={partner?.display_name || "Partner"}
+                        alt={`${partner?.display_name || "Partner"} avatar`}
+                        size="lg"
+                        className={
+                          profilePresence.key === "partner_online"
+                            ? "border-2 border-emerald-500"
+                            : "border-2 border-rose-200"
+                        }
+                      />
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF1F5] border border-[#F5CAD6] text-[11px] font-mono text-[#573846]">
+                      <PresenceDot
+                        tone={profilePresence.dotTone}
+                        showPulse={profilePresence.showOnlinePulse}
+                      />
+                      <span>{profilePresence.label}</span>
+                    </div>
+                    <h3 className="font-heading font-black text-base text-stone-900">
+                      Paired with {partner?.display_name || "your partner"}
+                    </h3>
+                    <p className="text-xs font-sans text-stone-500 max-w-xs mx-auto">
+                      {profilePresence.key === "partner_online"
+                        ? "Your partner is active in your shared space right now."
+                        : profilePresence.key === "partner_offline"
+                        ? "Your partner is currently offline. Your shared space stays synced."
+                        : profilePresence.key === "presence_unavailable"
+                        ? "Last known presence state is unavailable right now."
+                        : "Checking live presence for your partner."}
+                    </p>
+                    <div className="pt-1">
+                      <Link
+                        href="/dashboard"
+                        className="inline-block px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider"
+                      >
+                        Open dashboard
+                      </Link>
+                    </div>
+                  </>
+                ) : pairingStatus === "pending" ? (
+                  <>
+                    <div className="flex items-center justify-center gap-3 relative py-2">
+                      <CoupleBeansMascot className="w-24 h-16" />
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-mono text-amber-800">
+                      <PresenceDot tone="pending" showPulse={false} />
+                      <span>Invite pending</span>
+                    </div>
+                    <h3 className="font-heading font-black text-base text-stone-900">
+                      Waiting for your partner
+                    </h3>
+                    <p className="text-xs font-sans text-stone-500 max-w-xs mx-auto">
+                      Share your invite link or code so your partner can join this space.
+                    </p>
+                    <div className="pt-1">
+                      <Link
+                        href="/onboarding"
+                        className="inline-block px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider"
+                      >
+                        View invite
+                      </Link>
+                    </div>
+                  </>
+                ) : pairingStatus === "inactive" ? (
+                  <>
+                    <div className="flex items-center justify-center gap-3 relative py-2">
+                      <CoupleBeansMascot className="w-24 h-16" />
+                    </div>
+                    <h3 className="font-heading font-black text-base text-stone-900">
+                      Shared space inactive
+                    </h3>
+                    <p className="text-xs font-sans text-stone-500 max-w-xs mx-auto">
+                      Your previous pair is archived or unlinked. You can pair again anytime.
+                    </p>
+                    <div className="pt-1">
+                      <Link
+                        href="/onboarding"
+                        className="inline-block px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider"
+                      >
+                        Pair setup
+                      </Link>
+                    </div>
+                  </>
+                ) : pairingStatus === "unavailable" ? (
+                  <>
+                    <div className="flex items-center justify-center gap-3 relative py-2">
+                      <CoupleBeansMascot className="w-24 h-16" />
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-mono text-amber-800">
+                      <PresenceDot tone="unavailable" showPulse={false} />
+                      <span>{profilePresence.label}</span>
+                    </div>
+                    <h3 className="font-heading font-black text-base text-stone-900">
+                      Pair status unavailable
+                    </h3>
+                    <p className="text-xs font-sans text-stone-500 max-w-xs mx-auto">
+                      Could not verify your pair status right now. Refresh or try again shortly.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-center gap-3 relative py-2">
+                      <CoupleBeansMascot className="w-24 h-16" />
+                      <div className="absolute top-0 right-16 text-rose-400 text-xs font-mono">
+                        ✈
+                      </div>
+                    </div>
+                    <h3 className="font-heading font-black text-base text-stone-900">
+                      {authStatus === "signed_out"
+                        ? "Play together, just the two of you"
+                        : "Not paired yet"}
+                    </h3>
+                    <p className="text-xs font-sans text-stone-500 max-w-xs mx-auto">
+                      {authStatus === "signed_out"
+                        ? "Sign in, then invite your partner with a link or a code."
+                        : "Invite your partner with a link or a code to open your shared sanctuary."}
+                    </p>
+                    <div className="pt-1">
+                      {authStatus === "signed_out" ? (
+                        <Link
+                          href="/login"
+                          className="inline-block px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider"
+                        >
+                          Sign in
+                        </Link>
+                      ) : (
+                        <Link
+                          href="/onboarding"
+                          className="inline-block px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider"
+                        >
+                          Invite partner
+                        </Link>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
 
             </div>

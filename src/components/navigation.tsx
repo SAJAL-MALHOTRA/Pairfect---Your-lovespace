@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { UserAvatar, PresenceDot } from "@/components/user-avatar";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home,
@@ -29,6 +30,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Flower2,
   Music
 } from "lucide-react";
@@ -63,7 +65,14 @@ const JUMP_IN_ACTIVITIES: JumpInItem[] = [
 
 export default function Navigation() {
   const pathname = usePathname() || "";
-  const { user, profile, partner } = useAuth();
+  const {
+    profile,
+    authStatus,
+    pairingStatus,
+    presenceStatus,
+    profilePresence,
+    selfAvatarUrl,
+  } = useAuth();
   const [showAllJumpIn, setShowAllJumpIn] = useState<boolean>(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -98,6 +107,75 @@ export default function Navigation() {
 
   const visibleJumpIn = showAllJumpIn ? JUMP_IN_ACTIVITIES : JUMP_IN_ACTIVITIES.slice(0, 6);
 
+  const profileTitleName =
+    authStatus === "signed_out"
+      ? "Guest"
+      : profile?.display_name || "Your space";
+
+  const renderProfileCard = (testId: string, onNavigate?: () => void) => {
+    if (authStatus === "loading") {
+      return (
+        <div
+          aria-busy="true"
+          aria-label="Loading profile status"
+          data-testid={`${testId}-skeleton`}
+          className="p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/70 flex items-center justify-between gap-2.5"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <UserAvatar isLoading size="md" />
+            <div className="space-y-1.5 flex-1 min-w-0">
+              <div className="h-3 w-24 rounded-full bg-[#FFE4EA] animate-pulse" />
+              <div className="h-2.5 w-16 rounded-full bg-stone-100 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <Link
+        href="/profile"
+        onClick={onNavigate}
+        data-testid={testId}
+        data-auth-status={authStatus}
+        data-pairing-status={pairingStatus}
+        data-presence-status={presenceStatus}
+        data-profile-state={profilePresence.key}
+        aria-label={`${profileTitleName} - ${profilePresence.accessibleStatus}`}
+        className="group p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/80 hover:bg-[#FFF5F7] hover:border-rose-300 hover:-translate-y-0.5 active:translate-y-0 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <UserAvatar
+            avatarUrl={selfAvatarUrl}
+            displayName={profileTitleName}
+            fallbackInitial={authStatus === "signed_out" ? "G" : "P"}
+            size="md"
+          />
+          <div className="min-w-0">
+            <p className="font-heading font-bold text-xs text-[#24141E] truncate">
+              {profileTitleName}
+            </p>
+            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#573846] truncate">
+              <PresenceDot
+                tone={profilePresence.dotTone}
+                showPulse={profilePresence.showOnlinePulse}
+              />
+              <span className="truncate">{profilePresence.label}</span>
+            </div>
+          </div>
+        </div>
+
+        {authStatus === "signed_out" ? (
+          <span className="px-2.5 py-1 rounded-lg bg-[#24141E] group-hover:bg-rose-700 text-white font-mono text-[10px] font-bold transition-colors shrink-0">
+            Sign in
+          </span>
+        ) : (
+          <ChevronRight className="w-3.5 h-3.5 text-rose-300 group-hover:text-rose-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+        )}
+      </Link>
+    );
+  };
+
   return (
     <>
       {/* ══════════════════════════════════════════════════
@@ -118,9 +196,26 @@ export default function Navigation() {
         <div className="flex items-center gap-2">
           <Link
             href="/profile"
-            className="w-8 h-8 rounded-full border border-stone-200 overflow-hidden bg-rose-50 flex items-center justify-center text-xs font-bold text-rose-600"
+            data-testid="mobile-header-avatar"
+            aria-label={`Open profile: ${profileTitleName} (${profilePresence.accessibleStatus})`}
+            className="relative inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 transition-transform hover:scale-105"
           >
-            {profile?.display_name ? profile.display_name.charAt(0).toUpperCase() : "G"}
+            <UserAvatar
+              avatarUrl={selfAvatarUrl}
+              displayName={profile?.display_name}
+              alt={`${profileTitleName} avatar`}
+              isLoading={authStatus === "loading"}
+              fallbackInitial={authStatus === "signed_out" ? "G" : undefined}
+              size="sm"
+            />
+            {authStatus !== "loading" && (
+              <span className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-white p-[1.5px] border border-[#F5CAD6] shadow-xs">
+                <PresenceDot
+                  tone={profilePresence.dotTone}
+                  showPulse={profilePresence.showOnlinePulse}
+                />
+              </span>
+            )}
           </Link>
           <button
             type="button"
@@ -146,30 +241,7 @@ export default function Navigation() {
             >
               <div className="space-y-4">
                 {/* Profile Card */}
-                <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-rose-100 border border-rose-200 flex items-center justify-center font-bold text-rose-600 text-sm">
-                      {profile?.display_name ? profile.display_name.charAt(0).toUpperCase() : "G"}
-                    </div>
-                    <div>
-                      <p className="font-heading font-bold text-xs text-stone-900">
-                        {profile?.display_name || "Guest"}
-                      </p>
-                      <p className="text-[10px] font-mono text-stone-400">
-                        {user ? "Connected" : "Saved locally"}
-                      </p>
-                    </div>
-                  </div>
-                  {!user && (
-                    <Link
-                      href="/login"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="px-2.5 py-1 rounded-lg bg-stone-900 text-white font-mono text-[10px] font-bold"
-                    >
-                      Sign in
-                    </Link>
-                  )}
-                </div>
+                {renderProfileCard("mobile-profile-card", () => setIsMobileMenuOpen(false))}
 
                 {/* Main Nav */}
                 <div className="space-y-1">
@@ -345,40 +417,7 @@ export default function Navigation() {
           </div>
 
           {/* User Profile Card */}
-          <motion.div
-            whileHover={{ y: -1 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="p-2.5 rounded-2xl bg-stone-50/80 border border-stone-200 flex items-center justify-between"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative w-9 h-9 rounded-full bg-rose-100 border border-rose-200 flex items-center justify-center font-bold text-rose-600 text-sm shrink-0 overflow-hidden shadow-2xs">
-                <Image
-                  src="/booth/couple-heart.jpg"
-                  alt="Avatar"
-                  fill
-                  className="object-cover"
-                  sizes="36px"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="font-heading font-bold text-xs text-stone-900 truncate">
-                  {profile?.display_name || "Guest"}
-                </p>
-                <div className="flex items-center gap-1 text-[10px] font-mono text-stone-500">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>{user ? "Connected" : "Sign in"}</span>
-                </div>
-              </div>
-            </div>
-            {!user && (
-              <Link
-                href="/login"
-                className="px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 text-white font-mono text-[10px] font-bold transition-colors cursor-pointer"
-              >
-                Sign in
-              </Link>
-            )}
-          </motion.div>
+          {renderProfileCard("desktop-profile-card")}
 
           {/* Primary Navigation Items */}
           <nav className="space-y-1">
