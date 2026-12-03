@@ -1,89 +1,431 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
-import { UserAvatar, PresenceDot } from "@/components/user-avatar";
+import { useNotifications } from "@/components/providers/notification-provider";
 import Navigation from "@/components/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import {
-  Bell,
-  Camera,
-  Heart,
-  Mail,
-  BookOpen,
-  Sparkles,
-  Flame,
-  Palette,
-  Gamepad2,
-  Clock,
-  HelpCircle,
-  MapPin,
-  Film,
-  Zap,
-  Scale,
-  X,
-  Eye,
-  Maximize2,
+  Loader2,
+  Calendar,
   ArrowRight,
-  Key,
+  Heart,
+  Sparkles,
+  Music,
+  Moon,
+  Sun,
+  Coffee,
+  Sunset,
+  Flower2,
+  Radio,
+  KeyRound,
+  Camera,
+  RotateCw,
+  BookOpen,
 } from "lucide-react";
-import {
-  motion,
-  AnimatePresence,
-  useMotionValue,
-  useTransform,
-  useSpring,
-} from "framer-motion";
-import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { motion } from "framer-motion";
+import { PairfectPortrait } from "@/components/cozy-illustrations";
 import PushOptInBanner from "@/components/push-opt-in-banner";
 import MeanwhileCard from "@/components/meanwhile-card";
 import CitySelectorModal from "@/components/city-selector-modal";
+import MemoryResurfacingCard from "@/components/memory-resurfacing-card";
+import JournalCard from "@/components/journal-card";
 import { useSubscription } from "@/hooks/use-subscription";
 import PlusPaywallModal from "@/components/plus-paywall-modal";
-import { RecoveryPhraseModal } from "@/components/vault/recovery-phrase-modal";
+import { UserAvatar, PresenceDot } from "@/components/user-avatar";
+import { AvatarStack } from "@/components/ui/avatar-stack";
+import { MorphPopover } from "@/components/ui/morph-popover";
+import { CardFlip } from "@/components/ui/card-flip";
+import {
+  MorphingDialog,
+  MorphingDialogTrigger,
+  MorphingDialogContainer,
+  MorphingDialogContent,
+  MorphingDialogClose,
+  MorphingDialogTitle,
+  MorphingDialogSubtitle,
+  MorphingDialogDescription,
+  MorphingDialogImage,
+} from "@/components/ui/morphing-dialog";
 
-interface MemoryKeepsake {
-  id: string;
-  type: "polaroid" | "photostrip";
-  title: string;
-  caption: string;
-  date: string;
-  images: string[];
-  rotation: number;
+const emptySubscribe = () => () => {};
+
+function subscribeReducedMotion(cb: () => void) {
+  if (typeof window === "undefined") return emptySubscribe();
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
 }
 
-const SAMPLE_MEMORIES: MemoryKeepsake[] = [
+function getReducedMotionSnapshot() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function subscribeVisibility(cb: () => void) {
+  if (typeof document === "undefined") return emptySubscribe();
+  document.addEventListener("visibilitychange", cb);
+  return () => document.removeEventListener("visibilitychange", cb);
+}
+
+function getTabActiveSnapshot() {
+  if (typeof document === "undefined") return true;
+  return !document.hidden;
+}
+
+function subscribeRecoveryFlag(cb: () => void) {
+  if (typeof window === "undefined") return emptySubscribe();
+  window.addEventListener("storage", cb);
+  return () => window.removeEventListener("storage", cb);
+}
+
+function getNeedsRecoverySnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem("pairfect_needs_recovery") === "true";
+}
+
+const MILESTONES = [
+  { days: 7, label: "1 Week" },
+  { days: 14, label: "2 Weeks" },
+  { days: 30, label: "1 Month" },
+  { days: 50, label: "50 Days" },
+  { days: 100, label: "100 Days" },
+  { days: 180, label: "6 Months" },
+  { days: 200, label: "200 Days" },
+  { days: 365, label: "1 Year" },
+  { days: 500, label: "500 Days" },
+  { days: 730, label: "2 Years" },
+  { days: 1000, label: "1,000 Days" },
+];
+
+function getUpcomingMilestone(currentDays: number) {
+  const next = MILESTONES.find((m) => m.days > currentDays) || {
+    days: currentDays + 100,
+    label: `${currentDays + 100} Days`,
+  };
+  const daysToGo = next.days - currentDays;
+  const percent = Math.min(100, Math.max(5, Math.round((currentDays / next.days) * 100)));
+  return { next, daysToGo, percent };
+}
+
+function computeCountdown(targetDateISO?: string | null) {
+  if (!targetDateISO) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+  const targetDate = new Date(targetDateISO);
+  if (Number.isNaN(targetDate.getTime())) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
+  const today = new Date();
+  const nextAnniv = new Date(
+    today.getFullYear(),
+    targetDate.getMonth(),
+    targetDate.getDate(),
+    0,
+    0,
+    0
+  );
+  if (nextAnniv.getTime() <= today.getTime()) {
+    nextAnniv.setFullYear(nextAnniv.getFullYear() + 1);
+  }
+  const diffMs = nextAnniv.getTime() - today.getTime();
+  if (diffMs <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+
+  return {
+    days: Math.floor(diffMs / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diffMs / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diffMs / (1000 * 60)) % 60),
+    seconds: Math.floor((diffMs / 1000) % 60),
+  };
+}
+
+function LiveCountdownTimer({ targetDateISO }: { targetDateISO?: string | null }) {
+  const [timeLeft, setTimeLeft] = useState(() => computeCountdown(targetDateISO));
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeLeft(computeCountdown(targetDateISO));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [targetDateISO]);
+
+  return (
+    <div className="grid grid-cols-4 gap-2 text-center select-none w-full max-w-[280px]">
+      {[
+        { val: timeLeft.days, label: "Days" },
+        { val: timeLeft.hours, label: "Hours" },
+        { val: timeLeft.minutes, label: "Minutes" },
+        { val: timeLeft.seconds, label: "Seconds" },
+      ].map((seg) => (
+        <div
+          key={seg.label}
+          className="bg-[var(--bg)] border border-[var(--border)] rounded-xl py-2 px-1.5 flex flex-col items-center justify-center shadow-xs"
+        >
+          <span className="font-heading font-bold text-xl md:text-2xl text-[var(--text)] tabular-nums leading-none">
+            {String(seg.val).padStart(2, "0")}
+          </span>
+          <span className="text-[8px] font-sans font-semibold uppercase tracking-wider text-[var(--text-soft)] mt-1">
+            {seg.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BotanicalFlower({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 180" className={className} fill="none" aria-hidden="true">
+      <path d="M30 170 Q48 135 55 90 T70 20" stroke="#C4A882" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M42 120 Q30 110 24 102" stroke="#C4A882" strokeWidth="1.0" strokeLinecap="round" />
+      <path d="M50 95 Q65 85 70 78" stroke="#C4A882" strokeWidth="1.0" strokeLinecap="round" />
+      <path d="M58 65 Q45 55 38 48" stroke="#C4A882" strokeWidth="1.0" strokeLinecap="round" />
+      <ellipse cx="24" cy="102" rx="4.5" ry="3" transform="rotate(-30 24 102)" fill="#D4B892" opacity="0.75" />
+      <ellipse cx="70" cy="78" rx="4.5" ry="3" transform="rotate(30 70 78)" fill="#D4B892" opacity="0.75" />
+      <ellipse cx="38" cy="48" rx="4" ry="2.5" transform="rotate(-20 38 48)" fill="#D4B892" opacity="0.75" />
+      <ellipse cx="70" cy="20" rx="5" ry="3.5" transform="rotate(15 70 20)" fill="#D4B892" opacity="0.75" />
+      <path d="M34 145 Q20 135 12 128" stroke="#C4A882" strokeWidth="0.8" strokeLinecap="round" />
+      <ellipse cx="12" cy="128" rx="3.5" ry="2" fill="#D4B892" opacity="0.7" />
+    </svg>
+  );
+}
+
+function Sparkle({ className = "", delay = 0 }: { className?: string; delay?: number }) {
+  return (
+    <motion.svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="var(--rose)"
+      strokeWidth="1.8"
+      animate={{ opacity: [0.15, 0.95, 0.15] }}
+      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay }}
+    >
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" strokeLinecap="round" />
+    </motion.svg>
+  );
+}
+
+interface TextBlock {
+  type?: string;
+  value?: unknown;
+}
+
+interface LetterSummary {
+  id: string;
+  sender_id?: string;
+  sent_at?: string;
+  content?: unknown;
+}
+
+interface MomentSummary {
+  id: string;
+  title?: string;
+  created_at?: string;
+}
+
+interface GratitudeSummary {
+  id: string;
+  user_id?: string;
+  created_at?: string;
+  content?: unknown;
+}
+
+interface MixtapeSummary {
+  id?: string;
+  title?: string;
+}
+
+interface WhisperSummary {
+  id?: string;
+  frequency?: number;
+  title?: string;
+}
+
+function getExcerpt(text: unknown, maxLen = 75): string {
+  if (!text) return "";
+  let raw = "";
+  if (typeof text === "string") raw = text;
+  else if (Array.isArray(text)) {
+    const blocks = text as Array<string | TextBlock>;
+    const textObj = blocks.find(
+      (item): item is TextBlock =>
+        typeof item === "object" && item !== null && item.type === "text" && Boolean(item.value)
+    );
+    if (textObj && textObj.value) raw = String(textObj.value);
+    else
+      raw = blocks
+        .map((b) => (typeof b === "string" ? b : String(b?.value || "")))
+        .join(" ");
+  } else if (typeof text === "object") {
+    const t = text as Record<string, unknown>;
+    raw = String(t.content || t.text || "");
+  }
+
+  if (!raw || raw.startsWith("enc:")) {
+    return "A handwritten letter for you ♡";
+  }
+  return raw.slice(0, maxLen);
+}
+
+function WaxSeal({ letter = "P" }: { letter?: string }) {
+  return (
+    <motion.div
+      className="w-16 h-16 rounded-full flex items-center justify-center"
+      style={{
+        backgroundColor: "var(--burgundy)",
+        boxShadow: "0 4px 14px rgba(142, 43, 69, 0.35)",
+      }}
+      animate={{ scale: [1, 1.05, 1] }}
+      transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+    >
+      <div className="w-[50px] h-[50px] rounded-full border border-white/15 flex items-center justify-center">
+        <span className="font-heading italic text-2xl text-white/85 font-bold select-none">
+          {letter}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
+function HomeEnvelope({ partnerName }: { partnerName: string }) {
+  const monogram = partnerName.trim().charAt(0).toUpperCase() || "P";
+
+  return (
+    <div className="relative select-none w-full max-w-[380px] h-[250px] sm:h-[260px]">
+      <BotanicalFlower className="hidden sm:block absolute -bottom-10 -left-12 w-28 h-40 opacity-75 z-0 pointer-events-none" />
+      <Sparkle className="absolute -top-6 left-12 w-5 h-5 z-10" delay={0} />
+      <Sparkle className="hidden sm:block absolute bottom-10 -right-6 w-4 h-4 z-10" delay={1.2} />
+      <Sparkle className="absolute -bottom-6 left-28 w-4 h-4 z-10" delay={2.4} />
+
+      <div
+        className="relative w-full h-full rounded-2xl border overflow-hidden z-10"
+        style={{
+          backgroundColor: "var(--paper-mid)",
+          borderColor: "var(--border)",
+          boxShadow: "0 18px 40px var(--shadow)",
+        }}
+      >
+        <div className="absolute top-4 right-4 opacity-15 pointer-events-none">
+          <svg width="60" height="60" viewBox="0 0 64 64" fill="none" stroke="var(--burgundy)" strokeWidth="1.2">
+            <circle cx="32" cy="32" r="28" strokeDasharray="3 3" />
+            <circle cx="32" cy="32" r="22" />
+            <text x="50%" y="42%" textAnchor="middle" fontSize="6.5" fontFamily="var(--font-sans)" letterSpacing="1">
+              KEEPSAKE
+            </text>
+            <text x="50%" y="62%" textAnchor="middle" fontSize="6.5" fontFamily="var(--font-sans)" letterSpacing="1">
+              PAIRFECT
+            </text>
+          </svg>
+        </div>
+
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 380 260" fill="none" preserveAspectRatio="none">
+          <path d="M 0 0 L 190 135 L 380 0" stroke="rgba(232, 82, 125, 0.18)" strokeWidth="1.5" />
+          <path d="M 0 260 L 135 125" stroke="rgba(232, 82, 125, 0.12)" strokeWidth="1" />
+          <path d="M 380 260 L 245 125" stroke="rgba(232, 82, 125, 0.12)" strokeWidth="1" />
+        </svg>
+
+        <div className="absolute inset-0 flex items-center justify-center z-20">
+          <WaxSeal letter={monogram} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GlassJarSketch() {
+  return (
+    <svg viewBox="0 0 100 120" className="w-16 h-20" fill="none" aria-hidden="true">
+      <path d="M 30 20 Q 20 20 20 30 L 20 90 Q 20 100 30 100 H 70 Q 80 100 80 90 L 80 30 Q 80 20 70 20 Z" fill="rgba(255, 255, 255, 0.2)" stroke="var(--text-soft)" strokeWidth="1.5" />
+      <rect x="35" y="12" width="30" height="8" rx="2" fill="var(--text-soft)" stroke="var(--text-soft)" strokeWidth="1.2" />
+      <rect x="32" y="75" width="10" height="10" rx="2" fill="#E0B8B8" transform="rotate(15 32 75)" />
+      <rect x="48" y="80" width="10" height="10" rx="2" fill="#A8BDB2" transform="rotate(-10 48 80)" />
+      <rect x="58" y="72" width="10" height="10" rx="2" fill="#D2C4D8" transform="rotate(25 58 72)" />
+      <rect x="38" y="45" width="24" height="20" rx="3" fill="var(--card)" stroke="var(--text-soft)" strokeWidth="1" />
+      <path d="M 50 51 C 48 47, 44 49, 50 57 C 56 49, 52 47, 50 51 Z" fill="var(--rose)" />
+    </svg>
+  );
+}
+
+interface RecentActivityItem {
+  id: string;
+  type: "letter" | "gratitude" | "moment";
+  text: string;
+  timestamp: number;
+}
+
+const DATE_CARD_DECK = [
   {
-    id: "mem-1",
-    type: "polaroid",
+    id: "photobooth",
+    ariaLabel: "Photobooth date card",
+    tag: "3 Poses",
+    title: "Photobooth date",
+    subtitle: "5 min · Synced cam",
+    description: "Snap a three-shot film strip synced live together across the distance.",
+    image: "/booth/couple-heart.jpg",
+    href: "/photo-booth",
+    cta: "Open booth ->",
+  },
+  {
+    id: "know-me",
+    ariaLabel: "Know me quiz card",
+    tag: "Love match",
+    title: "Know me quiz",
+    subtitle: "3 min · Live match",
+    description: "Answer at the exact same moment and flip cards together to compare.",
+    image: "/booth/couple-reunion.jpg",
+    href: "/play/love-match",
+    cta: "Start match ->",
+  },
+  {
+    id: "roulette",
+    ariaLabel: "Truth or dare card",
+    tag: "Roulette",
+    title: "Truth or dare",
+    subtitle: "4 min · Date decider",
+    description: "Spin the wheel when neither of you wants to pick tonight's plan.",
+    image: "/booth/couple-cozy.jpg",
+    href: "/roulette",
+    cta: "Spin wheel ->",
+  },
+  {
+    id: "court",
+    ariaLabel: "Couples court card",
+    tag: "Vibe judge",
+    title: "Couples court",
+    subtitle: "5 min · Verdict",
+    description: "Pitch your most dramatic minor disagreement and get a playful ruling.",
+    image: "/booth/couple-peace.jpg",
+    href: "/vibe-judge",
+    cta: "Open court ->",
+  },
+];
+
+const KEEPSAKE_MEMORIES = [
+  {
+    id: "golden-hour",
     title: "Golden Hour Glow",
+    triggerLabel: "Open Golden Hour Glow keepsake",
     caption: "The evening we forgot to look at our phones",
-    date: "May 14",
-    images: ["/polaroid-memories.jpg"],
-    rotation: -3,
+    meta: "Captured May 14 · Kept safe in Pairfect",
+    image: "/polaroid-memories.jpg",
+    rotate: "-rotate-1",
   },
   {
-    id: "mem-2",
-    type: "photostrip",
-    title: "Photobooth Smiles",
-    caption: "Three takes to get our favorite silly face",
-    date: "June 2",
-    images: [
-      "/booth/couple-heart.jpg",
-      "/booth/couple-peace.jpg",
-      "/booth/couple-cozy.jpg",
-    ],
-    rotation: 2.5,
+    id: "studio-strip",
+    title: "Sunday Photobooth Strip",
+    triggerLabel: "Open Sunday Photobooth Strip keepsake",
+    caption: "Four quick countdown poses saved forever",
+    meta: "Studio 4-Cut · E2EE Memory Vault",
+    image: "/booth/couple-heart.jpg",
+    rotate: "rotate-1",
   },
   {
-    id: "mem-3",
-    type: "polaroid",
-    title: "Cozy Blanket Fort",
-    caption: "Popcorn, rain on the glass, zero plans",
-    date: "July 19",
-    images: ["/cozy-movie-night.jpg"],
-    rotation: -1.5,
+    id: "movie-night",
+    title: "Late Movie & Tea",
+    triggerLabel: "Open Late Movie & Tea keepsake",
+    caption: "Warm blanket nights across two screens",
+    meta: "Favorite night · Pinned to Sanctuary",
+    image: "/cozy-movie-night.jpg",
+    rotate: "-rotate-1",
   },
 ];
 
@@ -96,1218 +438,975 @@ export default function DashboardPage() {
     loading,
     authStatus,
     pairingStatus,
-    presenceStatus,
-    partnerOnline,
     profilePresence,
+    selfAvatarUrl,
     refreshSession,
   } = useAuth();
+  const { sendPing } = useNotifications();
   const { isPlus, isTrial, daysRemaining } = useSubscription();
 
-  const [momentsCount, setMomentsCount] = useState(0);
+  const [isPaywallOpen, setIsPaywallOpen] = useState(false);
+  const [mountNow] = useState(() => Date.now());
   const [lettersCount, setLettersCount] = useState(0);
   const [gratitudeCount, setGratitudeCount] = useState(0);
+  const [recentActivities, setRecentActivities] = useState<RecentActivityItem[]>([]);
+  const [anniversaryDateFormatted, setAnniversaryDateFormatted] = useState("");
+  const [anniversaryNotSet, setAnniversaryNotSet] = useState(false);
+  const [latestLetter, setLatestLetter] = useState<LetterSummary | null>(null);
+  const [latestGratitude, setLatestGratitude] = useState<GratitudeSummary | null>(null);
+  const [mixtapeCount, setMixtapeCount] = useState(0);
+  const [latestMixtape, setLatestMixtape] = useState<MixtapeSummary | null>(null);
+  const [whisperCount, setWhisperCount] = useState(0);
+  const [latestWhisper, setLatestWhisper] = useState<WhisperSummary | null>(null);
+  const [fetchedPairId, setFetchedPairId] = useState<string | null>(null);
   const [isCityModalOpen, setIsCityModalOpen] = useState(false);
-  const [isPaywallOpen, setIsPaywallOpen] = useState(false);
-  const [isRecoveryModalOpen, setIsRecoveryModalOpen] = useState(false);
-  const [hasRecoveryEnvelope, setHasRecoveryEnvelope] = useState<boolean | null>(null);
-  const [dismissBanner, setDismissBanner] = useState(false);
 
-  // Today Question 3D Tilt & Mascot Cheer
-  const bannerRef = useRef<HTMLDivElement>(null);
-  const cardX = useMotionValue(0);
-  const cardY = useMotionValue(0);
-  const rotateX = useSpring(useTransform(cardY, [-0.5, 0.5], [6, -6]), {
-    stiffness: 320,
-    damping: 26,
-  });
-  const rotateY = useSpring(useTransform(cardX, [-0.5, 0.5], [-6, 6]), {
-    stiffness: 320,
-    damping: 26,
-  });
-  const [isMascotExcited, setIsMascotExcited] = useState(false);
-  const [heartsBurst, setHeartsBurst] = useState<number[]>([]);
-
-  // Interactive Memories Preview Modal State
-  const [selectedMemory, setSelectedMemory] = useState<MemoryKeepsake | null>(null);
-
-  // Formatted date string
-  const todayFormatted = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false
+  );
+  const tabActive = useSyncExternalStore(
+    subscribeVisibility,
+    getTabActiveSnapshot,
+    () => true
+  );
+  const needsRecovery = useSyncExternalStore(
+    subscribeRecoveryFlag,
+    getNeedsRecoverySnapshot,
+    () => false
+  );
 
   useEffect(() => {
-    if (!pair || loading) return;
+    if (!pair?.id || loading) return;
     let cancelled = false;
+    const activePairId = pair.id;
 
     (async () => {
       try {
         const res = await fetch("/api/dashboard-summary");
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("Failed to fetch dashboard summary");
         const data = await res.json();
         if (cancelled) return;
 
         if (data.counts) {
           setLettersCount(data.counts.letters || 0);
-          setMomentsCount(data.counts.moments || 0);
           setGratitudeCount(data.counts.gratitude || 0);
+          setMixtapeCount(data.counts.mixtapes || 0);
         }
-      } catch {
-        // Silently handle summary fetch error
+        if (data.recentLetters?.length > 0) setLatestLetter(data.recentLetters[0]);
+        if (data.recentGratitude?.length > 0) setLatestGratitude(data.recentGratitude[0]);
+        if (data.latestMixtape) setLatestMixtape(data.latestMixtape);
+
+        fetch(`/api/whisper?pairId=${activePairId}`)
+          .then((r) => r.json())
+          .then((whisperList) => {
+            if (cancelled) return;
+            if (Array.isArray(whisperList) && whisperList.length > 0) {
+              setLatestWhisper(whisperList[0]);
+              setWhisperCount(whisperList.length);
+            }
+          })
+          .catch(() => {});
+
+        const activities: RecentActivityItem[] = [];
+        const partnerName = partner?.display_name || "Partner";
+
+        ((data.recentLetters || []) as LetterSummary[]).forEach((l) => {
+          const isMe = l.sender_id === user?.id;
+          const t = l.sent_at ? new Date(l.sent_at).getTime() : 0;
+          activities.push({
+            id: l.id,
+            type: "letter",
+            text: isMe ? "You wrote a letter" : `${partnerName} sent you a letter`,
+            timestamp: Number.isNaN(t) ? 0 : t,
+          });
+        });
+
+        ((data.recentMoments || []) as MomentSummary[]).forEach((m) => {
+          const t = m.created_at ? new Date(m.created_at).getTime() : 0;
+          activities.push({
+            id: m.id,
+            type: "moment",
+            text: `Added memory: "${m.title || "Memory"}"`,
+            timestamp: Number.isNaN(t) ? 0 : t,
+          });
+        });
+
+        ((data.recentGratitude || []) as GratitudeSummary[]).forEach((g) => {
+          const isMe = g.user_id === user?.id;
+          const t = g.created_at ? new Date(g.created_at).getTime() : 0;
+          activities.push({
+            id: g.id,
+            type: "gratitude",
+            text: isMe ? "You added a gratitude note" : `${partnerName} added a gratitude note`,
+            timestamp: Number.isNaN(t) ? 0 : t,
+          });
+        });
+
+        activities.sort((a, b) => b.timestamp - a.timestamp);
+        setRecentActivities(activities.slice(0, 3));
+
+        const anniversaryDateISO = pair.started_dating_date || pair.created_at;
+        if (anniversaryDateISO) {
+          const startDate = new Date(anniversaryDateISO);
+          if (!Number.isNaN(startDate.getTime())) {
+            setAnniversaryDateFormatted(
+              startDate.toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })
+            );
+            setAnniversaryNotSet(false);
+          } else {
+            setAnniversaryNotSet(true);
+          }
+        } else {
+          setAnniversaryNotSet(true);
+        }
+      } catch (e) {
+        console.error("Dashboard summary fetch failed:", e);
+      } finally {
+        if (!cancelled) setFetchedPairId(activePairId);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [pair, loading]);
+  }, [pair?.id, pair?.started_dating_date, pair?.created_at, partner?.display_name, user?.id, loading]);
 
-  const checkRecoveryStatus = async () => {
-    if (!pair?.id || pair.status !== "active") return;
-    try {
-      const res = await fetch(`/api/vault/envelope?pairId=${encodeURIComponent(pair.id)}&type=recovery`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success) {
-          setHasRecoveryEnvelope(!!data.envelope);
-        }
-      }
-    } catch {}
+  const fetchingSummary = Boolean(pair?.id && fetchedPairId !== pair.id);
+
+  if (loading || fetchingSummary) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "var(--bg)" }}>
+        <Navigation />
+        <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
+      </div>
+    );
+  }
+
+  const anniversaryStart = pair?.started_dating_date || pair?.created_at;
+  const daysTogether = anniversaryStart
+    ? Math.max(1, Math.floor((mountNow - new Date(anniversaryStart).getTime()) / 86400000) + 1)
+    : 1;
+
+  const getGreeting = () => {
+    const hours = new Date().getHours();
+    if (hours >= 5 && hours < 12) return "Good morning";
+    if (hours >= 12 && hours < 17) return "Good afternoon";
+    return "Good evening";
   };
 
-  useEffect(() => {
-    if (!pair?.id || pair.status !== "active") return;
-    try {
-      const isDismissed = localStorage.getItem(`pairfect_dismiss_recovery_banner_${pair.id}`);
-      if (isDismissed === "true") {
-        setDismissBanner(true);
-      }
-    } catch {}
-    checkRecoveryStatus();
-  }, [pair?.id, pair?.status]);
+  const getRitualPrompt = () => {
+    const hours = new Date().getHours();
+    if (hours >= 5 && hours < 10)
+      return { text: "Start the day with a small note of gratitude.", icon: Coffee, href: "/gratitude-jar", label: "Write a note" };
+    if (hours >= 10 && hours < 14)
+      return { text: "Thinking of each other? Send a little letter.", icon: Sun, href: "/love-letter", label: "Write a letter" };
+    if (hours >= 14 && hours < 18)
+      return { text: "Take a moment: maybe play a game together.", icon: Sunset, href: "/play", label: "Play together" };
+    if (hours >= 18 && hours < 22)
+      return { text: "Tonight: maybe write them a goodnight letter.", icon: Moon, href: "/love-letter", label: "Write tonight" };
+    return { text: "Can't sleep? Leave a note for tomorrow.", icon: Moon, href: "/gratitude-jar", label: "Leave a note" };
+  };
+  const ritual = getRitualPrompt();
+  const RitualIcon = ritual.icon;
 
-  // Handle ESC key to dismiss memory preview modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSelectedMemory(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  const streakWeeks = Math.max(0, Math.floor((pair?.current_streak || 0) / 7));
-
-  const handleBannerMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!bannerRef.current) return;
-    const rect = bannerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    cardX.set(x);
-    cardY.set(y);
+  const getNarrativeSummary = () => {
+    if (daysTogether < 30) return `${daysTogether} days of choosing each other. The beginning of your story.`;
+    if (daysTogether < 100) return `${daysTogether} days of choosing each other. Still writing the first chapter.`;
+    if (daysTogether < 365) return `${daysTogether} days of choosing each other. Your story is growing.`;
+    const years = Math.floor(daysTogether / 365);
+    if (years === 1) return `${daysTogether} days of choosing each other. The first year of your story.`;
+    return `${daysTogether} days of choosing each other. ${years} years of your story.`;
   };
 
-  const handleBannerMouseLeave = () => {
-    cardX.set(0);
-    cardY.set(0);
-    setIsMascotExcited(false);
+  const isPairedActive = authStatus === "authenticated" && pairingStatus === "active";
+  const partnerName = partner?.display_name?.trim() || "your partner";
+  const selfName = profile?.display_name?.trim() || "You";
+
+  const handleSendHugWhisper = async (note: string) => {
+    const res = await sendPing(note);
+    if (!res.success) {
+      throw new Error(res.message || "Could not send hug right now.");
+    }
   };
 
-  const triggerMascotCheer = () => {
-    setIsMascotExcited(true);
-    setHeartsBurst((prev) => [...prev, Date.now()]);
-    setTimeout(() => {
-      setHeartsBurst((prev) => prev.slice(1));
-    }, 1200);
-  };
+  const heroPresenceLabel =
+    profilePresence.key === "partner_online"
+      ? "Live"
+      : profilePresence.key === "partner_offline"
+      ? "Partner offline"
+      : profilePresence.key === "presence_unavailable"
+      ? "Presence unavailable"
+      : profilePresence.label;
 
-  const partnerDisplayName = partner?.display_name || "Partner";
+  const glassHearts = [
+    { size: 68, left: "82%", top: "11%", color: "#FFD3E2", glow: 0.26, duration: 32, delay: 0, dx: [-16, 16, -16], dy: [-10, 10, -10], rot: [0, 8, 0] },
+    { size: 54, left: "12%", top: "70%", color: "#FFE8E2", glow: 0.24, duration: 38, delay: 2, dx: [-14, 14, -14], dy: [-16, 16, -16], rot: [0, -10, 0] },
+    { size: 38, left: "90%", top: "45%", color: "#EEDAF5", glow: 0.2, duration: 28, delay: 1, dx: [-10, 10, -10], dy: [-10, 10, -10], rot: [0, 12, 0] },
+    { size: 24, left: "22%", top: "14%", color: "#FFD6E8", glow: 0.16, duration: 30, delay: 1.5, dx: [-12, 12, -12], dy: [-12, 12, -12], rot: [0, 10, 0] },
+  ];
 
   return (
-    <div className="relative min-h-screen bg-[#FAF9F6] text-stone-900 font-sans selection:bg-rose-100 selection:text-rose-900">
+    <div
+      className="relative min-h-[100dvh] flex flex-col items-center overflow-x-hidden"
+      style={{ backgroundColor: "var(--bg)" }}
+    >
+      {/* Subtle Ambient Sanctuary Hearts */}
+      <div
+        className="absolute inset-0 pointer-events-none overflow-hidden select-none"
+        style={{ zIndex: 1 }}
+        aria-hidden="true"
+      >
+        {glassHearts.map((p, idx) => (
+          <motion.div
+            key={`heart-${idx}`}
+            className="absolute select-none pointer-events-none"
+            style={{ left: p.left, top: p.top, width: `${p.size}px`, height: `${p.size}px` }}
+            animate={
+              reducedMotion || !tabActive
+                ? { opacity: p.glow * 0.45 }
+                : { x: p.dx, y: p.dy, rotate: p.rot, opacity: [p.glow * 0.35, p.glow * 0.85, p.glow * 0.35] }
+            }
+            transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <svg viewBox="0 0 100 100" className="w-full h-full" fill="none">
+              <path
+                d="M 50 84 C 25 61, 8 41, 8 26 C 8 11, 25 4, 50 29 C 75 4, 92 11, 92 26 C 92 41, 75 61, 50 84 Z"
+                fill={p.color}
+                fillOpacity="0.35"
+                stroke="#FFFFFF"
+                strokeOpacity="0.65"
+                strokeWidth="1.2"
+              />
+            </svg>
+          </motion.div>
+        ))}
+      </div>
+
       <Navigation />
 
-      {/* Main Content Area with Desktop Sidebar Offset */}
-      <div className="lg:pl-60 xl:pl-64 min-h-screen pt-18 pb-10 sm:py-10 px-4 sm:px-8 flex justify-center">
-        <main className="w-full max-w-5xl space-y-8 select-none pb-24">
-          <PushOptInBanner />
-
-          {/* Couple Vault Recovery Backup Migration Banner */}
-          {pair?.status === "active" && hasRecoveryEnvelope === false && !dismissBanner && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 border border-amber-200/80 text-amber-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs"
-            >
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0 mt-0.5">
-                  <Key className="w-5 h-5 text-amber-600" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-heading font-bold text-sm text-stone-900">
-                      Back up your couple vault
-                    </h3>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full">
-                      Recommended
-                    </span>
-                  </div>
-                  <p className="text-xs text-stone-600 mt-0.5 leading-relaxed max-w-xl font-sans">
-                    Set up your 12-word recovery phrase so you can safely restore your encrypted photos and memories if you switch devices.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsRecoveryModalOpen(true)}
-                  className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-heading font-bold shadow-xs transition-colors cursor-pointer"
-                >
-                  Set up phrase
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDismissBanner(true);
-                    if (pair?.id && typeof window !== "undefined") {
-                      try {
-                        localStorage.setItem(`pairfect_dismiss_recovery_banner_${pair.id}`, "true");
-                      } catch {}
-                    }
-                  }}
-                  className="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-amber-100/50 transition-colors cursor-pointer"
-                  aria-label="Dismiss banner"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {/* ══════════════════════════════════════════════════
-              1. TOP HEADER: GREETING & DATE + LIVE PARTNER PRESENCE
-              ══════════════════════════════════════════════════ */}
-          <div className="flex items-center justify-between pt-2">
-            <div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-black text-stone-900 tracking-tight">
-                {authStatus === "loading" ? (
-                  <span
-                    className="inline-block h-8 sm:h-10 w-36 sm:w-44 rounded-xl bg-[#FFE4EA] animate-pulse align-middle"
-                    aria-label="Loading profile greeting"
-                  />
-                ) : profile?.display_name ? (
-                  `Hi ${profile.display_name}`
-                ) : (
-                  "Hi there"
-                )}
-              </h1>
-              <p className="text-xs sm:text-sm font-mono text-stone-500 mt-1">
-                {todayFormatted}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="w-10 h-10 rounded-full border border-stone-200 bg-white hover:bg-stone-50 flex items-center justify-center text-stone-600 shadow-2xs transition-colors cursor-pointer"
-                aria-label="Notifications"
-              >
-                <Bell className="w-4 h-4" />
-              </button>
-
-              {/* Unified Partner Presence Indicator (single source of truth from AuthProvider) */}
-              <Link
-                href="/profile"
-                data-testid="dashboard-partner-presence"
-                data-presence-state={profilePresence.key}
-                data-realtime-status={presenceStatus}
-                data-partner-online={partnerOnline ? "true" : "false"}
-                aria-label={profilePresence.accessibleStatus}
-                title={profilePresence.dashboardTooltip}
-                className="group relative inline-flex items-center gap-2.5 rounded-full bg-white/90 border border-[#F5CAD6] pl-1.5 pr-3 py-1 shadow-2xs hover:bg-[#FFF9FB] hover:border-[#F0B4C5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] focus-visible:ring-offset-2 transition-all"
-              >
-                <span className="relative flex items-center justify-center shrink-0">
-                  {/* Breathing halo pulse rendered strictly when Realtime confirms partner is online */}
-                  {profilePresence.key === "partner_online" && (
-                    <>
-                      <motion.span
-                        aria-hidden="true"
-                        className="absolute -inset-1.5 rounded-full bg-emerald-400/35 pointer-events-none"
-                        animate={{
-                          scale: [1, 1.35, 1],
-                          opacity: [0.8, 0.15, 0.8],
-                        }}
-                        transition={{
-                          duration: 2.8,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                        }}
-                      />
-                      <motion.span
-                        aria-hidden="true"
-                        className="absolute -inset-2.5 rounded-full bg-rose-400/20 pointer-events-none"
-                        animate={{
-                          scale: [1, 1.5, 1],
-                          opacity: [0.55, 0.05, 0.55],
-                        }}
-                        transition={{
-                          duration: 2.8,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                          delay: 0.45,
-                        }}
-                      />
-                    </>
-                  )}
-
-                  <UserAvatar
-                    avatarUrl={partner?.avatar_url}
-                    displayName={
-                      pairingStatus === "active" ? partnerDisplayName : undefined
-                    }
-                    alt={
-                      pairingStatus === "active"
-                        ? `${partnerDisplayName} avatar`
-                        : "Partner status avatar"
-                    }
-                    isLoading={authStatus === "loading" || pairingStatus === "loading"}
-                    fallbackInitial={
-                      authStatus === "signed_out"
-                        ? "G"
-                        : pairingStatus === "pending"
-                        ? "…"
-                        : "?"
-                    }
-                    size="lg"
-                    className={
-                      profilePresence.key === "partner_online"
-                        ? "border-2 border-emerald-500"
-                        : "border border-[#F5CAD6]"
-                    }
-                  />
-
-                  {authStatus !== "loading" && pairingStatus !== "loading" && (
-                    <span className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-white p-[2px] border border-[#F5CAD6] shadow-xs">
-                      <PresenceDot
-                        tone={profilePresence.dotTone}
-                        showPulse={profilePresence.showOnlinePulse}
-                      />
-                    </span>
-                  )}
-                </span>
-
-                <span className="flex flex-col min-w-0 text-left">
-                  {authStatus === "loading" || pairingStatus === "loading" ? (
-                    <>
-                      <span className="h-3 w-16 rounded bg-[#FFE4EA] animate-pulse mb-1" />
-                      <span className="h-2.5 w-20 rounded bg-stone-100 animate-pulse" />
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-heading font-bold text-xs text-[#24141E] truncate max-w-[112px] sm:max-w-[150px]">
-                        {pairingStatus === "active"
-                          ? partnerDisplayName
-                          : authStatus === "signed_out"
-                          ? "Guest mode"
-                          : pairingStatus === "pending"
-                          ? "Invite sent"
-                          : "Shared space"}
-                      </span>
-                      <span className="text-[10px] font-mono text-[#573846] truncate max-w-[112px] sm:max-w-[150px]">
-                        {profilePresence.label}
-                      </span>
-                    </>
-                  )}
-                </span>
-
-                {/* Desktop Hover Tooltip */}
-                <span className="hidden sm:block absolute right-0 top-13 px-2.5 py-1 rounded-lg bg-[#24141E]/95 text-white text-[11px] font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity pointer-events-none z-30 shadow-md">
-                  {profilePresence.dashboardTooltip}
-                </span>
-              </Link>
-            </div>
+      <motion.main
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35 }}
+        className="relative max-w-6xl mx-auto w-full px-5 sm:px-6 md:pl-36 md:pr-12 pt-24 pb-32 space-y-8"
+        style={{ zIndex: 10 }}
+      >
+        {/* TOP GREETING + PARTNER PRESENCE HEADER */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)]/70 pb-5">
+          <div className="space-y-1.5 text-left">
+            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-[var(--burgundy)] font-bold">
+              {getGreeting()}
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl text-[var(--text)] tracking-tight leading-tight">
+              {profile?.display_name || "Love"}
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--text-soft)]">
+              {getNarrativeSummary()}
+            </p>
           </div>
 
-          {/* ══════════════════════════════════════════════════
-              2. TOP 3 STAT CARDS ROW
-              ══════════════════════════════════════════════════ */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6">
-            
-            {/* Card 1: Activities Tried */}
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
+            {/* Truthful Separated Partner Presence Pill */}
             <Link
-              href="/play"
-              className="md:col-span-3 p-5 rounded-3xl bg-white border border-stone-200/90 shadow-2xs hover:border-stone-400 transition-all flex items-center gap-4 cursor-pointer group"
+              href={isPairedActive ? "/profile" : "/onboarding"}
+              data-testid="dashboard-partner-presence"
+              data-presence-state={profilePresence.key}
+              className={`flex items-center gap-2.5 pl-2 pr-3.5 py-1.5 rounded-full bg-[var(--paper-warm)] border border-[var(--border)] shadow-xs transition-all hover:bg-[var(--bg-secondary)] ${
+                profilePresence.showOnlinePulse ? "ring-2 ring-emerald-500/80 ring-offset-1" : ""
+              }`}
             >
-              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-500 shrink-0 group-hover:scale-105 transition-transform">
-                <MapPin className="w-6 h-6" />
-              </div>
-              <div>
-                <p className="font-heading font-black text-2xl text-stone-900 leading-none">
-                  1 <span className="text-xs text-stone-400 font-mono font-normal">of 22</span>
+              <UserAvatar
+                avatarUrl={isPairedActive ? partner?.avatar_url : selfAvatarUrl}
+                displayName={isPairedActive ? partnerName : selfName}
+                fallbackInitial={(isPairedActive ? partnerName : selfName).charAt(0).toUpperCase()}
+                size="sm"
+              />
+              <div className="leading-tight text-left">
+                <p className="font-heading font-bold text-xs text-[var(--text)] truncate max-w-[120px]">
+                  {isPairedActive ? partnerName : selfName}
                 </p>
-                <p className="text-[11px] font-mono text-stone-500 mt-1 uppercase tracking-wider">
-                  Tried
+                <p className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-soft)]">
+                  <PresenceDot
+                    tone={profilePresence.dotTone}
+                    showPulse={profilePresence.showOnlinePulse}
+                  />
+                  <span>{profilePresence.label}</span>
                 </p>
               </div>
             </Link>
 
-            {/* Card 2: Green Streak Card with CoupleBeansMascot & Spring Physics */}
-            <motion.div
-              onClick={() => setIsPaywallOpen(true)}
-              whileHover={{ scale: 1.025, y: -4 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 350, damping: 26 }}
-              className="md:col-span-6 p-5 sm:p-6 rounded-3xl bg-[#22C55E] text-white shadow-md flex items-center justify-between gap-4 relative overflow-hidden cursor-pointer group"
-              role="button"
-              tabIndex={0}
-              aria-label="Open Plus upgrade options"
-            >
-              <div className="space-y-1.5 z-10">
-                <div className="flex items-center gap-2 font-heading font-black text-2xl sm:text-3xl">
-                  {/* Lightning bolt with gentle pulsing glow */}
-                  <motion.div
-                    animate={{
-                      scale: [1, 1.2, 1],
-                      filter: [
-                        "drop-shadow(0 0 2px rgba(255,255,255,0.4))",
-                        "drop-shadow(0 0 10px rgba(255,255,255,0.95))",
-                        "drop-shadow(0 0 2px rgba(255,255,255,0.4))",
-                      ],
-                    }}
-                    transition={{
-                      duration: 2.2,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                    className="shrink-0"
-                  >
-                    <Zap className="w-6 h-6 sm:w-7 sm:h-7 fill-white text-white" />
-                  </motion.div>
-                  <span>{streakWeeks} Week streak</span>
-                </div>
-                <p className="text-xs font-sans text-emerald-50 leading-snug max-w-xs">
-                  Make a strip or play a game together to start one
-                </p>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-emerald-100 bg-white/15 hover:bg-white/25 px-2.5 py-0.5 rounded-full transition-colors">
-                  <Sparkles className="w-3 h-3 text-yellow-200" />
-                  <span>Tap to explore Plus perks</span>
-                </div>
+            {isPairedActive && (
+              <div className="sm:hidden">
+                <MorphPopover
+                  label="Send hug"
+                  icon={<Heart className="size-3.5 text-[var(--burgundy)] fill-[var(--burgundy)]/20" />}
+                  placeholder={`Write a sweet whisper to ${partnerName}...`}
+                  sentLabel="Hug sent ♡"
+                  submitLabel="Send"
+                  onSubmit={handleSendHugWhisper}
+                  align="start"
+                />
               </div>
+            )}
 
-              {/* Signature Hugging Mascot with organic breathing and swaying motion */}
-              <motion.div
-                animate={{
-                  y: [0, -5, 0],
-                  rotate: [-2, 2, -2],
-                  scale: [1, 1.025, 1],
-                }}
-                transition={{
-                  duration: 3.6,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="relative z-10 shrink-0 -mr-2"
-              >
-                <CoupleBeansMascot className="w-24 h-18 sm:w-28 sm:h-20" />
-              </motion.div>
-
-              {/* Background Glow */}
-              <div className="absolute inset-0 bg-gradient-to-r from-emerald-600 to-green-500 opacity-90" />
-            </motion.div>
-
-            {/* Card 3: Photo Strips */}
             <Link
-              href="/photo-booth"
-              className="md:col-span-3 p-5 rounded-3xl bg-white border border-stone-200/90 shadow-2xs hover:border-stone-400 transition-all flex items-center gap-4 cursor-pointer group"
+              href="/profile"
+              className="hidden sm:block flex-shrink-0 transition-transform hover:scale-[1.03] active:scale-[0.97]"
+              title="Customize Us / Profile"
             >
-              <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-500 shrink-0 group-hover:scale-105 transition-transform">
-                <Film className="w-6 h-6" />
-              </div>
-              <div>
-                <p className="font-heading font-black text-2xl text-stone-900 leading-none">
-                  {momentsCount}
-                </p>
-                <p className="text-[11px] font-mono text-stone-500 mt-1 uppercase tracking-wider">
-                  Photo strips
-                </p>
-              </div>
+              <PairfectPortrait className="w-16 h-16 rounded-2xl shadow-xs border border-[var(--border)]" />
             </Link>
-
           </div>
+        </div>
 
-          {/* ══════════════════════════════════════════════════
-              3. TODAY'S QUESTION BANNER (CORAL GRADIENT WITH 3D TILT & EXCITED MASCOT)
-              ══════════════════════════════════════════════════ */}
-          <motion.div
-            ref={bannerRef}
-            onMouseMove={handleBannerMouseMove}
-            onMouseLeave={handleBannerMouseLeave}
-            style={{
-              rotateX,
-              rotateY,
-              transformStyle: "preserve-3d",
-              perspective: 1000,
-            }}
-            className="rounded-3xl bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white p-6 sm:p-8 shadow-md relative overflow-hidden transition-shadow duration-300 hover:shadow-xl"
-          >
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-              
-              <div className="space-y-3 max-w-xl">
-                {/* Badges */}
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs font-mono text-xs font-bold text-white flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" /> Today&apos;s question
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-xs font-mono text-xs font-bold text-white">
-                    Honest
-                  </span>
-                </div>
-
-                {/* Question with Shimmer Sweep on load */}
-                <div className="relative overflow-hidden inline-block pr-2">
-                  <h2 className="text-xl sm:text-2xl font-heading font-black text-white leading-snug">
-                    What do you wish I understood without you having to explain it?
-                  </h2>
-                  {/* Subtle shimmer sweep across the question text */}
-                  <motion.div
-                    className="absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none"
-                    initial={{ x: "-120%" }}
-                    animate={{ x: "220%" }}
-                    transition={{
-                      duration: 2.2,
-                      repeat: Infinity,
-                      repeatDelay: 3.5,
-                      ease: "easeInOut",
-                    }}
-                  />
-                </div>
-
-                {/* Subtext synced with single source of truth Partner Presence state */}
-                <div
-                  data-testid="dashboard-hero-presence"
-                  data-presence-state={profilePresence.key}
-                  className="flex items-center gap-2.5 text-xs font-sans text-rose-100 flex-wrap"
-                >
-                  <div className="relative flex items-center justify-center">
-                    {profilePresence.key === "partner_online" && (
-                      <motion.span
-                        aria-hidden="true"
-                        className="absolute -inset-1 rounded-full bg-white/40 pointer-events-none"
-                        animate={{
-                          scale: [1, 1.45, 1],
-                          opacity: [0.7, 0.1, 0.7],
-                        }}
-                        transition={{
-                          duration: 2.4,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                        }}
-                      />
-                    )}
-                    <UserAvatar
-                      avatarUrl={partner?.avatar_url}
-                      displayName={
-                        pairingStatus === "active" ? partnerDisplayName : undefined
-                      }
-                      alt={
-                        pairingStatus === "active"
-                          ? `${partnerDisplayName} avatar`
-                          : "Shared space avatar"
-                      }
-                      isLoading={authStatus === "loading" || pairingStatus === "loading"}
-                      fallbackInitial={
-                        pairingStatus === "pending"
-                          ? "…"
-                          : authStatus === "signed_out"
-                          ? "G"
-                          : "♡"
-                      }
-                      size="sm"
-                      className="!w-5 !h-5 !text-[10px] !border-white/60 !bg-white/25 !text-white relative z-10"
-                    />
-                  </div>
-                  <span className="font-medium">
-                    {authStatus === "loading" || pairingStatus === "loading"
-                      ? "Checking shared space..."
-                      : authStatus === "signed_out"
-                      ? "Sign in to share daily questions"
-                      : pairingStatus === "active"
-                      ? `Paired with ${partnerDisplayName}`
-                      : pairingStatus === "pending"
-                      ? "Invite pending"
-                      : pairingStatus === "inactive"
-                      ? "Pair inactive"
-                      : pairingStatus === "unavailable"
-                      ? "Status unavailable"
-                      : "Not paired yet"}
-                  </span>
-                  {authStatus !== "loading" && pairingStatus !== "loading" && (
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono ${
-                        profilePresence.key === "partner_online"
-                          ? "bg-emerald-500/25 border border-emerald-300/40 text-emerald-100"
-                          : "bg-white/15 border border-white/25 text-rose-50"
-                      }`}
-                    >
-                      <PresenceDot
-                        tone={profilePresence.dotTone}
-                        showPulse={profilePresence.showOnlinePulse}
-                      />
-                      <span>
-                        {profilePresence.key === "partner_online"
-                          ? "Live"
-                          : profilePresence.label}
-                      </span>
-                    </span>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Link
-                    href="/checkin"
-                    className="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm hover:scale-105 active:scale-95 transition-all"
-                  >
-                    Answer
-                  </Link>
-                  <span className="text-xs font-mono text-rose-100 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> New card in 12h 35m
-                  </span>
-                </div>
-              </div>
-
-              {/* Mascot Beans holding card: Blushes and raises card on hover or click */}
+        {/* MAIN HERO & WIDGETS GRID (OG 108cf5c Layout) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* LEFT COLUMN: WAX-SEAL ENVELOPE HERO */}
+          <div className="lg:col-span-7 flex flex-col items-center text-center lg:items-start lg:text-left space-y-6">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+              {isPairedActive && (
+                <AvatarStack size={30}>
+                  <UserAvatar avatarUrl={selfAvatarUrl} displayName={selfName} size="sm" />
+                  <UserAvatar avatarUrl={partner?.avatar_url} displayName={partnerName} size="sm" />
+                </AvatarStack>
+              )}
               <div
-                className="shrink-0 flex justify-center md:justify-end cursor-pointer select-none group"
-                onMouseEnter={() => setIsMascotExcited(true)}
-                onMouseLeave={() => setIsMascotExcited(false)}
-                onClick={triggerMascotCheer}
-                role="button"
-                tabIndex={0}
-                aria-label="Interactive couple mascot"
+                data-testid="dashboard-hero-presence"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--paper-warm)] border border-[var(--border)] text-[11px] font-mono font-bold text-[var(--text-soft)] shadow-2xs"
               >
-                <div className="relative">
-                  {/* Soft rosy blush background glow */}
-                  <motion.div
-                    className="absolute -inset-4 rounded-full bg-rose-300/40 blur-xl pointer-events-none"
-                    animate={{
-                      scale: isMascotExcited ? 1.45 : 0.85,
-                      opacity: isMascotExcited ? 0.95 : 0.2,
-                    }}
-                    transition={{ type: "spring", stiffness: 320, damping: 25 }}
-                  />
-
-                  {/* Mascot body with spring bounce & blush tilt */}
-                  <motion.div
-                    animate={
-                      isMascotExcited
-                        ? { scale: 1.08, y: -8, rotate: [-2, 2, -2, 0] }
-                        : { scale: 1, y: 0, rotate: 0 }
-                    }
-                    transition={{ type: "spring", stiffness: 360, damping: 22 }}
-                  >
-                    <CoupleBeansMascot className="w-32 h-24 sm:w-36 sm:h-28" />
-                  </motion.div>
-
-                  {/* Raised Question Card */}
-                  <motion.div
-                    className="absolute -top-2 -right-1 w-10 h-13 bg-white rounded-lg shadow-xl border border-rose-200 flex flex-col items-center justify-center text-rose-500 font-bold text-xs select-none"
-                    animate={
-                      isMascotExcited
-                        ? { y: -16, rotate: 16, scale: 1.2 }
-                        : { y: 0, rotate: 6, scale: 1 }
-                    }
-                    transition={{ type: "spring", stiffness: 380, damping: 20 }}
-                  >
-                    <span className="text-sm leading-none">♥</span>
-                    <span className="text-[9px] font-mono tracking-tighter text-rose-400 font-black mt-0.5">
-                      ASK
-                    </span>
-                  </motion.div>
-
-                  {/* Heart burst sparkles on click/hover */}
-                  <AnimatePresence>
-                    {heartsBurst.map((id) => (
-                      <motion.div
-                        key={id}
-                        initial={{ opacity: 1, scale: 0.4, y: 0 }}
-                        animate={{ opacity: 0, scale: 1.4, y: -40 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.9, ease: "easeOut" }}
-                        className="absolute -top-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 pointer-events-none text-rose-100"
-                      >
-                        <span className="text-base">💖</span>
-                        <span className="text-xs">✨</span>
-                        <span className="text-sm">🌸</span>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-
-                  {/* Hint tooltip */}
-                  <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-[9px] font-mono text-rose-100/90 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-                    Tap to cheer
-                  </span>
-                </div>
-              </div>
-
-            </div>
-          </motion.div>
-
-          {/* ══════════════════════════════════════════════════
-              4. OUR WEEK & OUR MOMENTS SPLIT ROW
-              ══════════════════════════════════════════════════ */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {/* Left Card: Our week */}
-            <div className="p-6 rounded-3xl bg-white border border-stone-200/90 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-heading font-black text-base text-stone-900">
-                  Our week
-                </h3>
-                <div className="flex items-center gap-2 text-[10px] font-mono text-stone-400">
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-rose-400" /> strips
-                  </span>
-                  <span>·</span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-blue-400" /> games
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <p className="font-heading font-black text-3xl text-stone-900">
-                  0 <span className="text-sm font-sans font-normal text-stone-500">moments together</span>
-                </p>
-                <p className="text-xs font-sans text-stone-500 mt-1">
-                  Your week starts with one game.
-                </p>
-              </div>
-
-              {/* Day of week track */}
-              <div className="flex items-center justify-between pt-2 px-2 text-center font-mono text-xs text-stone-400 font-bold">
-                {["W", "T", "F", "S", "S", "M", "T"].map((day, idx) => (
-                  <div key={idx} className="space-y-1.5 flex flex-col items-center">
-                    <span className={`w-2 h-2 rounded-full ${idx === 6 ? "bg-rose-500" : "bg-stone-200"}`} />
-                    <span className={idx === 6 ? "text-rose-600 font-black" : ""}>{day}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Card: Our moments */}
-            <div className="p-6 rounded-3xl bg-white border border-stone-200/90 shadow-2xs space-y-4 flex flex-col justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-heading font-bold text-stone-900">
-                <span className="w-2 h-2 rounded-full bg-rose-400" />
-                <span className="w-2 h-2 rounded-full bg-blue-400" />
-                <span>Our moments</span>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-heading font-black text-base text-stone-900">
-                  Moments, just for two
-                </p>
-                <p className="text-xs font-sans text-stone-500 leading-relaxed">
-                  Sign in, then connect with your partner to send each other moments.
-                </p>
-              </div>
-
-              <div>
-                {!user ? (
-                  <Link
-                    href="/login"
-                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-sky-500 hover:opacity-95 text-white font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs"
-                  >
-                    <span>Sign in</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/moments"
-                    className="w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs"
-                  >
-                    <span>View moments</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-
-          </div>
-
-          {/* ══════════════════════════════════════════════════
-              5. JUMP IN QUICK ACTIONS ROW
-              ══════════════════════════════════════════════════ */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-stone-900">
-                JUMP IN
-              </p>
-              <Link href="/play" className="text-xs font-mono font-bold text-rose-500 hover:text-rose-600">
-                Edit
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-              {[
-                { name: "Photobooth", href: "/photo-booth", icon: Camera, bg: "bg-rose-50 border-rose-200 text-rose-500" },
-                { name: "Know Me", href: "/play/love-match", icon: HelpCircle, bg: "bg-blue-50 border-blue-200 text-blue-500" },
-                { name: "Draw", href: "/play", icon: Palette, bg: "bg-indigo-50 border-indigo-200 text-indigo-500" },
-                { name: "Arcade", href: "/play", icon: Gamepad2, bg: "bg-purple-50 border-purple-200 text-purple-500" },
-                { name: "Truth or Dare", href: "/roulette", icon: Flame, bg: "bg-pink-50 border-pink-200 text-pink-500" },
-                { name: "Court", href: "/vibe-judge", icon: Scale, bg: "bg-amber-50 border-amber-200 text-amber-500" },
-              ].map((act, idx) => {
-                const Icon = act.icon;
-                return (
-                  <Link
-                    key={idx}
-                    href={act.href}
-                    className="p-4 rounded-2xl bg-white border border-stone-200 hover:border-stone-900 transition-all flex flex-col items-center justify-center text-center gap-2 group shadow-2xs cursor-pointer"
-                  >
-                    <div className={`w-12 h-12 rounded-2xl border ${act.bg} flex items-center justify-center group-hover:scale-110 transition-transform shadow-2xs`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className="font-heading font-bold text-xs text-stone-900">
-                      {act.name}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ══════════════════════════════════════════════════
-              6. WHICH GAME SHOULD WE MAKE NEXT? VOTING ROW
-              ══════════════════════════════════════════════════ */}
-          <div className="p-6 rounded-3xl bg-white border border-stone-200/90 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-heading font-bold text-sm text-stone-900">
-                  Which game should we make next?
-                </h3>
-                <p className="text-xs text-stone-500">
-                  Tap the ones you&apos;d play together.
-                </p>
-              </div>
-              <Link href="/play" className="text-xs font-mono font-bold text-rose-500 hover:text-rose-600">
-                See all &gt;
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { title: "Photobooth date", src: "/booth/couple-heart.jpg" },
-                { title: "Airport reunion", src: "/booth/couple-reunion.jpg" },
-                { title: "Cozy cafe morning", src: "/booth/couple-cozy.jpg" },
-                { title: "Late night laughter", src: "/booth/couple-peace.jpg" },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-2xl border border-stone-200 overflow-hidden bg-stone-50 hover:border-stone-900 transition-all group cursor-pointer"
-                >
-                  <div className="relative aspect-4/3 overflow-hidden bg-stone-200">
-                    <Image
-                      src={item.src}
-                      alt={item.title}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform"
-                    />
-                  </div>
-                  <div className="p-2.5 text-center">
-                    <p className="font-heading font-bold text-xs text-stone-900 truncate">
-                      {item.title}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ══════════════════════════════════════════════════
-              7. YOUR MEMORIES ROW: INTERACTIVE POLAROIDS & PHOTOSTRIPS
-              ══════════════════════════════════════════════════ */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2">
-                <p className="font-mono text-xs font-bold uppercase tracking-wider text-stone-900">
-                  YOUR MEMORIES
-                </p>
-                <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-mono font-bold">
-                  Interactive keepsakes
+                <PresenceDot
+                  tone={profilePresence.dotTone}
+                  showPulse={profilePresence.showOnlinePulse}
+                />
+                <span>
+                  {isPairedActive ? `Paired with ${partnerName} · ${heroPresenceLabel}` : heroPresenceLabel}
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/photo-booth"
-                  className="text-xs font-mono font-bold text-rose-500 hover:text-rose-600 transition-colors"
-                >
-                  + New strip
-                </Link>
-                <Link
-                  href="/moments"
-                  className="text-xs font-mono font-bold text-stone-500 hover:text-stone-800 transition-colors"
-                >
-                  Scrapbook &gt;
-                </Link>
-              </div>
             </div>
 
-            {/* Keepsakes Row with Spring Physics Tilt */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
-              
-              {/* Polaroid 1: Golden Hour */}
-              <motion.div
-                whileHover={{
-                  scale: 1.05,
-                  y: -8,
-                  rotate: 0,
-                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08)",
-                }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                style={{ rotate: SAMPLE_MEMORIES[0].rotation }}
-                onClick={() => setSelectedMemory(SAMPLE_MEMORIES[0])}
-                className="cursor-pointer group relative bg-white p-3.5 pb-4 rounded-2xl border border-stone-200/90 shadow-2xs select-none"
-                role="button"
-                tabIndex={0}
-                aria-label={`Preview ${SAMPLE_MEMORIES[0].title}`}
-              >
-                {/* Washi tape accent */}
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-3.5 bg-amber-100/80 border border-amber-200/60 rounded-xs shadow-2xs rotate-1 z-10 pointer-events-none" />
-
-                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-stone-100">
-                  <Image
-                    src={SAMPLE_MEMORIES[0].images[0]}
-                    alt={SAMPLE_MEMORIES[0].title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-stone-900/0 group-hover:bg-stone-900/10 transition-colors flex items-center justify-center">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-xs text-stone-900 text-[10px] font-mono px-2 py-0.5 rounded-full shadow-xs">
-                      Tap to open
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 space-y-0.5 px-0.5">
-                  <p className="font-heading font-black text-xs text-stone-900 truncate">
-                    {SAMPLE_MEMORIES[0].title}
-                  </p>
-                  <p className="text-[10px] font-mono text-stone-500">
-                    {SAMPLE_MEMORIES[0].date}
-                  </p>
-                </div>
-              </motion.div>
-
-              {/* Photostrip 2: 3-Shot Strip */}
-              <motion.div
-                whileHover={{
-                  scale: 1.05,
-                  y: -8,
-                  rotate: 0,
-                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08)",
-                }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                style={{ rotate: SAMPLE_MEMORIES[1].rotation }}
-                onClick={() => setSelectedMemory(SAMPLE_MEMORIES[1])}
-                className="cursor-pointer group relative bg-stone-900 p-2.5 pb-3 rounded-2xl border border-stone-800 shadow-2xs select-none text-white"
-                role="button"
-                tabIndex={0}
-                aria-label={`Preview ${SAMPLE_MEMORIES[1].title}`}
-              >
-                {/* Washi tape accent */}
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-10 h-3.5 bg-rose-200/80 border border-rose-300/60 rounded-xs shadow-2xs -rotate-2 z-10 pointer-events-none" />
-
-                <div className="space-y-1.5">
-                  {SAMPLE_MEMORIES[1].images.map((src, i) => (
-                    <div key={i} className="relative aspect-4/3 w-full rounded-lg overflow-hidden bg-stone-800">
-                      <Image
-                        src={src}
-                        alt={`Pose ${i + 1}`}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-2 text-center space-y-0.5">
-                  <p className="font-heading font-black text-[11px] text-stone-100 tracking-tight">
-                    {SAMPLE_MEMORIES[1].title}
-                  </p>
-                  <p className="text-[9px] font-mono text-stone-400">
-                    {SAMPLE_MEMORIES[1].date} · 3 poses
-                  </p>
-                </div>
-              </motion.div>
-
-              {/* Polaroid 3: Cozy Blanket Fort */}
-              <motion.div
-                whileHover={{
-                  scale: 1.05,
-                  y: -8,
-                  rotate: 0,
-                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08)",
-                }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                style={{ rotate: SAMPLE_MEMORIES[2].rotation }}
-                onClick={() => setSelectedMemory(SAMPLE_MEMORIES[2])}
-                className="cursor-pointer group relative bg-white p-3.5 pb-4 rounded-2xl border border-stone-200/90 shadow-2xs select-none"
-                role="button"
-                tabIndex={0}
-                aria-label={`Preview ${SAMPLE_MEMORIES[2].title}`}
-              >
-                {/* Washi tape accent */}
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-3.5 bg-sky-100/80 border border-sky-200/60 rounded-xs shadow-2xs rotate-2 z-10 pointer-events-none" />
-
-                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-stone-100">
-                  <Image
-                    src={SAMPLE_MEMORIES[2].images[0]}
-                    alt={SAMPLE_MEMORIES[2].title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-stone-900/0 group-hover:bg-stone-900/10 transition-colors flex items-center justify-center">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-xs text-stone-900 text-[10px] font-mono px-2 py-0.5 rounded-full shadow-xs">
-                      Tap to open
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 space-y-0.5 px-0.5">
-                  <p className="font-heading font-black text-xs text-stone-900 truncate">
-                    {SAMPLE_MEMORIES[2].title}
-                  </p>
-                  <p className="text-[10px] font-mono text-stone-500">
-                    {SAMPLE_MEMORIES[2].date}
-                  </p>
-                </div>
-              </motion.div>
-
-              {/* Action Card: Photobooth Creator with CoupleBeansMascot */}
-              <div className="p-4 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-3 flex flex-col justify-between self-stretch">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-heading font-black text-sm text-stone-900">
-                      Take your next strip
-                    </h4>
-                    <span className="text-xs">📸</span>
-                  </div>
-                  <p className="text-xs text-stone-500 leading-snug">
-                    Step inside the photobooth together. Every strip is saved to your shared scrapbook forever.
-                  </p>
-                </div>
-
-                {/* Mascot Beans Cheer */}
-                <div className="py-1 flex justify-center">
-                  <CoupleBeansMascot className="w-20 h-16" />
-                </div>
-
-                <div className="space-y-2 pt-1">
-                  <Link
-                    href="/photo-booth"
-                    className="w-full py-2 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-                  >
-                    <span>Open Photobooth</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    href="/moments"
-                    className="w-full py-1.5 px-3 rounded-xl border border-stone-200 hover:border-stone-400 text-stone-700 font-mono text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-colors"
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-stone-400" />
-                    <span>View Scrapbook</span>
-                  </Link>
-                </div>
-              </div>
-
-            </div>
-          </div>
-
-          {/* ══════════════════════════════════════════════════
-              8. LETTERS TO THE FUTURE BANNER
-              ══════════════════════════════════════════════════ */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-stone-900">
-                LETTERS TO THE FUTURE
-              </p>
-              <Link href="/love-letter" className="text-xs font-mono font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1">
-                <span>✎</span> Write
-              </Link>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white border border-stone-200 flex items-center justify-between gap-4 shadow-2xs">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-500 shrink-0">
-                  <Mail className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="font-heading font-bold text-sm text-stone-900">
-                    A letter that opens years from now
-                  </h4>
-                  <p className="text-xs text-stone-500">
-                    To the one you&apos;re with, or to future you.
-                  </p>
-                </div>
-              </div>
+            <div className="flex justify-center w-full lg:justify-start">
               <Link
                 href="/love-letter"
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-sky-500 text-white font-mono text-xs font-bold uppercase tracking-wider shrink-0 shadow-xs"
+                className="block w-full max-w-[380px] transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                title="Open Love Letters"
               >
-                Write a letter &gt;
+                <HomeEnvelope partnerName={partnerName} />
+              </Link>
+            </div>
+
+            <div className="space-y-4 flex flex-col items-center lg:items-start w-full">
+              <p className="font-heading text-2xl text-[var(--text)] leading-tight">
+                A letter is waiting for you.
+              </p>
+              <Link
+                href="/love-letter"
+                className="py-3 px-8 text-xs font-mono uppercase tracking-widest text-white rounded-full shadow-sm cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                style={{
+                  backgroundColor: "var(--burgundy)",
+                  boxShadow: "0 4px 14px rgba(232, 82, 125, 0.25)",
+                }}
+              >
+                Open Letter -&gt;
               </Link>
             </div>
           </div>
 
-          {/* Meanwhile Card & City Selector for Timezone / Location */}
-          <MeanwhileCard
-            userProfile={profile}
-            partnerProfile={partner}
-            onOpenCitySelector={() => setIsCityModalOpen(true)}
-          />
+          {/* RIGHT COLUMN: DIGITAL BOUQUETS + JAR/ACTIVITY + ANNIVERSARY */}
+          <div className="lg:col-span-5 flex flex-col space-y-5">
+            <Link
+              href="/bouquet"
+              className="p-5 rounded-[20px] border flex items-center justify-between gap-4 cursor-pointer transition-all hover:translate-y-[-2px] hover:shadow-md group"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border)",
+                boxShadow: "0 4px 16px var(--shadow)",
+              }}
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF6B95]/15 to-[var(--burgundy)]/15 border border-[#FF6B95]/30 flex items-center justify-center text-[var(--burgundy)] shrink-0">
+                  <Flower2 className="w-5 h-5 text-[var(--burgundy)]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-heading font-bold text-base text-[var(--text)]">
+                      Digital Bouquets
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold uppercase">
+                      New
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-soft)] truncate">
+                    {partner?.display_name
+                      ? `Pick fresh blooms for ${partner.display_name}`
+                      : "Handpick botanical blooms & personal note"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0 px-3.5 py-1.5 rounded-full bg-[var(--burgundy)] text-white text-xs font-mono font-medium shadow-xs">
+                <span>Create</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </div>
+            </Link>
 
-          <CitySelectorModal
-            isOpen={isCityModalOpen}
-            onClose={() => setIsCityModalOpen(false)}
-            onCitySelected={() => refreshSession(false)}
-          />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Link
+                href="/gratitude-jar"
+                className="p-5 rounded-[20px] border flex flex-col items-center text-center justify-between space-y-3 cursor-pointer transition-all hover:translate-y-[-2px] hover:shadow-md"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  borderColor: "var(--border)",
+                  boxShadow: "0 4px 16px var(--shadow)",
+                }}
+              >
+                <div className="w-full flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-soft)] font-semibold">
+                    Gratitude Jar
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-[var(--burgundy)]">
+                    {gratitudeCount} notes
+                  </span>
+                </div>
+                <GlassJarSketch />
+                <span className="text-[11px] font-mono font-bold text-[var(--burgundy)]">
+                  Drop a note -&gt;
+                </span>
+              </Link>
 
-          <PlusPaywallModal
-            isOpen={isPaywallOpen}
-            onClose={() => setIsPaywallOpen(false)}
-          />
+              <div
+                className="p-5 rounded-[20px] border flex flex-col justify-between space-y-3"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  borderColor: "var(--border)",
+                  boxShadow: "0 4px 16px var(--shadow)",
+                }}
+              >
+                <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-soft)] font-semibold">
+                  Recent Activity
+                </p>
+                <div className="space-y-2.5 flex-1 flex flex-col justify-center">
+                  {recentActivities.length > 0 ? (
+                    recentActivities.map((act) => (
+                      <Link
+                        key={act.id}
+                        href={
+                          act.type === "letter"
+                            ? "/love-letter"
+                            : act.type === "moment"
+                            ? "/stories"
+                            : "/gratitude-jar"
+                        }
+                        className="text-[11px] text-[var(--text-soft)] flex items-start gap-1.5 leading-snug hover:text-[var(--burgundy)] transition-colors"
+                      >
+                        <span className="text-[var(--burgundy)]">*</span>
+                        <span className="text-[var(--text)] font-medium line-clamp-2">{act.text}</span>
+                      </Link>
+                    ))
+                  ) : (
+                    <p className="text-[11px] font-mono text-[var(--text-soft)]">
+                      No recent activity yet
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
 
-          <RecoveryPhraseModal
-            isOpen={isRecoveryModalOpen}
-            onClose={() => {
-              setIsRecoveryModalOpen(false);
-              checkRecoveryStatus();
-            }}
-            pairId={pair?.id}
-          />
-
-          {/* ══════════════════════════════════════════════════
-              9. INTERACTIVE MEMORIES PREVIEW MODAL
-              ══════════════════════════════════════════════════ */}
-          <AnimatePresence>
-            {selectedMemory && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                {/* Backdrop */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setSelectedMemory(null)}
-                  className="fixed inset-0 bg-stone-950/70 backdrop-blur-sm"
-                />
-
-                {/* Modal Container with Spring Physics */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9, y: 24 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, y: 16 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 26 }}
-                  className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-stone-200"
+            <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-secondary)] flex flex-col gap-4 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shrink-0">
+                    <Heart className="w-5 h-5 fill-current" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-mono uppercase text-[var(--text-soft)] tracking-wider">
+                      Upcoming Anniversary
+                    </p>
+                    <h2 className="font-heading text-base font-bold text-[var(--text)] leading-tight">
+                      {anniversaryNotSet ? "Set Anniversary Date" : "Special Day Countdown"}
+                    </h2>
+                  </div>
+                </div>
+                <Link
+                  href="/calendar"
+                  className="py-1.5 px-3 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--burgundy)] bg-white border border-[var(--border)] hover:bg-rose-50 transition-all flex items-center gap-1"
                 >
-                  {/* Top Bar */}
-                  <div className="p-4 px-6 border-b border-stone-100 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-                      <span className="font-heading font-black text-sm text-stone-900">
-                        {selectedMemory.title}
+                  <Calendar className="w-3 h-3" /> Dates
+                </Link>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+                {anniversaryNotSet ? (
+                  <Link
+                    href="/settings"
+                    className="py-2 px-4 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-white bg-[var(--burgundy)] hover:opacity-90 transition-all"
+                  >
+                    Set Date in Settings -&gt;
+                  </Link>
+                ) : (
+                  <>
+                    <LiveCountdownTimer targetDateISO={pair?.started_dating_date || pair?.created_at} />
+                    <p className="text-[10px] font-mono text-[var(--text-soft)] text-right font-medium hidden sm:block">
+                      {anniversaryDateFormatted}
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* PUSH & VAULT NOTICES BELOW HERO FOLD */}
+        <div className="space-y-4">
+          <PushOptInBanner />
+
+          {needsRecovery && (
+            <div className="rounded-2xl border border-[#FFD9E3] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+              <div className="flex items-center gap-3 text-left">
+                <div className="w-10 h-10 rounded-xl bg-[#FFEBF0] border border-[#F5CAD6] text-[var(--burgundy)] flex items-center justify-center shrink-0">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-heading font-bold text-xs sm:text-sm text-[var(--text)]">
+                    Restore Vault Key Required
+                  </p>
+                  <p className="text-xs text-[var(--text-soft)] mt-0.5">
+                    Enter your 12-word recovery phrase in Settings to unlock encrypted photos and love letters on this device.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/settings"
+                className="btn-journal py-2 px-4 text-xs font-mono font-bold shrink-0 w-full sm:w-auto text-center"
+              >
+                Open Vault Recovery -&gt;
+              </Link>
+            </div>
+          )}
+
+          {!isPlus && (
+            <div className="relative overflow-hidden rounded-[24px] border border-[#FFD9E3] bg-gradient-to-r from-[#FFF5F7] via-[#FFFDF9] to-[#FFF0F4] p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 paper-grain">
+              <div className="flex items-center gap-4 text-center sm:text-left">
+                <div className="w-11 h-11 rounded-2xl bg-[var(--burgundy)]/10 text-[var(--burgundy)] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5 text-[#E8527D]" />
+                </div>
+                <div>
+                  <div className="flex items-center justify-center sm:justify-start gap-2 mb-0.5">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#E8527D] bg-[#FFEBF0] px-2 py-0.5 rounded-full border border-[#FFD9E3]">
+                      Pairfect Plus
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--text-soft)]">
+                      7-Day Free Trial Available
+                    </span>
+                  </div>
+                  <h3 className="font-heading font-bold text-base sm:text-lg text-[var(--text)]">
+                    Everything you share, kept forever
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPaywallOpen(true)}
+                className="w-full sm:w-auto btn-journal py-2.5 px-5 text-xs font-mono font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+              >
+                <span>Try Free or Upgrade</span>
+              </button>
+            </div>
+          )}
+
+          {isPlus && isTrial && (
+            <div className="rounded-2xl border border-[#F5CAD6] bg-[#FFEBF0]/70 p-3.5 px-5 flex items-center justify-between gap-3 text-xs text-[var(--text)]">
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="w-4 h-4 text-[#E8527D] shrink-0" />
+                <span>
+                  <strong>Pairfect Plus 7-Day Free Trial Active:</strong> {daysRemaining ?? 7} days left across both partners.
+                </span>
+              </div>
+              <Link
+                href="/checkout?plan=plus-quarterly"
+                className="text-[11px] font-mono font-bold text-[#E8527D] hover:underline shrink-0"
+              >
+                Keep Plus Permanent -&gt;
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* MEANWHILE PROXIMITY */}
+        <MeanwhileCard
+          userProfile={profile}
+          partnerProfile={partner}
+          onOpenCitySelector={() => setIsCityModalOpen(true)}
+        />
+
+        <CitySelectorModal
+          isOpen={isCityModalOpen}
+          onClose={() => setIsCityModalOpen(false)}
+          onCitySelected={() => refreshSession(false)}
+        />
+
+        {/* INTERACTIVE DATE CARDFLIP DECK (Styled cleanly in OG 108cf5c Blush Surface) */}
+        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--paper-warm)] p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-heading font-bold text-lg text-[var(--text)]">
+                Pick tonight&apos;s date card
+              </h2>
+              <p className="text-xs text-[var(--text-soft)]">
+                Tap or flick any card to flip it over and launch together.
+              </p>
+            </div>
+            <Link
+              href="/play"
+              className="text-xs font-mono font-bold text-[var(--burgundy)] hover:underline shrink-0"
+            >
+              See all -&gt;
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {DATE_CARD_DECK.map((card) => (
+              <CardFlip
+                key={card.id}
+                label={card.ariaLabel}
+                className="h-[250px] w-full"
+                front={
+                  <div className="relative h-full w-full flex flex-col bg-white">
+                    <div className="relative flex-1 overflow-hidden">
+                      <img
+                        src={card.image}
+                        alt={card.title}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)]">
+                        {card.tag}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMemory(null)}
-                      className="w-8 h-8 rounded-full border border-stone-200 hover:bg-stone-100 flex items-center justify-center text-stone-500 cursor-pointer transition-colors"
-                      aria-label="Close modal"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                    <div className="px-3.5 py-2.5 border-t border-[var(--border)] bg-[var(--paper-warm)] flex items-center justify-between gap-2">
+                      <span className="font-heading font-bold text-xs text-[var(--text)] truncate">
+                        {card.title}
+                      </span>
+                      <RotateCw className="w-3.5 h-3.5 text-[var(--burgundy)] shrink-0" />
+                    </div>
                   </div>
-
-                  {/* Body Content */}
-                  <div className="p-6 space-y-4">
-                    {selectedMemory.type === "polaroid" ? (
-                      /* Polaroid Frame */
-                      <div className="bg-[#FAF9F6] p-4 pb-6 rounded-2xl border border-stone-200 shadow-inner flex flex-col items-center">
-                        <div className="relative aspect-square w-full rounded-xl overflow-hidden shadow-xs">
-                          <Image
-                            src={selectedMemory.images[0]}
-                            alt={selectedMemory.title}
-                            fill
-                            className="object-cover"
-                          />
-                        </div>
-                        <div className="w-full pt-4 text-center space-y-1">
-                          <p className="font-heading font-black text-stone-900 text-sm">
-                            {selectedMemory.caption}
-                          </p>
-                          <p className="font-mono text-xs text-stone-400">
-                            Captured {selectedMemory.date} · Kept safe in Pairfect
-                          </p>
-                        </div>
+                }
+                back={
+                  <div className="h-full w-full p-4 flex flex-col justify-between bg-gradient-to-b from-white to-[#FFF4F7] text-left">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FFEBF0] border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)] uppercase">
+                          {card.tag}
+                        </span>
+                        <span className="text-[10px] font-mono text-[var(--text-soft)]">
+                          {card.subtitle}
+                        </span>
                       </div>
-                    ) : (
-                      /* Photostrip Frame */
-                      <div className="bg-stone-950 p-4 rounded-2xl shadow-inner text-white flex flex-col items-center space-y-3">
-                        <div className="grid grid-cols-3 gap-2 w-full">
-                          {selectedMemory.images.map((img, i) => (
-                            <div key={i} className="relative aspect-4/3 rounded-lg overflow-hidden border border-stone-800">
-                              <Image
-                                src={img}
-                                alt={`Frame ${i + 1}`}
-                                fill
-                                className="object-cover"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                        <div className="text-center pt-1 space-y-1">
-                          <p className="font-heading font-black text-stone-100 text-sm">
-                            {selectedMemory.caption}
-                          </p>
-                          <p className="font-mono text-xs text-stone-400">
-                            {selectedMemory.date} · 3-shot classic photobooth
-                          </p>
-                        </div>
-                      </div>
-                    )}
+                      <h3 className="font-heading font-bold text-base text-[var(--text)] pt-1">
+                        {card.title}
+                      </h3>
+                      <p className="text-xs text-[var(--text-soft)] leading-relaxed">
+                        {card.description}
+                      </p>
+                    </div>
+                    <Link
+                      href={card.href}
+                      className="w-full py-2.5 px-4 rounded-full bg-[var(--burgundy)] hover:bg-[var(--seal-red-hover)] text-white text-[11px] font-mono font-bold uppercase tracking-wider text-center shadow-xs transition-colors"
+                    >
+                      {card.cta}
+                    </Link>
+                  </div>
+                }
+              />
+            ))}
+          </div>
+        </section>
 
-                    {/* Modal Actions */}
-                    <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+        {/* INTERACTIVE KEEPSAKE MEMORIES (Polaroid MorphingDialog Zoom) */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[var(--text-soft)] font-bold">
+                Your Memories
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FFEBF0] border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)]">
+                Interactive keepsakes
+              </span>
+            </div>
+            <Link
+              href="/moments"
+              className="text-xs font-mono font-bold text-[var(--burgundy)] hover:underline"
+            >
+              Memory Wall -&gt;
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {KEEPSAKE_MEMORIES.map((mem) => (
+              <MorphingDialog key={mem.id}>
+                <MorphingDialogTrigger
+                  ariaLabel={mem.triggerLabel}
+                  className={`polaroid relative rounded-xl bg-white border border-[var(--border)] p-3 pb-4 shadow-sm hover:shadow-md transition-all flex flex-col gap-2.5 ${mem.rotate}`}
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-[var(--bg-secondary)]">
+                    <MorphingDialogImage
+                      src={mem.image}
+                      alt={mem.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="text-left px-0.5">
+                    <MorphingDialogTitle className="font-heading font-bold text-sm text-[var(--text)]">
+                      {mem.title}
+                    </MorphingDialogTitle>
+                    <MorphingDialogSubtitle className="text-xs text-[var(--text-soft)] line-clamp-1 mt-0.5">
+                      {mem.caption}
+                    </MorphingDialogSubtitle>
+                  </div>
+                </MorphingDialogTrigger>
+
+                <MorphingDialogContainer>
+                  <MorphingDialogContent className="w-full max-w-md rounded-3xl p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <MorphingDialogTitle className="font-heading font-bold text-base text-[var(--text)]">
+                        {mem.title}
+                      </MorphingDialogTitle>
+                      <MorphingDialogClose />
+                    </div>
+                    <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--border)] space-y-3">
+                      <MorphingDialogImage
+                        src={mem.image}
+                        alt={mem.title}
+                        className="w-full max-h-[340px] rounded-xl object-cover"
+                      />
+                      <MorphingDialogDescription className="text-center space-y-1">
+                        <p className="font-heading font-bold text-sm text-[var(--text)]">
+                          {mem.caption}
+                        </p>
+                        <p className="text-[11px] font-mono text-[var(--text-soft)]">
+                          {mem.meta}
+                        </p>
+                      </MorphingDialogDescription>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
                       <Link
                         href="/photo-booth"
-                        onClick={() => setSelectedMemory(null)}
-                        className="w-full sm:flex-1 py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                        className="py-2.5 px-3 rounded-full bg-[var(--burgundy)] text-white text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
                       >
-                        <Camera className="w-4 h-4" />
-                        <span>Create in photobooth</span>
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Photobooth</span>
                       </Link>
                       <Link
                         href="/moments"
-                        onClick={() => setSelectedMemory(null)}
-                        className="w-full sm:flex-1 py-2.5 px-4 rounded-xl border border-stone-200 hover:border-stone-400 text-stone-800 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                        className="py-2.5 px-3 rounded-full bg-white border border-[var(--border)] text-[var(--text)] text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
                       >
-                        <BookOpen className="w-4 h-4 text-stone-500" />
-                        <span>View in scrapbook</span>
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Memory Wall</span>
                       </Link>
                     </div>
-                  </div>
-                </motion.div>
+                  </MorphingDialogContent>
+                </MorphingDialogContainer>
+              </MorphingDialog>
+            ))}
+
+            <Link
+              href="/photo-booth"
+              className="rounded-xl bg-[var(--bg-secondary)]/80 border border-dashed border-[var(--border)] p-5 flex flex-col justify-between text-left hover:border-[var(--burgundy)] transition-colors"
+            >
+              <div className="space-y-2">
+                <div className="w-10 h-10 rounded-full bg-white border border-[var(--border)] flex items-center justify-center text-[var(--burgundy)]">
+                  <Camera className="w-4 h-4" />
+                </div>
+                <h3 className="font-heading font-bold text-base text-[var(--text)]">
+                  Take your next strip
+                </h3>
+                <p className="text-xs text-[var(--text-soft)] leading-relaxed">
+                  Step inside the synchronized booth together. Every strip is saved to your encrypted vault.
+                </p>
               </div>
-            )}
-          </AnimatePresence>
+              <span className="text-xs font-mono font-bold text-[var(--burgundy)] pt-4">
+                Open Photobooth -&gt;
+              </span>
+            </Link>
+          </div>
+        </section>
 
-        </main>
-      </div>
+        {/* ON THIS DAY & JOURNAL */}
+        <MemoryResurfacingCard pairId={pair?.id} />
+        <div className="w-full pt-2">
+          <JournalCard />
+        </div>
 
+        {/* 3 NARRATIVE KEEPSAKE CARDS (108cf5c) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+          <Link
+            href="/checkin"
+            className="material-cotton p-5 relative paper-grain flex flex-col justify-between space-y-4 cursor-pointer text-left"
+          >
+            <div className="space-y-1.5">
+              <p className="typo-chapter">Your Journey</p>
+              <h3 className="typo-display text-2xl">
+                {daysTogether} <span className="text-lg">days</span>
+              </h3>
+              <p className="typo-annotation">of choosing each other ♡</p>
+            </div>
+            <div className="pt-3 border-t border-[var(--border)] space-y-2">
+              <p className="typo-chapter">Next Milestone</p>
+              {(() => {
+                const { next, daysToGo, percent } = getUpcomingMilestone(daysTogether);
+                return (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-sans font-semibold text-[var(--text)]">
+                        {next.label}
+                      </span>
+                      <span className="typo-annotation text-[11px]">in {daysToGo} days</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[var(--border)] overflow-hidden">
+                      <div className="progress-warm transition-all" style={{ width: `${percent}%` }} />
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </Link>
+
+          <Link
+            href="/love-letter"
+            className="material-cotton p-5 relative paper-grain flex flex-col justify-between space-y-4 cursor-pointer text-left"
+          >
+            <div className="space-y-1.5">
+              <p className="typo-chapter">Love Letters</p>
+              <h3 className="typo-display text-2xl">
+                {lettersCount}{" "}
+                <span className="text-lg">{lettersCount === 1 ? "letter" : "letters"}</span>
+              </h3>
+            </div>
+            <div className="pt-3 border-t border-[var(--border)] space-y-2">
+              <p className="typo-chapter">Latest</p>
+              {latestLetter ? (
+                <div className="p-3 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] space-y-1 shadow-xs">
+                  <p className="italic text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
+                    &quot;{getExcerpt(latestLetter.content)}&quot;
+                  </p>
+                  <span className="text-[9px] font-mono text-[var(--text-soft)]">
+                    {latestLetter.sent_at
+                      ? new Date(latestLetter.sent_at).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "Today"}
+                  </span>
+                </div>
+              ) : (
+                <p className="typo-supporting text-sm">Write your first letter -&gt;</p>
+              )}
+            </div>
+          </Link>
+
+          <Link
+            href="/gratitude-jar"
+            className="material-note p-5 relative paper-grain flex flex-col justify-between space-y-4 cursor-pointer text-left"
+            style={{ "--note-rotate": "-0.8deg" } as React.CSSProperties}
+          >
+            <div className="space-y-1.5">
+              <p className="typo-chapter">Gratitude</p>
+              <h3 className="typo-display text-2xl">
+                {gratitudeCount} <span className="text-lg">notes</span>
+              </h3>
+            </div>
+            <div className="pt-3 border-t border-[rgba(196,168,130,0.2)] space-y-2">
+              <p className="typo-chapter">Today</p>
+              {latestGratitude ? (
+                <div className="p-3 rounded-xl space-y-1">
+                  <p className="italic text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
+                    &quot;{getExcerpt(latestGratitude.content)}&quot;
+                  </p>
+                  <span className="text-[9px] font-mono text-[var(--text-soft)]">
+                    {latestGratitude.created_at
+                      ? new Date(latestGratitude.created_at).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "Today"}
+                  </span>
+                </div>
+              ) : (
+                <p className="typo-supporting text-sm">Leave a note of thanks -&gt;</p>
+              )}
+            </div>
+          </Link>
+        </div>
+
+        {/* MIXTAPE STUDIO & WHISPER RADIO WIDGETS (108cf5c) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Link
+            href="/mixtape"
+            className="block p-5 rounded-[var(--radius-card)] bg-[var(--bg-secondary)] border border-[var(--border)] shadow-xs transition-all hover:translate-y-[-2px] cursor-pointer"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
+                  <Music className="w-3.5 h-3.5 text-[var(--burgundy)]" />
+                  <span>Mixtape Studio</span>
+                </div>
+                <h3 className="font-heading font-bold text-xl text-[var(--text)] truncate">
+                  {latestMixtape ? latestMixtape.title : "Your Soundtrack ♡"}
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] text-[var(--burgundy)] shrink-0">
+                {mixtapeCount} Tapes
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/whisper"
+            className="block p-5 rounded-[var(--radius-card)] bg-[var(--bg-secondary)] border border-[var(--border)] shadow-xs transition-all hover:translate-y-[-2px] cursor-pointer"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
+                  <Radio className="w-3.5 h-3.5 text-teal-700" />
+                  <span>Whisper Radio</span>
+                </div>
+                <h3 className="font-heading font-bold text-xl text-[var(--text)] truncate">
+                  {latestWhisper
+                    ? `${Number(latestWhisper.frequency || 91.7).toFixed(1)} FM: ${latestWhisper.title}`
+                    : "Private Airwaves ♡"}
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 shrink-0">
+                {whisperCount > 0 ? `${whisperCount} Notes` : "Tune In"}
+              </span>
+            </div>
+          </Link>
+        </div>
+
+        {/* TIME-AWARE RITUAL PROMPT */}
+        <Link
+          href={ritual.href}
+          className="material-cotton p-5 paper-grain flex items-center gap-5 cursor-pointer"
+        >
+          <div className="w-11 h-11 rounded-full bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shrink-0">
+            <RitualIcon className="w-5 h-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="typo-supporting text-sm sm:text-base">{ritual.text}</p>
+            <span className="typo-chapter mt-1 inline-block">{ritual.label} -&gt;</span>
+          </div>
+        </Link>
+
+        <PlusPaywallModal
+          isOpen={isPaywallOpen}
+          onClose={() => setIsPaywallOpen(false)}
+          featureTitle="Pairfect Plus Membership"
+          featureDescription="Unlimited memories, scheduled letters, and all 14 games for both partners."
+        />
+      </motion.main>
     </div>
   );
 }

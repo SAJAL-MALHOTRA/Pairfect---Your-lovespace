@@ -535,7 +535,7 @@ export default function BouquetPage() {
     return (
       <div className="min-h-screen bg-[var(--bg)] flex flex-col justify-between">
         <Navigation />
-        <main className="max-w-xl mx-auto px-4 py-8 sm:py-12 flex-1 flex flex-col items-center justify-center text-center">
+        <main className="max-w-xl mx-auto px-4 pt-24 pb-12 flex-1 flex flex-col items-center justify-center text-center">
           <div className="w-full flex items-center justify-between mb-4">
             <button
               onClick={() => {
@@ -615,7 +615,7 @@ export default function BouquetPage() {
     <div className="min-h-screen bg-[var(--bg)] pb-36">
       <Navigation />
 
-      <main className="max-w-6xl mx-auto px-4 py-8 sm:py-12">
+      <main className="max-w-6xl mx-auto px-4 pt-24 pb-16 md:pl-36 md:pr-12">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-[var(--border)] pb-6">
           <div className="space-y-1">
