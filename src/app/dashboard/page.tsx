@@ -45,8 +45,15 @@ import {
   MorphingDialogTitle,
   MorphingDialogSubtitle,
   MorphingDialogDescription,
-  MorphingDialogImage,
+  MorphingDialogMedia,
 } from "@/components/ui/morphing-dialog";
+import { DecemberThirdGift } from "@/components/december-third-gift";
+import {
+  DateDeckArtwork,
+  MemoryKeepsakeArtwork,
+  type DateCardArtId,
+  type MemoryKeepsakeArtId,
+} from "@/components/dashboard-storybook-art";
 
 const emptySubscribe = () => () => {};
 
@@ -352,7 +359,16 @@ interface RecentActivityItem {
   timestamp: number;
 }
 
-const DATE_CARD_DECK = [
+const DATE_CARD_DECK: Array<{
+  id: DateCardArtId;
+  ariaLabel: string;
+  tag: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  href: string;
+  cta: string;
+}> = [
   {
     id: "photobooth",
     ariaLabel: "Photobooth date card",
@@ -360,7 +376,6 @@ const DATE_CARD_DECK = [
     title: "Photobooth date",
     subtitle: "5 min · Synced cam",
     description: "Snap a three-shot film strip synced live together across the distance.",
-    image: "/booth/couple-heart.jpg",
     href: "/photo-booth",
     cta: "Open booth ->",
   },
@@ -371,7 +386,6 @@ const DATE_CARD_DECK = [
     title: "Know me quiz",
     subtitle: "3 min · Live match",
     description: "Answer at the exact same moment and flip cards together to compare.",
-    image: "/booth/couple-reunion.jpg",
     href: "/play/love-match",
     cta: "Start match ->",
   },
@@ -382,7 +396,6 @@ const DATE_CARD_DECK = [
     title: "Truth or dare",
     subtitle: "4 min · Date decider",
     description: "Spin the wheel when neither of you wants to pick tonight's plan.",
-    image: "/booth/couple-cozy.jpg",
     href: "/roulette",
     cta: "Spin wheel ->",
   },
@@ -393,20 +406,25 @@ const DATE_CARD_DECK = [
     title: "Couples court",
     subtitle: "5 min · Verdict",
     description: "Pitch your most dramatic minor disagreement and get a playful ruling.",
-    image: "/booth/couple-peace.jpg",
     href: "/vibe-judge",
     cta: "Open court ->",
   },
 ];
 
-const KEEPSAKE_MEMORIES = [
+const KEEPSAKE_MEMORIES: Array<{
+  id: MemoryKeepsakeArtId;
+  title: string;
+  triggerLabel: string;
+  caption: string;
+  meta: string;
+  rotate: string;
+}> = [
   {
     id: "golden-hour",
     title: "Golden Hour Glow",
     triggerLabel: "Open Golden Hour Glow keepsake",
     caption: "The evening we forgot to look at our phones",
     meta: "Captured May 14 · Kept safe in Pairfect",
-    image: "/polaroid-memories.jpg",
     rotate: "-rotate-1",
   },
   {
@@ -415,7 +433,6 @@ const KEEPSAKE_MEMORIES = [
     triggerLabel: "Open Sunday Photobooth Strip keepsake",
     caption: "Four quick countdown poses saved forever",
     meta: "Studio 4-Cut · E2EE Memory Vault",
-    image: "/booth/couple-heart.jpg",
     rotate: "rotate-1",
   },
   {
@@ -424,7 +441,6 @@ const KEEPSAKE_MEMORIES = [
     triggerLabel: "Open Late Movie & Tea keepsake",
     caption: "Warm blanket nights across two screens",
     meta: "Favorite night · Pinned to Sanctuary",
-    image: "/cozy-movie-night.jpg",
     rotate: "-rotate-1",
   },
 ];
@@ -578,15 +594,7 @@ export default function DashboardPage() {
   }, [pair?.id, pair?.started_dating_date, pair?.created_at, partner?.display_name, user?.id, loading]);
 
   const fetchingSummary = Boolean(pair?.id && fetchedPairId !== pair.id);
-
-  if (loading || fetchingSummary) {
-    return (
-      <div className="min-h-screen flex items-center justify-center sanctuary-page-pane" style={{ backgroundColor: "var(--bg)" }}>
-        <Navigation />
-        <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
-      </div>
-    );
-  }
+  const showInitialLoading = (loading && !user) || (fetchingSummary && !anniversaryDateFormatted && lettersCount === 0);
 
   const anniversaryStart = pair?.started_dating_date || pair?.created_at;
   const daysTogether = anniversaryStart
@@ -690,13 +698,18 @@ export default function DashboardPage() {
 
       <Navigation />
 
-      <motion.main
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.35 }}
-        className="relative max-w-6xl mx-auto w-full px-5 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-8"
-        style={{ zIndex: 10 }}
-      >
+      {showInitialLoading ? (
+        <div className="flex-1 flex items-center justify-center pt-20 relative z-10">
+          <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
+        </div>
+      ) : (
+        <motion.main
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.35 }}
+          className="relative max-w-6xl mx-auto w-full px-5 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-8"
+          style={{ zIndex: 10 }}
+        >
         {/* TOP GREETING + PARTNER PRESENCE HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)]/70 pb-5">
           <div className="space-y-1.5 text-left">
@@ -764,6 +777,19 @@ export default function DashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* TODAY'S SPECIAL DAY: 3RD OF DECEMBER GIFT WRAP & SWEATER REVEAL */}
+        <DecemberThirdGift
+          selfName={selfName}
+          partnerName={partnerName}
+          isPairedActive={isPairedActive}
+          onSendSweaterHug={(customNote?: string) =>
+            handleSendHugWhisper(
+              customNote ||
+                "I still remember the 3rd of December — thinking of you wrapped in my sweater right now ♡"
+            )
+          }
+        />
 
         {/* MAIN HERO & WIDGETS GRID (OG 108cf5c Layout) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -1077,11 +1103,7 @@ export default function DashboardPage() {
                 front={
                   <div className="relative h-full w-full flex flex-col bg-white">
                     <div className="relative flex-1 overflow-hidden">
-                      <img
-                        src={card.image}
-                        alt={card.title}
-                        className="w-full h-full object-cover"
-                      />
+                      <DateDeckArtwork id={card.id} className="w-full h-full" />
                       <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)]">
                         {card.tag}
                       </span>
@@ -1151,13 +1173,9 @@ export default function DashboardPage() {
                   ariaLabel={mem.triggerLabel}
                   className={`polaroid relative rounded-xl bg-white border border-[var(--border)] p-3 pb-4 shadow-sm hover:shadow-md transition-all flex flex-col gap-2.5 ${mem.rotate}`}
                 >
-                  <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-[var(--bg-secondary)]">
-                    <MorphingDialogImage
-                      src={mem.image}
-                      alt={mem.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                  <MorphingDialogMedia className="aspect-[4/3] w-full rounded-lg bg-[var(--bg-secondary)]">
+                    <MemoryKeepsakeArtwork id={mem.id} className="w-full h-full" />
+                  </MorphingDialogMedia>
                   <div className="text-left px-0.5">
                     <MorphingDialogTitle className="font-heading font-bold text-sm text-[var(--text)]">
                       {mem.title}
@@ -1177,11 +1195,9 @@ export default function DashboardPage() {
                       <MorphingDialogClose />
                     </div>
                     <div className="p-3 rounded-2xl bg-[var(--bg)] border border-[var(--border)] space-y-3">
-                      <MorphingDialogImage
-                        src={mem.image}
-                        alt={mem.title}
-                        className="w-full max-h-[340px] rounded-xl object-cover"
-                      />
+                      <MorphingDialogMedia className="aspect-[4/3] w-full rounded-xl bg-[var(--bg-secondary)]">
+                        <MemoryKeepsakeArtwork id={mem.id} className="w-full h-full" />
+                      </MorphingDialogMedia>
                       <MorphingDialogDescription className="text-center space-y-1">
                         <p className="font-heading font-bold text-sm text-[var(--text)]">
                           {mem.caption}
@@ -1406,7 +1422,8 @@ export default function DashboardPage() {
           featureTitle="Pairfect Plus Membership"
           featureDescription="Unlimited memories, scheduled letters, and all 14 games for both partners."
         />
-      </motion.main>
+        </motion.main>
+      )}
     </div>
   );
 }

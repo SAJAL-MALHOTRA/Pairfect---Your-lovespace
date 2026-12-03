@@ -345,10 +345,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (currentUser) {
           setUser(currentUser);
-          if (loadedUserRef.current !== currentUser.id) {
+          if (loadedUserRef.current !== currentUser.id && !inFlightPromiseRef.current) {
             setLoading(true);
             setPairingStatus("loading");
             await fetchUserData(currentUser);
+          } else if (inFlightPromiseRef.current) {
+            await inFlightPromiseRef.current;
           }
         } else {
           setUser(null);

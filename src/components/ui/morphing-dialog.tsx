@@ -350,6 +350,28 @@ function MorphingDialogImage({
   );
 }
 
+function MorphingDialogMedia({
+  children,
+  className,
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const { uniqueId } = useMorphingDialog();
+
+  return (
+    <motion.div
+      className={cn("overflow-hidden", className)}
+      layoutId={`dialog-media-${uniqueId}`}
+      style={style}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function MorphingDialogClose({
   children,
   className,
@@ -390,4 +412,5 @@ export {
   MorphingDialogSubtitle,
   MorphingDialogDescription,
   MorphingDialogImage,
+  MorphingDialogMedia,
 };
