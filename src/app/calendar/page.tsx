@@ -215,10 +215,10 @@ export default function CalendarPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] relative">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] relative sanctuary-page-pane">
       <Navigation />
 
-      <main className="max-w-4xl mx-auto px-6 py-16 pb-36 pt-24 space-y-10">
+      <main className="max-w-4xl mx-auto px-6 pt-20 pb-28 lg:pb-20 space-y-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-6">
           <div>

@@ -338,10 +338,10 @@ export default function LoveMatchGamePage() {
     : dynamicPartnerName || partner?.display_name || "Partner";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain sanctuary-page-pane">
       <Navigation />
 
-      <main className="flex-1 max-w-[1140px] w-full mx-auto px-4 sm:px-6 pt-24 md:pl-36 md:pr-12 pb-16 flex flex-col justify-center">
+      <main className="flex-1 max-w-[1140px] w-full mx-auto px-5 sm:px-8 pt-20 pb-24 lg:pb-16 flex flex-col justify-center">
 
         {/* Guest Join Modal */}
         {isGuestPromptOpen && (

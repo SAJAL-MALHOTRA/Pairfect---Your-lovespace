@@ -533,7 +533,7 @@ export default function BouquetPage() {
   // REVEAL MODE: Recipient Unwrapping View
   if (isRevealMode) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] flex flex-col justify-between">
+      <div className="min-h-screen bg-[var(--bg)] flex flex-col justify-between sanctuary-page-pane">
         <Navigation />
         <main className="max-w-xl mx-auto px-4 pt-24 pb-12 flex-1 flex flex-col items-center justify-center text-center">
           <div className="w-full flex items-center justify-between mb-4">
@@ -612,10 +612,10 @@ export default function BouquetPage() {
 
   // MAIN STUDIO WORKFLOW
   return (
-    <div className="min-h-screen bg-[var(--bg)] pb-36">
+    <div className="min-h-screen bg-[var(--bg)] pb-28 lg:pb-16 sanctuary-page-pane">
       <Navigation />
 
-      <main className="max-w-6xl mx-auto px-4 pt-24 pb-16 md:pl-36 md:pr-12">
+      <main className="max-w-6xl mx-auto px-5 sm:px-8 pt-20 pb-12">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-[var(--border)] pb-6">
           <div className="space-y-1">

@@ -329,11 +329,11 @@ export default function FridgePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] text-stone-900 font-sans select-none">
+    <div className="min-h-screen bg-[#FAF9F5] text-stone-900 font-sans select-none sanctuary-page-pane">
       <Navigation />
 
-      {/* Main Content Area with Desktop Sidebar Offset */}
-      <div className="lg:pl-60 xl:pl-64 min-h-screen pt-16 lg:pt-8 pb-12 px-4 sm:px-8 flex justify-center">
+      {/* Main Content Area */}
+      <div className="min-h-screen pt-20 lg:pt-16 pb-28 lg:pb-12 px-4 sm:px-8 flex justify-center">
         <main className="flex-1 max-w-[1360px] w-full space-y-6">
           {/* Top Header & Context */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2 border-b border-stone-200">

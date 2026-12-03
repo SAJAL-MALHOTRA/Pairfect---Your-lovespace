@@ -452,7 +452,7 @@ export default function IQDuelPage() {
   // ── Guards ────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col min-h-screen sanctuary-page-pane">
         <Navigation />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-[var(--burgundy)] animate-spin" />
@@ -463,7 +463,7 @@ export default function IQDuelPage() {
 
   if (!pair) {
     return (
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col min-h-screen sanctuary-page-pane">
         <Navigation />
         <div className="flex-1 flex items-center justify-center px-4">
           <div className="text-center space-y-3 max-w-sm">
@@ -480,7 +480,7 @@ export default function IQDuelPage() {
   const correctCount = answersRef.current.filter((a) => a.isCorrect).length;
 
   return (
-    <div className="relative min-h-screen flex flex-col pb-24 md:pb-8 bg-[var(--bg)] text-[var(--text)]">
+    <div className="relative min-h-screen flex flex-col pb-24 md:pb-8 bg-[var(--bg)] text-[var(--text)] sanctuary-page-pane">
       {/* Ambient gradient */}
       <div
         aria-hidden="true"
@@ -492,7 +492,7 @@ export default function IQDuelPage() {
       />
       <Navigation />
 
-      <main className="max-w-2xl w-full mx-auto px-4 sm:px-6 pt-24 md:pl-36 md:pr-12 pb-16 flex-1 flex flex-col justify-center z-10">
+      <main className="max-w-2xl w-full mx-auto px-5 sm:px-8 pt-20 pb-16 flex-1 flex flex-col justify-center z-10">
 
         {error && (
           <div className="mb-4 p-4 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 text-sm flex items-center gap-2">

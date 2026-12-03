@@ -277,10 +277,10 @@ export default function GamesHubPage() {
     : REAL_EXPERIENCES.filter((exp) => exp.moods.includes(selectedMood));
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain sanctuary-page-pane">
       <Navigation />
 
-      <main className="flex-1 max-w-[1180px] w-full mx-auto px-4 sm:px-6 pt-24 pb-24 md:pl-36 md:pr-12 space-y-8">
+      <main className="flex-1 max-w-[1180px] w-full mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-8">
         
         {/* Header Intro Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">

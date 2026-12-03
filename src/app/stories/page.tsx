@@ -447,7 +447,7 @@ export default function StoriesPage() {
   // Loading Screen
   if (loading || fetchingChapters) {
     return (
-      <div className="min-h-screen bg-[#FFF5F7] flex items-center justify-center select-none">
+      <div className="min-h-screen bg-[#FFF5F7] flex items-center justify-center select-none sanctuary-page-pane">
         <Navigation />
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin" />
@@ -470,7 +470,7 @@ export default function StoriesPage() {
   }
 
   return (
-    <div className="relative min-h-screen pb-36 text-[#3D2432] bg-[#FAF7F2] selection:bg-[#E8527D] selection:text-white">
+    <div className="relative min-h-screen pb-28 lg:pb-20 text-[#3D2432] bg-[#FAF7F2] selection:bg-[#E8527D] selection:text-white sanctuary-page-pane">
       <Navigation />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 space-y-8">

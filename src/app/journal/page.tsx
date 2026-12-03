@@ -64,7 +64,7 @@ export default function JournalHistoryPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] sanctuary-page-pane">
         <Navigation />
         <Loader2 className="w-6 h-6 text-[var(--burgundy)] animate-spin" />
       </div>
@@ -82,10 +82,10 @@ export default function JournalHistoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors duration-300">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors duration-300 sanctuary-page-pane">
       <Navigation />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 md:pl-36 md:pr-12 py-20 pb-36 space-y-10">
+      <main className="max-w-4xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20 space-y-10">
         {/* Back Link */}
         <div>
           <Link

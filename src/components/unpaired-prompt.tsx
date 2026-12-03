@@ -24,7 +24,7 @@ export function UnpairedPrompt({
   const { user, pair } = useAuth();
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="flex-1 flex flex-col min-h-screen bg-[var(--bg)] text-[var(--text)] sanctuary-page-pane">
       <Navigation />
       <div className="flex-1 flex items-center justify-center px-4 py-16">
         <div className="w-full max-w-md text-center p-8 sm:p-10 rounded-3xl bg-[var(--paper-warm)] border border-[var(--border)] shadow-xl relative overflow-hidden paper-grain">

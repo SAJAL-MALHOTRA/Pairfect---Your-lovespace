@@ -279,7 +279,7 @@ export default function VibeJudgePage() {
 
   if (loading || !user) {
     return (
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col min-h-screen sanctuary-page-pane">
         <Navigation />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-[var(--burgundy)] animate-spin" />
@@ -301,7 +301,7 @@ export default function VibeJudgePage() {
   const partnerName = partner?.display_name || "Partner";
 
   return (
-    <div className="relative min-h-screen flex flex-col pb-24 md:pb-8 bg-[var(--bg)] text-[var(--text)] transition-colors duration-300">
+    <div className="relative min-h-screen flex flex-col pb-24 md:pb-8 bg-[var(--bg)] text-[var(--text)] transition-colors duration-300 sanctuary-page-pane">
       {/* soft ambient warmth */}
       <div
         aria-hidden="true"
@@ -312,7 +312,7 @@ export default function VibeJudgePage() {
       />
       <Navigation />
 
-      <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-24 md:pl-36 md:pr-12 pb-16 flex-1 flex flex-col justify-start z-10 animate-fade-in">
+      <main className="max-w-4xl w-full mx-auto px-5 sm:px-8 pt-20 pb-16 flex-1 flex flex-col justify-start z-10 animate-fade-in">
         
         {/* HEADER */}
         {!activeDispute && (

@@ -158,7 +158,7 @@ export default function GratitudeJarPage() {
 
   if (loading || (pair && fetching)) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg)" }}>
+      <div className="min-h-screen flex items-center justify-center sanctuary-page-pane" style={{ background: "var(--bg)" }}>
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--seal-red)] animate-spin" />
       </div>
@@ -176,7 +176,7 @@ export default function GratitudeJarPage() {
   }
 
   return (
-    <div className="relative min-h-screen" style={{ background: "var(--bg)" }}>
+    <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--bg)" }}>
       <Navigation />
 
       {/* Warm ambient shelf light glow */}
@@ -188,7 +188,7 @@ export default function GratitudeJarPage() {
         }} />
       </div>
 
-      <main className="max-w-5xl mx-auto px-5 pt-24 pb-36 md:pl-32 md:pr-10">
+      <main className="max-w-5xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20">
         
         {/* Header & Ritual Banner */}
         <div className="flex flex-col items-center text-center space-y-2 mb-10">

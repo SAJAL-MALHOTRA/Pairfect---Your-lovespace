@@ -581,7 +581,7 @@ export default function DashboardPage() {
 
   if (loading || fetchingSummary) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "var(--bg)" }}>
+      <div className="min-h-screen flex items-center justify-center sanctuary-page-pane" style={{ backgroundColor: "var(--bg)" }}>
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
       </div>
@@ -653,7 +653,7 @@ export default function DashboardPage() {
 
   return (
     <div
-      className="relative min-h-[100dvh] flex flex-col items-center overflow-x-hidden"
+      className="relative min-h-[100dvh] flex flex-col items-center overflow-x-hidden sanctuary-page-pane"
       style={{ backgroundColor: "var(--bg)" }}
     >
       {/* Subtle Ambient Sanctuary Hearts */}
@@ -694,7 +694,7 @@ export default function DashboardPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.35 }}
-        className="relative max-w-6xl mx-auto w-full px-5 sm:px-6 md:pl-36 md:pr-12 pt-24 pb-32 space-y-8"
+        className="relative max-w-6xl mx-auto w-full px-5 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-8"
         style={{ zIndex: 10 }}
       >
         {/* TOP GREETING + PARTNER PRESENCE HEADER */}

@@ -146,7 +146,7 @@ export default function MomentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] sanctuary-page-pane">
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
       </div>
@@ -176,10 +176,10 @@ export default function MomentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex flex-col items-center">
+    <div className="min-h-screen bg-[var(--bg)] flex flex-col items-center sanctuary-page-pane">
       <Navigation />
 
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:pl-36 md:pr-12 py-24 pb-36 space-y-12">
+      <main className="w-full max-w-7xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20 space-y-12">
         
         {/* Header section */}
         <div className="text-center md:text-left space-y-4">

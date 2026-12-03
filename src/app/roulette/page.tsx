@@ -407,10 +407,10 @@ export default function RoulettePage() {
   const sliceAngle = 360 / items.length;
 
   return (
-    <div className="min-h-screen bg-[#FFF5F7] text-[#2D1F2D] flex flex-col transition-colors selection:bg-[#E8527D] selection:text-white">
+    <div className="min-h-screen bg-[#FFF5F7] text-[#2D1F2D] flex flex-col transition-colors selection:bg-[#E8527D] selection:text-white sanctuary-page-pane">
       <Navigation />
 
-      <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-24 md:pl-36 md:pr-12 pb-24 flex-1 flex flex-col items-center">
+      <main className="w-full max-w-5xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-16 flex-1 flex flex-col items-center">
         
         {/* Header with Presence Pill */}
         <div className="text-center space-y-3 max-w-2xl mx-auto mb-6">

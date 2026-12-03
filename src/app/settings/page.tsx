@@ -295,7 +295,7 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center sanctuary-page-pane">
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
       </div>
@@ -303,10 +303,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg)]">
+    <div className="relative min-h-screen bg-[var(--bg)] sanctuary-page-pane">
       <Navigation />
 
-      <main className="max-w-md mx-auto px-5 pt-24 pb-36 space-y-8">
+      <main className="max-w-md mx-auto px-5 pt-20 pb-28 lg:pb-24 space-y-8">
 
         {/* Header: the simplicity IS the hero */}
         <div>

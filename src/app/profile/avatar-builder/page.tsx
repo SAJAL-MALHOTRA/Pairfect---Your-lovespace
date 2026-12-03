@@ -70,7 +70,7 @@ export default function AvatarBuilderPage() {
 
   if (loading || !config) {
     return (
-      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center sanctuary-page-pane">
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--seal-red)] animate-spin" />
       </div>
@@ -78,7 +78,7 @@ export default function AvatarBuilderPage() {
   }
 
   return (
-    <div className="relative min-h-[100dvh]" style={{ background: "var(--background)" }}>
+    <div className="relative min-h-[100dvh] sanctuary-page-pane" style={{ background: "var(--background)" }}>
       <Navigation />
 
       <main className="max-w-xl mx-auto px-5 py-12 pb-36 space-y-8">

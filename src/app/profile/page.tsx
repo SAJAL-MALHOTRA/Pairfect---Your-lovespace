@@ -164,7 +164,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--background)" }}>
+      <div className="min-h-screen flex items-center justify-center sanctuary-page-pane" style={{ background: "var(--background)" }}>
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
       </div>
@@ -201,10 +201,10 @@ export default function ProfilePage() {
   const WASHI = ["rgba(232,82,125,0.22)", "rgba(196,164,130,0.38)"];
 
   return (
-    <div className="relative min-h-screen" style={{ background: "var(--background)" }}>
+    <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--background)" }}>
       <Navigation />
 
-      <main className="max-w-lg mx-auto px-5 pt-24 pb-36 space-y-10">
+      <main className="max-w-lg mx-auto px-5 pt-20 pb-28 lg:pb-20 space-y-10">
         {/* Top Action Bar */}
         <div className="flex items-center justify-between gap-3">
           <div

@@ -1132,3 +1132,38 @@ textarea.input-warm {
   font-family: var(--font-script), "Comic Sans MS", cursive;
 }
 
+
+/* ── Desktop Fixed Left Sidebar Layout Offset & Scrollbar ── */
+@layer utilities {
+  @media (min-width: 1024px) {
+    .sanctuary-page-pane {
+      padding-left: 15rem;
+      transition: padding-left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-sidebar-collapsed="true"] .sanctuary-page-pane {
+      padding-left: 0;
+    }
+  }
+  @media (min-width: 1280px) {
+    .sanctuary-page-pane {
+      padding-left: 16rem;
+    }
+    html[data-sidebar-collapsed="true"] .sanctuary-page-pane {
+      padding-left: 0;
+    }
+  }
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(232, 82, 125, 0.28);
+  border-radius: 999px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 82, 125, 0.48);
+}

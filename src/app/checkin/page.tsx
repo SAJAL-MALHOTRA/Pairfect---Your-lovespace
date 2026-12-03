@@ -96,7 +96,7 @@ export default function CheckinPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] sanctuary-page-pane">
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
       </div>
@@ -111,7 +111,7 @@ export default function CheckinPage() {
   const todaysLogs = recentLogs.filter(l => new Date(l.created_at).toDateString() === todayStr);
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col pb-24">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col pb-28 lg:pb-16 sanctuary-page-pane">
       <Navigation />
       
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-6 pt-24 space-y-8">

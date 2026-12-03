@@ -994,7 +994,7 @@ export default function LoveLetterPage() {
 
   if (loading || (pair && fetching)) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center sanctuary-page-pane">
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--seal-red)] animate-spin" />
       </div>
@@ -1983,9 +1983,9 @@ export default function LoveLetterPage() {
   );
 
   return (
-    <div className="relative min-h-screen" style={{ background: "var(--bg)" }}>
+    <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--bg)" }}>
       <Navigation />
-      <main className="max-w-lg mx-auto px-5 py-20 pb-36">
+      <main className="max-w-lg mx-auto px-5 pt-20 pb-28 lg:pb-20">
         {/* Top Mode Toggle: Letters & Bouquets */}
         <div className="flex items-center justify-center mb-8">
           <div className="inline-flex p-1 rounded-2xl bg-[var(--paper-mid)] border border-[var(--border-warm)] shadow-xs">

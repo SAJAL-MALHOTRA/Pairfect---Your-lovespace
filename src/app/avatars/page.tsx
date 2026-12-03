@@ -650,7 +650,7 @@ export default function PhotoboothPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col min-h-screen sanctuary-page-pane">
         <Navigation />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -660,7 +660,7 @@ export default function PhotoboothPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col pb-24 md:pb-8 bg-background text-foreground">
+    <div className="relative min-h-screen flex flex-col pb-24 md:pb-8 bg-background text-foreground sanctuary-page-pane">
       {/* Ambient backgrounds */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10" style={{
         background: "radial-gradient(50rem 35rem at 10% 5%,rgba(244,114,182,0.06) 0%,transparent 60%),radial-gradient(40rem 30rem at 90% 95%,rgba(96,165,250,0.06) 0%,transparent 60%)"
