@@ -618,7 +618,7 @@ function PremiumKnitShowcase({
                 animate={{ opacity: 1, y: -22, scale: 1 }}
                 exit={{ opacity: 0, y: -38 }}
                 transition={{ duration: 0.7 }}
-                className="pointer-events-none absolute top-1/2 px-3 py-1 rounded-full bg-[#FCEAF0] text-[#350D1E] border border-[#F472B6] text-[11px] font-mono font-bold shadow-md"
+                className="pointer-events-none absolute top-2 px-3 py-1 rounded-full bg-[#FCEAF0] text-[#350D1E] border border-[#F472B6] text-[11px] font-mono font-bold shadow-md"
               >
                 {mode === "kambal" ? "+1000 aura ♡" : "warm knit ♡"}
               </motion.span>

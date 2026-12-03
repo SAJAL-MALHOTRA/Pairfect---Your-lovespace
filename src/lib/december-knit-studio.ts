@@ -918,10 +918,10 @@ function renderSweaterCanvas(
   ctx.stroke();
   ctx.restore();
 
-  // Dark inner neck scoop backing
+  // Dark inner neck scoop backing tucked cleanly inside collar
   ctx.fillStyle = "#16040D";
   ctx.beginPath();
-  ctx.ellipse(width / 2, originY + 12, 44, 18, 0, 0, Math.PI * 2);
+  ctx.ellipse(width / 2, originY + 8, 30, 12, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Build yarn color matrix for torso (cols 19..54, rows 0..56) and sleeve pattern matrix
@@ -978,24 +978,25 @@ function renderSweaterCanvas(
   const torsoMaxC = cols - 19; // inclusive
   const collarCenter = (cols - 1) / 2;
 
-  // Draw Left & Right Sleeves flared naturally from sloped shoulders
+  // Draw Left & Right Sleeves flared outward from sloped shoulders
   const renderSleeve = (side: -1 | 1) => {
-    const sCols = 13;
-    const sRows = 45;
+    const sCols = 11;
+    const sRows = 47;
     const shoulderX =
       side === -1
-        ? originX + (torsoMinC + 2) * stitchW
-        : originX + (torsoMaxC - 1) * stitchW;
-    const shoulderY = originY + 4 * stitchH;
+        ? originX + (torsoMinC + 3) * stitchW
+        : originX + (torsoMaxC - 2) * stitchW;
+    const shoulderY = originY + 3 * stitchH;
 
     ctx.save();
     ctx.translate(shoulderX, shoulderY);
-    ctx.rotate(side * 0.34);
+    // Positive angle swings downward sleeve left (-x); negative angle swings right (+x)
+    ctx.rotate(-side * 0.24);
 
     for (let r = 0; r < sRows; r++) {
-      const taper = r > 37 ? 2 : Math.floor((r / sRows) * 2.5);
+      const taper = r > 39 ? 2 : Math.floor((r / sRows) * 2.2);
       const activeCols = sCols - taper;
-      const isCuff = r >= 39;
+      const isCuff = r >= 41;
       for (let c = 0; c < activeCols; c++) {
         const localX = side === -1 ? -(c + 0.5) * stitchW : (c + 0.5) * stitchW;
         const localY = (r + 0.5) * stitchH;
@@ -1004,9 +1005,9 @@ function renderSweaterCanvas(
         if (!isCuff) {
           if (r === 2 && c % 2 === 0) color = palette.accent;
           else if (r === 4 && c % 3 === 1) color = palette.contrast;
-          else if (r === 36 && c % 2 === 0) color = palette.accent;
-          else if ((r === 16 || r === 26) && c === 5) color = palette.accent;
-          else if (r === 33 && (c === 3 || c === 7)) color = palette.contrast;
+          else if (r === 38 && c % 2 === 0) color = palette.accent;
+          else if ((r === 16 || r === 27) && c === 4) color = palette.accent;
+          else if (r === 35 && (c === 2 || c === 6)) color = palette.contrast;
         }
 
         // Cylindrical 3D sleeve shading
@@ -1027,26 +1028,18 @@ function renderSweaterCanvas(
 
   // Draw Main Torso Stitches
   for (let r = 0; r < rows; r++) {
-    // Rounded shoulder drop on rows 0..7
-    const shoulderInset = r < 7 ? Math.max(0, 7 - r) : 0;
+    // Soft rounded shoulder taper across rows 0..4
+    const shoulderInset = r < 5 ? Math.max(0, 5 - r) : 0;
     const cStart = torsoMinC + shoulderInset;
     const cEnd = torsoMaxC - shoulderInset;
 
     for (let c = cStart; c <= cEnd; c++) {
-      // Neck scoop cutout at top center
+      // Smooth curved U-neck cutout + ribbed crew collar band
       const distCenter = Math.abs(c - collarCenter);
-      const collarRadiusX = 8.4;
-      const collarDepth = 5.4;
-      const normY = r / collarDepth;
-      const normX = distCenter / collarRadiusX;
+      const neckDist = Math.hypot(distCenter / 8.2, r / 4.8);
+      if (neckDist < 0.72) continue;
 
-      const inNeckHole = r < collarDepth && normX * normX + (1 - normY) * 0.25 < 0.72 && r < 4;
-      if (inNeckHole) continue;
-
-      const isCollarRib =
-        r <= 6 &&
-        normX * normX + (r / 7) * (r / 7) <= 1.25 &&
-        normX >= 0.48;
+      const isCollarRib = r <= 6 && neckDist < 1.16;
       const isHemRib = r >= rows - 6;
 
       const cx = originX + (c + 0.5) * stitchW;
