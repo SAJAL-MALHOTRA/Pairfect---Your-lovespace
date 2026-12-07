@@ -1,0 +1,30 @@
+.stage {
+  --entry-height: calc(100svh - var(--header-height));
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  flex: 1;
+  min-height: var(--entry-height);
+}
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: #401921 url("./booth-curtain.webp") 62% center / cover no-repeat;
+  transform-origin: right center;
+}
+
+.curtain[data-opening="true"] {
+  height: var(--entry-height);
+  animation: draw-aside 740ms cubic-bezier(.42, 0, .2, 1) both;
+}
+
+@keyframes draw-aside {
+  to { transform: translateX(100%) scaleX(.83); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain[data-opening="true"] { animation-duration: 1ms; }
+}
