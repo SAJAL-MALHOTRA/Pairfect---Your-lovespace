@@ -238,12 +238,14 @@ export default function LensBoothView({
   const [printError, setPrintError] = useState(false);
   const [renderAttempt, setRenderAttempt] = useState(0);
   const [printTake, setPrintTake] = useState(0);
-  const [showEntrance, setShowEntrance] = useState(true);
+  const [curtain, setCurtain] = useState<"closed" | "opening" | "open">("closed");
   const printIsCurrent = renderedStrip?.style === selectedStripStyle && renderedStrip.filter === resultFilter;
 
   const [showShareModal, setShowShareModal] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const openCurtainRef = useRef<HTMLButtonElement | null>(null);
+  const boothMainRef = useRef<HTMLElement | null>(null);
   const captureRunRef = useRef(0);
   const captureInProgressRef = useRef(false);
   const runCaptureFlowRef = useRef<(shotIndex?: number) => void>(() => {});
@@ -257,7 +259,7 @@ export default function LensBoothView({
   } = useLensBoothMedia({
     roomId: boothMode === "duo" ? boothCode : null,
     displayName: "Partner",
-    captureOpen: boothMode !== "lobby" && screen === "capture",
+    captureOpen: curtain === "open" && boothMode !== "lobby" && screen === "capture",
     onPartnerCapture: handlePartnerCapture,
   });
   const partnerDisplayName = partnerName || partner?.display_name || "your partner";
@@ -270,6 +272,18 @@ export default function LensBoothView({
   useEffect(() => {
     if (boothMode !== "lobby") containerRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [boothMode, screen]);
+
+  useEffect(() => {
+    if (curtain === "closed") openCurtainRef.current?.focus({ preventScroll: true });
+    if (curtain === "open") boothMainRef.current?.focus({ preventScroll: true });
+  }, [curtain]);
+
+  useEffect(() => {
+    if (curtain !== "opening") return;
+    // Keep the booth accessible even if the animation is interrupted.
+    const timeout = window.setTimeout(() => setCurtain("open"), 2400);
+    return () => window.clearTimeout(timeout);
+  }, [curtain]);
 
   const currentFilterObj = BOOTH_FILTERS.find((f) => f.key === activeFilter) || BOOTH_FILTERS[0];
   const currentResultFilterObj = BOOTH_FILTERS.find((f) => f.key === resultFilter) || BOOTH_FILTERS[0];
@@ -336,7 +350,6 @@ export default function LensBoothView({
   }, [isMirrored, zoomScale]);
 
   const resetCapture = () => {
-    setShowEntrance(boothMode === "lobby");
     setShowBgTray(false);
     setShowShareModal(false);
     setRenderedStrip(null);
@@ -679,7 +692,6 @@ export default function LensBoothView({
 
   const handleRetake = () => {
     setCaptureError(null);
-    setShowEntrance(false);
     setRenderedStrip(null);
     setScreen("capture");
   };
@@ -768,22 +780,46 @@ export default function LensBoothView({
   };
 
   const background = BACKGROUND_OPTIONS.find(option => option.key === selectedBackground) ?? BACKGROUND_OPTIONS[0];
-  const isCurtainOpening = showEntrance && screen === "capture" && boothMode !== "lobby";
-
   return (
+    <>
+      {curtain !== "open" && (
+        <section className={curtainStyles.viewport} aria-label="Photobooth entrance" data-state={curtain}>
+          <div className={curtainStyles.panel} aria-hidden="true">
+            <div className={curtainStyles.fabric} onAnimationEnd={() => setCurtain("open")} />
+          </div>
+          <div className={`${curtainStyles.panel} ${curtainStyles.right}`} aria-hidden="true">
+            <div className={curtainStyles.fabric} />
+          </div>
+          {curtain === "closed" && (
+            <>
+              {onExit ? (
+                <button type="button" onClick={onExit} className={curtainStyles.back} aria-label="Back to Dashboard">
+                  <ArrowLeft size={18} aria-hidden="true" />
+                </button>
+              ) : (
+                <Link href="/dashboard" className={curtainStyles.back} aria-label="Back to Dashboard">
+                  <ArrowLeft size={18} aria-hidden="true" />
+                </Link>
+              )}
+              <button
+                ref={openCurtainRef}
+                type="button"
+                className={curtainStyles.open}
+                onClick={() => setCurtain("opening")}
+              >
+                Tap here to open the curtains
+              </button>
+            </>
+          )}
+        </section>
+      )}
+
     <div
       ref={containerRef}
+      inert={curtain !== "open"}
+      aria-hidden={curtain !== "open"}
       className={`min-h-screen relative flex flex-col justify-between transition-colors duration-300 ${background.className}`}
     >
-      {isCurtainOpening && (
-        <div className={curtainStyles.viewport} aria-hidden="true">
-          <div
-            className={curtainStyles.curtain}
-            data-opening="true"
-            onAnimationEnd={() => setShowEntrance(false)}
-          />
-        </div>
-      )}
 
       {/* Screen White Flash */}
       <AnimatePresence>
@@ -799,7 +835,7 @@ export default function LensBoothView({
       </AnimatePresence>
 
       {/* Top Header Bar */}
-      <header inert={isCurtainOpening} className="w-full max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-2 z-30">
+      <header className="w-full max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-2 z-30">
         <div className="flex items-center gap-2.5 sm:gap-3">
           {boothMode !== "lobby" ? (
             <button
@@ -940,8 +976,7 @@ export default function LensBoothView({
           SCREEN 1: LOBBY VIEW (When boothMode === "lobby")
           ════════════════════════════════════════════════════════════════════════ */}
       {screen === "capture" && boothMode === "lobby" && (
-        <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 max-w-4xl mx-auto w-full">
-          <div className={curtainStyles.preload} aria-hidden="true" />
+        <main ref={boothMainRef} tabIndex={-1} className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 max-w-4xl mx-auto w-full">
           {/* Tagline & Badge */}
           <div className="text-center mb-8 sm:mb-10">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-600 text-xs font-mono font-bold uppercase tracking-wider mb-4">
@@ -1061,7 +1096,7 @@ export default function LensBoothView({
 
       {/* SCREEN 1: CAPTURE SCREEN (When boothMode === "solo" or "duo") */}
       {screen === "capture" && boothMode !== "lobby" && (
-        <main inert={isCurtainOpening} className="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 sm:gap-8 px-4 py-2 max-w-6xl mx-auto w-full">
+        <main ref={boothMainRef} tabIndex={-1} className="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 sm:gap-8 px-4 py-2 max-w-6xl mx-auto w-full">
           <div className="flex-1 flex flex-col items-center w-full max-w-2xl sm:max-w-3xl">
             {/* Main Viewfinder Container */}
             <div className={`relative w-full aspect-[16/10] ${boothMode === "duo" && !partnerCameraReady ? "max-sm:aspect-[5/4]" : ""} bg-zinc-900 rounded-[28px] sm:rounded-[32px] overflow-hidden border border-black/10 shadow-[0_12px_40px_rgba(0,0,0,0.12)] flex items-center justify-center`}>
@@ -1659,7 +1694,7 @@ export default function LensBoothView({
 
       {/* ── SHARE / INVITE PARTNER MODAL ── */}
       <AnimatePresence>
-        {showShareModal && !showEntrance && (
+        {showShareModal && curtain === "open" && (
           <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -1739,5 +1774,6 @@ export default function LensBoothView({
         </span>
       </footer>
     </div>
+    </>
   );
 }

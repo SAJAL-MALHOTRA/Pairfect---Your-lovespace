@@ -2,50 +2,103 @@
   position: fixed;
   z-index: 60;
   inset: 0;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   overscroll-behavior: contain;
   touch-action: none;
 }
 
-.curtain,
-.preload {
-  background: #401921 url("./booth-curtain.webp") 62% center / cover no-repeat;
-}
-
-.preload {
+.panel {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  visibility: hidden;
+  inset: 0 50% 0 0;
   pointer-events: none;
 }
 
-.curtain {
+.right {
+  inset: 0 0 0 50%;
+  transform: scaleX(-1);
+}
+
+.fabric {
   position: absolute;
-  inset: 0;
-  transform-origin: right center;
-  animation: draw-aside 1580ms cubic-bezier(.45, .02, .24, 1) both;
+  inset: 0 -.5px 0 0;
+  transform-origin: left center;
+  background:
+    linear-gradient(90deg, #1d091536, transparent 28% 92%, #10060c78),
+    #401921 url("./booth-curtain.webp") 84% center / cover no-repeat;
+  box-shadow: inset -1px 0 #f2a6a925;
+}
+
+.viewport[data-state="opening"] .fabric {
+  animation: draw-aside 1950ms both;
+}
+
+.open,
+.back {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #ffedf0;
+  background: #fff3f5;
+  color: #491c2e;
+  cursor: pointer;
+}
+
+.open {
+  max-width: calc(100% - 2rem);
+  min-height: 3.25rem;
+  padding: .7rem 1.4rem;
+  border-radius: 2rem;
+  box-shadow: 0 .3rem 1.5rem #21091066;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.back {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+}
+
+.open:hover,
+.back:hover {
+  background: #ffdce6;
+}
+
+.open:focus-visible,
+.back:focus-visible {
+  outline: 2px solid #fff3f5;
+  outline-offset: 4px;
 }
 
 @keyframes draw-aside {
   0% {
     transform: translateX(0) scaleX(1);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 80%, 0 62%, 0 44%, 0 24%, 0 10%);
+    clip-path: polygon(0 0, 100% 0, 100% 18%, 100% 40%, 100% 64%, 100% 86%, 100% 100%, 0 100%);
+    animation-timing-function: ease-in;
   }
-  18% {
-    transform: translateX(4%) scaleX(.985);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, .2% 80%, .35% 62%, .4% 44%, .3% 24%, .15% 10%);
+  22% {
+    transform: translateX(-7%) scaleX(.99);
+    clip-path: polygon(0 0, 91% 0, 94% 18%, 97% 40%, 99% 64%, 100% 86%, 100% 100%, 0 100%);
+    animation-timing-function: cubic-bezier(.37, 0, .31, 1);
   }
-  55% {
-    transform: translateX(66%) scaleX(.87);
-    clip-path: polygon(.25% 0, 100% 0, 100% 100%, .8% 100%, 1.4% 80%, 2.1% 62%, 1.6% 44%, .6% 24%, .45% 10%);
+  74% {
+    transform: translateX(-43%) scaleX(.68);
+    clip-path: polygon(0 0, 74% 0, 78% 18%, 87% 40%, 94% 64%, 98% 86%, 100% 100%, 0 100%);
+    animation-timing-function: ease-out;
   }
   100% {
-    transform: translateX(105%) scaleX(.79);
-    clip-path: polygon(1% 0, 100% 0, 100% 100%, 1.2% 100%, 1.5% 80%, 1.6% 62%, 1.4% 44%, 1.2% 24%, 1.1% 10%);
+    transform: translateX(-59%) scaleX(.5);
+    clip-path: polygon(0 0, 84% 0, 86% 18%, 90% 40%, 95% 64%, 98% 86%, 100% 100%, 0 100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .curtain { animation-duration: 1ms; }
+  .viewport[data-state="opening"] .fabric { animation-duration: 1ms; }
 }
