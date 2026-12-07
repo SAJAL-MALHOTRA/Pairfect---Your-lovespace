@@ -1,0 +1,286 @@
+.theater {
+  width: 100%;
+}
+
+.scene {
+  --printer-width: clamp(8rem, min(48vw, 20svh), 12rem);
+  --printer-height: clamp(11rem, 26svh, 16rem);
+  --printer-top: 8%;
+  --slot-height: 1.35rem;
+  --paper-width: clamp(4.4rem, 11.5svh, 7rem);
+  --result-lift: clamp(4.1rem, 12svh, 6.8rem);
+  --print-duration: 3550ms;
+
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(27rem, 71svh, 43rem);
+  overflow: hidden;
+  border: 1px solid #493c40;
+  border-radius: .5rem;
+  background: #211c20;
+}
+
+.counter {
+  position: absolute;
+  inset: 52% 0 0;
+  background: #34282c;
+  border-top: 1px solid #504144;
+}
+
+.printer {
+  position: absolute;
+  z-index: 1;
+  top: var(--printer-top);
+  left: 50%;
+  width: var(--printer-width);
+  height: var(--printer-height);
+  transform: translateX(-50%) perspective(55rem) rotateX(4deg);
+  transform-origin: center top;
+}
+
+.backplate {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #f0bd8c99;
+  border-radius: 1.15rem 1.15rem .6rem .6rem;
+  background: #886f64;
+  box-shadow: 0 .65rem 1rem #100d0f70;
+}
+
+.innerPanel {
+  position: absolute;
+  inset: 7% 5% 20%;
+  border-radius: .65rem .65rem .25rem .25rem;
+  background: #493238;
+}
+
+.viewfinder {
+  position: absolute;
+  left: 11%;
+  top: 15%;
+  width: 21%;
+  height: 25%;
+  border: 1px solid #e7ac869e;
+  border-radius: .4rem;
+  background:
+    linear-gradient(135deg, #f1cda559, transparent 34% 72%, #e0998e38 75%),
+    radial-gradient(ellipse at 61% 63%, #ba7d754d, transparent 55%),
+    #1b1724;
+  box-shadow: inset 0 0 .5rem #0d0915, 0 0 0 3px #24171f83;
+}
+
+.lens {
+  position: absolute;
+  top: 48%;
+  left: 54%;
+  width: 42%;
+  max-width: 53%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: .22rem solid #d2a084;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 37% 30%, #f6d5a7bc 0 5%, #e1a9874f 8%, transparent 18%),
+    radial-gradient(ellipse at 60% 62%, #b87ab68f, transparent 31%),
+    radial-gradient(circle, #120f20 0 18%, #382540 20% 31%, #7f4a66 36%, #28182b 45%, #120d18 49% 57%, #804d52 58% 63%, #392432 65% 72%);
+  box-shadow: 0 0 0 .21rem #2b1c29, 0 0 0 .36rem #b8876b6b, 0 .65rem 1.2rem #160b1499, inset 0 1px .5rem #ebc0b268;
+}
+
+.indicator {
+  position: absolute;
+  right: 11%;
+  top: 19%;
+  width: .46rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e8b17c;
+  box-shadow: 0 0 0 2px #311c2b, 0 0 .75rem #f8aa63ab;
+}
+
+.slot {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: .38rem;
+  height: var(--slot-height);
+  border: 1px solid #c48f7195;
+  border-radius: .4rem;
+  background: linear-gradient(180deg, #5c3947 0 19%, #120a13 25% 68%, #9b6456 77%, #e2a985 100%);
+  box-shadow: 0 .15rem .45rem #160a16, inset 0 1px 1px #f3c1877a;
+}
+
+.paperAnchor {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--printer-top) + var(--printer-height) - 1.13rem);
+  left: 50%;
+  width: var(--paper-width);
+  transform: translateX(-50%);
+}
+
+.paper {
+  visibility: hidden;
+  background: #fbefdc;
+  box-shadow: 0 .3rem .45rem #180c1488, 0 1.15rem 1.6rem #1509149e;
+  transform-origin: center;
+}
+
+.paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.scene[data-printing="true"] .paper {
+  visibility: visible;
+  animation: feedAndPush var(--print-duration) both;
+}
+
+.scene[data-printing="true"] .printer {
+  animation: printerRecede var(--print-duration) both;
+}
+
+.scene[data-printing="true"] .counter {
+  animation: counterApproach var(--print-duration) both;
+}
+
+.scene[data-printing="true"] .indicator {
+  animation: printerLight .8s ease-in-out 3 alternate;
+}
+
+.scene[data-revealed="true"] .paper {
+  visibility: visible;
+  transform: translateY(calc(-1 * var(--result-lift))) rotate(-1.8deg) scale(1.57);
+}
+
+.scene[data-revealed="true"] .printer {
+  transform: translate(-59%, -7%) perspective(55rem) rotateX(4deg) rotate(-3deg) scale(1.12);
+  filter: blur(3px) brightness(.7);
+  opacity: .54;
+}
+
+.scene[data-revealed="true"] .counter {
+  transform: scale(1.12);
+}
+
+.scene:not([data-preview="ready"]) .paper {
+  visibility: hidden;
+}
+
+.skip {
+  position: absolute;
+  z-index: 3;
+  right: 1rem;
+  bottom: 1rem;
+  padding: .65rem .95rem;
+  border: 1px solid #f7c4a081;
+  border-radius: 5rem;
+  background: #24121fea;
+  color: #fff0dc;
+  font-size: .75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skip:hover {
+  background: #572b40;
+}
+
+.skip:focus-visible {
+  outline: 2px solid #ffe0ae;
+  outline-offset: 3px;
+}
+
+.result {
+  margin-top: 1rem;
+}
+
+.result:focus-visible {
+  outline: 2px solid var(--burgundy, #7f314d);
+  outline-offset: .35rem;
+}
+
+.previewError {
+  margin-block: 0 1rem;
+  color: var(--text-soft, #51414a);
+  text-align: center;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes feedAndPush {
+  0%, 12% {
+    clip-path: inset(100% -26% -18%);
+    transform: translateY(-100%);
+  }
+  47% {
+    clip-path: inset(0% -26% -18%);
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(.46, .03, .83, .47);
+  }
+  62% {
+    clip-path: inset(-16% -26% -18%);
+    transform: translate(-.6rem, 1.65rem) rotate(-9deg) scale(.96);
+    animation-timing-function: ease-out;
+  }
+  70% {
+    clip-path: inset(-16% -26% -18%);
+    transform: translate(.15rem, 1.51rem) rotate(-4deg) scale(.96);
+    animation-timing-function: cubic-bezier(.21, .74, .27, 1);
+  }
+  100% {
+    clip-path: inset(-16% -26% -18%);
+    transform: translateY(calc(-1 * var(--result-lift))) rotate(-1.8deg) scale(1.57);
+  }
+}
+
+@keyframes printerRecede {
+  0%, 70% {
+    transform: translateX(-50%) perspective(55rem) rotateX(4deg);
+    filter: blur(0) brightness(1);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translate(-59%, -7%) perspective(55rem) rotateX(4deg) rotate(-3deg) scale(1.12);
+    filter: blur(3px) brightness(.7);
+    opacity: .54;
+  }
+}
+
+@keyframes counterApproach {
+  0%, 70% {
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes printerLight {
+  from { opacity: .48; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-printing="true"] .paper,
+  .scene[data-printing="true"] .printer,
+  .scene[data-printing="true"] .counter,
+  .scene[data-printing="true"] .indicator {
+    animation: none;
+  }
+  .scene[data-printing="true"] .paper {
+    visibility: hidden;
+  }
+}
