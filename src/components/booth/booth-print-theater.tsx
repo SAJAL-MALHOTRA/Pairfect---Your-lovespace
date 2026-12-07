@@ -13,6 +13,7 @@ export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps
   const [revealed, setRevealed] = useState(false);
   const didReveal = useRef(false);
   const focusResultOnReveal = useRef(false);
+  const scene = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLDivElement>(null);
   const reveal = useCallback(() => {
     if (didReveal.current) return;
@@ -29,7 +30,7 @@ export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps
 
     motion.addEventListener("change", handleMotionChange);
     // animationend normally finishes the reveal. The timer covers an interrupted animation.
-    const timer = window.setTimeout(reveal, motion.matches ? 0 : 4200);
+    const timer = window.setTimeout(reveal, motion.matches ? 0 : 4600);
 
     return () => {
       motion.removeEventListener("change", handleMotionChange);
@@ -38,33 +39,40 @@ export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps
   }, [imageStatus, reveal, revealed]);
 
   useEffect(() => {
-    if (revealed && focusResultOnReveal.current) result.current?.focus({ preventScroll: true });
+    scene.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (!revealed) return;
+    if (focusResultOnReveal.current || document.activeElement === scene.current) {
+      result.current?.focus({ preventScroll: !focusResultOnReveal.current });
+    }
   }, [revealed]);
 
   return (
     <section className={styles.theater} aria-label="Photobooth print">
-      <p className={styles.visuallyHidden} role="status">
-        {imageStatus === "failed"
-          ? "The print preview could not load."
-          : revealed
-            ? "Your photostrip is ready."
-            : "Printing your photostrip."}
-      </p>
       <div
+        ref={scene}
+        tabIndex={-1}
+        role="group"
+        aria-label="Photostrip dispenser"
         className={styles.scene}
         data-printing={imageStatus === "ready" && !revealed}
         data-preview={imageStatus}
         data-revealed={revealed}
       >
-        <div className={styles.counter} aria-hidden="true" />
-        <div className={styles.printer} aria-hidden="true">
-          <div className={styles.backplate} />
-          <div className={styles.innerPanel}>
-            <div className={styles.viewfinder} />
-            <div className={styles.lens} />
-            <div className={styles.indicator} />
+        <div className={styles.tray}>
+          <p className={styles.status} role="status">
+            <span aria-hidden="true" />
+            {imageStatus === "failed"
+              ? "Preview unavailable"
+              : revealed
+                ? "Print ready"
+                : "Printing your strip"}
+          </p>
+          <div className={styles.printer} aria-hidden="true">
+            <div className={styles.slot} />
           </div>
-          <div className={styles.slot} />
         </div>
         <div className={styles.paperAnchor} aria-hidden={!revealed}>
           <div
@@ -102,12 +110,18 @@ export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps
           </button>
         )}
       </div>
-      {revealed && (
-        <div ref={result} className={styles.result} role="region" aria-label="Photobooth result" tabIndex={-1}>
-          {imageStatus === "failed" && <p className={styles.previewError}>The print preview could not load.</p>}
-          {children}
-        </div>
-      )}
+      <div
+        ref={result}
+        className={styles.result}
+        role="region"
+        aria-label="Photobooth result"
+        tabIndex={-1}
+        inert={!revealed}
+        aria-hidden={!revealed}
+      >
+        {imageStatus === "failed" && <p className={styles.previewError}>The print preview could not load.</p>}
+        {children}
+      </div>
     </section>
   );
 }

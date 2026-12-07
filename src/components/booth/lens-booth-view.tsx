@@ -12,13 +12,17 @@ import {
   Maximize2,
   Minimize2,
   Download,
+  Heart,
+  Printer,
   Check,
   Share2,
   Copy,
   ArrowLeft,
   X,
-  ArrowRight,
-  SlidersHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Sparkles,
   Users,
   User,
   Volume2,
@@ -28,7 +32,6 @@ import { useLensBoothMedia } from "@/hooks/use-lens-booth-media";
 import { useAuth } from "@/components/providers/auth-provider";
 import { BoothPrintTheater } from "./booth-print-theater";
 import curtainStyles from "./booth-curtain.module.css";
-import studio from "./booth-studio.module.css";
 import { BOOTH_CODE_LENGTH, generateBoothCode, normalizeBoothCode } from "@/lib/booth/invite-code";
 
 // Filter definitions matching LensBooth looks
@@ -84,13 +87,14 @@ export type BackgroundTheme = "grid" | "parchment" | "blush" | "pastel";
 interface BackgroundOption {
   key: BackgroundTheme;
   label: string;
+  className: string;
 }
 
 const BACKGROUND_OPTIONS: BackgroundOption[] = [
-  { key: "grid", label: "Wine velvet" },
-  { key: "parchment", label: "Amber" },
-  { key: "blush", label: "Rose" },
-  { key: "pastel", label: "Dusk" },
+  { key: "grid", label: "Pairfect Grid", className: "booth-grid-canvas paper-grain" },
+  { key: "parchment", label: "Cozy Paper", className: "bg-[var(--bg)] paper-grain" },
+  { key: "blush", label: "Rose Sanctuary", className: "bg-[#FFEBF0] paper-grain" },
+  { key: "pastel", label: "Candy Pink", className: "bg-[#FFF0F4] paper-grain" },
 ];
 
 function formatBoothDate(date: Date = new Date()): string {
@@ -186,7 +190,7 @@ export default function LensBoothView({
   initialMode,
   onExit,
 }: LensBoothViewProps) {
-  const { partner } = useAuth();
+  const { partner, profile } = useAuth();
 
   // Mode: "lobby" | "solo" | "duo"
   const [boothMode, setBoothMode] = useState<"lobby" | "solo" | "duo">(() => {
@@ -228,7 +232,7 @@ export default function LensBoothView({
   const [captureError, setCaptureError] = useState<string | null>(null);
 
   // Result strip state
-  const [selectedStripStyle, setSelectedStripStyle] = useState<StripStyleKey>("classic");
+  const [selectedStripStyle, setSelectedStripStyle] = useState<StripStyleKey>("web_rush");
   const [resultFilter, setResultFilter] = useState<BoothFilterKey>("none");
   const [renderedStrip, setRenderedStrip] = useState<{ url: string; style: StripStyleKey; filter: BoothFilterKey } | null>(null);
   const [printError, setPrintError] = useState(false);
@@ -334,6 +338,7 @@ export default function LensBoothView({
   const resetCapture = () => {
     setShowEntrance(boothMode === "lobby");
     setShowBgTray(false);
+    setShowShareModal(false);
     setRenderedStrip(null);
     setPrintError(false);
     captureRunRef.current++;
@@ -405,6 +410,13 @@ export default function LensBoothView({
         }
       }
 
+      if (shotIndex === undefined) {
+        await wait(400);
+        if (!current()) return;
+        setPrintError(false);
+        setResultFilter(activeFilter);
+        setScreen("result");
+      }
     } catch (error) {
       if (!current()) return;
       setCapturedFrames(capturedFrames);
@@ -416,7 +428,7 @@ export default function LensBoothView({
         setCountdownNumber(null);
       }
     }
-  }, [boothMode, getLocalCamera, getPartnerCamera, notifyPartnerCapture, captureFrame, isMuted, playShutterSound, flashEnabled, capturedFrames]);
+  }, [boothMode, getLocalCamera, getPartnerCamera, notifyPartnerCapture, captureFrame, isMuted, playShutterSound, flashEnabled, capturedFrames, activeFilter]);
 
   useEffect(() => {
     runCaptureFlowRef.current = (shotIndex) => { void runCaptureFlow(false, shotIndex); };
@@ -755,12 +767,24 @@ export default function LensBoothView({
     }
   };
 
+  const background = BACKGROUND_OPTIONS.find(option => option.key === selectedBackground) ?? BACKGROUND_OPTIONS[0];
+  const isCurtainOpening = showEntrance && screen === "capture" && boothMode !== "lobby";
+
   return (
     <div
       ref={containerRef}
-      data-light={selectedBackground}
-      className={`relative flex flex-col ${studio.room}`}
+      className={`min-h-screen relative flex flex-col justify-between transition-colors duration-300 ${background.className}`}
     >
+      {isCurtainOpening && (
+        <div className={curtainStyles.viewport} aria-hidden="true">
+          <div
+            className={curtainStyles.curtain}
+            data-opening="true"
+            onAnimationEnd={() => setShowEntrance(false)}
+          />
+        </div>
+      )}
+
       {/* Screen White Flash */}
       <AnimatePresence>
         {screenFlash && (
@@ -774,56 +798,120 @@ export default function LensBoothView({
         )}
       </AnimatePresence>
 
-      <header className={"w-full max-w-6xl mx-auto px-4 sm:px-8 flex items-center justify-between z-30 " + studio.header}>
-        <div className="flex items-center gap-3">
-          {boothMode !== "lobby" || onExit ? (
-            <button type="button" onClick={boothMode !== "lobby" ? handleBackToLobby : onExit} className={studio.headerControl} aria-label={boothMode !== "lobby" ? "Return to entrance" : "Back to Dashboard"}>
-              <ArrowLeft className="size-4" aria-hidden="true" />
+      {/* Top Header Bar */}
+      <header inert={isCurtainOpening} className="w-full max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-2 z-30">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {boothMode !== "lobby" ? (
+            <button
+              onClick={handleBackToLobby}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#F5CAD6] hover:border-pink-300 text-[var(--text)] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer"
+              title="Return to entrance"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          ) : onExit ? (
+            <button
+              onClick={onExit}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#F5CAD6] hover:border-pink-300 text-[var(--text)] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer"
+              title="Back to Dashboard"
+            >
+              <ArrowLeft className="w-4 h-4" />
             </button>
           ) : (
-            <Link href="/dashboard" className={studio.headerControl} aria-label="Back to Dashboard">
-              <ArrowLeft className="size-4" aria-hidden="true" />
+            <Link
+              href="/dashboard"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#F5CAD6] hover:border-pink-300 text-[var(--text)] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer"
+              title="Back to Dashboard"
+            >
+              <ArrowLeft className="w-4 h-4" />
             </Link>
           )}
-          <span className={studio.wordmark}>Pairfect<span aria-hidden="true">.</span></span>
+          <span className="font-pixel text-[11px] sm:text-xs tracking-wider bg-[var(--burgundy)] text-white px-2.5 sm:px-3 py-1 rounded-md sm:rounded-lg font-bold shadow-xs select-none">
+            PAIRFECT
+          </span>
+          <h1 className="hidden sm:block font-pixel text-sm sm:text-lg tracking-wider text-[var(--text)] uppercase">
+            PHOTO BOOTH
+          </h1>
         </div>
-        <div className="flex items-center flex-wrap justify-end gap-2">
-          {boothMode === "solo" && screen === "capture" && (
-            <button type="button" onClick={handleStartDuoWithCode} className={studio.headerControl}>
-              <Users className="size-4" aria-hidden="true" /> Switch to Duo
-            </button>
-          )}
-          {boothMode === "duo" && screen === "capture" && (
+
+        {/* Room / Partner Indicator & Invite Button */}
+        <div className="flex items-center gap-2">
+          {boothMode === "lobby" ? (
+            partner?.display_name ? (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-700 text-xs font-mono font-medium max-sm:hidden">
+                <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+                <span>{partner.display_name} • In Pair</span>
+              </div>
+            ) : null
+          ) : boothMode === "solo" ? (
             <>
-              <span className={studio.status}>{partnerCameraReady ? "Partner connected" : "Waiting for partner"}</span>
-              <button type="button" onClick={() => setShowShareModal(true)} className={studio.headerControl}>
-                <Share2 className="size-4" aria-hidden="true" /> Invite Duo
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-mono font-medium max-sm:hidden">
+                <User className="w-3.5 h-3.5 text-zinc-600" />
+                <span>Solo Mode</span>
+              </div>
+              <button
+                onClick={handleStartDuoWithCode}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-semibold text-zinc-800 shadow-xs cursor-pointer transition-all hover:scale-102"
+              >
+                <Users className="w-3.5 h-3.5 text-red-500" />
+                <span>Switch to Duo</span>
+              </button>
+            </>
+          ) : (
+            <>
+              {partnerCameraReady ? (
+                <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-medium shadow-xs max-sm:hidden">
+                  <span>{profile?.display_name ? `${profile.display_name} & ${partnerDisplayName}` : partnerDisplayName} • Live Connected</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 text-xs font-mono font-medium max-sm:hidden">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  <span>Waiting for partner</span>
+                </div>
+              )}
+
+              <button
+                onClick={() => setShowShareModal(true)}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-semibold text-zinc-800 shadow-xs cursor-pointer transition-all hover:scale-102"
+              >
+                <Share2 className="w-3.5 h-3.5 text-zinc-600" />
+                <span>Invite Duo</span>
               </button>
             </>
           )}
-          {boothMode !== "lobby" && <button type="button" onClick={() => setShowBgTray(!showBgTray)} className={studio.headerControl} title="Studio lighting" aria-label="Studio lighting" aria-expanded={showBgTray}>
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
-          </button>}
+
+          {/* Background switcher trigger */}
+          <button
+            onClick={() => {
+              setShowBgTray(!showBgTray);
+            }}
+            className="p-2 rounded-xl bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 shadow-xs cursor-pointer"
+            title="Canvas background"
+            aria-expanded={showBgTray}
+          >
+            <Sparkles className="w-4 h-4" />
+          </button>
         </div>
       </header>
 
       {/* ── BACKGROUND SELECTION TRAY MODAL ── */}
       <AnimatePresence>
-        {showBgTray && boothMode !== "lobby" && (
+        {showBgTray && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className={`absolute top-16 right-4 z-40 rounded-lg p-3 flex flex-col gap-1.5 w-44 ${studio.sheet}`}
+            className="absolute top-16 right-6 z-40 bg-white border border-zinc-200 rounded-2xl p-3 shadow-xl flex flex-col gap-1.5 w-44"
           >
-            <div className="flex items-center justify-between pb-1">
-              <span className={studio.eyebrow}>
-                Lighting
+            <div className="flex items-center justify-between pb-1 border-b border-zinc-100">
+              <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                Background
               </span>
               <button
                 onClick={() => setShowBgTray(false)}
-                className={studio.headerControl}
-                aria-label="Close studio lighting"
+                aria-label="Close canvas background"
+                className="text-zinc-400 hover:text-zinc-600"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -835,8 +923,11 @@ export default function LensBoothView({
                   setSelectedBackground(bg.key);
                   setShowBgTray(false);
                 }}
-                aria-pressed={selectedBackground === bg.key}
-                className={selectedBackground === bg.key ? studio.primary : studio.secondary}
+                className={`text-left px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                  selectedBackground === bg.key
+                    ? "bg-zinc-900 text-white font-semibold"
+                    : "text-zinc-700 hover:bg-zinc-100"
+                }`}
               >
                 {bg.label}
               </button>
@@ -845,53 +936,135 @@ export default function LensBoothView({
         )}
       </AnimatePresence>
 
-      {screen === "capture" && (
-        <div className={curtainStyles.stage}>
-          {(boothMode === "lobby" || showEntrance) && (
-            <div
-              aria-hidden="true"
-              className={curtainStyles.curtain}
-              data-opening={boothMode !== "lobby"}
-              onAnimationEnd={() => setShowEntrance(false)}
-            />
-          )}
-          {boothMode === "lobby" ? (
-            <main className={studio.lobby}>
-              <div className={studio.intro}>
-                <h1>The photobooth</h1>
-                <p>Three photos, one strip to keep. Share a camera or join from two different places.</p>
-                <div className={studio.entryActions}>
-                  <button type="button" onClick={handleStartSolo} className={studio.primary}>
-                    Open curtain <ArrowRight className="size-4" aria-hidden="true" />
-                  </button>
-                  <button type="button" onClick={handleStartDuoWithCode} className={studio.remoteEntry}>
-                    Enter on two devices
-                  </button>
+      {/* ════════════════════════════════════════════════════════════════════════
+          SCREEN 1: LOBBY VIEW (When boothMode === "lobby")
+          ════════════════════════════════════════════════════════════════════════ */}
+      {screen === "capture" && boothMode === "lobby" && (
+        <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 max-w-4xl mx-auto w-full">
+          <div className={curtainStyles.preload} aria-hidden="true" />
+          {/* Tagline & Badge */}
+          <div className="text-center mb-8 sm:mb-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-600 text-xs font-mono font-bold uppercase tracking-wider mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-red-500" />
+              <span>Instant Virtual Photobooth</span>
+            </div>
+            <h1 className="text-3xl sm:text-5xl font-heading font-extrabold text-zinc-900 tracking-tight">
+              Capture moments together, or solo.
+            </h1>
+            <p className="mt-3 text-sm sm:text-base text-zinc-600 max-w-xl mx-auto font-sans leading-relaxed">
+              Authentic countdown snaps with vintage film styles, instant 3D photo strip dispenser, and real-time live sync.
+            </p>
+          </div>
+
+          {/* Mode Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
+            {/* CARD 1: SOLO PHOTOBOOTH */}
+            <motion.div
+              whileHover={{ y: -3 }}
+              className="p-6 rounded-3xl bg-white border-2 border-zinc-200/80 hover:border-zinc-900 transition-all shadow-sm flex flex-col justify-between"
+            >
+              <div>
+                <div className="w-12 h-12 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-900 mb-4">
+                  <Camera className="w-6 h-6" />
                 </div>
-                <details className={studio.join}>
-                  <summary>Join with a booth code</summary>
-                  <form onSubmit={handleJoinDuoWithCode}>
-                    <input
-                      value={joinCodeInput}
-                      maxLength={BOOTH_CODE_LENGTH + 6}
-                      onChange={event => { setJoinCodeInput(event.target.value.toUpperCase()); setJoinError(null); }}
-                      aria-label="Booth code"
-                      placeholder="Enter booth code"
-                      autoComplete="off"
-                      className={studio.field}
-                    />
-                    <button type="submit" className={studio.primary} disabled={!normalizeBoothCode(joinCodeInput)}>Join</button>
-                  </form>
-                  {joinError && <p role="alert">{joinError}</p>}
-                </details>
+                <div className="inline-block px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-700 text-[10px] font-mono font-semibold uppercase tracking-wider mb-2">
+                  Personal Keepsake
+                </div>
+                <h3 className="font-heading font-bold text-xl text-zinc-900">
+                  Solo Photobooth
+                </h3>
+                <p className="text-xs text-zinc-600 font-sans mt-2 leading-relaxed">
+                  Take three portraits on one camera, try different film looks, and print your photo strip.
+                </p>
               </div>
-            </main>
-          ) : (
-            <main className="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 sm:gap-8 px-5 py-6 sm:py-9 max-w-6xl mx-auto w-full">
-          {/* Left / Center Viewfinder & Controls */}
+
+              <button
+                onClick={handleStartSolo}
+                className="mt-6 w-full py-3.5 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all hover:scale-101 active:scale-99"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Launch Solo Photobooth →</span>
+              </button>
+            </motion.div>
+
+            {/* CARD 2: DUO PHOTOBOOTH */}
+            <motion.div
+              whileHover={{ y: -3 }}
+              className="p-6 rounded-3xl bg-white border-2 border-zinc-200/80 hover:border-red-500/80 transition-all shadow-sm flex flex-col justify-between"
+            >
+              <div>
+                <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 mb-4">
+                  <Users className="w-6 h-6" />
+                </div>
+                <div className="inline-block px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 text-[10px] font-mono font-semibold uppercase tracking-wider mb-2">
+                  Live Synchronized
+                </div>
+                <h3 className="font-heading font-bold text-xl text-zinc-900">
+                  Duo Photobooth
+                </h3>
+                <p className="text-xs text-zinc-600 font-sans mt-2 leading-relaxed">
+                  Join from two devices and capture both camera feeds side by side.
+                </p>
+
+                {/* Quick paired partner option if available */}
+                {partner?.display_name && (
+                  <button
+                    onClick={handleStartDuoWithCode}
+                    className="mt-3 w-full py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+                    <span>Quick Start with {partner.display_name}</span>
+                  </button>
+                )}
+
+                {/* Join with Code input */}
+                <form onSubmit={handleJoinDuoWithCode} className="mt-4 pt-3 border-t border-zinc-100">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={BOOTH_CODE_LENGTH + 6}
+                      aria-label="Booth code"
+                      autoComplete="off"
+                      value={joinCodeInput}
+                      onChange={(e) => {
+                        setJoinCodeInput(e.target.value.toUpperCase());
+                        setJoinError(null);
+                      }}
+                      placeholder="Enter booth code"
+                      className="min-w-0 flex-1 px-3 py-2 text-base sm:text-xs font-mono uppercase rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!normalizeBoothCode(joinCodeInput)}
+                      className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-mono font-bold uppercase tracking-wider disabled:opacity-40 cursor-pointer transition-colors"
+                    >
+                      Join
+                    </button>
+                  </div>
+                  {joinError && (
+                    <p role="alert" className="text-[11px] text-red-600 mt-1">{joinError}</p>
+                  )}
+                </form>
+              </div>
+
+              <button
+                onClick={handleStartDuoWithCode}
+                className="mt-5 w-full py-3.5 px-4 rounded-2xl bg-red-500 hover:bg-red-600 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all hover:scale-101 active:scale-99"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>Invite Duo with Code →</span>
+              </button>
+            </motion.div>
+          </div>
+        </main>
+      )}
+
+      {/* SCREEN 1: CAPTURE SCREEN (When boothMode === "solo" or "duo") */}
+      {screen === "capture" && boothMode !== "lobby" && (
+        <main inert={isCurtainOpening} className="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 sm:gap-8 px-4 py-2 max-w-6xl mx-auto w-full">
           <div className="flex-1 flex flex-col items-center w-full max-w-2xl sm:max-w-3xl">
             {/* Main Viewfinder Container */}
-            <div className={studio.viewfinder} data-ready={cameraState === "ready"}>
+            <div className={`relative w-full aspect-[16/10] ${boothMode === "duo" && !partnerCameraReady ? "max-sm:aspect-[5/4]" : ""} bg-zinc-900 rounded-[28px] sm:rounded-[32px] overflow-hidden border border-black/10 shadow-[0_12px_40px_rgba(0,0,0,0.12)] flex items-center justify-center`}>
               {boothMode === "solo" ? (
                 /* SOLO SINGLE CAMERA VIEWFINDER */
                 <div className="relative w-full h-full overflow-hidden bg-zinc-900 flex items-center justify-center">
@@ -905,14 +1078,14 @@ export default function LensBoothView({
                     playsInline
                     muted
                     style={{
-                      transform: `scale(${isMirrored ? -zoomScale : zoomScale}, ${zoomScale})`,
+                      transform: `${isMirrored ? "scaleX(-1)" : "none"} scale(${zoomScale})`,
                       filter: currentFilterObj.css,
                     }}
                     className="w-full h-full object-cover transition-transform duration-300"
                   />
                   <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/50 backdrop-blur-xs text-[10px] font-mono text-white/90 flex items-center gap-1.5">
                     <User className="w-3 h-3 text-red-400" />
-                    <span>Your camera</span>
+                    <span>Solo Studio</span>
                   </div>
                 </div>
               ) : (
@@ -922,15 +1095,15 @@ export default function LensBoothView({
                   <div className="relative w-full h-full overflow-hidden bg-zinc-900 border-r border-black/20 flex items-center justify-center">
                     <video
                       ref={localVideoRef}
-                      onCanPlay={updateLocalCamera}
-                      onPlaying={updateLocalCamera}
-                      onWaiting={updateLocalCamera}
-                      onPause={updateLocalCamera}
+                    onCanPlay={updateLocalCamera}
+                    onPlaying={updateLocalCamera}
+                    onWaiting={updateLocalCamera}
+                    onPause={updateLocalCamera}
                       autoPlay
                       playsInline
                       muted
                       style={{
-                        transform: `scale(${isMirrored ? -zoomScale : zoomScale}, ${zoomScale})`,
+                        transform: `${isMirrored ? "scaleX(-1)" : "none"} scale(${zoomScale})`,
                         filter: currentFilterObj.css,
                       }}
                       className="w-full h-full object-cover transition-transform duration-300"
@@ -962,15 +1135,18 @@ export default function LensBoothView({
                     />
 
                     {!partnerCameraReady && (
-                      <div className={studio.waiting}>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-gradient-to-b from-zinc-900/95 via-zinc-900/90 to-zinc-950/95 text-white">
+                        <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-500/30 flex items-center justify-center mb-2.5 animate-pulse">
+                          <Heart className="w-6 h-6 text-red-400 fill-red-400" />
+                        </div>
                         <p className="text-xs sm:text-sm font-semibold text-white/95">
                           {connectionState === "disconnected"
                             ? "Partner camera disconnected"
                             : connectionState === "connected"
                               ? "Waiting for your partner’s camera"
-                              : "Waiting for your partner to join"}
+                              : `Waiting for ${partnerDisplayName}`}
                         </p>
-                        <div>
+                        <div className="mt-2.5 flex items-center gap-2">
                           <button
                             onClick={handleCopyShareLink}
                             className="px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
@@ -986,22 +1162,21 @@ export default function LensBoothView({
                             )}
                           </button>
                         </div>
-                        {connectionState === "disconnected" && <button
-                          onClick={reconnect}
-                          className="mt-2.5 text-xs text-white underline cursor-pointer"
-                        >
-                          Retry connection
-                        </button>}
+                        {connectionState === "disconnected" && (
+                          <button onClick={reconnect} className="mt-2 text-xs text-white underline cursor-pointer">
+                            Retry connection
+                          </button>
+                        )}
                         <button
                           onClick={handleStartSolo}
-                          className="mt-2 text-xs text-zinc-300 hover:text-white underline cursor-pointer"
+                          className="mt-2.5 text-[11px] text-zinc-400 hover:text-white underline cursor-pointer"
                         >
-                          Switch to Solo
+                          Switch to Solo Photobooth
                         </button>
                       </div>
                     )}
 
-                    <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-xs text-[10px] font-mono text-white/90 flex items-center gap-1.5 z-10">
+                    <div className="absolute top-3 right-3 max-w-[90%] truncate px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-xs text-[10px] font-mono text-white/90 z-10">
                       <span>{partnerDisplayName}</span>
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
@@ -1037,7 +1212,7 @@ export default function LensBoothView({
               {/* Floating Expand Button (Bottom-Right inside viewfinder) */}
               <button
                 onClick={toggleFullscreen}
-                className={`absolute bottom-3 right-3 z-20 ${studio.tool}`}
+                className="absolute bottom-3 right-3 bg-white hover:bg-zinc-100 text-zinc-900 p-2 rounded-xl shadow-md z-20 cursor-pointer transition-transform hover:scale-105 active:scale-95"
                 title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
               >
                 {isFullscreen ? (
@@ -1048,73 +1223,174 @@ export default function LensBoothView({
               </button>
               {cameraState === "off" && (
                 <div className={`absolute inset-y-0 left-0 z-10 grid place-items-center pointer-events-none ${boothMode === "duo" ? "w-1/2" : "w-full"}`}>
-                  <button type="button" onClick={() => void startCamera()} className={`pointer-events-auto ${studio.primary}`}>
-                    <Camera className="size-4" aria-hidden="true" /> Enable camera
+                  <button onClick={() => void startCamera()} className="pointer-events-auto rounded-xl bg-white px-3 py-2.5 font-semibold text-sm text-zinc-900 cursor-pointer">
+                    Enable camera
                   </button>
                 </div>
               )}
             </div>
-
-            <div aria-live="polite" className={`flex flex-col items-center gap-2 px-2 ${studio.cameraFeedback}`}>
+            <div aria-live="polite" className="mt-2 flex flex-col items-center gap-1 px-2 text-center text-sm text-zinc-700 empty:hidden">
               {cameraError ? (
                 <>
                   <p>{cameraError}</p>
-                  <button type="button" onClick={() => void startCamera()} className={studio.secondary}>
-                    Retry camera
-                  </button>
+                  <button onClick={() => void startCamera()} className="min-h-11 rounded-xl bg-white px-3 font-semibold cursor-pointer">Retry camera</button>
                 </>
               ) : cameraState === "waiting" ? (
-                <p>Waiting for your camera. Allow camera access in your browser if asked.</p>
-              ) : boothMode === "duo" && microphoneError ? (
+                <p>Waiting for camera access…</p>
+              ) : microphoneError ? (
                 <p>Booth audio couldn’t start. You can still take photos.</p>
-              ) : boothMode === "duo" && partnerCameraReady && !partnerReadyToCapture ? (
-                <p>Waiting for your partner’s booth to finish connecting.</p>
               ) : null}
               {captureError && <p>{captureError}</p>}
-              {!isCapturing && capturedFrames.length === 3 && <p>Your three snaps are ready to review.</p>}
             </div>
 
-            <div className={studio.controls}>
-              <button type="button" onClick={() => setIsMuted(!isMuted)} className={studio.tool} aria-label="Shutter sound" aria-pressed={!isMuted}>
-                {isMuted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+            {/* Floating Frosted Glass Dock matching photobooth_studio_redesign */}
+            <div className="w-auto mx-auto mt-4 max-w-full px-3 sm:px-6 py-2.5 rounded-full bg-white/85 backdrop-blur-md border border-white/80 shadow-[0_8px_30px_rgba(232,82,125,0.12)] flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 z-20">
+              {/* Speaker / Volume Button */}
+              <button
+                onClick={() => setIsMuted(!isMuted)}
+                className="w-10 h-10 rounded-full bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer"
+                title={isMuted ? "Unmute sound" : "Mute sound"}
+              >
+                {isMuted ? <VolumeX className="w-4 h-4 text-zinc-400" /> : <Volume2 className="w-4 h-4 text-zinc-700" />}
               </button>
+
               {boothMode === "duo" && (
-                <button type="button" onClick={() => void toggleMicrophone()} disabled={microphoneState === "waiting"} className={studio.tool} aria-label="Booth audio" aria-pressed={microphoneState === "on"}>
-                  {microphoneState === "on" ? <Mic className="size-4" /> : <MicOff className="size-4" />}
+                <button
+                  onClick={() => void toggleMicrophone()}
+                  disabled={microphoneState === "waiting"}
+                  aria-label="Booth audio"
+                  aria-pressed={microphoneState === "on"}
+                  className="w-10 h-10 rounded-full bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 flex items-center justify-center cursor-pointer"
+                >
+                  {microphoneState === "on" ? <Mic className="size-4" /> : <MicOff className="size-4 text-red-500" />}
                 </button>
               )}
-              <button type="button" disabled={isCapturing || !canCapture} onClick={() => void runCaptureFlow(true)} className={studio.shutter}>
-                <span aria-hidden="true"><Camera className="size-5" /></span>
-                <span>{capturedFrames.length === 3 ? "Retake All" : "Capture 3 Snaps"}</span>
+
+              {/* Centerpiece Burgundy Capture Button */}
+              <button
+                disabled={isCapturing || !canCapture}
+                onClick={() => void runCaptureFlow(true)}
+                className="h-12 px-4 sm:px-6 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white font-bold text-xs sm:text-sm tracking-wide shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95 ring-4 ring-[#E8527D]/20 disabled:opacity-50"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Capture (3 Snaps)</span>
               </button>
-              <button type="button" onClick={() => setFlashEnabled(!flashEnabled)} className={studio.tool} aria-label="Screen flash" aria-pressed={flashEnabled}>
-                {flashEnabled ? <Zap className="size-4" /> : <ZapOff className="size-4" />}
+
+              {/* Flash Button */}
+              <button
+                onClick={() => setFlashEnabled(!flashEnabled)}
+                className="w-10 h-10 rounded-full bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer"
+                title={flashEnabled ? "Screen flash enabled" : "Screen flash disabled"}
+              >
+                {flashEnabled ? (
+                  <Zap className="w-4 h-4 fill-amber-400 text-amber-500" />
+                ) : (
+                  <ZapOff className="w-4 h-4 text-zinc-400" />
+                )}
               </button>
+
+              {/* Zoom Selector Inside Dock */}
+              <div className="flex items-center gap-0.5 bg-zinc-100 rounded-full p-0.5 border border-zinc-200/80">
+                {([0.5, 1, 2] as const).map((z) => (
+                  <button
+                    key={z}
+                    onClick={() => setZoom(z)}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer transition-all ${
+                      zoom === z
+                        ? "bg-white text-zinc-900 shadow-xs font-bold"
+                        : "text-zinc-600 hover:text-zinc-900"
+                    }`}
+                  >
+                    {z}x
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className={studio.tuning}>
-              <label>Zoom <select value={zoom} className={studio.field} onChange={event => setZoom(Number(event.target.value) as typeof zoom)}>
-                {([0.5, 1, 2] as const).map(value => <option key={value} value={value}>{value}×</option>)}
-              </select></label>
-              <label>Film look <select value={activeFilter} className={studio.field} onChange={event => setActiveFilter(event.target.value as BoothFilterKey)}>
-                {BOOTH_FILTERS.map(filter => <option key={filter.key} value={filter.key}>{filter.label}</option>)}
-              </select></label>
+
+            {/* Circular Filter Carousel directly underneath the dock */}
+            <div className="flex items-center justify-start sm:justify-center gap-2 sm:gap-3 mt-3 w-full overflow-x-auto pb-1">
+              <button
+                onClick={() => {
+                  const idx = BOOTH_FILTERS.findIndex((f) => f.key === activeFilter);
+                  const prevIdx = (idx - 1 + BOOTH_FILTERS.length) % BOOTH_FILTERS.length;
+                  setActiveFilter(BOOTH_FILTERS[prevIdx].key);
+                }}
+                className="shrink-0 p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-white/60 transition-colors cursor-pointer"
+                title="Previous look"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <div className="flex items-center gap-2.5 sm:gap-3.5">
+                {BOOTH_FILTERS.map((f) => {
+                  const isActive = activeFilter === f.key;
+                  return (
+                    <button
+                      key={f.key}
+                      onClick={() => setActiveFilter(f.key)}
+                      className="flex flex-col items-center gap-1 group cursor-pointer"
+                    >
+                      <div
+                        className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full p-0.5 transition-all ${
+                          isActive
+                            ? "border-2 border-[var(--burgundy)] scale-105 ring-2 ring-[#E8527D]/30 shadow-xs"
+                            : "border-2 border-white hover:border-zinc-300 opacity-80 group-hover:opacity-100"
+                        }`}
+                      >
+                        <div
+                          className="w-full h-full rounded-full bg-gradient-to-tr from-rose-300 via-amber-100 to-rose-200 shadow-inner flex items-center justify-center text-[10px] font-bold text-zinc-800"
+                          style={{ filter: f.css }}
+                        >
+                          <span className="text-[9px] uppercase font-mono tracking-tight">Look</span>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-medium transition-colors whitespace-nowrap ${
+                          isActive
+                            ? "text-[var(--burgundy)] font-bold"
+                            : "text-zinc-600 group-hover:text-zinc-900"
+                        }`}
+                      >
+                        {f.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => {
+                  const idx = BOOTH_FILTERS.findIndex((f) => f.key === activeFilter);
+                  const nextIdx = (idx + 1) % BOOTH_FILTERS.length;
+                  setActiveFilter(BOOTH_FILTERS[nextIdx].key);
+                }}
+                className="shrink-0 p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-white/60 transition-colors cursor-pointer"
+                title="Next look"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
           {/* Right Column: Realistic 3D Film Strip Dispenser matching mockup */}
-          <section aria-label="Review your snaps" className="flex flex-col items-center w-full lg:w-60 shrink-0">
-            <div className={"w-full " + studio.review}>
-              <h2>Contact sheet</h2>
-              <div className={studio.reviewFilm}>
+          <div className="flex flex-col items-center w-full max-w-xs lg:w-60 shrink-0">
+            <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl p-3.5 border border-[var(--border)] shadow-[0_12px_36px_rgba(232,82,125,0.08)] flex flex-col items-center">
+              {/* Dispenser Slot Frame */}
+              <div className="w-full h-5 rounded-full bg-zinc-800 border-2 border-zinc-700 shadow-inner mb-3 flex items-center justify-center">
+                <span className="w-20 h-1 rounded-full bg-zinc-600/50" />
+              </div>
+
+              {/* 3-Shot Photostrip Sliding Out */}
+              <div className="w-full bg-[#18181B] rounded-xl p-2.5 shadow-md flex flex-col items-center gap-2 border border-zinc-700">
+                {/* 3 Photostrip Frame Windows */}
                 {[0, 1, 2].map((idx) => {
                   const frame = capturedFrames[idx];
                   return (
                     <div
                       key={idx}
-                      className={`flex items-center justify-center ${studio.frame}`}
+                      className="w-full aspect-[16/10] rounded-xs bg-zinc-900 border border-white/20 overflow-hidden relative flex items-center justify-center"
                     >
                       {frame ? (
-                        // This preview uses the locally captured frame.
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={frame}
@@ -1122,19 +1398,19 @@ export default function LensBoothView({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className={studio.frameNumber}>
+                        <div className="flex flex-col items-center gap-1 text-zinc-500">
+                          <Camera className="w-4 h-4 text-zinc-600" />
                           <span className="text-[9px] font-mono uppercase tracking-wider">
-                            0{idx + 1}
+                            Frame #{idx + 1}
                           </span>
                         </div>
                       )}
-                      {frame && !isCapturing && capturedFrames.length === 3 && (
+                      {frame && capturedFrames.length === 3 && !isCapturing && (
                         <button
-                          type="button"
                           disabled={!canCapture}
                           onClick={() => void runCaptureFlow(true, idx)}
                           aria-label={`Retake snap ${idx + 1}`}
-                          className={studio.retake}
+                          className="absolute right-0 bottom-0 min-h-10 px-2 rounded-tl bg-zinc-900/90 text-xs text-white cursor-pointer disabled:opacity-50"
                         >
                           Retake
                         </button>
@@ -1143,79 +1419,239 @@ export default function LensBoothView({
                   );
                 })}
 
+                {/* Date & Film Branding */}
+                <div className="text-center pt-1">
+                  <p className="font-mono text-[10px] text-zinc-400 font-bold uppercase tracking-wider">
+                    {new Date().toLocaleDateString(undefined, {
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </p>
+                  <p className="text-[9px] font-pixel text-rose-400/90 tracking-widest mt-0.5">
+                    PAIRFECT 400
+                  </p>
+                </div>
               </div>
 
               {/* Save & Print Button */}
               <button
                 disabled={isCapturing || capturedFrames.length !== 3}
                 onClick={handlePrintStrip}
-                className={`${studio.primary} ${studio.printButton}`}
+                className="mt-3.5 w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <Download className="size-4" aria-hidden="true" />
-                <span>Print Strip</span>
+                <Download className="w-3.5 h-3.5 text-rose-300" />
+                <span>Save & Print Strip</span>
               </button>
             </div>
-          </section>
-            </main>
-          )}
-        </div>
+          </div>
+        </main>
       )}
 
       {screen === "result" && (
-        <main className="flex-1 w-full max-w-4xl mx-auto px-4 pb-6">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-4">
           {renderedStrip ? (
             <BoothPrintTheater key={printTake} imageUrl={renderedStrip.url}>
-              <div className={`space-y-4 px-1 py-2 ${studio.resultTools}`}>
-                <h2 className={studio.resultTitle}>Your portrait strip</h2>
-                <p className="text-center text-xs tracking-widest">900 × 2450 pixels · PNG</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="text-sm font-medium">
-                    Paper
-                    <select
-                      value={selectedStripStyle}
-                      onChange={(event) => {
-                        setPrintError(false);
-                        setSelectedStripStyle(event.target.value as StripStyleKey);
-                      }}
-                      className={`mt-1 block ${studio.field}`}
+          <div className="w-full min-w-0 max-w-md flex flex-col gap-6 pt-2">
+            {/* Title */}
+            <div>
+              <h1 className="font-sans font-extrabold text-3xl sm:text-4xl text-zinc-900 tracking-tight flex items-center gap-2">
+                <span>Picture perfect!</span>
+                <span aria-hidden="true" className="text-red-500">❤️</span>
+              </h1>
+            </div>
+
+            {/* FILTERS SECTION */}
+            <div className="space-y-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 block">
+                FILTERS
+              </span>
+              <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                {/* None Filter */}
+                <div className="flex flex-col items-center">
+                  <button
+                    aria-label="None"
+                    aria-pressed={resultFilter === "none"}
+                    onClick={() => { setPrintError(false); setResultFilter("none"); }}
+                    className={`w-14 h-14 rounded-full border-2 bg-white flex items-center justify-center cursor-pointer transition-all ${
+                      resultFilter === "none"
+                        ? "border-zinc-900 ring-2 ring-zinc-900/20 shadow-xs"
+                        : "border-zinc-300 hover:border-zinc-400"
+                    }`}
+                  >
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#52525B"
+                      strokeWidth="2"
                     >
-                      <option value="web_rush">Web Rush</option>
-                      <option value="classic">Classic</option>
-                      <option value="retro_film">Retro Film</option>
-                    </select>
-                  </label>
-                  <label className="text-sm font-medium">
-                    Film look
-                    <select
-                      value={resultFilter}
-                      onChange={(event) => {
-                        setPrintError(false);
-                        setResultFilter(event.target.value as BoothFilterKey);
-                      }}
-                      className={`mt-1 block ${studio.field}`}
-                    >
-                      {BOOTH_FILTERS.map(filter => <option key={filter.key} value={filter.key}>{filter.label}</option>)}
-                    </select>
-                  </label>
+                      <circle cx="12" cy="12" r="9" />
+                      <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+                    </svg>
+                  </button>
+                  <span className="text-xs font-semibold text-zinc-800 mt-1.5">
+                    None
+                  </span>
                 </div>
+
+                {/* Styled Look Filters */}
+                {BOOTH_FILTERS.filter((f) => f.key !== "none").map((f) => (
+                  <div key={f.key} className="flex flex-col items-center shrink-0">
+                    <button
+                      aria-label={f.label}
+                      aria-pressed={resultFilter === f.key}
+                      onClick={() => { setPrintError(false); setResultFilter(f.key); }}
+                      className={`relative w-14 h-14 rounded-full overflow-hidden border-2 cursor-pointer transition-all ${
+                        resultFilter === f.key
+                          ? "border-zinc-900 ring-2 ring-zinc-900/20 shadow-xs scale-105"
+                          : "border-zinc-200 hover:border-zinc-400"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={capturedFrames[0]}
+                        alt=""
+                        style={{ filter: f.css }}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute bottom-0 inset-x-0 bg-black/75 text-white text-[8px] font-bold text-center py-0.5 tracking-wider">
+                        LOOK
+                      </span>
+                    </button>
+                    <span className="text-[11px] font-medium text-zinc-700 mt-1.5">
+                      {f.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* STRIP STYLE SECTION */}
+            <div className="space-y-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 block">
+                STRIP STYLE
+              </span>
+              <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_auto] items-center gap-2 sm:gap-3">
+                {/* Card 1: Classic */}
+                <button
+                  aria-pressed={selectedStripStyle === "classic"}
+                  onClick={() => { setPrintError(false); setSelectedStripStyle("classic"); }}
+                  className={`w-full h-36 sm:h-48 rounded-2xl border-2 bg-white p-2.5 flex flex-col items-center justify-between cursor-pointer transition-all hover:scale-102 ${
+                    selectedStripStyle === "classic"
+                      ? "border-zinc-900 ring-2 ring-zinc-900/10 shadow-sm"
+                      : "border-zinc-200 hover:border-zinc-300"
+                  }`}
+                >
+                  <div className="w-full flex-1 bg-zinc-50 rounded-lg p-1.5 flex flex-col gap-1 items-center justify-center">
+                    <div className="w-full h-7 bg-zinc-200 rounded-xs" />
+                    <div className="w-full h-7 bg-zinc-200 rounded-xs" />
+                    <div className="w-full h-7 bg-zinc-200 rounded-xs" />
+                  </div>
+                  <span className="text-xs font-bold text-zinc-800 pt-2">
+                    Classic
+                  </span>
+                </button>
+
+                {/* Card 2: Retro Film */}
+                <button
+                  aria-pressed={selectedStripStyle === "retro_film"}
+                  onClick={() => { setPrintError(false); setSelectedStripStyle("retro_film"); }}
+                  className={`w-full h-36 sm:h-48 rounded-2xl border-2 bg-white p-2.5 flex flex-col items-center justify-between cursor-pointer transition-all hover:scale-102 ${
+                    selectedStripStyle === "retro_film"
+                      ? "border-zinc-900 ring-2 ring-zinc-900/10 shadow-sm"
+                      : "border-zinc-200 hover:border-zinc-300"
+                  }`}
+                >
+                  <div className="w-full flex-1 bg-zinc-900 rounded-lg p-1.5 flex flex-col gap-1 items-center justify-center relative">
+                    <div className="w-full h-7 bg-zinc-700 rounded-xs" />
+                    <div className="w-full h-7 bg-zinc-700 rounded-xs" />
+                    <div className="w-full h-7 bg-zinc-700 rounded-xs" />
+                  </div>
+                  <span className="text-xs font-bold text-zinc-800 pt-2">
+                    Retro Film
+                  </span>
+                </button>
+
+                {/* Card 3: Web Rush */}
+                <button
+                  aria-pressed={selectedStripStyle === "web_rush"}
+                  onClick={() => { setPrintError(false); setSelectedStripStyle("web_rush"); }}
+                  className={`w-full h-36 sm:h-48 rounded-2xl border-2 bg-white p-2.5 flex flex-col items-center justify-between cursor-pointer transition-all hover:scale-102 ${
+                    selectedStripStyle === "web_rush"
+                      ? "border-red-500 ring-2 ring-red-500/20 shadow-sm"
+                      : "border-zinc-200 hover:border-zinc-300"
+                  }`}
+                >
+                  <div className="w-full flex-1 bg-red-50/70 border border-red-300 rounded-lg p-1.5 flex flex-col gap-1 items-center justify-center">
+                    <div className="w-full h-7 bg-red-200 rounded-xs" />
+                    <div className="w-full h-7 bg-red-200 rounded-xs" />
+                    <div className="w-full h-7 bg-red-200 rounded-xs" />
+                  </div>
+                  <span className="text-xs font-bold text-red-600 pt-2">
+                    Web Rush
+                  </span>
+                </button>
+
+                {/* Cycle Style Next Arrow */}
+                <button
+                  onClick={() => {
+                    const styles: StripStyleKey[] = [
+                      "classic",
+                      "retro_film",
+                      "web_rush",
+                    ];
+                    const nextIdx =
+                      (styles.indexOf(selectedStripStyle) + 1) % styles.length;
+                    setPrintError(false);
+                    setSelectedStripStyle(styles[nextIdx]);
+                  }}
+                  className="w-9 h-9 rounded-full bg-white border border-zinc-200 shadow-sm flex items-center justify-center text-zinc-700 hover:bg-zinc-50 cursor-pointer transition-transform hover:scale-105"
+                  title="Next style"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+              <div className="space-y-3 pt-2">
                 {printIsCurrent ? (
-                  <a href={renderedStrip.url} download="pairfect-photostrip.png" className={`w-full ${studio.primary}`}>
+                  <a
+                    href={renderedStrip.url}
+                    download="pairfect-photostrip.png"
+                    className="w-full min-h-12 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm shadow-md flex items-center justify-center gap-2"
+                  >
                     <Download className="size-4" aria-hidden="true" />
                     Download Strip
                   </a>
-                ) : !printError && <p className="text-center text-sm" role="status">Preparing your print…</p>}
-                <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm">
-                  <button type="button" className="min-h-11 underline underline-offset-4" onClick={handleRetake}>Back to Review</button>
-                  <button type="button" disabled={!printIsCurrent} className="min-h-11 underline underline-offset-4 disabled:opacity-40" onClick={() => setPrintTake(take => take + 1)}>Replay Print</button>
+                ) : !printError && (
+                  <p className="min-h-12 flex items-center justify-center text-sm text-zinc-600" role="status">Preparing your print…</p>
+                )}
+                <button
+                  disabled={!printIsCurrent}
+                  onClick={() => setPrintTake(take => take + 1)}
+                  className="w-full min-h-11 px-4 rounded-2xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-700 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <Printer className="size-4" aria-hidden="true" />
+                  Watch Print Animation Again
+                </button>
+                <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-zinc-600">
+                  <button onClick={handleRetake} className="min-h-11 flex items-center gap-1.5 cursor-pointer hover:text-zinc-900">
+                    <RotateCcw className="size-4" aria-hidden="true" /> Retake Snaps
+                  </button>
+                  <button onClick={handleBackToLobby} className="min-h-11 flex items-center gap-1.5 cursor-pointer hover:text-zinc-900">
+                    <ArrowLeft className="size-4" aria-hidden="true" /> Change Mode
+                  </button>
                 </div>
               </div>
+            </div>
             </BoothPrintTheater>
-          ) : !printError && <p role="status" className="rounded-2xl bg-[#2c1827] px-4 py-20 text-center text-rose-100">Preparing your print…</p>}
+          ) : !printError && <p role="status" className="rounded-2xl bg-white px-4 py-20 text-center text-zinc-700">Preparing your print…</p>}
           {printError && (
-            <div className={`my-4 rounded-xl p-4 text-center ${studio.sheet}`}>
+            <div className="my-4 rounded-xl border border-rose-200 bg-white p-4 text-center text-zinc-800">
               <p role="alert">Your photos are still here. The booth couldn’t prepare the print.</p>
-              <button type="button" className="mx-2 min-h-11 underline" onClick={() => { setPrintError(false); setRenderAttempt(attempt => attempt + 1); }}>Try Again</button>
-              <button type="button" className="mx-2 min-h-11 underline" onClick={handleRetake}>Back to Review</button>
+              <button className="mx-2 min-h-11 underline" onClick={() => { setPrintError(false); setRenderAttempt(attempt => attempt + 1); }}>Try Again</button>
+              <button className="mx-2 min-h-11 underline" onClick={handleRetake}>Retake Snaps</button>
             </div>
           )}
         </main>
@@ -1229,47 +1665,50 @@ export default function LensBoothView({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className={`rounded-xl p-6 max-w-sm w-full space-y-4 ${studio.sheet}`}
+              className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-zinc-200 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h3 className={studio.sheetHeading}>
+                  <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-500">
+                    <Users className="w-4 h-4" />
+                  </div>
+                  <h3 className="font-bold text-base text-zinc-900">
                     Share your booth
                   </h3>
                 </div>
                 <button
                   onClick={() => setShowShareModal(false)}
                   aria-label="Close booth invitation"
-                  className={studio.headerControl}
+                  className="p-1 rounded-full text-zinc-400 hover:text-zinc-600 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-md bg-[#21161b] border border-[#725143] text-center">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#c6ad9c] block mb-1">
+              <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-center">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block mb-1">
                   Booth Code
                 </span>
-                <span className="font-mono text-base sm:text-lg font-bold text-[#f3e4cc] tracking-wider">
+                <span className="font-mono text-base sm:text-lg font-extrabold text-zinc-900 tracking-widest">
                   {boothCode.match(/.{1,4}/g)?.join(" ")}
                 </span>
               </div>
 
-              <p className="text-xs text-[#c6ad9c] leading-relaxed text-center">
-                Share this link with your partner. Both of you choose when to turn on your camera.
+              <p className="text-xs text-zinc-600 leading-relaxed text-center">
+                Share this link or code with your partner. Each of you chooses when to turn on your camera.
               </p>
 
-              <div className="flex items-center gap-2 p-2 rounded-md bg-[#21161b] border border-[#725143]">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-50 border border-zinc-200">
                 <input
                   type="text"
                   readOnly
                   aria-label="Booth invitation link"
                   value={getInviteUrl()}
-                  className="min-w-0 flex-1 bg-transparent text-xs outline-none truncate font-mono"
+                  className="flex-1 bg-transparent text-xs text-zinc-700 outline-none truncate font-mono"
                 />
                 <button
                   onClick={handleCopyShareLink}
-                  className={studio.primary}
+                  className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   {isCopied ? (
                     <>
@@ -1285,7 +1724,7 @@ export default function LensBoothView({
 
               <button
                 onClick={() => setShowShareModal(false)}
-                className={`w-full ${studio.secondary}`}
+                className="w-full py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold cursor-pointer transition-colors"
               >
                 Close
               </button>
@@ -1294,6 +1733,11 @@ export default function LensBoothView({
         )}
       </AnimatePresence>
 
+      <footer className="w-full py-2 text-center">
+        <span className="text-[10px] font-mono text-zinc-400">
+          Pairfect LensBooth • Synchronized Memories
+        </span>
+      </footer>
     </div>
   );
 }
