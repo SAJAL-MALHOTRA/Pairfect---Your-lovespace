@@ -2,9 +2,11 @@
 
 // Shared Web Audio Context
 let sharedAudioCtx: AudioContext | null = null;
+let radioMuted = false;
+export function setRadioMuted(muted: boolean) { radioMuted = muted; }
 
 export function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || radioMuted) return null;
   try {
     if (!sharedAudioCtx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -16,7 +18,7 @@ export function getAudioContext(): AudioContext | null {
       sharedAudioCtx.resume().catch(() => {});
     }
     return sharedAudioCtx;
-  } catch (err) {
+  } catch {
     return null;
   }
 }

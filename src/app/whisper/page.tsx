@@ -11,10 +11,6 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Heart,
-  Volume2,
-  VolumeX,
-  Sparkles,
   Loader2,
   Plus,
 } from "lucide-react";
@@ -22,342 +18,223 @@ import { RetroRadio } from "@/components/whisper/retro-radio";
 import { WhisperRecorderModal } from "@/components/whisper/whisper-recorder-modal";
 import { WhisperArchiveDrawer } from "@/components/whisper/whisper-archive-drawer";
 import { WhisperNote, DEFAULT_FREQUENCY, PRESET_STATIONS, MOOD_TAG_LABELS } from "@/lib/whisper/types";
-import { playRadioClick, playStaticNoise, playStationLockChime } from "@/lib/whisper/audio-fx";
+import { playRadioClick, setRadioMuted } from "@/lib/whisper/audio-fx";
 import { decryptAudioBuffer, getPairKey } from "@/lib/crypto/e2ee";
 
-const WAVEFORM_BARS = [32, 48, 70, 42, 65, 88, 62, 78, 48, 72, 94, 82, 58, 42, 72, 88, 98, 74, 52, 82, 64, 84, 62, 46, 68, 54, 38, 28];
-
-function sanitizeWhisper(raw: any): WhisperNote {
-  const freq = typeof raw?.frequency === "number" && !isNaN(raw.frequency)
-    ? raw.frequency
-    : parseFloat(String(raw?.frequency)) || 91.7;
-  const dur = typeof raw?.duration === "number" && !isNaN(raw.duration)
-    ? raw.duration
-    : parseFloat(String(raw?.duration)) || 0;
-  let audioUrl = String(raw?.audio_url || "/whisper-chime.wav");
-  if (audioUrl.startsWith("blob:")) audioUrl = "/whisper-chime.wav";
+function sanitizeWhisper(raw: Record<string, unknown>): WhisperNote | null {
+  if (typeof raw.id !== "string" || raw.id.startsWith("seed-") ||
+      typeof raw.audio_url !== "string" || raw.audio_url === "/whisper-chime.wav" ||
+      typeof raw.pair_id !== "string") return null;
   return {
-    id: String(raw?.id || `whisper-${Date.now()}`),
-    pair_id: String(raw?.pair_id || ""),
-    sender_id: String(raw?.sender_id || ""),
-    sender_name: String(raw?.sender_name || "Partner"),
-    frequency: Math.round(freq * 10) / 10,
-    title: String(raw?.title || "Sweet Whisper"),
-    audio_url: audioUrl,
-    duration: dur || 2.5,
-    mood_tag: (raw?.mood_tag && MOOD_TAG_LABELS[raw.mood_tag as keyof typeof MOOD_TAG_LABELS]) ? raw.mood_tag : "romantic",
-    listened_at: raw?.listened_at || null,
-    created_at: raw?.created_at || new Date().toISOString(),
+    id: raw.id, pair_id: raw.pair_id, sender_id: String(raw.sender_id || ""),
+    sender_name: String(raw.sender_name || "Partner"), frequency: Number(raw.frequency),
+    title: String(raw.title || "Whisper"), audio_url: raw.audio_url, duration: Number(raw.duration) || 0,
+    mood_tag: Object.hasOwn(MOOD_TAG_LABELS, String(raw.mood_tag)) ? raw.mood_tag as WhisperNote["mood_tag"] : "romantic",
+    listened_at: typeof raw.listened_at === "string" ? raw.listened_at : null,
+    created_at: typeof raw.created_at === "string" ? raw.created_at : "",
   };
 }
 
 function WhisperContent() {
-  const { user, profile, pair, partner } = useAuth();
-
-  const [frequency, setFrequency] = useState<number>(DEFAULT_FREQUENCY);
+  const { user, profile, pair } = useAuth();
+  const pairId = user && pair?.status === "active" && (pair.user_a_id === user.id || pair.user_b_id === user.id) ? pair.id : undefined;
+  const [frequency, setFrequency] = useState(DEFAULT_FREQUENCY);
   const [whispers, setWhispers] = useState<WhisperNote[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Playback state
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
-  const [hasHearted, setHasHearted] = useState(false);
-
-  // Modals
+  const [audioState, setAudioState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [playbackAttempt, setPlaybackAttempt] = useState(0);
   const [isRecorderOpen, setIsRecorderOpen] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
-
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const isFirstMountRef = useRef(true);
+  const fetchController = useRef<AbortController | null>(null);
+  const revision = useRef(0);
+  const scopedWhispers = useMemo(() => user ? whispers.filter(note => note.pair_id === pairId) : [], [whispers, pairId, user]);
 
-  // Fetch whispers
   const fetchWhispers = useCallback(async () => {
+    if (!pairId || !user) return;
+    fetchController.current?.abort();
+    const controller = new AbortController();
+    fetchController.current = controller;
+    const currentRevision = revision.current;
     try {
-      const pairId = pair?.id || "local-space";
-      const res = await fetch(`/api/whisper?pairId=${pairId}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setWhispers(data.map(sanitizeWhisper));
-          return;
-        }
-      }
-
-      // Check localStorage for offline/demo notes
-      const cached = localStorage.getItem("pairfect_whispers");
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setWhispers(parsed.map(sanitizeWhisper));
-            return;
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      // Seed initial welcoming whisper note if empty
-      const initialSeed: WhisperNote[] = [
-        {
-          id: "seed-welcome-whisper",
-          pair_id: pairId,
-          sender_id: partner?.id || "partner-demo",
-          sender_name: partner?.display_name || "Your Partner",
-          frequency: 91.7,
-          title: "Welcome to our private frequency ♡",
-          audio_url: "/whisper-chime.wav",
-          duration: 3,
-          mood_tag: "romantic",
-          listened_at: null,
-          created_at: new Date().toISOString(),
-        },
-      ];
-      setWhispers(initialSeed);
-      try {
-        localStorage.setItem("pairfect_whispers", JSON.stringify(initialSeed));
-      } catch {}
-    } catch (err) {
-      console.error("Fetch whispers error:", err);
+      const response = await fetch(`/api/whisper?pairId=${encodeURIComponent(pairId)}`, { cache: "no-store", signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data)) throw new Error(data.error || "Could not load your whispers.");
+      if (controller.signal.aborted || currentRevision !== revision.current) return;
+      setWhispers(data.map(sanitizeWhisper).filter((note): note is WhisperNote => note !== null && note.pair_id === pairId));
+      setLoadError(null);
+    } catch (error) {
+      if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Could not load your whispers.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [pair?.id, partner?.id, partner?.display_name]);
+  }, [pairId, user]);
 
   useEffect(() => {
-    fetchWhispers();
+    revision.current += 1;
+    const initial = window.setTimeout(() => { void fetchWhispers(); }, 0);
+    const refresh = () => { if (document.visibilityState === "visible") void fetchWhispers(); };
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      fetchController.current?.abort();
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [fetchWhispers]);
 
-  // Find whisper exactly matching or very close to current frequency
   const activeWhisper = useMemo(() => {
-    return (
-      whispers.find((w) => {
-        const noteFreq = typeof w.frequency === "number" && !isNaN(w.frequency) ? w.frequency : parseFloat(String(w.frequency)) || 91.7;
-        return Math.abs(noteFreq - frequency) < 0.05;
-      }) || null
-    );
-  }, [whispers, frequency]);
-
-  // Station info if tuned to a known preset
-  const currentStation = useMemo(() => {
-    return PRESET_STATIONS.find((s) => Math.abs(s.frequency - frequency) < 0.1) || null;
-  }, [frequency]);
-
-  // Handle tuning changes
-  const handleFrequencyChange = (newFreq: number) => {
-    const safe = typeof newFreq === "number" && !isNaN(newFreq) ? newFreq : parseFloat(String(newFreq)) || 91.7;
-    setFrequency(safe);
-    // Pause existing audio when turning dial
-    if (audioRef.current) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    }
+    const matches = scopedWhispers.filter(note => Math.abs(note.frequency - frequency) < 0.05);
+    return matches.find(note => note.id === selectedId) || matches[0] || null;
+  }, [scopedWhispers, frequency, selectedId]);
+  const currentStation = PRESET_STATIONS.find(station => Math.abs(station.frequency - frequency) < 0.05);
+  const handleFrequencyChange = (value: number) => {
+    if (!Number.isFinite(value)) return;
+    setFrequency(value);
+    setSelectedId(null);
   };
+  const handleSelectWhisper = (note: WhisperNote) => {
+    setSelectedId(note.id);
+    setFrequency(note.frequency);
+  };
+  const handleMarkListened = useCallback(async (note: WhisperNote) => {
+    if (note.sender_id === user?.id || note.listened_at) return;
+    try {
+      const response = await fetch("/api/whisper", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: note.id, listened: true }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save the listen receipt.");
+      revision.current += 1;
+      setWhispers(previous => previous.map(item => item.id === note.id ? { ...item, listened_at: data.listened_at } : item));
+    } catch (error) { setActionError(error instanceof Error ? error.message : "Could not save the listen receipt."); }
+  }, [user?.id]);
 
-  // Sync Audio element when active whisper changes
+  // Keep refreshed URLs and receipts available without restarting the same recording on every poll.
+  const latestNote = useRef<WhisperNote | null>(null);
+  const receiptHandler = useRef(handleMarkListened);
+  useEffect(() => { latestNote.current = activeWhisper; receiptHandler.current = handleMarkListened; }, [activeWhisper, handleMarkListened]);
+  const activeId = activeWhisper?.id;
   useEffect(() => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-    }
-
-    const audio = audioRef.current;
-    let objectUrl: string | null = null;
+    const audio = new Audio();
+    audioRef.current = audio;
+    const note = latestNote.current;
     let cancelled = false;
-
-    if (activeWhisper && activeWhisper.audio_url) {
-      const audioUrl = activeWhisper.audio_url;
-      const isEncrypted = audioUrl.startsWith("enc:v1:") || audioUrl.includes(".enc");
-      const loadSource = async () => {
-        try {
-          if (isEncrypted) {
-            if (!pair?.id) throw new Error("This encrypted whisper needs its paired vault key.");
-            const key = await getPairKey(pair.id);
-            if (!key) throw new Error("Your private key is unavailable on this device.");
-            let encryptedBuffer: ArrayBuffer;
-            if (audioUrl.startsWith("enc:v1:")) {
-              const binary = atob(audioUrl.slice("enc:v1:".length));
-              const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-              encryptedBuffer = bytes.buffer;
-            } else {
-              const response = await fetch(audioUrl);
-              if (!response.ok) throw new Error("Could not download the encrypted whisper.");
-              encryptedBuffer = await response.arrayBuffer();
-            }
-            const decryptedBlob = await decryptAudioBuffer(encryptedBuffer, key);
-            if (cancelled) return;
-            const mimeType = audioUrl.includes(".mp4.enc")
-              ? "audio/mp4"
-              : audioUrl.includes(".ogg.enc")
-                ? "audio/ogg"
-                : "audio/webm";
-            objectUrl = URL.createObjectURL(new Blob([decryptedBlob], { type: mimeType }));
-            audio.src = objectUrl;
+    let objectUrl: string | null = null;
+    const controller = new AbortController();
+    const onFailure = () => { if (!cancelled) { setAudioState("error"); setIsPlaying(false); } };
+    audio.onloadedmetadata = () => {
+      if (cancelled) return;
+      if (Number.isFinite(audio.duration) && audio.duration > 0) setDuration(audio.duration);
+      setAudioState("ready");
+    };
+    audio.ontimeupdate = () => { if (!cancelled) setCurrentTime(audio.currentTime); };
+    audio.onplay = () => { if (!cancelled) setIsPlaying(true); };
+    audio.onpause = () => { if (!cancelled) setIsPlaying(false); };
+    audio.onended = () => { if (!cancelled && note) { setIsPlaying(false); void receiptHandler.current(note); } };
+    audio.onerror = onFailure;
+    const load = async () => {
+      if (!note) return;
+      try {
+        const url = note.audio_url;
+        if (url.startsWith("enc:v1:") || url.includes(".enc")) {
+          if (!pairId) throw new Error("Missing private space");
+          const key = await getPairKey(pairId);
+          if (!key) throw new Error("Missing vault key");
+          let encrypted: ArrayBuffer;
+          if (url.startsWith("enc:v1:")) {
+            encrypted = Uint8Array.from(atob(url.slice(7)), character => character.charCodeAt(0)).buffer;
           } else {
-            audio.src = audioUrl;
+            const response = await fetch(url, { signal: controller.signal });
+            if (!response.ok) throw new Error("Audio download failed");
+            encrypted = await response.arrayBuffer();
           }
-          audio.load();
-        } catch (error) {
-          console.error("Whisper decryption error:", error);
-          setIsPlaying(false);
+          const decrypted = await decryptAudioBuffer(encrypted, key);
+          if (cancelled) return;
+          // Legacy inline payloads have no MIME metadata. Detect their original container.
+          const header = new Uint8Array(await decrypted.slice(0, 12).arrayBuffer());
+          const text = new TextDecoder().decode(header);
+          const mime = text.slice(4, 8) === "ftyp" ? "audio/mp4" : text.startsWith("OggS") ? "audio/ogg" : "audio/webm";
+          objectUrl = URL.createObjectURL(new Blob([decrypted], { type: mime }));
+          if (cancelled) { URL.revokeObjectURL(objectUrl); return; }
+          audio.src = objectUrl;
+        } else {
+          if (!url.startsWith("https://") && !url.startsWith("data:audio/")) throw new Error("Invalid audio source");
+          audio.src = url;
         }
-      };
-      void loadSource();
-      setHasHearted(Boolean(activeWhisper.listened_at));
-
-      if (isFirstMountRef.current) {
-        isFirstMountRef.current = false;
-      } else {
-        playStationLockChime();
-      }
-
-      // Immediately initialize duration from activeWhisper metadata
-      setCurrentTime(0);
-      setDuration(activeWhisper.duration || 0);
-
-      audio.onloadedmetadata = () => {
-        if (audio.duration && isFinite(audio.duration) && audio.duration > 0) {
-          setDuration(audio.duration);
-        }
-      };
-
-      audio.ontimeupdate = () => {
-        setCurrentTime(audio.currentTime);
-        if (audio.duration && isFinite(audio.duration) && audio.duration > 0) {
-          setDuration(audio.duration);
-        } else if (activeWhisper.duration) {
-          setDuration(activeWhisper.duration);
-        }
-      };
-
-      audio.onended = () => {
-        setIsPlaying(false);
-        setCurrentTime(0);
-        // Mark listened
-        handleMarkListened(activeWhisper.id);
-      };
-
-      audio.onerror = (e) => {
-        console.error("Audio element error on frequency:", frequency, e, audio.error);
-        setIsPlaying(false);
-      };
-    } else {
-      audio.pause();
-      audio.src = "";
-      setIsPlaying(false);
-      setCurrentTime(0);
-      setDuration(0);
-    }
-
+        if (!cancelled) audio.load();
+      } catch { onFailure(); }
+    };
+    const timer = window.setTimeout(() => {
+      setIsPlaying(false); setCurrentTime(0); setDuration(note?.duration || 0);
+      setAudioState(note ? "loading" : "idle");
+      void load();
+    }, 0);
     return () => {
+      window.clearTimeout(timer);
       cancelled = true;
+      controller.abort();
+      audio.onplay = audio.onpause = audio.onended = audio.onerror = audio.ontimeupdate = audio.onloadedmetadata = null;
       audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [activeWhisper, pair?.id]);
+  }, [activeId, pairId, playbackAttempt]);
 
-  // Play / Pause toggle
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.muted = isMuted;
+    setRadioMuted(isMuted);
+    return () => setRadioMuted(false);
+  }, [isMuted, activeId, playbackAttempt]);
+  const playAudio = async (restart = false) => {
+    const audio = audioRef.current;
+    if (!audio || audioState !== "ready") return;
+    if (restart) audio.currentTime = 0;
+    try { await audio.play(); }
+    catch { if (audioRef.current === audio) setAudioState("error"); }
+  };
   const handleTogglePlay = () => {
-    playRadioClick();
-    if (!audioRef.current || !activeWhisper) return;
-
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      const playPromise = audioRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            setIsPlaying(true);
-          })
-          .catch((err) => {
-            console.error("Audio playback error:", err);
-            setIsPlaying(false);
-          });
-      }
-    }
+    if (isPlaying) audioRef.current?.pause();
+    else void playAudio();
   };
-
-  // Seek handler
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = parseFloat(e.target.value);
-    setCurrentTime(val);
-    if (audioRef.current) {
-      audioRef.current.currentTime = val;
-    }
+  const handleReplay = () => { void playAudio(true); };
+  const handleSeek = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const audio = audioRef.current;
+    if (!audio || audioState !== "ready") return;
+    const value = Math.min(duration, Math.max(0, Number(event.target.value)));
+    if (Number.isFinite(value)) { audio.currentTime = value; setCurrentTime(value); }
   };
-
-  // Replay handler
-  const handleReplay = () => {
-    playRadioClick();
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-      setCurrentTime(0);
-      const playPromise = audioRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            setIsPlaying(true);
-          })
-          .catch((err) => {
-            console.error("Audio replay error:", err);
-            setIsPlaying(false);
-          });
-      }
-    }
-  };
-
-  // Mark listened
-  const handleMarkListened = async (whisperId: string) => {
-    setHasHearted(true);
+  const handleDeleteWhisper = async (id: string) => {
+    setActionError(null);
     try {
-      await fetch("/api/whisper", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: whisperId, listened: true }),
-      });
-      // update local
-      setWhispers((prev) =>
-        prev.map((w) => (w.id === whisperId ? { ...w, listened_at: new Date().toISOString() } : w))
-      );
-    } catch {
-      // ignore
-    }
+      const response = await fetch(`/api/whisper?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not delete this whisper.");
+      revision.current += 1;
+      setWhispers(previous => previous.filter(note => note.id !== id));
+    } catch (error) { setActionError(error instanceof Error ? error.message : "Could not delete this whisper."); }
   };
-
-  // Delete whisper
-  const handleDeleteWhisper = async (whisperId: string) => {
-    playRadioClick();
-    try {
-      await fetch(`/api/whisper?id=${whisperId}`, { method: "DELETE" });
-      setWhispers((prev) => {
-        const next = prev.filter((w) => w.id !== whisperId);
-        try {
-          localStorage.setItem("pairfect_whispers", JSON.stringify(next));
-        } catch {}
-        return next;
-      });
-    } catch {
-      // ignore
-    }
+  const handleBroadcastSuccess = (note: WhisperNote) => {
+    revision.current += 1;
+    setWhispers(previous => [note, ...previous.filter(item => item.id !== note.id)]);
+    handleSelectWhisper(note);
   };
-
-  // Broadcast success
-  const handleBroadcastSuccess = (newWhisper: WhisperNote) => {
-    const safe = sanitizeWhisper(newWhisper);
-    setWhispers((prev) => {
-      const next = [safe, ...prev];
-      try {
-        localStorage.setItem("pairfect_whispers", JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-    // Tune radio directly to the new broadcast frequency
-    setFrequency(safe.frequency);
+  const openRecorder = () => {
+    audioRef.current?.pause();
+    if (pairId) setIsRecorderOpen(true);
   };
-
   const formatTime = (seconds: number) => {
     if (isNaN(seconds) || seconds < 0) return "00:00";
     const mins = Math.floor(seconds / 60);
@@ -395,13 +272,13 @@ function WhisperContent() {
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50/50 text-xs font-semibold text-[var(--text)] shadow-xs border border-[#F5CAD6] transition-all active:scale-95 cursor-pointer"
             >
               <ListMusic className="w-3.5 h-3.5 text-[var(--burgundy)]" />
-              <span>Audio Guide ({whispers.length})</span>
+              <span>Whispers ({scopedWhispers.length})</span>
             </button>
 
             <button
               onClick={() => {
                 playRadioClick();
-                setIsRecorderOpen(true);
+                openRecorder();
               }}
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
             >
@@ -413,6 +290,11 @@ function WhisperContent() {
       </header>
 
       {/* ─── MAIN STAGE: RETRO RADIO ATOP COZY DESK ─── */}
+      {(loadError || actionError) && <div role="alert" className="max-w-3xl mx-auto mt-4 px-4 text-sm text-red-700">
+        {loadError || actionError} <button type="button" className="underline" onClick={() => { setActionError(null); void fetchWhispers(); }}>Try again</button>
+      </div>}
+      {!pairId && <p role="status" className="text-center mt-4 text-sm"><Link href="/onboarding" className="underline">Connect with your partner</Link> to send and receive whispers.</p>}
+      {loading && pairId && <p role="status" className="text-center mt-4 text-sm">Loading whispers…</p>}
       <main className="max-w-3xl mx-auto px-4 pt-6 sm:pt-10 flex flex-col items-center">
         {/* Intro Subtitle */}
         <div className="text-center mb-6">
@@ -424,7 +306,7 @@ function WhisperContent() {
             Tune in to your loved one&apos;s voice
           </h2>
           <p className="text-xs sm:text-sm text-[var(--text-soft)] max-w-md mx-auto mt-1">
-            Turn the rotary dial to scan the airwaves. When you lock into your partner&apos;s frequency, their voice comes alive.
+            Turn the dial to find a whisper, then press play to hear your partner. You can also choose a recording from Whispers.
           </p>
         </div>
 
@@ -435,10 +317,11 @@ function WhisperContent() {
             onFrequencyChange={handleFrequencyChange}
             activeWhisper={activeWhisper}
             isPlaying={isPlaying}
-            onTogglePlay={handleTogglePlay}
-            onOpenRecorder={() => setIsRecorderOpen(true)}
+            onOpenRecorder={openRecorder}
             onOpenArchive={() => setIsArchiveOpen(true)}
-            whispers={whispers}
+            whispers={scopedWhispers}
+            isMuted={isMuted}
+            onToggleMute={() => setIsMuted(value => !value)}
           />
         </div>
 
@@ -470,78 +353,35 @@ function WhisperContent() {
                   </p>
                 </div>
 
-                {/* Heard / Heart Reaction */}
-                <button
-                  onClick={() => handleMarkListened(activeWhisper.id)}
-                  title="Listened with love"
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all active:scale-95 cursor-pointer shadow-xs ${
-                    hasHearted
-                      ? "bg-rose-50 border-rose-300 text-rose-600 shadow-rose-100"
-                      : "bg-white border-zinc-200 text-zinc-600 hover:text-rose-500 hover:border-rose-200"
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <Heart className={`w-3.5 h-3.5 ${hasHearted ? "fill-current text-rose-500" : ""}`} />
-                  <span>{hasHearted ? "Heard ♡" : "Send Love"}</span>
-                </button>
+                <span className="text-xs text-[var(--text-soft)]">
+                  {activeWhisper.listened_at ? "Heard ♡" : activeWhisper.sender_id === user?.id ? "Sent" : "Unheard"}
+                </span>
               </div>
 
-              {/* Dynamic 28-Bar Waveform Scrubber */}
               <div className="mt-5">
-                <div
-                  className="group relative flex items-center justify-between gap-1 sm:gap-1.5 h-14 px-3.5 py-2 rounded-2xl bg-rose-50/50 hover:bg-rose-50/80 border border-rose-100/80 transition-colors cursor-pointer select-none"
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const clickX = e.clientX - rect.left;
-                    const pct = Math.max(0, Math.min(1, clickX / rect.width));
-                    const newTime = pct * (duration || 1);
-                    setCurrentTime(newTime);
-                    if (audioRef.current) {
-                      audioRef.current.currentTime = newTime;
-                    }
-                  }}
-                  title="Click anywhere to seek"
-                >
-                  {WAVEFORM_BARS.map((heightPercent, barIdx) => {
-                    const barProgress = (barIdx / (WAVEFORM_BARS.length - 1)) * 100;
-                    const currentPct = duration > 0 ? (currentTime / duration) * 100 : 0;
-                    const isPlayed = barProgress <= currentPct;
-
-                    return (
-                      <div
-                        key={barIdx}
-                        className="flex-1 flex items-center justify-center h-full"
-                      >
-                        <div
-                          style={{ height: `${heightPercent}%` }}
-                          className={`w-full max-w-[5px] rounded-full transition-all duration-150 ${
-                            isPlayed
-                              ? "bg-[var(--burgundy)] shadow-[0_0_8px_rgba(232,82,125,0.4)]"
-                              : "bg-[#F5CAD6] group-hover:bg-[#EBB9C7]"
-                          }`}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Timestamps */}
-                <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-soft)] mt-1.5 px-1 font-medium">
-                  <span>{formatTime(currentTime)}</span>
-                  <span>{formatTime(duration)}</span>
-                </div>
+                <label htmlFor="whisper-position" className="sr-only">Playback position</label>
+                <input id="whisper-position" type="range" min="0" max={duration || 1} step="0.1"
+                  value={Math.min(currentTime, duration || 1)} onChange={handleSeek} disabled={audioState !== "ready"}
+                  aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+                  className="w-full accent-[var(--burgundy)]" />
+                <div className="flex justify-between text-xs font-mono mt-1"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
+                {audioState === "loading" && <p role="status" className="mt-2 text-xs">Loading your recording…</p>}
+                {audioState === "error" && <div role="alert" className="mt-2 text-xs text-red-700">
+                  This recording could not play. Check your connection and restore your vault key in Settings if needed.
+                  <button type="button" className="ml-2 underline" onClick={async () => { await fetchWhispers(); setPlaybackAttempt(value => value + 1); }}>Try again</button>
+                </div>}
               </div>
-
               {/* Playback Actions Bar */}
               <div className="flex items-center justify-between mt-4 pt-3.5 border-t border-[var(--border)]/70">
                 <div className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>SIGNAL LOCKED • 100%</span>
+                  <span>Recording selected</span>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <button
                     onClick={handleReplay}
+                    disabled={audioState !== "ready"}
                     className="w-9 h-9 rounded-full bg-white border border-[#F5CAD6] text-zinc-600 hover:text-[var(--text)] hover:bg-rose-50/50 flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-xs"
                     title="Replay from start"
                   >
@@ -550,6 +390,7 @@ function WhisperContent() {
 
                   <button
                     onClick={handleTogglePlay}
+                    disabled={audioState !== "ready"}
                     className="w-12 h-12 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white flex items-center justify-center transition-transform active:scale-95 shadow-md shadow-rose-300/40 cursor-pointer"
                     title={isPlaying ? "Pause" : "Play"}
                   >
@@ -558,7 +399,7 @@ function WhisperContent() {
                 </div>
 
                 <button
-                  onClick={() => setIsRecorderOpen(true)}
+                  onClick={openRecorder}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100/70 border border-rose-200 text-xs font-semibold text-[var(--burgundy)] transition-all cursor-pointer"
                 >
                   <Mic className="w-3.5 h-3.5" />
@@ -573,10 +414,10 @@ function WhisperContent() {
                 <span>{(Number(frequency) || 91.7).toFixed(1)} FM: {currentStation ? currentStation.name : "Open Airwave"}</span>
               </span>
               <p className="text-xs text-[var(--text-soft)] max-w-sm mx-auto mt-1 font-medium">
-                Soft static hums on this frequency. Drop a private audio whisper here for your partner to find!
+                There are no whispers on this frequency yet. Record a message for your partner or choose another station.
               </p>
               <button
-                onClick={() => setIsRecorderOpen(true)}
+                onClick={openRecorder}
                 className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white text-xs font-semibold shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -589,11 +430,12 @@ function WhisperContent() {
 
       {/* ─── MODALS & DRAWERS ─── */}
       <WhisperRecorderModal
+        key={pairId || "unpaired"}
         isOpen={isRecorderOpen}
         onClose={() => setIsRecorderOpen(false)}
         defaultFrequency={frequency}
         onBroadcastSuccess={handleBroadcastSuccess}
-        pairId={pair?.id}
+        pairId={pairId}
         senderName={profile?.display_name || "Partner"}
         inviteCode={pair?.invite_code}
       />
@@ -601,7 +443,9 @@ function WhisperContent() {
       <WhisperArchiveDrawer
         isOpen={isArchiveOpen}
         onClose={() => setIsArchiveOpen(false)}
-        whispers={whispers}
+        whispers={scopedWhispers}
+        activeWhisperId={activeId}
+        onSelectWhisper={handleSelectWhisper}
         currentFrequency={frequency}
         onTuneToFrequency={handleFrequencyChange}
         onDeleteWhisper={handleDeleteWhisper}
@@ -629,9 +473,6 @@ class WhisperErrorBoundary extends React.Component<
   }
 
   handleReset = () => {
-    try {
-      localStorage.removeItem("pairfect_whispers");
-    } catch {}
     window.location.reload();
   };
 
@@ -672,6 +513,7 @@ class WhisperErrorBoundary extends React.Component<
 }
 
 export default function WhisperPage() {
+  const { user, pair } = useAuth();
   return (
     <WhisperErrorBoundary>
       <Suspense
@@ -681,7 +523,7 @@ export default function WhisperPage() {
           </div>
         }
       >
-        <WhisperContent />
+        <WhisperContent key={`${user?.id || "guest"}:${pair?.id || "unpaired"}`} />
       </Suspense>
     </WhisperErrorBoundary>
   );

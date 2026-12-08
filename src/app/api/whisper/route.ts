@@ -1,270 +1,275 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-
+import { MIN_FREQUENCY, MAX_FREQUENCY, MOOD_TAG_LABELS, WhisperNote } from "@/lib/whisper/types";
 export const dynamic = "force-dynamic";
-
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
+const MAX_BODY_BYTES = Math.ceil(MAX_AUDIO_BYTES * 4 / 3) + 4096;
+type Database = Awaited<ReturnType<typeof createClient>>;
+class RequestError extends Error {
+    constructor(message: string, readonly status: number) { super(message); }
+}
+function json(data: unknown, status = 200) {
+    return NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+}
+function failure(error: unknown) {
+    if (error instanceof RequestError)
+        return json({ error: error.message }, error.status);
+    console.error("Whisper operation failed", error);
+    return json({ error: "Could not complete this whisper request. Please try again." }, 500);
+}
+async function readBody(request: Request): Promise<Record<string, unknown>> {
+    const reader = request.body?.getReader();
+    if (!reader)
+        throw new RequestError("A request body is required.", 400);
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done)
+                break;
+            size += value.byteLength;
+            if (size > MAX_BODY_BYTES) {
+                await reader.cancel();
+                throw new RequestError("This recording is too large. Record a shorter whisper.", 413);
+            }
+            chunks.push(value);
+        }
+        const data = JSON.parse(await new Blob(chunks as BlobPart[]).text());
+        if (!data || typeof data !== "object" || Array.isArray(data))
+            throw new Error("Invalid body");
+        return data;
+    }
+    catch (error) {
+        if (error instanceof RequestError)
+            throw error;
+        throw new RequestError("Invalid request body.", 400);
+    }
+}
+async function authenticate() {
+    const db = await createClient();
+    const { data: { user }, error } = await db.auth.getUser();
+    if (error || !user)
+        throw new RequestError("Sign in to use Whisper Radio.", 401);
+    return { db, user };
+}
+async function activePair(db: Database, userId: string, requestedId?: unknown) {
+    if (requestedId != null && (typeof requestedId !== "string" || !UUID.test(requestedId))) {
+        throw new RequestError("Invalid pair ID.", 400);
+    }
+    let query = db.from("pairs").select("id").eq("status", "active")
+        .or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`);
+    if (requestedId)
+        query = query.eq("id", requestedId);
+    const { data, error } = await query.maybeSingle();
+    if (error)
+        throw error;
+    if (!data)
+        throw new RequestError("Connect with your partner to use Whisper Radio.", 403);
+    return data.id as string;
+}
+// Accept only this pair's objects in our memories bucket, including legacy signed URLs.
+function storagePath(audioUrl: string, pairId: string): string | null {
+    let path: string;
+    if (audioUrl.startsWith("storage:"))
+        path = audioUrl.slice(8);
+    else {
+        try {
+            const url = new URL(audioUrl);
+            if (url.origin !== new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin)
+                return null;
+            const prefix = "/storage/v1/object/sign/memories/";
+            if (!url.pathname.startsWith(prefix))
+                return null;
+            path = decodeURIComponent(url.pathname.slice(prefix.length));
+        }
+        catch {
+            return null;
+        }
+    }
+    const parts = path.split("/");
+    if (parts[0] !== pairId || parts[1] !== "whispers" || (parts.length !== 3 && parts.length !== 4))
+        return null;
+    if (parts.length === 4 && !UUID.test(parts[2]))
+        return null;
+    // Match only filenames produced by this app. Reject encoded traversal and URL delimiters before the storage SDK sees them.
+    return /^[a-z0-9_-]+\.(webm|mp4|ogg)(\.enc)?$/i.test(parts.at(-1) || "") ? path : null;
+}
+async function playableNote(note: WhisperNote): Promise<WhisperNote> {
+    const path = storagePath(note.audio_url, note.pair_id);
+    if (!path)
+        return note;
+    const { data, error } = await createAdminClient().storage.from("memories").createSignedUrl(path, 3600);
+    if (error || !data?.signedUrl)
+        throw error || new Error("Could not sign whisper audio");
+    return { ...note, frequency: Number(note.frequency), duration: Number(note.duration), audio_url: data.signedUrl };
+}
 export async function GET(request: Request) {
-  try {
-    const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
-
-    if (authErr || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { searchParams } = new URL(request.url);
-    const pairIdParam = searchParams.get("pairId");
-
-    let pairId = pairIdParam;
-
-    if (!pairId) {
-      const { data: pairData } = await supabase
-        .from("pairs")
-        .select("id, user_a_id, user_b_id")
-        .or(`user_a_id.eq.${user.id},user_b_id.eq.${user.id}`)
-        .eq("status", "active")
-        .maybeSingle();
-
-      pairId = pairData?.id || null;
-    }
-
-    if (!pairId) {
-      return NextResponse.json([]);
-    }
-
-    // Try selecting from whispers table using admin client to ensure active pair members can read all whispers
     try {
-      const admin = createAdminClient();
-      const { data: whispers, error: selectErr } = await admin
-        .from("whispers")
-        .select("*")
-        .eq("pair_id", pairId)
-        .order("created_at", { ascending: false });
-
-      if (selectErr) {
-        console.warn("Whispers table query warning:", selectErr.message);
-        return NextResponse.json([]);
-      }
-
-      const sanitized = (whispers || []).map((w: any) => ({
-        ...w,
-        frequency: typeof w.frequency === "number" && !isNaN(w.frequency) ? w.frequency : parseFloat(String(w.frequency)) || 91.7,
-        duration: typeof w.duration === "number" && !isNaN(w.duration) ? w.duration : parseFloat(String(w.duration)) || 0,
-      }));
-
-      return NextResponse.json(sanitized);
-    } catch {
-      return NextResponse.json([]);
+        const { db, user } = await authenticate();
+        const pairId = await activePair(db, user.id, new URL(request.url).searchParams.get("pairId"));
+        const { data, error } = await db.from("whispers").select("*").eq("pair_id", pairId).order("created_at", { ascending: false });
+        if (error)
+            throw error;
+        return json(await Promise.all((data || []).map(async (note: WhisperNote) => {
+            try {
+                return await playableNote(note);
+            }
+            catch {
+                return { ...note, audio_url: "", audio_error: "This recording is temporarily unavailable." };
+            }
+        })));
     }
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to load whispers";
-    console.error("GET /api/whisper error:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+    catch (error) {
+        return failure(error);
+    }
 }
-
 export async function POST(request: Request) {
-  try {
-    const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
-
-    if (authErr || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const {
-      pairId,
-      frequency = 91.7,
-      title = "Sweet Whisper",
-      audioData,
-      audioMime = "audio/webm",
-      encrypted = false,
-      duration = 0,
-      moodTag = "romantic",
-      senderName = "Partner",
-    } = body;
-
-    if (!pairId || !audioData) {
-      return NextResponse.json(
-        { error: "Pair ID and audio data are required." },
-        { status: 400 }
-      );
-    }
-
-    let finalAudioUrl = encrypted && typeof audioData === "string" && audioData.startsWith("data:")
-      ? `enc:v1:${audioData.slice(audioData.indexOf(",") + 1)}`
-      : audioData;
-
-    // Optional: Upload to Supabase Storage if base64 provided
-    if (typeof audioData === "string" && audioData.startsWith("data:")) {
-      try {
+    let uploadedPath: string | null = null;
+    try {
+        const { db, user } = await authenticate();
+        const body = await readBody(request);
+        const pairId = await activePair(db, user.id, body.pairId);
+        const { frequency, duration, audioData, audioMime, moodTag, title } = body;
+        const requestId = body.requestId === undefined ? randomUUID() : body.requestId;
+        if (typeof requestId !== "string" || !UUID.test(requestId) || typeof frequency !== "number" ||
+            !Number.isFinite(frequency) || frequency < MIN_FREQUENCY || frequency > MAX_FREQUENCY ||
+            Math.abs(frequency * 10 - Math.round(frequency * 10)) > 0.00001 ||
+            typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0 || duration > 60 ||
+            typeof title !== "string" || title.trim().length > 80 || typeof moodTag !== "string" ||
+            !Object.hasOwn(MOOD_TAG_LABELS, moodTag)) {
+            throw new RequestError("Check the recording details and try again.", 400);
+        }
+        if (body.encrypted !== true || typeof audioData !== "string" ||
+            !/^data:application\/octet-stream;base64,[A-Za-z0-9+/]+={0,2}$/.test(audioData) ||
+            typeof audioMime !== "string" || !/^audio\/(webm|mp4|ogg)(;codecs=[a-z0-9., -]+)?$/i.test(audioMime)) {
+            throw new RequestError("A private audio recording is required.", 400);
+        }
+        const buffer = Buffer.from(audioData.slice(audioData.indexOf(",") + 1), "base64");
+        if (buffer.length < 200 || buffer.length > MAX_AUDIO_BYTES || buffer[0] !== 1) {
+            throw new RequestError("Invalid or oversized recording. Please record again.", 400);
+        }
+        // The recording ID is reused on retry so a lost response cannot create duplicate notes.
+        const { data: existing, error: lookupError } = await db.from("whispers").select("*").eq("id", requestId).eq("pair_id", pairId).eq("sender_id", user.id).maybeSingle();
+        if (lookupError)
+            throw lookupError;
+        if (existing)
+            return json({ success: true, whisper: await playableNote(existing) });
+        const { data: profile, error: profileError } = await db.from("users").select("display_name").eq("id", user.id).single();
+        if (profileError)
+            throw profileError;
+        const extension = audioMime.includes("mp4") ? "mp4" : audioMime.includes("ogg") ? "ogg" : "webm";
+        const path = `${pairId}/whispers/${user.id}/${requestId}.${extension}.enc`;
         const admin = createAdminClient();
-        const commaIdx = audioData.indexOf(",");
-        const base64Content = commaIdx !== -1 ? audioData.slice(commaIdx + 1) : audioData;
-        const buffer = Buffer.from(base64Content, "base64");
-
-        if (buffer.length < 200) {
-          return NextResponse.json(
-            { error: "Audio data is too small or corrupt. Please re-record." },
-            { status: 400 }
-          );
+        const { error: uploadError } = await admin.storage.from("memories").upload(path, buffer, { contentType: "application/octet-stream", upsert: false });
+        const alreadyUploaded = uploadError && (String(uploadError.statusCode) === "409" || /already exists|duplicate/i.test(uploadError.message));
+        if (uploadError && !alreadyUploaded)
+            throw new RequestError("Could not upload this recording. Please try sending again.", 503);
+        if (!alreadyUploaded)
+            uploadedPath = path;
+        const stored = {
+            id: requestId, pair_id: pairId, sender_id: user.id, sender_name: profile?.display_name || "Partner",
+            frequency, title: title.trim() || "Sweet Whisper", audio_url: `storage:${path}`, duration, mood_tag: moodTag,
+            listened_at: null, created_at: new Date().toISOString(),
+        } as WhisperNote;
+        const playable = await playableNote(stored);
+        let saved: WhisperNote;
+        try {
+            const { data, error } = await db.from("whispers").insert(stored).select().single();
+            if (error || !data)
+                throw error || new Error("Whisper was not saved");
+            saved = data;
         }
-
-        // Determine content type and appropriate extension
-        let contentType = "audio/webm";
-        const mimeMatch = audioData.match(/^data:([^;]+)/);
-        if (mimeMatch && mimeMatch[1]) {
-          contentType = mimeMatch[1];
+        catch (insertError) {
+            // A transport failure can arrive after PostgreSQL commits. Check the retry ID before rollback.
+            const { data: recovered, error: recoveryError } = await db.from("whispers").select("*")
+                .eq("id", requestId).eq("pair_id", pairId).eq("sender_id", user.id).maybeSingle();
+            if (recovered) {
+                uploadedPath = null;
+                return json({ success: true, whisper: await playableNote(recovered) });
+            }
+            const databaseCode = typeof insertError === "object" && insertError !== null && "code" in insertError ? String(insertError.code) : "";
+            if (recoveryError || !/^[0-9A-Z]{5}$/.test(databaseCode)) {
+                // Keep the object when the commit outcome is uncertain. A retry reuses its stable path.
+                uploadedPath = null;
+            }
+            throw insertError;
         }
-
-        const extensionType = encrypted ? String(audioMime) : contentType;
-        const ext = extensionType.includes("mp4") ? "mp4" : extensionType.includes("ogg") ? "ogg" : "webm";
-        const suffix = encrypted ? ".enc" : "";
-        const filePath = `${pairId}/whispers/whisper_${Date.now()}_${user.id.slice(0, 6)}.${ext}${suffix}`;
-
-        const { data: uploadData, error: uploadErr } = await admin.storage
-          .from("memories")
-          .upload(filePath, buffer, {
-            contentType,
-            upsert: true,
-          });
-
-        if (!uploadErr && uploadData?.path) {
-          const { data: signedData } = await admin.storage
-            .from("memories")
-            .createSignedUrl(uploadData.path, 60 * 60 * 24 * 365); // 1 year
-
-          if (signedData?.signedUrl) {
-            finalAudioUrl = signedData.signedUrl;
-          }
-        } else if (uploadErr) {
-          console.warn("Storage upload error:", uploadErr.message);
-        }
-      } catch (uploadCatch) {
-        console.warn("Storage upload fallback to payload:", uploadCatch);
-      }
+        uploadedPath = null;
+        return json({ success: true, whisper: { ...saved, audio_url: playable.audio_url } });
     }
-
-    // Insert into whispers table with admin client
-    try {
-      const admin = createAdminClient();
-      const { data: newWhisper, error: insertErr } = await admin
-        .from("whispers")
-        .insert({
-          pair_id: pairId,
-          sender_id: user.id,
-          sender_name: senderName,
-          frequency: Number(frequency),
-          title: title.trim().slice(0, 80),
-          audio_url: finalAudioUrl,
-          duration: Number(duration) || 0,
-          mood_tag: moodTag,
-          created_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
-
-      if (insertErr) {
-        console.warn("Whispers DB insert warning:", insertErr.message);
-        const fallbackWhisper = {
-          id: `whisper_${Date.now()}`,
-          pair_id: pairId,
-          sender_id: user?.id || "guest",
-          sender_name: senderName,
-          frequency: Number(frequency),
-          title: title.trim().slice(0, 80),
-          audio_url: finalAudioUrl,
-          duration: Number(duration) || 0,
-          mood_tag: moodTag,
-          created_at: new Date().toISOString(),
-        };
-        return NextResponse.json({ success: true, whisper: fallbackWhisper });
-      }
-
-      const sanitizedWhisper = newWhisper ? {
-        ...newWhisper,
-        frequency: typeof newWhisper.frequency === "number" && !isNaN(newWhisper.frequency) ? newWhisper.frequency : parseFloat(String(newWhisper.frequency)) || 91.7,
-        duration: typeof newWhisper.duration === "number" && !isNaN(newWhisper.duration) ? newWhisper.duration : parseFloat(String(newWhisper.duration)) || 0,
-      } : null;
-
-      return NextResponse.json({ success: true, whisper: sanitizedWhisper });
-    } catch (insertCatch: unknown) {
-      const msg = insertCatch instanceof Error ? insertCatch.message : "Failed to broadcast voice note";
+    catch (error) {
+        if (uploadedPath) {
+            try {
+                const { error: cleanupError } = await createAdminClient().storage.from("memories").remove([uploadedPath]);
+                if (cleanupError)
+                    console.error("Whisper upload cleanup failed", cleanupError);
+            }
+            catch (cleanupError) {
+                console.error("Whisper upload cleanup failed", cleanupError);
+            }
+        }
+        return failure(error);
     }
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to broadcast whisper";
-    console.error("POST /api/whisper error:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
 }
-
 export async function PATCH(request: Request) {
-  try {
-    const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
-
-    if (authErr || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { id, listened = true } = await request.json();
-
-    if (!id) {
-      return NextResponse.json({ error: "Whisper ID is required" }, { status: 400 });
-    }
-
     try {
-      const admin = createAdminClient();
-      const { data, error } = await admin
-        .from("whispers")
-        .update({ listened_at: listened ? new Date().toISOString() : null })
-        .eq("id", id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return NextResponse.json({ success: true, whisper: data });
-    } catch {
-      return NextResponse.json({ success: true, id, listened_at: new Date().toISOString() });
+        const { db, user } = await authenticate();
+        const { id, listened } = await readBody(request);
+        if (typeof id !== "string" || !UUID.test(id) || listened !== true)
+            throw new RequestError("Invalid listen receipt.", 400);
+        const { data: note, error: readError } = await db.from("whispers").select("*").eq("id", id).maybeSingle();
+        if (readError)
+            throw readError;
+        if (!note)
+            throw new RequestError("Whisper not found.", 404);
+        await activePair(db, user.id, note.pair_id);
+        if (note.sender_id === user.id)
+            throw new RequestError("Only your partner can mark this whisper as heard.", 403);
+        const { data, error } = await db.from("whispers").update({ listened_at: note.listened_at || new Date().toISOString() })
+            .eq("id", id).eq("pair_id", note.pair_id).neq("sender_id", user.id).select().single();
+        if (error || !data)
+            throw error || new Error("Listen receipt was not saved");
+        return json({ success: true, id: data.id, listened_at: data.listened_at });
     }
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to update whisper";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+    catch (error) {
+        return failure(error);
+    }
 }
-
 export async function DELETE(request: Request) {
-  try {
-    const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
-
-    if (authErr || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
-
-    if (!id) {
-      return NextResponse.json({ error: "Whisper ID is required" }, { status: 400 });
-    }
-
     try {
-      const admin = createAdminClient();
-      await admin
-        .from("whispers")
-        .delete()
-        .eq("id", id)
-        .eq("sender_id", user.id);
-    } catch {
-      // ignore
+        const { db, user } = await authenticate();
+        const id = new URL(request.url).searchParams.get("id");
+        if (!id || !UUID.test(id))
+            throw new RequestError("Invalid whisper ID.", 400);
+        const { data: note, error: readError } = await db.from("whispers").select("*").eq("id", id).maybeSingle();
+        if (readError)
+            throw readError;
+        if (!note)
+            throw new RequestError("Whisper not found.", 404);
+        await activePair(db, user.id, note.pair_id);
+        if (note.sender_id !== user.id)
+            throw new RequestError("You can delete only your own whispers.", 403);
+        const { data, error } = await db.from("whispers").delete().eq("id", id).eq("pair_id", note.pair_id).eq("sender_id", user.id).select("id").single();
+        if (error || !data)
+            throw error || new Error("Whisper was not deleted");
+        const path = storagePath(note.audio_url, note.pair_id);
+        if (path) {
+            try {
+                const { error: cleanupError } = await createAdminClient().storage.from("memories").remove([path]);
+                if (cleanupError)
+                    console.error("Deleted whisper audio cleanup failed", cleanupError);
+            }
+            catch (cleanupError) {
+                console.error("Deleted whisper audio cleanup failed", cleanupError);
+            }
+        }
+        return json({ success: true });
     }
-
-    return NextResponse.json({ success: true });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to delete whisper";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+    catch (error) {
+        return failure(error);
+    }
 }

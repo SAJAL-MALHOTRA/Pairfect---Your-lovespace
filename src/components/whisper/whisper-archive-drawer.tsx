@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Radio, Play, Trash2, Heart, Clock, Sparkles, Volume2 } from "lucide-react";
+import { X, Radio, Play, Trash2, Heart } from "lucide-react";
 import { WhisperNote, PRESET_STATIONS, MOOD_TAG_LABELS } from "@/lib/whisper/types";
 import { playRadioClick } from "@/lib/whisper/audio-fx";
 
@@ -10,6 +10,8 @@ interface WhisperArchiveDrawerProps {
   onClose: () => void;
   whispers: WhisperNote[];
   currentFrequency: number;
+  activeWhisperId?: string;
+  onSelectWhisper: (note: WhisperNote) => void;
   onTuneToFrequency: (freq: number) => void;
   onDeleteWhisper?: (id: string) => void;
   currentUserId?: string;
@@ -20,6 +22,8 @@ export function WhisperArchiveDrawer({
   onClose,
   whispers,
   currentFrequency,
+  activeWhisperId,
+  onSelectWhisper,
   onTuneToFrequency,
   onDeleteWhisper,
   currentUserId,
@@ -36,12 +40,13 @@ export function WhisperArchiveDrawer({
           <div className="flex items-center gap-2">
             <Radio className="w-5 h-5 text-[var(--burgundy)]" />
             <h3 className="font-heading font-bold text-lg text-[var(--text)]">
-              Whisper Guide & Airwaves
+              Your whispers
             </h3>
           </div>
 
           <button
             onClick={onClose}
+            aria-label="Close whispers"
             className="p-1.5 rounded-full bg-white/80 hover:bg-white text-[var(--text-soft)] hover:text-[var(--text)] border border-[var(--border)] shadow-xs transition-transform active:scale-95 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -91,7 +96,7 @@ export function WhisperArchiveDrawer({
             ) : (
               whispers.map((w) => {
                 const noteFreq = typeof w.frequency === "number" && !isNaN(w.frequency) ? w.frequency : parseFloat(String(w.frequency)) || 91.7;
-                const isTunedIn = Math.abs(noteFreq - currentFrequency) < 0.05;
+                const isTunedIn = w.id === activeWhisperId;
                 const moodInfo = (w.mood_tag && MOOD_TAG_LABELS[w.mood_tag]) ? MOOD_TAG_LABELS[w.mood_tag] : MOOD_TAG_LABELS.romantic;
                 const isOwn = currentUserId && w.sender_id === currentUserId;
                 const formattedDate = w.created_at ? new Date(w.created_at).toLocaleDateString() : "Recent";
@@ -142,7 +147,7 @@ export function WhisperArchiveDrawer({
                         <button
                           onClick={() => {
                             playRadioClick();
-                            onTuneToFrequency(noteFreq);
+                            onSelectWhisper(w);
                             onClose();
                           }}
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer ${
@@ -152,12 +157,12 @@ export function WhisperArchiveDrawer({
                           }`}
                         >
                           <Play className="w-3 h-3 fill-current ml-0.5" />
-                          <span>{isTunedIn ? "Listening" : "Tune In"}</span>
+                          <span>{isTunedIn ? "Selected" : "Select"}</span>
                         </button>
 
                         {isOwn && onDeleteWhisper && (
                           <button
-                            onClick={() => onDeleteWhisper(w.id)}
+                            onClick={() => { if (window.confirm("Delete this recording?")) onDeleteWhisper(w.id); }}
                             className="p-1.5 text-zinc-400 hover:text-red-500 transition-colors cursor-pointer"
                             title="Delete note"
                           >

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Mic, Radio, Volume2, VolumeX, ListMusic, Sparkles } from "lucide-react";
-import { MIN_FREQUENCY, MAX_FREQUENCY, PRESET_STATIONS, RadioStation, WhisperNote } from "@/lib/whisper/types";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, Mic, Radio, Volume2, VolumeX, ListMusic } from "lucide-react";
+import { MIN_FREQUENCY, MAX_FREQUENCY, PRESET_STATIONS, WhisperNote } from "@/lib/whisper/types";
 import { playStaticNoise, playRadioClick, playStationLockChime } from "@/lib/whisper/audio-fx";
 
 interface RetroRadioProps {
@@ -11,7 +11,8 @@ interface RetroRadioProps {
   onFrequencyChange: (freq: number) => void;
   activeWhisper?: WhisperNote | null;
   isPlaying?: boolean;
-  onTogglePlay?: () => void;
+  isMuted?: boolean;
+  onToggleMute?: () => void;
   onOpenRecorder: () => void;
   onOpenArchive: () => void;
   whispers?: WhisperNote[];
@@ -23,7 +24,8 @@ export function RetroRadio({
   onFrequencyChange,
   activeWhisper,
   isPlaying = false,
-  onTogglePlay,
+  isMuted = false,
+  onToggleMute,
   onOpenRecorder,
   onOpenArchive,
   whispers = [],
@@ -31,7 +33,6 @@ export function RetroRadio({
 }: RetroRadioProps) {
   const safeFrequency = typeof frequency === "number" && !isNaN(frequency) ? frequency : parseFloat(String(frequency)) || 91.7;
 
-  const [isMuted, setIsMuted] = useState(false);
   const [isDraggingKnob, setIsDraggingKnob] = useState(false);
   const knobRef = useRef<HTMLDivElement>(null);
   const dragStartRef = useRef<{ startX: number; startFreq: number }>({ startX: 0, startFreq: safeFrequency });
@@ -133,7 +134,7 @@ export function RetroRadio({
     const handleMove = (clientX: number) => {
       if (!isDraggingKnob) return;
       const deltaX = clientX - dragStartRef.current.startX;
-      // Sensitivity: 15px drag = 0.1 MHz
+      // Drag across 150 pixels to traverse the frequency range.
       const freqDelta = (deltaX / 150) * (MAX_FREQUENCY - MIN_FREQUENCY);
       const raw = dragStartRef.current.startFreq + freqDelta;
       const clamped = Math.max(MIN_FREQUENCY, Math.min(MAX_FREQUENCY, raw));
@@ -227,7 +228,7 @@ export function RetroRadio({
           <button
             onClick={() => {
               playRadioClick();
-              setIsMuted(!isMuted);
+              onToggleMute?.();
             }}
             title={isMuted ? "Unmute Radio" : "Mute Radio"}
             className="w-10 sm:w-12 h-6 sm:h-7 rounded-t-md bg-gradient-to-b from-[#4A4753] to-[#2B2931] border-t border-l border-r border-[#696577] shadow-[0_-2px_4px_rgba(0,0,0,0.3)] transition-all active:translate-y-1 hover:brightness-110 flex items-center justify-center cursor-pointer group"
@@ -434,11 +435,26 @@ export function RetroRadio({
                 {/* ─── ROTARY BRASS TUNING KNOB WITH GOLDEN DIAL TICKS ─── */}
                 <div
                   ref={knobRef}
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="Radio frequency"
+                  aria-valuemin={MIN_FREQUENCY}
+                  aria-valuemax={MAX_FREQUENCY}
+                  aria-valuenow={safeFrequency}
+                  aria-valuetext={`${safeFrequency.toFixed(1)} FM`}
+                  onKeyDown={(event) => {
+                    const step = event.key === "ArrowRight" || event.key === "ArrowUp" ? 0.1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -0.1 : 0;
+                    if (!step && event.key !== "Home" && event.key !== "End") return;
+                    event.preventDefault();
+                    const next = event.key === "Home" ? MIN_FREQUENCY : event.key === "End" ? MAX_FREQUENCY : Math.round((safeFrequency + step) * 10) / 10;
+                    onFrequencyChange(Math.max(MIN_FREQUENCY, Math.min(MAX_FREQUENCY, next)));
+                  }}
                   onMouseDown={handleKnobMouseDown}
                   onTouchStart={handleKnobTouchStart}
                   onWheel={handleWheel}
                   title="Turn or drag to tune radio frequency"
-                  className="relative flex items-center justify-center py-1 sm:py-2 cursor-grab active:cursor-grabbing"
+                  className="relative flex items-center justify-center py-1 sm:py-2 cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{ touchAction: "none" }}
                 >
                   {/* Circular Tick Marks Ring */}
                   <div className="relative w-22 h-22 sm:w-26 sm:h-26 rounded-full bg-gradient-to-tr from-[#BFA054] via-[#F5E6C4] to-[#9E7A32] p-1 shadow-[0_6px_16px_rgba(0,0,0,0.18),inset_0_2px_4px_rgba(255,255,255,0.8)] flex items-center justify-center">
