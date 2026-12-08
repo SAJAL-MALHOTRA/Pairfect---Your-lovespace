@@ -2,18 +2,28 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { Heart, Lock, Mail, User, AlertCircle, Check, KeyRound, Sparkles, ArrowRight, Loader2, Send } from "lucide-react";
 import { OtpInput } from "@/components/otp-input";
+import { authPagePath, partnerInviteDestination } from "@/lib/partner-invite";
 import { isBetaModeEnabled, isValidBetaCode, isEmailWhitelisted } from "@/lib/beta";
 import { trackSignUp, trackWaitlistJoin } from "@/lib/analytics";
+import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
+import connection from "@/components/ui/connection.module.css";
 
 function SignupFormContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
+  const inviteDestination = partnerInviteDestination(searchParams.get("redirect"));
+  const destination = inviteDestination ?? "/onboarding";
+
+  const inviteCallback = () => {
+    if (!inviteDestination) return undefined;
+    const callback = new URL("/auth/callback", window.location.origin);
+    callback.searchParams.set("next", inviteDestination);
+    return callback.href;
+  };
 
   const betaEnabled = isBetaModeEnabled();
   const urlBetaCode = searchParams.get("beta") || "";
@@ -128,6 +138,7 @@ function SignupFormContent() {
         email: cleanEmail,
         password,
         options: {
+          emailRedirectTo: inviteCallback(),
           data: {
             display_name: displayName,
             beta_code: betaCodeInput,
@@ -146,7 +157,7 @@ function SignupFormContent() {
           setLoading(false);
         } else {
           // Direct login after signup
-          window.location.href = "/onboarding";
+          window.location.assign(destination);
         }
       }
     } catch (err: any) {
@@ -178,6 +189,7 @@ function SignupFormContent() {
       const { error: resendErr } = await supabase.auth.resend({
         type: "signup",
         email: verificationEmail,
+        options: { emailRedirectTo: inviteCallback() },
       });
       if (resendErr) throw resendErr;
       setResendStatus("Verification code sent! Check your inbox.");
@@ -197,7 +209,7 @@ function SignupFormContent() {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: verifyErr } = await supabase.auth.verifyOtp({
+      const { error: verifyErr } = await supabase.auth.verifyOtp({
         email: verificationEmail,
         token: enteredCode,
         type: "signup",
@@ -205,7 +217,7 @@ function SignupFormContent() {
 
       if (verifyErr) throw verifyErr;
 
-      window.location.href = "/onboarding";
+      window.location.assign(destination);
     } catch (err: any) {
       console.error("Verification error:", err);
       setError("Incorrect code, please try again.");
@@ -227,7 +239,7 @@ function SignupFormContent() {
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: inviteCallback() ?? `${window.location.origin}/auth/callback`,
       },
     });
     if (oauthError) {
@@ -237,37 +249,22 @@ function SignupFormContent() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 overflow-hidden bg-[var(--bg)] text-[var(--text)] paper-grain selection:bg-[var(--burgundy)] selection:text-white">
-      
-      {/* ── AMBIENT WARMTH GLOW ── */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 animate-fade-in opacity-40"
-        style={{
-          background: "radial-gradient(50rem 30rem at 50% 10%, var(--rose) 0%, transparent 60%)",
-        }}
-      />
+    <div className={`${connection.page} relative min-h-screen flex flex-col justify-center py-10 sm:px-6 lg:px-8`}>
 
       {/* ── HEADER ── */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10 space-y-2 px-4">
-        <Link href="/" className="inline-flex items-center gap-2 justify-center group transition-transform hover:scale-105">
-          <Image src="/logo-book.png" alt="Pairfect" width={32} height={32} className="rounded-lg shadow-xs" priority />
-          <span className="font-display italic text-3xl font-black tracking-tight text-[var(--text)]">pairfect</span>
-          <span className="w-2.5 h-2.5 rounded-full bg-[#FF8DA1] inline-block shadow-xs" />
-        </Link>
-        <h1 className="font-display italic text-3xl sm:text-4xl font-bold text-[var(--text)] leading-tight">
-          {betaEnabled && !isBetaUnlocked ? "Private Beta Access" : "Create Your Space"}
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-5">
+        <div className="mb-7"><PairfectWordmark /></div>
+        <h1 className={connection.title}>
+          {betaEnabled && !isBetaUnlocked ? "Private beta access" : needsVerification ? "One last step" : inviteDestination ? "Create an account to join your partner" : "Make a little space for two"}
         </h1>
-        <p className="text-xs text-[var(--text-soft)] font-mono uppercase tracking-[0.2em]">
-          {betaEnabled && !isBetaUnlocked ? "INVITATION ONLY TESTING" : "START YOUR PRIVATE JOURNAL FOR TWO"}
+        <p className={`${connection.description} mt-3`}>
+          {betaEnabled && !isBetaUnlocked ? "Enter your beta access code to get started." : inviteDestination ? "You’ll return to your invitation after your account is ready." : "Start your shared story on Pairfect."}
         </p>
       </div>
 
       {/* ── CARD CONTAINER ── */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 z-10">
-        <div className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--paper-warm)] p-7 sm:p-9 shadow-xl paper-grain backdrop-blur-md">
-          {/* Top Rose-Burgundy Accent Bar */}
-          <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[var(--rose)] via-[var(--burgundy)] to-[var(--rose)]" />
+        <div className={connection.authCard}>
 
           {/* ══════════════════════════════════════════════════════════
               CASE 1: BETA GATE LOCKED SCREEN (Requires Beta Code)
@@ -369,7 +366,7 @@ function SignupFormContent() {
                 <p className="text-xs text-[var(--text-soft)] font-mono">
                   Already have an account?{" "}
                   <Link
-                    href="/login"
+                    href={authPagePath("/login", inviteDestination)}
                     className="font-bold text-[var(--burgundy)] hover:underline transition-colors ml-1"
                   >
                     Log in
@@ -456,12 +453,14 @@ function SignupFormContent() {
 
               <form onSubmit={handleSignup} className="space-y-4">
                 <div>
-                  <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
+                  <label htmlFor="signup-display-name" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
                     What should your partner call you?
                   </label>
                   <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
                     <User className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
                     <input
+                      id="signup-display-name"
+                      autoComplete="nickname"
                       type="text"
                       required
                       value={displayName}
@@ -473,12 +472,14 @@ function SignupFormContent() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
+                  <label htmlFor="signup-email" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
                     Email Address
                   </label>
                   <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
                     <Mail className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
                     <input
+                      id="signup-email"
+                      autoComplete="email"
                       type="email"
                       required
                       value={email}
@@ -490,12 +491,14 @@ function SignupFormContent() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
+                  <label htmlFor="signup-password" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
                     Password
                   </label>
                   <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
                     <Lock className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
                     <input
+                      id="signup-password"
+                      autoComplete="new-password"
                       type="password"
                       required
                       value={password}
@@ -531,7 +534,7 @@ function SignupFormContent() {
                 type="button"
                 disabled={loading}
                 onClick={signInWithGoogle}
-                className="w-full btn-journal-ghost py-3.5 text-xs font-mono font-bold justify-center cursor-pointer hover:bg-[var(--paper-mid)] transition-all"
+                className={`${connection.secondary} w-full`}
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -546,7 +549,7 @@ function SignupFormContent() {
                 <p className="text-xs text-[var(--text-soft)] font-mono">
                   Already have an account?{" "}
                   <Link
-                    href="/login"
+                    href={authPagePath("/login", inviteDestination)}
                     className="font-bold text-[var(--burgundy)] hover:underline transition-colors ml-1"
                   >
                     Sign in

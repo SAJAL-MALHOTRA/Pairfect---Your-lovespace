@@ -952,7 +952,7 @@ export function DecemberThirdGift({
             <div className="md:col-span-7 space-y-4 text-center md:text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/95 border border-[#F5CAD6] text-[#E11D48] text-[10px] font-mono font-bold uppercase tracking-[0.18em] shadow-2xs">
                 <Gift className="w-3.5 h-3.5 text-[#E8527D]" />
-                <span>Today&apos;s Special Day · December 3rd</span>
+                <span>December 3rd gift</span>
               </div>
 
               <div className="space-y-2">

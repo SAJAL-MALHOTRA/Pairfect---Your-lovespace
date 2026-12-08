@@ -16,7 +16,7 @@ export const page: SEOPage = {
     ogDescription: "Discover the best couples apps to strengthen your relationship. Explore mood tracking, games, and shared memories."
   },
   h1: "The Best Couples Apps for Connection & Fun",
-  introduction: "In today's fast-paced world, staying emotionally and playfully connected with your partner can sometimes feel challenging. Fortunately, the right couples app can bridge the gap, offering everything from deep conversation starters to lighthearted games. Whether you're navigating a long-distance relationship or just looking to spice up your daily routine, couples apps provide dedicated digital spaces for you and your partner. In this guide, we'll explore what makes a great couples app and how features like mood tracking, shared canvases, and trivia can transform your relationship.",
+  introduction: "Couples apps offer different ways to spend time together, from games and shared notes to photo keepsakes. Choose activities you both enjoy and check which features each app provides before subscribing.",
   sections: [
     {
       heading: "What Makes a Great Couples App?",
@@ -28,7 +28,7 @@ export const page: SEOPage = {
     },
     {
       heading: "How Pairfect Stands Out",
-      body: "Pairfect is designed to be the ultimate all-in-one space for couples, blending emotional intelligence with genuine fun. Our **Mood Tracking** feature lets you check in on your partner's emotional state effortlessly, ensuring you're always in tune. For competitive couples, the **IQ Duel** and **Riddle Night** bring real-time quiz battles and brain teasers directly to your phones. \n\nWhen it comes to preserving memories and expressing love, Pairfect offers a **Gratitude Jar** to collect your thankful moments and a **Virtual Photobooth** for spontaneous, silly snapshots. You can get creative with the **Shared Canvas**, send a personalized **Love Letter with GIPHY stickers**, or set the mood with our **Spotify Song Search**. And if you ever need an impartial third party to settle a playful debate, **Between the Lines (AI Vibe Judge)** is there to weigh in."
+      body: "Pairfect gives couples a shared space for mood check-ins, gratitude notes, love letters, and photographs. Play IQ Duel or Riddle Night, take a photo strip in the Virtual Photobooth, or make a mixtape. Between the Lines offers an AI-generated verdict for lighthearted debates."
     },
     {
       heading: "Choosing the Right App for Your Relationship Stage",

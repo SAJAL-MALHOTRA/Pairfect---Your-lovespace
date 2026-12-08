@@ -32,7 +32,7 @@ export const page: SEOPage = {
     },
     {
       heading: "Enhancing Date Night with Pairfect",
-      body: "Pairfect offers the perfect toolkit to execute these date night themes effortlessly. For your Game Night, boot up an **IQ Duel** or challenge each other to **Riddle Night**. For a creative evening, open the **Shared Canvas** and draw together on your screens, or set the perfect vibe using the **Spotify Song Search**.\n\nTo capture the memories of your date, snap some fun pictures in the **Virtual Photobooth**, and end the night by writing a **Love Letter with GIPHY stickers** to tell your partner exactly what you loved about your time together."
+      body: "For a game night on Pairfect, choose IQ Duel or Riddle Night. For a quieter evening, arrange a digital bouquet, make a mixtape, or write a love letter. Finish with a photo strip from the Virtual Photobooth and download it as a keepsake."
     }
   ],
   faqs: [
@@ -49,7 +49,7 @@ export const page: SEOPage = {
       answer: "Most relationship experts recommend at least one dedicated date night per week or every two weeks to maintain a strong connection amid busy schedules."
     }
   ],
-  callToAction: "Ready to upgrade your next date night? Try the Shared Canvas, Virtual Photobooth, and IQ Duel on the Pairfect app today.",
+  callToAction: "Open Pairfect in your browser to try the Virtual Photobooth, Gratitude Jar, or IQ Duel together.",
   internalLinks: [
     { url: "/romantic-activities-at-home", anchorText: "romantic activities at home" },
     { url: "/online-games-for-couples", anchorText: "online games for couples" },

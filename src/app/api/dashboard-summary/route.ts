@@ -20,7 +20,8 @@ export async function GET() {
       .eq("status", "active")
       .maybeSingle();
 
-    if (pairErr || !pair) {
+    if (pairErr) throw pairErr;
+    if (!pair) {
       return NextResponse.json(
         {
           counts: { letters: 0, moments: 0, gratitude: 0, mixtapes: 0 },
@@ -32,13 +33,15 @@ export async function GET() {
         },
         {
           headers: {
-            "Cache-Control": "private, max-age=15, stale-while-revalidate=30",
+            "Cache-Control": "private, no-store",
           },
         }
       );
     }
 
     const partnerId = pair.user_a_id === user.id ? pair.user_b_id : pair.user_a_id;
+
+    const visibleLetters = `sender_id.eq.${user.id},unseal_at.is.null,unseal_at.lte.${new Date().toISOString()}`;
 
     // Fetch all summary metrics concurrently on server
     const [
@@ -52,7 +55,7 @@ export async function GET() {
       latestMixRes,
       partnerMoodRes,
     ] = await Promise.all([
-      supabase.from("love_letters").select("id", { count: "exact", head: true }).eq("pair_id", pair.id),
+      supabase.from("love_letters").select("id", { count: "exact", head: true }).eq("pair_id", pair.id).or(visibleLetters),
       supabase.from("shared_moments").select("id", { count: "exact", head: true }).eq("pair_id", pair.id),
       supabase.from("gratitude_entries").select("id", { count: "exact", head: true }).eq("pair_id", pair.id),
       supabase.from("mixtapes").select("id", { count: "exact", head: true }).eq("pair_id", pair.id),
@@ -60,6 +63,7 @@ export async function GET() {
         .from("love_letters")
         .select("id, sender_id, sent_at, content")
         .eq("pair_id", pair.id)
+        .or(visibleLetters)
         .order("sent_at", { ascending: false })
         .limit(2),
       supabase
@@ -91,6 +95,10 @@ export async function GET() {
         : Promise.resolve({ data: [] }),
     ]);
 
+    if ([letCountRes, momCountRes, gratCountRes, mixCountRes, recentLetRes, recentMomRes, recentGratRes, latestMixRes].some(result => result.error)) {
+      throw new Error("Could not read shared activity");
+    }
+
     return NextResponse.json(
       {
         counts: {
@@ -107,11 +115,11 @@ export async function GET() {
       },
       {
         headers: {
-          "Cache-Control": "private, max-age=30, stale-while-revalidate=60",
+          "Cache-Control": "private, no-store",
         },
       }
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[Dashboard Summary Error]:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

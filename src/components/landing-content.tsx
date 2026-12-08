@@ -10,8 +10,8 @@ import {
   Smartphone, Brain, Disc, Archive,
   Tv, Sparkles, RotateCw, Mic, Send, Radio, Flower2,
   Users, Plane, Globe, Laptop, User,
-  RefreshCw, Compass, Music, CloudSun, Scale, Palette,
-  Sun, Snowflake, MessageSquare, Sparkle, Check
+  Compass, Music, CloudSun, Scale, Palette,
+  Sun, Snowflake, MessageSquare, Check
 } from "lucide-react";
 import {
   motion,
@@ -20,7 +20,7 @@ import {
   useSpring,
   useTransform
 } from "framer-motion";
-import { CoupleBeansMascot, HeartBeansAirplaneMascot } from "@/components/couple-mascot";
+import { HeartBeansAirplaneMascot } from "@/components/couple-mascot";
 
 /* Audio Sound Effects Engine */
 function playTactileSound(
@@ -628,7 +628,7 @@ function ActivitiesCarousel() {
       badge: "SYNCHRONIZED PHOTOBOOTH",
       badgeColor: "bg-rose-100 text-rose-700 border-rose-200",
       title: "Virtual Studio Photobooth",
-      description: "One countdown takes the photo on both your phones, framing your shots in authentic studio 4-cut filmstrips.",
+      description: "Take three photos together and download a Pairfect photo strip.",
       screenContent: (
         <div className="h-full flex flex-col justify-between p-3 bg-stone-950 text-white font-sans text-xs select-none">
           {/* Header */}
@@ -1092,7 +1092,7 @@ function ActivitiesCarousel() {
       badge: "AI COURTROOM",
       badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
       title: "Between the Lines",
-      description: "Bring your playful couples debates before our impartial AI Judge for dramatic courtroom verdicts and peace treaties.",
+      description: "Bring your playful couples debates before an AI judge for a lighthearted verdict.",
       screenContent: (
         <div className="h-full flex flex-col justify-between p-3.5 bg-[#FAF8F5] text-stone-900 font-sans text-xs select-none">
           <div className="flex items-center justify-between text-[10px] font-mono text-stone-500">
@@ -1268,7 +1268,7 @@ function ActivitiesCarousel() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
         <div className="space-y-3 max-w-2xl">
           <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase">
-            AUTHENTIC PAIRFECT ACTIVITIES
+            EXPLORE PAIRFECT
           </p>
           <h2 className="text-3xl sm:text-5xl font-heading font-black text-stone-900 tracking-tight">
             Pick tonight&apos;s{" "}
@@ -1277,7 +1277,7 @@ function ActivitiesCarousel() {
             </span>
           </h2>
           <p className="text-sm sm:text-base font-sans text-stone-600 leading-relaxed">
-            Real screens from our games and studios. Open a private room, send your partner the 4-digit code, and experience your dates in real-time.
+            A preview of the things you can do together. Choose an activity to open the full experience.
           </p>
         </div>
 
@@ -1641,247 +1641,6 @@ function FreshOutOfTheBoothClothesline() {
 /* ════════════════════════════════════════════════════════════════════════
    5. INTERACTIVE DRAGGABLE KEEPSAKE FRIDGE SECTION
    ════════════════════════════════════════════════════════════════════════ */
-function KeepsakeFridgeSection() {
-  const fridgeBoundsRef = useRef<HTMLDivElement>(null);
-  const [tidyKey, setTidyKey] = useState(0);
-
-  const handleTidyFridge = () => {
-    playTactileSound("click");
-    setTidyKey((k) => k + 1);
-  };
-
-  return (
-    <section className="py-20 px-4 sm:px-6 max-w-[1360px] mx-auto select-none relative">
-      {/* Subtle Sky Blue Grid Overlay */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:32px_32px] opacity-25 pointer-events-none [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_60%,transparent_100%)]" />
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
-        {/* Left Column: Copy & Checklist */}
-        <div className="lg:col-span-7 space-y-6 max-w-xl">
-          <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase">
-            SHARED KEEPSAKE SANCTUARY
-          </p>
-          <h2 className="text-3xl sm:text-5xl font-heading font-black text-stone-900 tracking-tight leading-tight">
-            A digital fridge door for{" "}
-            <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
-              your memories
-            </span>
-            .
-          </h2>
-          <p className="text-sm sm:text-base font-sans text-stone-600 leading-relaxed">
-            Keep your favorite photostrips, polaroids, and surprise notes pinned on a living magnetic board. Arrange them freely, leave cute reminders, and wake up to what your partner moved.
-          </p>
-
-          {/* Checklist with Pink Hearts */}
-          <div className="space-y-3 pt-2">
-            {[
-              "Interactive draggable magnets and polaroids with spring momentum",
-              "Pin live photostrips straight from your photobooth dates",
-              "Tidy button snaps your keepsakes back into neat alignment anytime",
-            ].map((item, idx) => (
-              <div key={idx} className="flex items-center gap-3 text-stone-800 text-sm font-sans font-medium">
-                <span className="text-rose-500 text-base">♡</span>
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Action CTA */}
-          <div className="pt-3 space-y-2">
-            <Link
-              href="/fridge"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] hover:opacity-95 text-white font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md transition-all cursor-pointer"
-            >
-              <span>Open Keepsake Fridge ▷</span>
-            </Link>
-            <p className="text-[11px] font-mono text-stone-500">
-              Interactive magnetic fridge door · saves automatically in your private room
-            </p>
-          </div>
-        </div>
-
-        {/* Right Column: Interactive Draggable Keepsake Fridge Door */}
-        <div className="lg:col-span-5 flex flex-col items-center">
-          <div
-            ref={fridgeBoundsRef}
-            className="relative w-full max-w-[420px] aspect-[4/5] rounded-[36px] bg-gradient-to-b from-[#FBF9F5] via-[#F4F0E8] to-[#E9E4D8] border-4 border-stone-300 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.22)] p-4 overflow-hidden select-none"
-          >
-            {/* Top Fridge Brand & Temperature Status Bar */}
-            <div className="flex items-center justify-between pb-3 border-b border-stone-300/80">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-mono font-bold text-stone-600 tracking-wider uppercase">
-                  PAIRFECT RETRO FRIDGE
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[9px] font-mono font-bold text-stone-500">
-                  FRESH · FOR TWO
-                </span>
-                <button
-                  type="button"
-                  onClick={handleTidyFridge}
-                  className="px-2 py-0.5 rounded-full bg-white border border-stone-300 shadow-2xs hover:bg-stone-100 text-[9px] font-mono font-bold text-stone-700 flex items-center gap-1 cursor-pointer transition-all active:scale-95"
-                  title="Snap magnets back to default neat placement"
-                >
-                  <RefreshCw className="w-2.5 h-2.5" />
-                  <span>Tidy</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Keepsake Badge Sticker */}
-            <div className="absolute top-12 right-4 z-20 px-2.5 py-1 rounded-full bg-gradient-to-tr from-rose-500 to-sky-500 text-white flex items-center gap-1 font-mono shadow-md border border-white rotate-6 pointer-events-none">
-              <Sparkle className="w-3 h-3" />
-              <span className="text-[8px] uppercase tracking-wider font-bold">KEEPSAKES</span>
-            </div>
-
-            {/* Drag Hint Top Pill */}
-            <div className="pt-2 text-center">
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/90 border border-stone-200 shadow-xs text-[10px] font-mono font-bold text-stone-600">
-                <Sparkle className="w-3 h-3 text-rose-500" />
-                <span>Drag &amp; arrange magnets on the fridge door!</span>
-              </span>
-            </div>
-
-            {/* Draggable Surface Area */}
-            <div key={tidyKey} className="relative w-full h-[360px] mt-2">
-              {/* 1. Classic Monochrome 3-Cut Magnet Strip */}
-              <motion.div
-                drag
-                dragConstraints={fridgeBoundsRef}
-                dragElastic={0.15}
-                whileDrag={{ scale: 1.08, rotate: 6, zIndex: 40 }}
-                whileHover={{ scale: 1.03, cursor: "grab" }}
-                whileTap={{ cursor: "grabbing" }}
-                transition={{ type: "spring", stiffness: 350, damping: 26 }}
-                onDragStart={() => playTactileSound("pop")}
-                onDragEnd={() => playTactileSound("click")}
-                className="absolute top-4 left-4 w-28 sm:w-32 bg-white p-1.5 rounded-sm shadow-xl border border-stone-300 space-y-1 -rotate-3 cursor-grab select-none z-10"
-              >
-                <div className="w-4 h-4 mx-auto -mt-3 rounded-full bg-gradient-to-tr from-rose-600 to-red-400 border border-white shadow-md flex items-center justify-center text-[8px] text-white font-bold">
-                  ♥
-                </div>
-                <div className="relative h-12 sm:h-14 rounded-xs overflow-hidden bg-stone-100">
-                  <Image src="/booth/couple-heart.jpg" alt="Pose 1" fill className="object-cover grayscale contrast-110" />
-                </div>
-                <div className="relative h-12 sm:h-14 rounded-xs overflow-hidden bg-stone-100">
-                  <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill className="object-cover grayscale contrast-110" />
-                </div>
-                <div className="relative h-12 sm:h-14 rounded-xs overflow-hidden bg-stone-100">
-                  <Image src="/booth/couple-cozy.jpg" alt="Pose 3" fill className="object-cover grayscale contrast-110" />
-                </div>
-                <div className="pt-0.5 text-center font-mono text-[7px] font-bold text-stone-500 uppercase">
-                  pairfect · magnet 01
-                </div>
-              </motion.div>
-
-              {/* 2. Pastel Rose 3-Cut Magnet Strip */}
-              <motion.div
-                drag
-                dragConstraints={fridgeBoundsRef}
-                dragElastic={0.15}
-                whileDrag={{ scale: 1.08, rotate: -6, zIndex: 40 }}
-                whileHover={{ scale: 1.03, cursor: "grab" }}
-                whileTap={{ cursor: "grabbing" }}
-                transition={{ type: "spring", stiffness: 350, damping: 26 }}
-                onDragStart={() => playTactileSound("pop")}
-                onDragEnd={() => playTactileSound("click")}
-                className="absolute top-4 right-6 w-28 sm:w-32 bg-[#FFE4E8] p-1.5 rounded-sm shadow-xl border border-rose-200 space-y-1 rotate-4 cursor-grab select-none z-10"
-              >
-                <div className="w-4 h-4 mx-auto -mt-3 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 border border-white shadow-md flex items-center justify-center text-[8px] text-amber-900 font-bold">
-                  ✿
-                </div>
-                <div className="relative h-12 sm:h-14 rounded-xs overflow-hidden bg-white">
-                  <Image src="/booth/couple-peace.jpg" alt="Pose 1" fill className="object-cover" />
-                </div>
-                <div className="relative h-12 sm:h-14 rounded-xs overflow-hidden bg-white">
-                  <Image src="/booth/couple-heart.jpg" alt="Pose 2" fill className="object-cover" />
-                </div>
-                <div className="relative h-12 sm:h-14 rounded-xs overflow-hidden bg-white">
-                  <Image src="/booth/couple-cozy.jpg" alt="Pose 3" fill className="object-cover" />
-                </div>
-                <div className="pt-0.5 text-center font-mono text-[7px] font-bold text-rose-600">
-                  ♡ for our fridge
-                </div>
-              </motion.div>
-
-              {/* 3. Romantic Couple Polaroid Magnet */}
-              <motion.div
-                drag
-                dragConstraints={fridgeBoundsRef}
-                dragElastic={0.15}
-                whileDrag={{ scale: 1.1, rotate: 8, zIndex: 40 }}
-                whileHover={{ scale: 1.04, cursor: "grab" }}
-                whileTap={{ cursor: "grabbing" }}
-                transition={{ type: "spring", stiffness: 350, damping: 26 }}
-                onDragStart={() => playTactileSound("pop")}
-                onDragEnd={() => playTactileSound("click")}
-                className="absolute bottom-6 left-6 w-26 bg-white p-2 rounded-xs shadow-xl border border-stone-300 space-y-1.5 -rotate-6 cursor-grab select-none z-15"
-              >
-                <div className="w-3.5 h-3.5 mx-auto -mt-3.5 rounded-full bg-teal-400 border border-white shadow-xs" />
-                <div className="relative aspect-square rounded-xs overflow-hidden bg-stone-100">
-                  <Image src="/booth/couple-reunion.jpg" alt="Our Reunion" fill className="object-cover" />
-                </div>
-                <div className="text-center font-mono text-[7px] font-bold text-stone-700 leading-tight">
-                  Our Reunion ♡
-                </div>
-              </motion.div>
-
-              {/* 4. Yellow Sticky Post-It Love Note */}
-              <motion.div
-                drag
-                dragConstraints={fridgeBoundsRef}
-                dragElastic={0.15}
-                whileDrag={{ scale: 1.1, rotate: -6, zIndex: 40 }}
-                whileHover={{ scale: 1.04, cursor: "grab" }}
-                whileTap={{ cursor: "grabbing" }}
-                transition={{ type: "spring", stiffness: 350, damping: 26 }}
-                onDragStart={() => playTactileSound("pop")}
-                onDragEnd={() => playTactileSound("click")}
-                className="absolute bottom-8 right-6 w-32 bg-[#FEF9C3] p-2.5 rounded-xs shadow-lg border border-amber-300 space-y-1 rotate-3 cursor-grab select-none z-15"
-              >
-                <div className="w-3.5 h-3.5 mx-auto -mt-4 rounded-full bg-amber-500 border border-white shadow-xs" />
-                <p className="font-heading font-bold text-[9px] text-amber-950">
-                  Partner&apos;s Reminder:
-                </p>
-                <p className="font-mono text-[7px] text-amber-900 leading-snug">
-                  • Drink some water 🍵<br />
-                  • 10:00 PM Date call<br />
-                  • I love you the most ♡
-                </p>
-              </motion.div>
-
-              {/* 5. Die-Cut CoupleBeans Mascot Magnet */}
-              <motion.div
-                drag
-                dragConstraints={fridgeBoundsRef}
-                dragElastic={0.15}
-                whileDrag={{ scale: 1.15, rotate: 12, zIndex: 40 }}
-                whileHover={{ scale: 1.06, cursor: "grab" }}
-                whileTap={{ cursor: "grabbing" }}
-                transition={{ type: "spring", stiffness: 350, damping: 26 }}
-                onDragStart={() => playTactileSound("pop")}
-                onDragEnd={() => playTactileSound("click")}
-                className="absolute top-36 left-28 z-20 cursor-grab select-none bg-white/90 p-1.5 rounded-2xl shadow-lg border border-purple-200 flex flex-col items-center"
-              >
-                <div className="w-3 h-3 rounded-full bg-purple-500 border border-white shadow-xs -mt-2.5 mb-0.5" />
-                <CoupleBeansMascot className="w-16 h-10" />
-                <span className="text-[6px] font-mono font-bold text-purple-700 tracking-wider uppercase">
-                  PAIRFECT BEANS
-                </span>
-              </motion.div>
-            </div>
-
-            {/* Fridge Handle Accent */}
-            <div className="absolute top-1/3 left-1.5 w-1.5 h-28 rounded-full bg-gradient-to-r from-stone-400 via-stone-300 to-stone-200 shadow-md border border-stone-400" />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ════════════════════════════════════════════════════════════════════════
    6. PRIVATE & ENCRYPTED SANCTUARY SECTION
    ════════════════════════════════════════════════════════════════════════ */
@@ -1904,7 +1663,7 @@ function PrivateSanctuarySection() {
             .
           </h3>
           <p className="text-xs sm:text-sm font-sans text-stone-600 leading-relaxed">
-            Invite-only rooms, end-to-end encrypted letters and whispers, zero public feeds, and zero ads. Your relationship belongs to you, not an algorithm.
+            Share a private space with your partner for letters, voice notes, and memories. Community stories are shared separately when you choose to publish them.
           </p>
         </div>
 
@@ -1916,7 +1675,7 @@ function PrivateSanctuarySection() {
             Open Your Room ▷
           </Link>
           <p className="text-[11px] font-mono text-stone-500 flex items-center gap-1.5">
-            <span>🔒</span> Private 4-digit room code
+            <span>🔒</span> Invite your partner with a private link
           </p>
         </div>
       </div>
@@ -1933,19 +1692,19 @@ function FaqSection() {
   const faqs = [
     {
       q: "What games and activities can we experience on Pairfect?",
-      a: "Pairfect features a rich suite of live shared activities: the synchronized 4-cut online photobooth, Botanical Floral Studio, Wax-Sealed Love Letters, IQ Duel, Between the Lines courtroom, Gratitude Jar, Spotify Mixtape Sync, Daily Mood Sanctuary, Love Roulette, Collaborative Canvas, Love Match, Riddle Night, and more. All activities run live in your private room at the exact same moment, so you are playing together in real-time, not texting back and forth.",
+      a: "Take photo strips, arrange digital bouquets, send love letters and voice notes, collect gratitude notes, or play games such as Love Match, IQ Duel, and Riddle Night. You can play together live or leave something for your partner to open later.",
     },
     {
       q: "Is Pairfect free to play together?",
-      a: "Yes, core activities, live games, and the online photobooth are free to enjoy together. We offer a Plus membership for couples who want unlimited high-definition photo downloads, custom sticker packs, and exclusive date themes.",
+      a: "The photobooth is free, including photo strip downloads. Some activities have free limits or require Plus. Visit the passes page to see the available plans and what each includes.",
     },
     {
       q: "How does a real-time online date work?",
-      a: "One partner creates a room and receives a private 4-digit code. Share the code or invite link with your partner. The instant they join, both your screens connect in real-time: you can see each other's live poses, drawing strokes, answers, and quiz choices as they happen.",
+      a: "Create your shared space and send your partner the full invitation link. Once connected, choose an activity together. The photobooth and some games also have their own room invitations.",
     },
     {
       q: "Do we need to install an app from an app store?",
-      a: "No installation is required. Pairfect is a fast, responsive web application that works directly inside any mobile or desktop browser (Safari, Chrome, Firefox, Edge). You can also add it to your phone home screen with one tap for a full-screen native experience.",
+      a: "Open Pairfect in your phone or desktop browser. The photobooth needs camera permission, and recording voice notes needs microphone permission.",
     },
   ];
 
@@ -2237,9 +1996,6 @@ export default function LandingContent() {
       {/* Fresh Out of The Booth Clothesline */}
       <FreshOutOfTheBoothClothesline />
 
-      {/* Interactive Draggable Keepsake Fridge */}
-      <KeepsakeFridgeSection />
-
       {/* Private & Encrypted Sanctuary Section */}
       <PrivateSanctuarySection />
 
@@ -2283,9 +2039,6 @@ export default function LandingContent() {
             </Link>
             <Link href="/photo-booth" className="hover:text-rose-600 transition-colors">
               Virtual Photobooth
-            </Link>
-            <Link href="/fridge" className="hover:text-rose-600 transition-colors">
-              Keepsake Fridge
             </Link>
             <Link href="/play" className="hover:text-rose-600 transition-colors">
               Activities

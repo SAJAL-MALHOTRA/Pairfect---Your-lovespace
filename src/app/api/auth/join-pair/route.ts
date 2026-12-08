@@ -67,6 +67,14 @@ async function resolveAuthUser(req: Request) {
   }
 }
 
+async function readTransportEnvelope(admin: ReturnType<typeof createAdminClient>, pairId: string) {
+  const bucket = admin.storage.from("memories");
+  const transport = await bucket.download(`${pairId}/transport-envelope.json`);
+  if (transport.data) return transport.data.text();
+  const legacy = await bucket.download(`${pairId}/vault-envelope.json`);
+  return legacy.data ? legacy.data.text() : null;
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -102,29 +110,26 @@ export async function POST(req: Request) {
 
     const adminSupabase = createAdminClient();
 
-    // 0. Idempotent check: if caller is already user_b of an active pair, return transport envelope
-    const { data: existingActivePair } = await adminSupabase
+    const { data: existingActivePair, error: membershipError } = await adminSupabase
       .from("pairs")
-      .select("*")
-      .eq("user_b_id", userId)
+      .select("id, invite_code, user_b_id")
+      .or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`)
       .eq("status", "active")
       .maybeSingle();
 
+    if (membershipError) {
+      return NextResponse.json({ success: false, error: "Could not check your existing space. Try again." }, { status: 500 });
+    }
+
     if (existingActivePair) {
-      const resExistingTransport = await (adminSupabase.storage.from("memories") as any)
-        .download(`${existingActivePair.id}/transport-envelope.json`, { cacheNonce: Date.now() }, { cache: "no-store" });
-      if (resExistingTransport.data && !resExistingTransport.error) {
-        const vaultEnvelope = await resExistingTransport.data.text();
-        return NextResponse.json(
-          {
-            success: true,
-            pairId: existingActivePair.id,
-            vaultEnvelope,
-            message: "Retrieved transport envelope for existing active pair.",
-          },
-          { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
-        );
+      if (existingActivePair.user_b_id !== userId || existingActivePair.invite_code !== code) {
+        return NextResponse.json({ success: false, error: "You already belong to a shared space." }, { status: 409 });
       }
+      const vaultEnvelope = await readTransportEnvelope(adminSupabase, existingActivePair.id);
+      return NextResponse.json(
+        { success: true, pairId: existingActivePair.id, vaultEnvelope, newlyActivated: false },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     }
 
     if (code === "PAIRFECT2026") {
@@ -208,7 +213,37 @@ export async function POST(req: Request) {
       }, { status: 400 });
     }
 
-    // 3. Clean up any unjoined pending pairs created by the joining user
+    const vaultEnvelope = await readTransportEnvelope(adminSupabase, targetPair.id);
+    if (targetPair.invite_verifier && !vaultEnvelope) {
+      return NextResponse.json({
+        success: false,
+        error: "Your partner’s vault is still getting ready. Ask them to reopen their invite screen, then try again.",
+      }, { status: 409 });
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    const { data: activatedPair, error: updateErr } = await adminSupabase
+      .from("pairs")
+      .update({
+        user_b_id: userId,
+        status: "active",
+        started_dating_date: targetPair.started_dating_date || today,
+      })
+      .eq("id", targetPair.id)
+      .eq("invite_code", code)
+      .eq("status", "pending")
+      .is("user_b_id", null)
+      .select("id")
+      .maybeSingle();
+
+    if (updateErr) {
+      console.error("[Join Pair API] Update pair error:", updateErr);
+      return NextResponse.json({ success: false, error: "Failed to update pair status." }, { status: 500 });
+    }
+    if (!activatedPair) {
+      return NextResponse.json({ success: false, error: "The invite just changed. Reopen your partner’s current invite and try again." }, { status: 409 });
+    }
+
     await adminSupabase
       .from("pairs")
       .delete()
@@ -216,60 +251,12 @@ export async function POST(req: Request) {
       .is("user_b_id", null)
       .eq("status", "pending");
 
-    // 3. Activate the target pair
-    const today = new Date().toISOString().split("T")[0];
-    const { error: updateErr } = await adminSupabase
-      .from("pairs")
-      .update({
-        user_b_id: userId,
-        status: "active",
-        started_dating_date: targetPair.started_dating_date || today,
-      })
-      .eq("id", targetPair.id);
-
-    if (updateErr) {
-      console.error("[Join Pair API] Update pair error:", updateErr);
-      return NextResponse.json({ success: false, error: "Failed to update pair status." }, { status: 500 });
-    }
-
-    // 4. Retrieve temporary transport envelope if available so joining partner automatically receives key
-    let vaultEnvelope: string | null = null;
-    try {
-      let envData: any = null;
-      let pathToDelete: string | null = null;
-
-      // Check transport-envelope.json first
-      const resTransport = await (adminSupabase.storage.from("memories") as any)
-        .download(`${targetPair.id}/transport-envelope.json`, { cacheNonce: Date.now() }, { cache: "no-store" });
-      if (resTransport.data && !resTransport.error) {
-        envData = resTransport.data;
-        pathToDelete = `${targetPair.id}/transport-envelope.json`;
-      } else {
-        // Fallback to legacy vault-envelope.json for older pairs
-        const resLegacy = await (adminSupabase.storage.from("memories") as any)
-          .download(`${targetPair.id}/vault-envelope.json`, { cacheNonce: Date.now() }, { cache: "no-store" });
-        if (resLegacy.data && !resLegacy.error) {
-          envData = resLegacy.data;
-          pathToDelete = `${targetPair.id}/vault-envelope.json`;
-        }
-      }
-
-      if (envData && pathToDelete) {
-        vaultEnvelope = await envData.text();
-        // Transport envelope deletion is deferred to POST /api/vault/envelope/ack-join
-        // to ensure the joining client successfully unwraps and saves the key to IndexedDB
-        // before the server removes the transport blob.
-      }
-    } catch (e) {
-      console.warn("[Join Pair API] No transport envelope found:", e);
-    }
-
     return NextResponse.json(
       {
         success: true,
         pairId: targetPair.id,
         vaultEnvelope,
-        message: "Pair successfully activated!",
+        newlyActivated: true,
       },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
     );

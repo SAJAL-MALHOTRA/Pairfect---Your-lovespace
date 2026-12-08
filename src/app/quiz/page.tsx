@@ -19,7 +19,6 @@ const quizPacks = [
     id: "cute-sweet",
     title: "Cute & Sweet",
     emoji: "🌸",
-    tag: "★ Most played",
     description: "Cute questions about habits, love languages, and pet peeves.",
     questions: [
       "What is my absolute favorite way to receive affection?",
@@ -33,7 +32,6 @@ const quizPacks = [
     id: "deep-connection",
     title: "Deep Connection",
     emoji: "🧠",
-    tag: "Live now",
     description: "Thoughtful questions about life goals, fears, and memories.",
     questions: [
       "What is my biggest fear about our future together?",
@@ -62,7 +60,6 @@ const quizPacks = [
     id: "comfort-food",
     title: "Foodie Friends",
     emoji: "🍕",
-    tag: "Trending",
     description: "Comfort foods, cooking disasters, and restaurant picks.",
     questions: [
       "What is my absolute comfort food after a long day?",
@@ -119,7 +116,6 @@ const quizPacks = [
     id: "future-dreams",
     title: "Future Dreams",
     emoji: "🔮",
-    tag: "New",
     isPlusOnly: true,
     description: "House styles, children, and aging together.",
     questions: [
@@ -148,7 +144,6 @@ const quizPacks = [
     id: "quirky-habits",
     title: "Quirky Habits",
     emoji: "🤪",
-    tag: "Popular",
     description: "Funny things you do when no one is watching.",
     questions: [
       "What is a weird habit of mine that I do when I am nervous?",
@@ -687,14 +682,6 @@ export default function QuizPage() {
             {/* Header Description */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-[var(--border)]/40 pb-6">
               <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <span className="bg-pink-500/10 text-pink-500 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-pink-500/20">
-                    ★ Most played
-                  </span>
-                  <span className="bg-emerald-500/10 text-emerald-500 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-emerald-500/20 animate-pulse">
-                    ● Live now
-                  </span>
-                </div>
                 <h1 className="text-3xl font-heading font-bold tracking-tight text-[var(--text)]">
                   How Well Do You Know Me?
                 </h1>
@@ -729,7 +716,7 @@ export default function QuizPage() {
                   let packColor = "border-[var(--border)] hover:border-[var(--burgundy)]/40 bg-[var(--bg-secondary)]";
                   if (pack.tag === "Hot" || pack.tag === "Spicy" || pack.tag === "Wild") {
                     packColor = "border-rose-500/20 hover:border-rose-500/50 bg-rose-500/5";
-                  } else if (pack.tag === "New" || pack.tag === "Fun") {
+                  } else if (pack.tag === "Fun") {
                     packColor = "border-emerald-500/20 hover:border-emerald-500/50 bg-emerald-500/5";
                   }
 
@@ -747,9 +734,11 @@ export default function QuizPage() {
                                 <Lock className="w-2.5 h-2.5" /> PLUS
                               </span>
                             )}
-                            <span className="text-[9px] font-mono font-bold text-[var(--text-soft)] uppercase tracking-wider bg-[var(--bg-secondary)] px-2 py-0.5 rounded border border-[var(--border)]">
-                              {pack.tag}
-                            </span>
+                            {pack.tag && (
+                              <span className="text-[9px] font-mono font-bold text-[var(--text-soft)] uppercase tracking-wider bg-[var(--bg-secondary)] px-2 py-0.5 rounded border border-[var(--border)]">
+                                {pack.tag}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <div>

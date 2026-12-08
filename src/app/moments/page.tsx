@@ -247,7 +247,7 @@ export default function MomentsPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[var(--paper-warm)] hover:bg-[var(--bg-secondary)] border border-[var(--border)] text-xs font-mono font-bold uppercase tracking-wider text-[var(--burgundy)] shadow-sm transition-all cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Keepsake Fridge</span>
+              <span>Note board · this device</span>
             </Link>
             <div className="relative w-full md:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-soft)]" />

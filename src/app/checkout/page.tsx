@@ -468,10 +468,10 @@ function CheckoutContent() {
               <Camera className="w-4 h-4" />
             </div>
             <strong className="block font-display italic font-bold text-[#3D2432] text-sm">
-              Unlimited Photobooth
+              Free photobooth
             </strong>
             <p className="text-[#7A4B5D] leading-relaxed">
-              Capture photo strips with vintage grain filters and custom couple frames.
+              Photo strip capture and downloads are included on the free plan.
             </p>
           </div>
 
@@ -483,7 +483,7 @@ function CheckoutContent() {
               AI Vibe Judge
             </strong>
             <p className="text-[#7A4B5D] leading-relaxed">
-              Playful, objective mediation for relationship debates, habits, and gentle verdicts.
+              An AI judge gives a playful verdict on lighthearted debates.
             </p>
           </div>
 
@@ -492,10 +492,10 @@ function CheckoutContent() {
               <Archive className="w-4 h-4" />
             </div>
             <strong className="block font-display italic font-bold text-[#3D2432] text-sm">
-              Permanent Memory Wall
+              Shared memories
             </strong>
             <p className="text-[#7A4B5D] leading-relaxed">
-              Full-resolution cloud storage for love letters, moments, voice clips, and milestone photos.
+              Revisit saved letters and memories in your shared space. Download photo strips to keep them on your device.
             </p>
           </div>
 

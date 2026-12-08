@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import {
   Heart,
   Sparkles,
@@ -15,17 +14,10 @@ import {
   ArrowRight,
   ArrowLeft,
   Loader2,
-  ShieldCheck,
-  Share2,
-  Crown,
-  Sparkle,
-  Radio,
   Camera,
-  Scale,
-  CalendarHeart,
+  Smartphone,
   CheckCircle2,
   Key,
-  RefreshCw,
 } from "lucide-react";
 import {
   generateRecoveryPhrase,
@@ -38,10 +30,7 @@ import {
   savePairKey,
   savePendingKey,
   promotePendingKey,
-  exportKeyToFragment,
-  extractKeyFromFragment,
   importKeyFromFragment,
-  wrapVaultKeyWithCode,
   unwrapVaultKeyWithCode,
   getPairKey,
   generateInviteSecret,
@@ -55,6 +44,17 @@ import {
   unwrapVaultKeyV3,
 } from "@/lib/crypto/e2ee";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
+import {
+  authPagePath,
+  clearPendingPartnerInvite,
+  normalizePartnerInviteCode,
+  partnerInvitePath,
+  readPendingPartnerInvite,
+} from "@/lib/partner-invite";
+import { trackActivationEvent } from "@/lib/analytics";
+import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
+import connection from "@/components/ui/connection.module.css";
+import { PartnerInviteShare } from "@/components/partner-invite-share";
 
 function generateSecureInviteCode(length = 6): string {
   const charset = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -139,7 +139,7 @@ function pruneExpiredInviteSecrets(): void {
 }
 
 export default function OnboardingPage() {
-  const { user, profile, pair, signOut, refreshSession } = useAuth();
+  const { user, profile, pair, signOut, refreshSession, loading: authLoading } = useAuth();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
@@ -157,12 +157,22 @@ export default function OnboardingPage() {
   const [inviteCode, setInviteCode] = useState("");
   const [inputCode, setInputCode] = useState("");
   const [tempDisplayName, setTempDisplayName] = useState("");
-  const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedFullInvite, setCopiedFullInvite] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [partnerConnected, setPartnerConnected] = useState(false);
+  const [inviteLinkCode, setInviteLinkCode] = useState<string | null>(null);
+  const [inviteRead, setInviteRead] = useState(false);
+  const [welcome, setWelcome] = useState(false);
+  const [invalidInvite, setInvalidInvite] = useState(false);
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const shareLinkRef = useRef<HTMLInputElement>(null);
+  const inviteStringRef = useRef<HTMLTextAreaElement>(null);
+  const invalidTitleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (invalidInvite) invalidTitleRef.current?.focus();
+  }, [invalidInvite]);
 
   // E2EE states
   const [secretInviteLink, setSecretInviteLink] = useState("");
@@ -194,66 +204,40 @@ export default function OnboardingPage() {
     pruneExpiredInviteSecrets();
   }, []);
 
-  // Handle URL query code and hash fragments (#s=... or legacy #k=...) on mount
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
     const params = new URLSearchParams(window.location.search);
-    const codeParam = params.get("code");
-    if (codeParam) {
-      setInputCode(codeParam.toUpperCase().trim());
-      setMode("join");
+    const code = normalizePartnerInviteCode(params.get("code"));
+    if (params.get("welcome") === "1") setWelcome(true);
+    if (!code) {
+      setInviteRead(true);
+      return;
     }
 
-    const restoreParam = params.get("mode") === "restore" || params.get("restore") === "true";
-    if (restoreParam) {
-      setMode("restore");
-      setCurrentStep(3);
-    }
+    setInviteLinkCode(code);
+    setInputCode(code);
+    setMode("join");
+    const { secret, legacyKey } = readPendingPartnerInvite(code);
+    if (secret) setDetectedSecretBytes(decodeCrockfordBase32(secret));
 
-    const hash = window.location.hash;
+    if (secret || legacyKey) trackActivationEvent("partner_invite_opened", code);
 
-    // 1. Check for v3 secret fragment #s=...
-    if (hash.includes("s=")) {
-      // Strip fragment from browser address bar immediately before parsing
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      const match = hash.match(/[#&]s=([A-Za-z0-9_-]+)/);
-      if (match) {
-        try {
-          const secretBytes = decodeCrockfordBase32(match[1]);
-          setDetectedSecretBytes(secretBytes);
-        } catch {
-          console.warn("[Onboarding] Failed to decode invite secret fragment");
-        }
-      }
-    }
-
-    // 2. Fallback check for legacy #k=...
-    let rawKey = extractKeyFromFragment(hash);
-
-    if (rawKey) {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (legacyKey && !secret) {
+      void importKeyFromFragment(legacyKey)
+        .then(setDetectedFragmentKey)
+        .catch(() => setError("This older invite could not be read. Ask your partner for a fresh link."))
+        .finally(() => setInviteRead(true));
     } else {
-      const stashed = sessionStorage.getItem("e2ee_pending_fragment");
-      if (stashed) {
-        rawKey = stashed;
-        sessionStorage.removeItem("e2ee_pending_fragment");
-      }
-    }
-
-    if (rawKey) {
-      importKeyFromFragment(rawKey)
-        .then(async (cryptoKey) => {
-          setDetectedFragmentKey(cryptoKey);
-          if (codeParam) {
-            await savePendingKey(codeParam, cryptoKey);
-          }
-        })
-        .catch((err) => {
-          console.error("[E2EE] Failed to parse key from link fragment:", err);
-        });
+      setInviteRead(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (inviteRead && inviteLinkCode && user && profile?.display_name) setCurrentStep(3);
+  }, [inviteRead, inviteLinkCode, user, profile?.display_name]);
+
+  useEffect(() => {
+    if (welcome && pair?.status === "active") setCurrentStep(4);
+  }, [welcome, pair?.status]);
 
   // Sync display name input with profile
   useEffect(() => {
@@ -264,7 +248,10 @@ export default function OnboardingPage() {
 
   // If user A is waiting for user B, set up subscription & polling fallback
   useEffect(() => {
-    if (pair && pair.status === "pending" && pair.user_a_id === user?.id) {
+    if (inviteRead && pair?.status === "pending" && pair.user_a_id === user?.id
+      && (!inviteLinkCode || inviteLinkCode === pair.invite_code)) {
+      window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
+      setWelcome(true);
       setMode("create");
       setCurrentStep(3);
       setPhraseVerified(true);
@@ -308,49 +295,27 @@ export default function OnboardingPage() {
         })
         .catch(() => console.warn("Failed to load pair key"));
 
-      // 1. WebSockets listener
+      let connected = false;
+      const finish = () => {
+        if (connected) return;
+        connected = true;
+        clearStoredInviteSecret(pair.id);
+        void refreshSession(false);
+      };
+
       const channel = supabase
         .channel(`onboarding-pair-${pair.id}`)
         .on(
           "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "pairs",
-            filter: `id=eq.${pair.id}`,
-          },
-          (payload: any) => {
-            const updatedPair = payload.new as any;
-            if (updatedPair.status === "active") {
-              clearStoredInviteSecret(pair.id);
-              setPartnerConnected(true);
-              refreshSession(true).then(() => {
-                setTimeout(() => setCurrentStep(4), 1200);
-              });
-            }
-          }
+          { event: "UPDATE", schema: "public", table: "pairs", filter: `id=eq.${pair.id}` },
+          (payload: { new: { status?: string } }) => { if (payload.new.status === "active") finish(); },
         )
         .subscribe();
 
-      // 2. Polling interval fallback every 2s
       const interval = setInterval(async () => {
-        try {
-          const { data: updatedPair } = await supabase
-            .from("pairs")
-            .select("status")
-            .eq("id", pair.id)
-            .single();
-
-          if (updatedPair?.status === "active") {
-            clearInterval(interval);
-            clearStoredInviteSecret(pair.id);
-            setPartnerConnected(true);
-            await refreshSession(true);
-            setTimeout(() => setCurrentStep(4), 1200);
-          }
-        } catch {
-          console.warn("Pair status check polling check failed");
-        }
+        if (connected) return;
+        const { data } = await supabase.from("pairs").select("status").eq("id", pair.id).single();
+        if (data?.status === "active") finish();
       }, 2000);
 
       return () => {
@@ -358,7 +323,7 @@ export default function OnboardingPage() {
         clearInterval(interval);
       };
     }
-  }, [pair, user, supabase, refreshSession]);
+  }, [inviteRead, inviteLinkCode, pair, user, supabase, refreshSession]);
 
   const handleNameNext = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -385,7 +350,7 @@ export default function OnboardingPage() {
       }
     }
 
-    if (inputCode) {
+    if (inputCode || inviteLinkCode) {
       setMode("join");
       setCurrentStep(3);
     } else {
@@ -496,6 +461,9 @@ export default function OnboardingPage() {
     if (!pairId) return;
     setRegenerating(true);
     setError(null);
+    setCopiedLink(false);
+    setCopiedFullInvite(false);
+    setCopyNotice(null);
     try {
       const coupleKey = await getPairKey(pairId);
       if (!coupleKey) {
@@ -552,7 +520,9 @@ export default function OnboardingPage() {
       // Parse the input to extract code and secret if pasted as full string or link
       const parsed = parseInvite(inputCode);
       const cleanedCode = (parsed.code || inputCode).trim().toUpperCase();
-      const effectiveSecret = parsed.secret || detectedSecretBytes;
+      const linkMatchesInput = cleanedCode === inviteLinkCode;
+      const effectiveSecret = parsed.secret || (linkMatchesInput ? detectedSecretBytes : null);
+      const legacyKey = linkMatchesInput && !effectiveSecret ? detectedFragmentKey : null;
 
       if (cleanedCode === "PAIRFECT2026") {
         setError("PAIRFECT2026 was the early access beta code. Please enter the invite code or link from your partner's screen.");
@@ -560,7 +530,7 @@ export default function OnboardingPage() {
         return;
       }
 
-      if (!effectiveSecret && !detectedFragmentKey) {
+      if (!effectiveSecret && !legacyKey) {
         // If partner provided no secret and no legacy fragment key, prompt them without calling server
         setError("Please ask your partner to send the full invite string or invite link. The invite includes an encryption secret needed to access your couple vault.");
         setLoading(false);
@@ -581,12 +551,21 @@ export default function OnboardingPage() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error === "invalid_or_expired_invite" ? "Invalid or expired invite. Please verify the code with your partner." : (data.error || "Could not find a pending pair with that code."));
+        if (data.error === "invalid_or_expired_invite") {
+          setInvalidInvite(true);
+          setError(null);
+          clearPendingPartnerInvite();
+          setDetectedSecretBytes(null);
+          setDetectedFragmentKey(null);
+        } else {
+          setError(data.error || "Could not join your partner’s space. Try again.");
+        }
+        return;
       }
 
       const pairId = data.pairId;
-      if (detectedFragmentKey) {
-        await savePairKey(pairId, detectedFragmentKey);
+      if (legacyKey) {
+        await savePairKey(pairId, legacyKey);
       } else if (data.vaultEnvelope && effectiveSecret) {
         try {
           const envObj = typeof data.vaultEnvelope === "string" ? JSON.parse(data.vaultEnvelope) : data.vaultEnvelope;
@@ -616,10 +595,21 @@ export default function OnboardingPage() {
           return;
         }
       } else {
-        await promotePendingKey(cleanedCode, pairId);
+        const hasKey = await getPairKey(pairId) || await promotePendingKey(cleanedCode, pairId);
+        if (!hasKey) {
+          throw new Error("Your account is connected, but this device is still missing the vault key. Try the invite again or restore your shared space.");
+        }
       }
 
-      await refreshSession(true);
+      clearPendingPartnerInvite();
+      setDetectedSecretBytes(null);
+      setDetectedFragmentKey(null);
+      window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
+      setWelcome(true);
+      if (data.newlyActivated) {
+        trackActivationEvent("partner_pair_completed");
+      }
+      await refreshSession(false);
       setCurrentStep(4);
     } catch (err: any) {
       console.error(err);
@@ -723,7 +713,7 @@ export default function OnboardingPage() {
     if (!secretInviteLink) return;
     const shareData = {
       title: "Join me on Pairfect",
-      text: `Join my private couple space on Pairfect! Use code ${inviteCode} or click this link to connect:`,
+      text: `Join my private couple space on Pairfect! Open this link to connect:`,
       url: secretInviteLink,
     };
 
@@ -740,27 +730,44 @@ export default function OnboardingPage() {
       }
     }
 
+    await copySecretLink();
+  };
+
+
+  const copySecretLink = async () => {
+    if (!secretInviteLink) return;
+    setCopyNotice(null);
     try {
       await navigator.clipboard.writeText(secretInviteLink);
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2200);
-    } catch (e) {
-      console.warn("Clipboard copy failed:", e);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      shareLinkRef.current?.focus();
+      shareLinkRef.current?.select();
+      setCopyNotice("Copy the selected link and send it to your partner.");
     }
   };
 
-  const copyCode = () => {
-    if (!inviteCode) return;
-    navigator.clipboard.writeText(inviteCode);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+  const copyFullInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(fullInviteString);
+      setCopiedFullInvite(true);
+      setTimeout(() => setCopiedFullInvite(false), 2000);
+    } catch {
+      inviteStringRef.current?.focus();
+      inviteStringRef.current?.select();
+      setCopyNotice("Copy the selected invite and send it to your partner.");
+    }
   };
 
-  const copySecretLink = () => {
-    if (!secretInviteLink) return;
-    navigator.clipboard.writeText(secretInviteLink);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+  const useFreshInvite = () => {
+    setInvalidInvite(false);
+    setError(null);
+    setInviteLinkCode(null);
+    setInputCode("");
+    setMode("join");
+    setCurrentStep(3);
+    window.history.replaceState(window.history.state, "", "/onboarding");
   };
 
   const handleCancelPendingPair = async () => {
@@ -776,32 +783,64 @@ export default function OnboardingPage() {
         setLoading(false);
       }
     }
+    setWelcome(false);
+    setInviteLinkCode(null);
+    window.history.replaceState(window.history.state, "", "/onboarding");
     setMode("choice");
     setCurrentStep(2);
   };
 
+  if (!inviteRead || (authLoading && !user)) {
+    return <div className="min-h-screen grid place-items-center bg-[#FFF9F6]" role="status">Opening your invitation…</div>;
+  }
+
+  if (inviteLinkCode && (!user || (pair?.status === "active" && pair.invite_code !== inviteLinkCode))) {
+    const destination = partnerInvitePath(inviteLinkCode);
+    return (
+      <main className={`${connection.page} min-h-screen grid place-items-center px-4 py-8`}>
+        <section className="w-full max-w-md text-center">
+          <div className="mb-7"><PairfectWordmark /></div>
+          <div className={connection.card}>
+          <CoupleBeansMascot className="mx-auto mb-5 h-20 w-28" />
+          <p className={`${connection.eyebrow} mb-3`}>A little space for two</p>
+          <h1 className={connection.title}>
+            {user ? "You already have a shared space" : "Your partner invited you"}
+          </h1>
+          {user ? (
+            <Link href="/dashboard" className={`${connection.primary} mt-5`}>
+              Open your shared space
+            </Link>
+          ) : (
+            <>
+              <p className={`${connection.description} my-4`}>
+                {detectedSecretBytes || detectedFragmentKey
+                  ? "Create an account or sign in. We’ll bring you back to this invitation."
+                  : "Open your partner’s full invite link to unlock their space. You can also paste the full invite after signing in."}
+              </p>
+              <Link href={authPagePath("/signup", destination)} className={`${connection.primary} w-full`}>
+                Create an account
+              </Link>
+              <Link href={authPagePath("/login", destination)} className={`${connection.secondary} mt-3 w-full`}>
+                Sign in
+              </Link>
+            </>
+          )}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   const formattedCode = inviteCode ? inviteCode.split("").join(" ") : "· · · · · ·";
 
   return (
-    <div className="min-h-screen bg-[#FFF9F6] text-stone-900 flex flex-col justify-between py-6 px-4 selection:bg-rose-100 selection:text-rose-900">
+    <div className={`${connection.page} min-h-screen flex flex-col justify-between py-6 px-4 selection:bg-rose-100 selection:text-rose-900`}>
       {/* Top Navigation & Step Indicator */}
       <header className="w-full max-w-xl mx-auto flex items-center justify-between pb-6">
-        <div className="flex items-center gap-2.5">
-          <Image
-            src="/logo-book.png"
-            alt="Pairfect Logo"
-            width={28}
-            height={28}
-            className="rounded-lg object-contain shadow-xs"
-            priority
-          />
-          <span className="font-heading font-black text-xl tracking-tight text-stone-900">
-            pairfect<span className="text-rose-500">.</span>
-          </span>
-        </div>
+        <PairfectWordmark />
 
         {/* Step dots */}
-        <div className="flex items-center gap-1.5" aria-label={`Step ${currentStep} of 4`}>
+        {inviteLinkCode && currentStep !== 4 ? <span className="text-xs text-[#735761]">Invitation</span> : <div className="flex items-center gap-1.5" aria-label={`Step ${currentStep} of 4`}>
           {[1, 2, 3, 4].map((stepNum) => (
             <span
               key={stepNum}
@@ -814,11 +853,11 @@ export default function OnboardingPage() {
               }`}
             />
           ))}
-        </div>
+        </div>}
 
         <button
           onClick={signOut}
-          className="inline-flex items-center gap-1 text-xs font-mono font-medium text-stone-500 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-200/50 transition-colors cursor-pointer"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#735761] hover:text-[#8E2945] px-3 rounded-lg hover:bg-[#F9ECEE] transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Exit</span>
@@ -828,14 +867,14 @@ export default function OnboardingPage() {
       {/* Main Form Container */}
       <main className="w-full max-w-md mx-auto my-auto py-4">
         {error && (
-          <div className="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium leading-relaxed">
+          <div role="alert" className="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium leading-relaxed">
             {error}
           </div>
         )}
 
         {/* STEP 1: What's your name? */}
         {currentStep === 1 && mode !== "restore" && (
-          <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative">
+          <div className={connection.card}>
             {/* Washi tape badge */}
             <div className="absolute -top-3.5 left-8 -rotate-1 shadow-xs">
               <span className="bg-rose-500 text-white font-mono uppercase text-[11px] font-black tracking-wider px-3.5 py-1 rounded-sm border border-stone-800">
@@ -886,7 +925,7 @@ export default function OnboardingPage() {
 
         {/* STEP 2: Choose Your Path */}
         {currentStep === 2 && (
-          <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative">
+          <div className={connection.card}>
             <div className="mb-6">
               <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full inline-block mb-2">
                 Step 2 of 4
@@ -1116,224 +1155,62 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* STEP 3A: Create Space Ready (After phrase verified or when restored) */}
+        {/* The host waits here while their partner accepts the invitation. */}
         {currentStep === 3 && mode === "create" && (phraseVerified || !recoveryPhrase) && (
-          <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative text-center">
-            {/* Celebratory badge */}
-            <div className="mb-4 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-mono font-bold uppercase tracking-wider">
-              <Sparkle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" />
-              <span>YOUR SPACE IS READY</span>
-            </div>
-
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
-              Send this invite to your partner
-            </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-stone-600 font-sans leading-relaxed">
-              Once they enter the code or tap the link, your private spaces connect with end-to-end encryption.
-            </p>
-
-            {/* Dashed Code Box */}
-            <div className="my-5 p-4 sm:p-5 rounded-2xl border-2 border-dashed border-stone-300 bg-[#FFFDFB]">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 mb-1">
-                Room Lookup Code
-              </div>
-              <span className="font-mono text-2xl sm:text-4xl font-black tracking-widest sm:tracking-[0.25em] text-stone-900 select-all block whitespace-nowrap overflow-hidden text-ellipsis">
-                {formattedCode}
-              </span>
-              <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
-                <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                <span>Client-Side Encrypted Couple Vault</span>
-              </div>
-            </div>
-
-            {/* Full Invite String Display */}
-            {fullInviteString && (
-              <div className="text-left bg-[#FFFDFB] border border-stone-200 rounded-2xl p-4 mb-5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500">
-                    Combined Invite String (Code + Secret)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(fullInviteString);
-                      setCopiedFullInvite(true);
-                      setTimeout(() => setCopiedFullInvite(false), 2000);
-                    }}
-                    className="text-[11px] font-mono text-stone-600 hover:text-stone-900 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedFullInvite ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-600" />
-                        <span className="text-emerald-700 font-bold">Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        <span>Copy string</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <div className="font-mono text-[11px] sm:text-xs text-stone-800 break-all bg-stone-50 p-2.5 rounded-lg border border-stone-200 select-all leading-relaxed tracking-tight">
-                  {fullInviteString}
-                </div>
-                <p className="text-[10px] text-stone-500 leading-normal">
-                  Your partner can paste this full string or use the link below. The secret stays entirely in their browser.
-                </p>
-              </div>
-            )}
-
-            {/* Primary Action Button: Send to my partner */}
-            <div className="space-y-3 mb-6">
-              <button
-                type="button"
-                onClick={handleShareInviteLink}
-                className="w-full bg-stone-900 hover:bg-stone-800 text-white py-3.5 px-6 rounded-full font-heading font-bold text-sm tracking-wide shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] active:translate-x-[1px] active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Share2 className="w-4 h-4" />
-                <span>Send invite link</span>
-              </button>
-
-              {/* Dual pills: Copy code / Copy invite link */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={copyCode}
-                  className="py-2.5 px-3 rounded-xl border border-stone-300 hover:border-stone-800 bg-[#FFFDFB] text-xs font-mono font-bold text-stone-800 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  {copiedCode ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5 text-stone-500" />
-                      <span>Copy code</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={copySecretLink}
-                  className="py-2.5 px-3 rounded-xl border border-stone-300 hover:border-stone-800 bg-[#FFFDFB] text-xs font-mono font-bold text-stone-800 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  {copiedLink ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Share2 className="w-3.5 h-3.5 text-stone-500" />
-                      <span>Copy link</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Regenerate invite action */}
-              <div className="pt-2 flex justify-center">
-                <button
-                  type="button"
-                  onClick={handleRegenerateInvite}
-                  disabled={regenerating}
-                  className="text-xs font-mono text-stone-500 hover:text-stone-900 inline-flex items-center gap-1.5 transition-colors cursor-pointer py-1.5 px-3 rounded-lg hover:bg-stone-100"
-                >
-                  {regenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-500" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                  <span>{regenerateSuccess ? "Invite regenerated!" : "Regenerate code & secret"}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* WHAT'S NEXT 3-Step Guide */}
-            <div className="text-left bg-[#FFFBF8] border border-stone-200 rounded-2xl p-4 mb-5 space-y-2.5">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-500">
-                WHAT&apos;S NEXT
-              </div>
-              <div className="space-y-2 text-xs text-stone-700 font-sans">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-stone-900 text-white font-mono text-[11px] font-bold inline-flex items-center justify-center flex-shrink-0">
-                    1
-                  </span>
-                  <span>Send the code or link to your partner</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-stone-900 text-white font-mono text-[11px] font-bold inline-flex items-center justify-center flex-shrink-0">
-                    2
-                  </span>
-                  <span>They enter it on their device</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-stone-900 text-white font-mono text-[11px] font-bold inline-flex items-center justify-center flex-shrink-0">
-                    3
-                  </span>
-                  <span>Your space unlocks together automatically</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Waiting status / Real-time updates */}
-            <div className="py-2 flex items-center justify-center gap-2 text-xs text-stone-500 font-mono">
-              {partnerConnected ? (
-                <span className="text-emerald-700 font-bold inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Partner joined! Advancing...
-                </span>
-              ) : (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-500" />
-                  <span>Waiting for partner to connect...</span>
-                </>
-              )}
-            </div>
-
-            {/* Manual Advance to preview step 4 */}
-            <div className="mt-4 pt-4 border-t border-stone-200 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={handleCancelPendingPair}
-                className="text-xs font-mono text-stone-500 hover:text-stone-900 inline-flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Cancel</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentStep(4)}
-                className="text-xs font-mono font-bold text-stone-900 hover:text-rose-600 inline-flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <span>Continue</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+          <PartnerInviteShare
+            link={secretInviteLink}
+            code={formattedCode}
+            invite={fullInviteString}
+            copied={copiedLink}
+            copiedInvite={copiedFullInvite}
+            notice={copyNotice}
+            regenerating={regenerating}
+            regenerated={regenerateSuccess}
+            loading={loading}
+            linkRef={shareLinkRef}
+            inviteRef={inviteStringRef}
+            onShare={handleShareInviteLink}
+            onCopy={copySecretLink}
+            onCopyInvite={copyFullInvite}
+            onRegenerate={handleRegenerateInvite}
+            onCancel={handleCancelPendingPair}
+          />
         )}
 
         {/* STEP 3B: Join with Code */}
-        {currentStep === 3 && mode === "join" && (
-          <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative">
+        {currentStep === 3 && mode === "join" && invalidInvite && (
+          <section className={connection.card} aria-labelledby="unavailable-invite-title">
+            <p className={`${connection.eyebrow} mb-3`}>Let’s get you a fresh invitation</p>
+            <h1 id="unavailable-invite-title" ref={invalidTitleRef} tabIndex={-1} className={connection.title}>This invitation is no longer available</h1>
+            <p className={`${connection.description} mt-4`}>This invitation is invalid or has expired. Ask your partner for a fresh link.</p>
+            <p className={`${connection.description} mt-3`}>They can choose “Replace invitation link” on their invite screen, then send you the new link.</p>
+            <button type="button" onClick={useFreshInvite} className={`${connection.primary} mt-6 w-full`}>Paste a new invitation</button>
+            <Link href="/onboarding?mode=restore" className="mt-3 inline-flex min-h-11 items-center rounded-lg text-sm text-[#735761] underline underline-offset-4">Restore a shared space</Link>
+          </section>
+        )}
+        {currentStep === 3 && mode === "join" && !invalidInvite && (
+          <div className={connection.card}>
             <div className="mb-6">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full inline-block mb-2">
-                Step 3 of 4
-              </span>
-              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
-                Enter partner&apos;s invite
-              </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-stone-600 font-sans leading-relaxed">
-                Paste the invite string or link from your partner to unlock your shared space.
+              <p className={`${connection.eyebrow} mb-3`}>Your invitation</p>
+              <h1 className={connection.title}>
+                {inviteLinkCode ? "Join your partner’s space" : "Enter your partner’s invite"}
+              </h1>
+              <p className={`${connection.description} mt-3`}>
+                {detectedSecretBytes || detectedFragmentKey
+                  ? "Accept this invitation to connect your accounts and open a space for the two of you."
+                  : "Paste the full invite or reopen your partner’s original link in this tab."}
               </p>
             </div>
 
             <form onSubmit={handleJoinPair} className="space-y-5">
+              {!(inviteLinkCode && (detectedSecretBytes || detectedFragmentKey)) && (
               <div>
+                <label htmlFor="partner-invite-input" className="sr-only">Full partner invite</label>
                 <input
+                  id="partner-invite-input"
                   type="text"
                   required
-                  maxLength={120}
+                  maxLength={160}
                   autoFocus
                   placeholder="e.g. K7M2QX-8F3JD... or paste link"
                   value={inputCode}
@@ -1341,65 +1218,41 @@ export default function OnboardingPage() {
                     setInputCode(e.target.value);
                     if (error) setError(null);
                   }}
-                  className="w-full text-center tracking-wider font-mono text-base sm:text-lg py-3.5 px-3 border-2 border-stone-800 rounded-2xl bg-[#FFFDFB] text-stone-900 placeholder:text-stone-300 focus:outline-none focus:ring-2 focus:ring-rose-400 shadow-inner break-all"
+                  className={connection.field}
                 />
               </div>
-
-              {detectedSecretBytes && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Client-Side Encrypted Couple Vault secret verified from link!</span>
-                </div>
-              )}
-
-              {detectedFragmentKey && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Client-Side Encrypted Couple Vault key verified!</span>
-                </div>
               )}
 
               <button
                 type="submit"
                 disabled={loading || inputCode.trim().length < 6}
-                className="w-full bg-stone-900 hover:bg-stone-800 disabled:opacity-40 text-white py-3.5 px-6 rounded-full font-heading font-bold text-sm tracking-wide shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] active:translate-x-[1px] active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                className={`${connection.primary} w-full`}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                <span>Link with Partner</span>
+                <span>Accept invitation</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
+              {inviteLinkCode ? (
+                <button type="button" onClick={() => window.location.assign("/onboarding?mode=restore")} className="inline-flex min-h-11 items-center text-xs text-stone-600 underline underline-offset-4 cursor-pointer">
+                  Restore a shared space
+                </button>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode("choice");
-                    setCurrentStep(2);
-                  }}
-                  className="text-xs font-mono text-stone-500 hover:text-stone-900 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  onClick={() => { setMode("choice"); setCurrentStep(2); }}
+                  className="min-h-11 text-sm text-stone-600 underline underline-offset-4 cursor-pointer"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back</span>
+                  Back
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("create");
-                    handleCreatePair();
-                  }}
-                  className="text-xs font-mono font-bold text-rose-600 hover:underline cursor-pointer"
-                >
-                  Need a code instead?
-                </button>
-              </div>
+              )}
             </form>
           </div>
         )}
 
         {/* STEP 3C: Restore with Recovery Phrase */}
         {currentStep === 3 && mode === "restore" && (
-          <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative">
+          <div className={connection.card}>
             <div className="mb-6">
               <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full inline-block mb-2">
                 Step 3 of 4: Restore Space
@@ -1473,95 +1326,46 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* STEP 4: One More Thing: Premium */}
-        {currentStep === 4 && (
-          <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative text-center">
-            {/* Premium Gold Badge */}
-            <div className="mb-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-mono font-bold uppercase tracking-wider">
-              <Crown className="w-3.5 h-3.5 text-amber-600 fill-amber-600" />
-              <span>PAIRFECT PREMIUM</span>
+        {currentStep === 4 && pair?.status === "active" && (
+          <div className={`${connection.card} text-center`}>
+            <CoupleBeansMascot className="w-32 h-24 mx-auto" />
+            <h1 className={`${connection.title} mt-3`}>
+              Your space is ready
+            </h1>
+            <p className="mt-2 mb-5 text-sm text-stone-600">
+              Take a photo strip together.
+            </p>
+            <div className="space-y-2.5 text-left">
+              {[
+                { href: "/photo-booth?mode=solo", label: "Use one camera", description: "You’re together in person", Icon: Camera },
+                { href: "/photo-booth?mode=duo", label: "Use two devices", description: "Share a booth link with your partner", Icon: Smartphone },
+              ].map(({ href, label, description, Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex min-h-16 items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/60 px-3 py-2.5 text-stone-900 hover:border-rose-400 hover:bg-rose-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-rose-700">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="flex-1">
+                    <span className="block text-sm font-bold">{label}</span>
+                    <span className="block text-xs text-stone-600">{description}</span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0 text-stone-600" aria-hidden="true" />
+                </Link>
+              ))}
             </div>
-
-            {/* Signature Couple Mascot */}
-            <CoupleBeansMascot className="w-32 h-24 my-2" />
-
-            <div className="mt-3 mb-5">
-              <h2 className="font-heading font-black text-2xl sm:text-3xl text-stone-900 tracking-tight">
-                One more thing: Premium
-              </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-stone-600 font-sans leading-relaxed max-w-xs mx-auto">
-                One subscription unlocks everything for both of you, on the web and on any device.
-              </p>
-            </div>
-
-            {/* Feature Checklist Box */}
-            <div className="text-left bg-[#FFFBF8] border border-stone-200 rounded-2xl p-4 mb-4 space-y-2.5">
-              <div className="flex items-start gap-2.5 text-xs text-stone-800">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <strong className="font-semibold text-stone-900">Monthly Wrapped:</strong> Relive your milestones, top memories, and connection streaks.
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5 text-xs text-stone-800">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <strong className="font-semibold text-stone-900">Weekly Check-in:</strong> Deep guided conversation prompts to grow closer every Sunday.
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5 text-xs text-stone-800">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <strong className="font-semibold text-stone-900">Unlimited Photobooth Strips:</strong> Vintage filters, dual-camera synchronization, and high-res keepsakes.
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5 text-xs text-stone-800">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <strong className="font-semibold text-stone-900">Whisper FM Radio:</strong> Private retro audio frequencies with analog tuning and client-side vault encryption.
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5 text-xs text-stone-800">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <strong className="font-semibold text-stone-900">AI Vibe Judge:</strong> Playful and impartial verdicts to settle couple debates.
-                </div>
-              </div>
-            </div>
-
-            {/* Cheaper on the web banner */}
-            <div className="mb-5 py-2 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-mono font-medium text-center">
-              ✦ Cheaper on the web than in the app
-            </div>
-
-            {/* CTAs: See the plans vs Maybe later */}
-            <div className="space-y-2.5">
-              <Link
-                href="/checkout?plan=plus-monthly"
-                className="w-full bg-stone-900 hover:bg-stone-800 text-white py-3.5 px-6 rounded-full font-heading font-bold text-sm tracking-wide shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] active:translate-x-[1px] active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>See the plans</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => router.push("/dashboard")}
-                className="w-full py-2.5 text-xs font-mono font-semibold text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
-              >
-                Maybe later
-              </button>
-            </div>
+            <Link href="/dashboard" className="mt-2 inline-flex min-h-11 items-center justify-center text-sm text-stone-700 hover:underline">
+              Open your shared space
+            </Link>
           </div>
         )}
       </main>
 
       {/* Footer */}
       <footer className="w-full max-w-xl mx-auto text-center pt-4 text-[11px] font-mono text-stone-400">
-        Pairfect &middot; End-to-End Encrypted Couple Space &middot; Built for Two
+        Pairfect &middot; A little space for two
       </footer>
     </div>
   );

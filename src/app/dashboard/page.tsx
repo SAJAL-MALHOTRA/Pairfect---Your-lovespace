@@ -423,16 +423,16 @@ const KEEPSAKE_MEMORIES: Array<{
     id: "golden-hour",
     title: "Golden Hour Glow",
     triggerLabel: "Open Golden Hour Glow keepsake",
-    caption: "The evening we forgot to look at our phones",
-    meta: "Captured May 14 · Kept safe in Pairfect",
+    caption: "Catch the last light together",
+    meta: "A photo idea for your next walk",
     rotate: "-rotate-1",
   },
   {
     id: "studio-strip",
     title: "Sunday Photobooth Strip",
     triggerLabel: "Open Sunday Photobooth Strip keepsake",
-    caption: "Four quick countdown poses saved forever",
-    meta: "Studio 4-Cut · E2EE Memory Vault",
+    caption: "Pick three poses for a strip together",
+    meta: "Download your finished strip",
     rotate: "rotate-1",
   },
   {
@@ -440,7 +440,7 @@ const KEEPSAKE_MEMORIES: Array<{
     title: "Late Movie & Tea",
     triggerLabel: "Open Late Movie & Tea keepsake",
     caption: "Warm blanket nights across two screens",
-    meta: "Favorite night · Pinned to Sanctuary",
+    meta: "A date idea for a night in",
     rotate: "-rotate-1",
   },
 ];
@@ -474,6 +474,8 @@ export default function DashboardPage() {
   const [latestMixtape, setLatestMixtape] = useState<MixtapeSummary | null>(null);
   const [whisperCount, setWhisperCount] = useState(0);
   const [latestWhisper, setLatestWhisper] = useState<WhisperSummary | null>(null);
+  const [summaryFailed, setSummaryFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [fetchedPairId, setFetchedPairId] = useState<string | null>(null);
   const [isCityModalOpen, setIsCityModalOpen] = useState(false);
 
@@ -505,6 +507,7 @@ export default function DashboardPage() {
         const data = await res.json();
         if (cancelled) return;
 
+        setSummaryFailed(false);
         if (data.counts) {
           setLettersCount(data.counts.letters || 0);
           setGratitudeCount(data.counts.gratitude || 0);
@@ -582,6 +585,7 @@ export default function DashboardPage() {
           setAnniversaryNotSet(true);
         }
       } catch (e) {
+        if (!cancelled) setSummaryFailed(true);
         console.error("Dashboard summary fetch failed:", e);
       } finally {
         if (!cancelled) setFetchedPairId(activePairId);
@@ -591,7 +595,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [pair?.id, pair?.started_dating_date, pair?.created_at, partner?.display_name, user?.id, loading]);
+  }, [pair?.id, pair?.started_dating_date, pair?.created_at, partner?.display_name, user?.id, loading, retry]);
 
   const fetchingSummary = Boolean(pair?.id && fetchedPairId !== pair.id);
   const showInitialLoading = (loading && !user) || (fetchingSummary && !anniversaryDateFormatted && lettersCount === 0);
@@ -778,19 +782,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* TODAY'S SPECIAL DAY: 3RD OF DECEMBER GIFT WRAP & SWEATER REVEAL */}
-        <DecemberThirdGift
-          selfName={selfName}
-          partnerName={partnerName}
-          isPairedActive={isPairedActive}
-          onSendSweaterHug={(customNote?: string) =>
-            handleSendHugWhisper(
-              customNote ||
-                "I still remember the 3rd of December — thinking of you wrapped in my sweater right now ♡"
-            )
-          }
-        />
-
         {/* MAIN HERO & WIDGETS GRID (OG 108cf5c Layout) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* LEFT COLUMN: WAX-SEAL ENVELOPE HERO */}
@@ -828,7 +819,7 @@ export default function DashboardPage() {
 
             <div className="space-y-4 flex flex-col items-center lg:items-start w-full">
               <p className="font-heading text-2xl text-[var(--text)] leading-tight">
-                A letter is waiting for you.
+                {lettersCount > 0 ? "Your letters to each other." : "Leave a little love note."}
               </p>
               <Link
                 href="/love-letter"
@@ -838,7 +829,7 @@ export default function DashboardPage() {
                   boxShadow: "0 4px 14px rgba(232, 82, 125, 0.25)",
                 }}
               >
-                Open Letter -&gt;
+                {lettersCount > 0 ? "Open letters" : "Write a letter"} &rarr;
               </Link>
             </div>
           </div>
@@ -916,7 +907,9 @@ export default function DashboardPage() {
                   Recent Activity
                 </p>
                 <div className="space-y-2.5 flex-1 flex flex-col justify-center">
-                  {recentActivities.length > 0 ? (
+                  {summaryFailed ? (
+                    <div role="status" className="text-xs text-[var(--text-soft)]">Activity couldn’t load. <button className="underline min-h-11" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
+                  ) : recentActivities.length > 0 ? (
                     recentActivities.map((act) => (
                       <Link
                         key={act.id}
@@ -924,7 +917,7 @@ export default function DashboardPage() {
                           act.type === "letter"
                             ? "/love-letter"
                             : act.type === "moment"
-                            ? "/stories"
+                            ? "/moments"
                             : "/gratitude-jar"
                         }
                         className="text-[11px] text-[var(--text-soft)] flex items-start gap-1.5 leading-snug hover:text-[var(--burgundy)] transition-colors"
@@ -985,6 +978,19 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* TODAY'S SPECIAL DAY: 3RD OF DECEMBER GIFT WRAP & SWEATER REVEAL */}
+        <DecemberThirdGift
+          selfName={selfName}
+          partnerName={partnerName}
+          isPairedActive={isPairedActive}
+          onSendSweaterHug={(customNote?: string) =>
+            handleSendHugWhisper(
+              customNote ||
+                "I still remember the 3rd of December — thinking of you wrapped in my sweater right now ♡"
+            )
+          }
+        />
 
         {/* PUSH & VAULT NOTICES BELOW HERO FOLD */}
         <div className="space-y-4">
@@ -1152,10 +1158,10 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[var(--text-soft)] font-bold">
-                Your Memories
+                Keepsake ideas
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-[#FFEBF0] border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)]">
-                Interactive keepsakes
+                From Pairfect
               </span>
             </div>
             <Link
@@ -1240,7 +1246,7 @@ export default function DashboardPage() {
                   Take your next strip
                 </h3>
                 <p className="text-xs text-[var(--text-soft)] leading-relaxed">
-                  Step inside the synchronized booth together. Every strip is saved to your encrypted vault.
+                  Take three photos together and download your strip to keep.
                 </p>
               </div>
               <span className="text-xs font-mono font-bold text-[var(--burgundy)] pt-4">

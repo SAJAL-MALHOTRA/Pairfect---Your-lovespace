@@ -5,9 +5,9 @@ import Link from "next/link";
 import Navigation from "@/components/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
-  Camera, HelpCircle, Heart, Brain, MessageSquare,
+  Camera, HelpCircle, Heart, Brain,
   Scale, Flower2, Gift, Mail, Timer, Music, BookOpen,
-  Sparkles, ArrowRight, Check, Disc, Radio, Clock, UserCheck, Users
+  Sparkles, Disc, Radio, Clock, UserCheck, Users
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -17,10 +17,10 @@ interface RealExperienceItem {
   id: string;
   title: string;
   badge?: string;
-  badgeType?: "most-played" | "new" | "ai" | "free" | "coop" | "ritual";
+  badgeType?: "new" | "ai" | "free" | "coop" | "ritual";
   desc: string;
   href: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   iconBg: string;
   iconColor: string;
   accentBorder: string;
@@ -33,9 +33,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "love-match",
     title: "Love Match",
-    badge: "NEW",
-    badgeType: "new",
-    desc: "Answer the same questions at the exact same instant, then see if your answers match in real time.",
+    desc: "Choose your answers separately, then reveal them together and see which ones match.",
     href: "/play/love-match",
     icon: Heart,
     iconBg: "bg-purple-50",
@@ -43,7 +41,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     accentBorder: "hover:border-purple-300",
     moods: ["quick", "debate"],
     timeEstimate: "3 min",
-    soloPlayable: true,
+    soloPlayable: false,
   },
   {
     id: "roulette",
@@ -61,26 +59,11 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     soloPlayable: true,
   },
   {
-    id: "keepsake-fridge",
-    title: "Digital Keepsake Fridge",
-    badge: "MAGNETIC VAULT",
-    badgeType: "coop",
-    desc: "Pin photostrips, polaroids, and love reminders on your shared magnetic enamel fridge door.",
-    href: "/fridge",
-    icon: Sparkles,
-    iconBg: "bg-sky-50",
-    iconColor: "text-sky-600",
-    accentBorder: "hover:border-sky-300",
-    moods: ["romantic", "coop"],
-    timeEstimate: "Ongoing",
-    soloPlayable: true,
-  },
-  {
     id: "photo-booth",
     title: "Online Photobooth",
     badge: "ALWAYS FREE",
     badgeType: "free",
-    desc: "Realtime 4-frame photo strip for two: synchronized countdown snaps on both phones simultaneously.",
+    desc: "Take three photos in one booth or make a shared strip from two devices.",
     href: "/photo-booth",
     icon: Camera,
     iconBg: "bg-rose-50",
@@ -93,8 +76,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "know-me-quiz",
     title: "Know Me Quiz",
-    badge: "★ MOST PLAYED",
-    badgeType: "most-played",
     desc: "Lock in answers privately, flip them simultaneously, and see who truly knows the other best.",
     href: "/quiz",
     icon: HelpCircle,
@@ -125,7 +106,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     title: "Between the Lines",
     badge: "AI JUDGE",
     badgeType: "ai",
-    desc: "Pick a playful debate topic, state your case, and let our objective AI referee deliver the verdict.",
+    desc: "Pick a playful debate topic, state your case, and let an AI judge give a playful verdict.",
     href: "/vibe-judge",
     icon: Scale,
     iconBg: "bg-emerald-50",
@@ -163,7 +144,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     accentBorder: "hover:border-rose-300",
     moods: ["romantic"],
     timeEstimate: "3 min",
-    soloPlayable: true,
+    soloPlayable: false,
   },
   {
     id: "gratitude-jar",
@@ -185,7 +166,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     title: "Love Letters",
     badge: "WAX SEALED",
     badgeType: "ritual",
-    desc: "Compose stationary notes sealed with 3D wax. Unseal them immediately or schedule for future dates.",
+    desc: "Write letters sealed with wax. Unseal them immediately or schedule for future dates.",
     href: "/love-letter",
     icon: Mail,
     iconBg: "bg-red-50",
@@ -215,7 +196,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     title: "Focus Session",
     badge: "CO-OP",
     badgeType: "coop",
-    desc: "Work or study side-by-side with synchronized Pomodoro timers and cozy ambient soundscapes.",
+    desc: "Work or study side-by-side with shared focus status and Pomodoro timers.",
     href: "/focus",
     icon: Timer,
     iconBg: "bg-teal-50",
@@ -228,7 +209,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "spotify-mixtape",
     title: "Handmade Mixtape",
-    badge: "SPOTIFY",
+    badge: "MIXTAPE",
     badgeType: "free",
     desc: "Design a vintage cassette shell with personalized labels and curate your shared relationship soundtrack.",
     href: "/mixtape",
@@ -266,15 +247,16 @@ const MOOD_FILTERS: { key: MoodCategory; label: string; icon: string }[] = [
 ];
 
 export default function GamesHubPage() {
-  const { user, partner, profile } = useAuth();
+  const { partner, authStatus, pairingStatus } = useAuth();
   const [selectedMood, setSelectedMood] = useState<MoodCategory>("all");
-  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
 
-  const partnerName = partner?.display_name || "Partner";
+  const isPaired = authStatus === "authenticated" && pairingStatus === "active";
+  const partnerName = partner?.display_name?.trim() || "your partner";
 
+  const catalogExperiences = REAL_EXPERIENCES.filter((exp) => exp.id !== "photo-booth" && exp.id !== "roulette");
   const filteredExperiences = selectedMood === "all"
-    ? REAL_EXPERIENCES
-    : REAL_EXPERIENCES.filter((exp) => exp.moods.includes(selectedMood));
+    ? catalogExperiences
+    : catalogExperiences.filter((exp) => exp.moods.includes(selectedMood));
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain sanctuary-page-pane">
@@ -293,14 +275,14 @@ export default function GamesHubPage() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="px-3.5 py-1.5 rounded-full bg-[var(--paper-warm)] border border-[var(--border)] flex items-center gap-2 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-mono font-bold text-[var(--text)]">
-                Playing with {partnerName}
-              </span>
-            </div>
-          </div>
+          {authStatus === "authenticated" && (
+            <Link
+              href={isPaired ? "/profile" : "/onboarding"}
+              className="inline-flex items-center self-start px-3.5 py-2 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--burgundy)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)] transition-colors"
+            >
+              {isPaired ? `Your space with ${partnerName}` : "Invite your partner"}
+            </Link>
+          )}
         </div>
 
         {/* Featured Date Night Hero Cards */}
@@ -326,7 +308,7 @@ export default function GamesHubPage() {
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-soft)] leading-relaxed">
-                  Realtime 4-frame countdown strip. Snaps both phones at once so you are sharp in every shot.
+                  Take three photos in one booth, or make a shared strip from two devices.
                 </p>
               </div>
             </div>
@@ -391,15 +373,15 @@ export default function GamesHubPage() {
               FILTER BY MOOD
             </span>
             <span className="text-xs font-mono text-[var(--text-soft)]">
-              {filteredExperiences.length} {filteredExperiences.length === 1 ? "activity" : "activities"}
+              {filteredExperiences.length} more {filteredExperiences.length === 1 ? "activity" : "activities"}
             </span>
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             {MOOD_FILTERS.map((f) => {
               const count = f.key === "all"
-                ? REAL_EXPERIENCES.length
-                : REAL_EXPERIENCES.filter((exp) => exp.moods.includes(f.key)).length;
+                ? catalogExperiences.length
+                : catalogExperiences.filter((exp) => exp.moods.includes(f.key)).length;
               const isSelected = selectedMood === f.key;
 
               return (
@@ -444,8 +426,6 @@ export default function GamesHubPage() {
                 >
                   <Link
                     href={exp.href}
-                    onMouseEnter={() => setHoveredCard(exp.id)}
-                    onMouseLeave={() => setHoveredCard(null)}
                     className={`p-6 rounded-2xl bg-white border border-[var(--border)] shadow-xs transition-all flex flex-col justify-between text-left space-y-4 h-full min-h-[195px] group ${exp.accentBorder} hover:shadow-md hover:translate-y-[-2px] paper-grain`}
                   >
                     <div className="space-y-3">
@@ -458,9 +438,7 @@ export default function GamesHubPage() {
                         <div className="flex items-center gap-1.5">
                           {exp.badge && (
                             <span className={`px-2 py-0.5 rounded-md text-[8px] font-mono font-bold uppercase tracking-wider border ${
-                              exp.badgeType === "most-played"
-                                ? "bg-pink-50 text-pink-600 border-pink-200"
-                                : exp.badgeType === "new"
+                              exp.badgeType === "new"
                                 ? "bg-purple-50 text-purple-600 border-purple-200"
                                 : exp.badgeType === "ai"
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"

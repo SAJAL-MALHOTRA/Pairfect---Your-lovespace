@@ -1,0 +1,170 @@
+.page {
+  position: relative;
+  z-index: 1;
+  background: #fff7f6;
+  color: #321d28;
+}
+
+.card {
+  border: 1px solid #eadbd9;
+  border-radius: 24px;
+  background: #fffdfb;
+  padding: 28px;
+  box-shadow: 0 8px 32px #59354308;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8e2945;
+}
+
+.title {
+  font-size: clamp(26px, 5vw, 30px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: #321d28;
+}
+
+.description {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #735761;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms, border-color 160ms;
+}
+
+.primary {
+  background: #9d3656;
+  color: #fff;
+  border: 1px solid #9d3656;
+}
+
+.primary:hover {
+  background: #832a49;
+  border-color: #832a49;
+}
+
+.secondary {
+  background: #fffdfb;
+  color: #8e2945;
+  border: 1px solid #dab3be;
+}
+
+.secondary:hover {
+  background: #fbefef;
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.details summary:focus-visible {
+  outline: 2px solid #9d3656;
+  outline-offset: 4px;
+}
+
+.status {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f9ecee;
+  color: #80334c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.field {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #dab3be;
+  border-radius: 12px;
+  background: white;
+  color: #49323b;
+  font-size: 16px;
+}
+
+.field:focus {
+  outline: 2px solid #9d3656;
+  outline-offset: 2px;
+}
+
+.details {
+  border-top: 1px solid #eadbd9;
+  padding-top: 12px;
+  text-align: left;
+}
+
+.details summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  color: #735761;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.authCard {
+  composes: card;
+  padding: 28px;
+}
+
+.authCard label {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.authCard input:not([inputmode="numeric"]) {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 16px;
+}
+
+.authCard button[type="submit"] {
+  background: #9d3656;
+  color: #fff;
+  border-radius: 12px;
+  border-color: #9d3656;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+
+.authCard button[type="submit"]:hover {
+  background: #832a49;
+}
+
+@media (max-width: 400px) {
+  .card,
+  .authCard {
+    padding: 24px 20px;
+  }
+}

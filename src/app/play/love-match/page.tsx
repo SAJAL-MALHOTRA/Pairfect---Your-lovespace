@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Heart, Sparkles, Check, ArrowRight, RotateCcw, Share2, ArrowLeft,
   Users, Lock, Shield, Trophy, PartyPopper, Smile, Loader2, Play,
-  Copy, Bot, UserCheck
+  Copy, UserCheck
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MATCH_QUESTIONS, MatchQuestion, getMatchFeedback } from "@/lib/match-game/questions";
@@ -28,7 +28,6 @@ export default function LoveMatchGamePage() {
   const [dynamicPartnerName, setDynamicPartnerName] = useState<string>("");
   const [matchHistory, setMatchHistory] = useState<{ qIndex: number; isMatch: boolean; myAns: string; partnerAns: string }[]>([]);
   const [animatedPercentage, setAnimatedPercentage] = useState(0);
-  const [isSoloMode, setIsSoloMode] = useState(false);
   const [copied, setCopied] = useState(false);
 
   // Guest & Room Code State
@@ -116,7 +115,6 @@ export default function LoveMatchGamePage() {
         setPartnerAnswer(null);
         setPartnerLocked(false);
         setMatchHistory([]);
-        setIsSoloMode(false);
         setPhase("playing");
       })
       .on("broadcast", { event: "answer-locked" }, ({ payload }: any) => {
@@ -161,7 +159,7 @@ export default function LoveMatchGamePage() {
 
   // ── 3. Reveal Trigger When Both Lock In ──
   useEffect(() => {
-    if (myAnswer && partnerAnswer && phase !== "revealed" && phase !== "completed") {
+    if (myAnswer && partnerAnswer && phase === "locked") {
       setPhase("comparing");
 
       const isMatch = myAnswer === partnerAnswer;
@@ -173,13 +171,14 @@ export default function LoveMatchGamePage() {
       }];
       setMatchHistory(newHistory);
 
-      const timer = setTimeout(() => {
-        setPhase("revealed");
-      }, 1600);
-
-      return () => clearTimeout(timer);
     }
   }, [myAnswer, partnerAnswer, currentQIndex, phase, matchHistory]);
+
+  useEffect(() => {
+    if (phase !== "comparing") return;
+    const timer = setTimeout(() => setPhase("revealed"), 1600);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
   // ── 4. Animated Percentage Meter ──
   useEffect(() => {
@@ -209,8 +208,8 @@ export default function LoveMatchGamePage() {
   }, [phase, matchHistory]);
 
   // ── Start Game ──
-  const handleStartGame = (solo = false) => {
-    setIsSoloMode(solo);
+  const handleStartGame = () => {
+    if (!partnerConnected) return;
     setCurrentQIndex(0);
     setMyAnswer(null);
     setPartnerAnswer(null);
@@ -218,7 +217,7 @@ export default function LoveMatchGamePage() {
     setMatchHistory([]);
     setPhase("playing");
 
-    if (!solo && channelRef.current) {
+    if (channelRef.current) {
       channelRef.current.send({
         type: "broadcast",
         event: "game-start",
@@ -232,23 +231,6 @@ export default function LoveMatchGamePage() {
     if (myAnswer) return;
     setMyAnswer(optionId);
     setPhase("locked");
-
-    if (isSoloMode) {
-      // Simulate realistic partner thinking delay (1.2s to 2.2s)
-      const thinkMs = 1200 + Math.random() * 800;
-      setTimeout(() => {
-        const currentOptions = currentQ.options;
-        // 70% chance bot matches for playful positive engagement
-        const picksSame = Math.random() < 0.7;
-        const simulatedAnswer = picksSame
-          ? optionId
-          : currentOptions.find((o) => o.id !== optionId)?.id || optionId;
-
-        setPartnerLocked(true);
-        setPartnerAnswer(simulatedAnswer);
-      }, thinkMs);
-      return;
-    }
 
     // Broadcast answer-locked without revealing choice
     if (channelRef.current) {
@@ -277,7 +259,7 @@ export default function LoveMatchGamePage() {
       setPartnerLocked(false);
       setPhase("playing");
 
-      if (!isSoloMode && channelRef.current) {
+      if (channelRef.current) {
         channelRef.current.send({
           type: "broadcast",
           event: "next-question",
@@ -298,7 +280,7 @@ export default function LoveMatchGamePage() {
     setMatchHistory([]);
     setPhase("playing");
 
-    if (!isSoloMode && channelRef.current) {
+    if (channelRef.current) {
       channelRef.current.send({
         type: "broadcast",
         event: "play-again",
@@ -333,9 +315,7 @@ export default function LoveMatchGamePage() {
 
   const isCurrentMatch = myAnswer && partnerAnswer && myAnswer === partnerAnswer;
   const userName = effectiveDisplayName;
-  const partnerName = isSoloMode
-    ? "Cupid Bot 🤖"
-    : dynamicPartnerName || partner?.display_name || "Partner";
+  const partnerName = dynamicPartnerName || partner?.display_name || "Partner";
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain sanctuary-page-pane">
@@ -467,19 +447,13 @@ export default function LoveMatchGamePage() {
             {/* Launch Actions */}
             <div className="space-y-3 pt-2">
               <button
-                onClick={() => handleStartGame(false)}
-                className="w-full btn-journal py-3.5 text-xs font-mono font-bold justify-center cursor-pointer"
+                onClick={handleStartGame}
+                disabled={!partnerConnected}
+                className="w-full btn-journal py-3.5 text-xs font-mono font-bold justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span>Start 2-Player Match ▷</span>
+                <span>{partnerConnected ? "Start 2-Player Match ▷" : "Waiting for your partner"}</span>
               </button>
 
-              <button
-                onClick={() => handleStartGame(true)}
-                className="w-full text-xs font-mono font-bold text-[var(--text-soft)] hover:text-[var(--text)] py-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Bot className="w-3.5 h-3.5 text-rose-500" />
-                <span>Play vs Cupid Bot (Solo Practice) ▷</span>
-              </button>
             </div>
           </motion.div>
         )}
@@ -556,7 +530,7 @@ export default function LoveMatchGamePage() {
                 </div>
               </div>
 
-              {/* Player B (Partner / Bot) */}
+              {/* Player B (Partner) */}
               <div className={`p-6 sm:p-7 rounded-3xl bg-white border-2 shadow-md transition-all flex flex-col justify-between relative paper-grain ${
                 partnerLocked ? "border-blue-300 shadow-blue-100" : "border-[var(--border)]"
               }`}>

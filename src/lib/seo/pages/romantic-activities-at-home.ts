@@ -22,7 +22,7 @@ export const page: SEOPage = {
     },
     {
       heading: 'Moderate-Energy Moments of Creativity',
-      body: 'When you have a bit more energy, engaging your minds together can be incredibly bonding.\n\n**Collaborative Art Sessions**\nYou don\'t need to be Picasso to enjoy creating something together. Sit at the kitchen table and use the **Shared Canvas** feature in Pairfect. Draw half of a picture and let your partner finish it, or try to draw portraits of each other. The goal isn\'t perfection; it\'s the shared experience and the inevitable laughter.\n\n**Memory Lane with a Twist**\nSpend time looking through old photos and remembering your favorite moments. You can even create new memories right then and there using the **Virtual Photobooth** on Pairfect, capturing the cozy, relaxed vibe of your evening at home.'
+      body: "For a creative evening at home, draw portraits of each other on paper or arrange digital bouquets in Pairfect. Look through old photos and talk about the days behind them. Use the Virtual Photobooth to take a new photo strip and download it."
     },
     {
       heading: 'High-Energy Fun Without Leaving the House',
@@ -40,14 +40,14 @@ export const page: SEOPage = {
     },
     {
       question: 'What are some romantic activities at home for tight budgets?',
-      answer: 'Most at-home activities are budget-friendly! Writing Love Letters, using a Shared Canvas, or having a Riddle Night cost nothing but provide immense value in connection.'
+      answer: "Many at-home activities cost little or nothing. Try drawing on paper, writing notes, or taking a photo strip with the free Pairfect photobooth."
     },
     {
       question: 'How can we incorporate technology into our romantic nights in without being distracted?',
       answer: 'Use technology intentionally. Instead of mindless scrolling, use interactive tools like Pairfect\'s Virtual Photobooth or IQ Duel that require both of you to participate actively.'
     }
   ],
-  callToAction: 'Ready to upgrade your nights in? Try out the Shared Canvas or challenge your partner to an IQ Duel on Pairfect today.',
+  callToAction: "Open Pairfect in your browser to try the Virtual Photobooth, Gratitude Jar, or IQ Duel together.",
   internalLinks: [
     { url: '/date-night-ideas', anchorText: 'date night ideas' },
     { url: '/love-letter-ideas', anchorText: 'love letter ideas' },

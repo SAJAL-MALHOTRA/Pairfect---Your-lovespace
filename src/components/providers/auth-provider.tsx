@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Session, User } from "@supabase/supabase-js";
 import { useRouter, usePathname } from "next/navigation";
 import { autoRecoverVaultKeyIfMissing } from "@/lib/crypto/e2ee";
+import { normalizePartnerInviteCode, safeAuthDestination } from "@/lib/partner-invite";
 import {
   AuthStatus,
   PairingStatus,
@@ -684,29 +685,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         pathname.startsWith("/play");
 
       if (isRootOrAuthRoute) {
-        let safeRedirect = isPendingOnboarding ? "/onboarding" : "/dashboard";
-        if (typeof window !== "undefined") {
-          const params = new URLSearchParams(window.location.search);
-          const redirectParam = params.get("redirect");
-          if (
-            redirectParam &&
-            redirectParam.startsWith("/") &&
-            !redirectParam.startsWith("//") &&
-            !redirectParam.includes("://") &&
-            !redirectParam.includes("\\")
-          ) {
-            safeRedirect = redirectParam;
-          }
-        }
-        router.push(safeRedirect);
+        const redirect = new URLSearchParams(window.location.search).get("redirect");
+        router.push(safeAuthDestination(redirect) ?? (isPendingOnboarding ? "/onboarding" : "/dashboard"));
       } else if (isPendingOnboarding && isProtectedRoute) {
         router.push("/onboarding");
       } else if (!isPendingOnboarding && isOnboardingRoute) {
-        const isRestoreMode =
-          typeof window !== "undefined" &&
-          (window.location.search.includes("restore") ||
-            window.location.search.includes("mode=restore"));
-        if (!isRestoreMode) {
+        const params = new URLSearchParams(window.location.search);
+        const staysInOnboarding = params.get("mode") === "restore" || params.get("restore") === "true"
+          || params.get("welcome") === "1" || Boolean(normalizePartnerInviteCode(params.get("code")));
+        if (!staysInOnboarding) {
           router.push("/dashboard");
         }
       }

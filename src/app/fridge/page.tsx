@@ -13,7 +13,6 @@ import {
   Heart,
   Volume2,
   VolumeX,
-  Share2,
   Check,
   X,
   Sparkle,
@@ -86,130 +85,12 @@ interface FridgeItem {
   data: any;
 }
 
-const DEFAULT_FRIDGE_ITEMS: FridgeItem[] = [
-  // 1. Studio 4-Cut Photostrip
-  {
-    id: "strip-1",
-    type: "photostrip",
-    x: 48,
-    y: 30,
-    rotate: -2.5,
-    data: {
-      photos: ["/booth/couple-heart.jpg", "/booth/couple-peace.jpg", "/booth/couple-reunion.jpg"],
-      caption: "PAIRFECT · STUDIO 4-CUT",
-      date: "NOV 2026",
-    },
-  },
-  // 2. Sweet Couple Polaroid 1
-  {
-    id: "polaroid-1",
-    type: "polaroid",
-    x: 235,
-    y: 45,
-    rotate: 3.2,
-    data: {
-      photo: "/booth/couple-cozy.jpg",
-      caption: "Our coffee date sanctuary ♡",
-      date: "Saturday afternoon",
-      magnetColor: "bg-amber-400",
-    },
-  },
-  // 3. Post-it Note 1 (Yellow)
-  {
-    id: "note-1",
-    type: "note",
-    x: 480,
-    y: 28,
-    rotate: -1.8,
-    data: {
-      color: "bg-[#FEF08A] border-amber-300 text-stone-900",
-      pinColor: "bg-rose-500",
-      title: "Movie Night 🍿",
-      text: "Facetime movie date at 9pm sharp! Popcorn is ready, don't be late silly 💕",
-      author: "Her",
-    },
-  },
-  // 4. Checklist Sticky Pad
-  {
-    id: "checklist-1",
-    type: "checklist",
-    x: 720,
-    y: 40,
-    rotate: 2.2,
-    data: {
-      title: "Date Ideas Bucket List",
-      items: [
-        { text: "Send DigiBouquet roses", done: true },
-        { text: "Snap 4-cut photostrip", done: true },
-        { text: "Mixtape roadtrip listen", done: true },
-        { text: "Cook creamy pasta on call", done: false },
-        { text: "Airport reunion hug!", done: false },
-      ],
-    },
-  },
-  // 5. Sweet Couple Polaroid 2
-  {
-    id: "polaroid-2",
-    type: "polaroid",
-    x: 320,
-    y: 340,
-    rotate: -3.8,
-    data: {
-      photo: "/booth/couple-reunion.jpg",
-      caption: "Finally in your arms again ♡",
-      date: "Airport terminal",
-      magnetColor: "bg-sky-400",
-    },
-  },
-  // 6. Post-it Note 2 (Blush Pink)
-  {
-    id: "note-2",
-    type: "note",
-    x: 570,
-    y: 310,
-    rotate: 3.5,
-    data: {
-      color: "bg-[#FFE4E8] border-rose-300 text-stone-900",
-      pinColor: "bg-sky-500",
-      title: "Daily Reminder 💕",
-      text: "I love you more than all the stars in both our night skies. Sleep well my favorite person 🌙",
-      author: "Him",
-    },
-  },
-  // 7. Standalone Cute Magnets
-  {
-    id: "magnet-mascot",
-    type: "magnet",
-    x: 180,
-    y: 420,
-    rotate: 5,
-    data: { kind: "mascot" },
-  },
-  {
-    id: "magnet-strawberry",
-    type: "magnet",
-    x: 520,
-    y: 240,
-    rotate: -8,
-    data: { kind: "strawberry" },
-  },
-  {
-    id: "magnet-tape",
-    type: "magnet",
-    x: 760,
-    y: 380,
-    rotate: -4,
-    data: { kind: "tape" },
-  },
-];
-
 export default function FridgePage() {
-  const { user, pair, partner } = useAuth();
+  const { user } = useAuth();
   const fridgeContainerRef = useRef<HTMLDivElement>(null);
 
-  const [items, setItems] = useState<FridgeItem[]>(DEFAULT_FRIDGE_ITEMS);
+  const [items, setItems] = useState<FridgeItem[]>([]);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [isAddNoteOpen, setIsAddNoteOpen] = useState(false);
 
   // New Note Form State
@@ -224,7 +105,7 @@ export default function FridgePage() {
       const saved = localStorage.getItem("pairfect_fridge_items_v2");
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           setItems(parsed);
         }
       }
@@ -245,7 +126,12 @@ export default function FridgePage() {
 
   const handleTidyFridge = () => {
     playFridgeSound("snap", soundEnabled);
-    saveItems(DEFAULT_FRIDGE_ITEMS);
+    saveItems(items.map((item, index) => ({
+      ...item,
+      x: 24 + (index % 3) * 280,
+      y: 24 + Math.floor(index / 3) * 320,
+      rotate: 0,
+    })));
   };
 
   const handleAddNote = (e: React.FormEvent) => {
@@ -319,14 +205,7 @@ export default function FridgePage() {
     saveItems(updated);
   };
 
-  const handleShareFridge = () => {
-    if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      playFridgeSound("click", soundEnabled);
-      setTimeout(() => setCopiedLink(false), 2500);
-    }
-  };
+
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-stone-900 font-sans select-none sanctuary-page-pane">
@@ -340,7 +219,7 @@ export default function FridgePage() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFE4E8] text-rose-700 font-mono text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-              <span>SHARED KEEPSAKE SANCTUARY</span>
+              <span>YOUR NOTE BOARD</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-heading font-black text-stone-900 tracking-tight">
               A digital fridge door for{" "}
@@ -350,7 +229,7 @@ export default function FridgePage() {
               .
             </h1>
             <p className="text-sm sm:text-base text-stone-600 max-w-2xl leading-relaxed">
-              Pin photostrips, polaroids, and love notes on your shared magnetic enamel fridge door. Drag them around freely, leave cute surprises, and tidy up anytime.
+              Add notes and arrange them on your fridge door. This board is saved in this browser on this device.
             </p>
           </div>
 
@@ -399,15 +278,6 @@ export default function FridgePage() {
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
 
-            {/* Share Button */}
-            <button
-              type="button"
-              onClick={handleShareFridge}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-stone-700 hover:bg-stone-50 font-mono text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? "Copied!" : "Share"}</span>
-            </button>
           </div>
         </div>
 
@@ -424,7 +294,7 @@ export default function FridgePage() {
                 PAIRFECT RETRO ENAMEL FRIDGE
               </span>
               <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-stone-200/80 font-mono text-[10px] font-bold text-stone-600">
-                {partner?.display_name ? `Connected with ${partner.display_name}` : "Private Room for Two"}
+                Saved on this device
               </span>
             </div>
 
@@ -438,6 +308,11 @@ export default function FridgePage() {
           {/* Chrome Door Handle on Right */}
           <div className="hidden lg:block absolute right-4 top-24 bottom-24 w-4 rounded-full bg-gradient-to-r from-stone-300 via-stone-100 to-stone-400 border border-stone-400 shadow-md pointer-events-none z-10" />
 
+          {items.length === 0 && (
+            <p className="relative z-20 py-8 text-center text-sm text-stone-600">
+              Add your first note using the Add Note button above.
+            </p>
+          )}
           {/* Drag Surface Canvas Area */}
           <div
             ref={fridgeContainerRef}
@@ -464,7 +339,7 @@ export default function FridgePage() {
                 whileDrag={{ scale: 1.08, zIndex: 60, cursor: "grabbing" }}
                 whileHover={{ scale: 1.02 }}
                 initial={{ rotate: item.rotate, x: item.x, y: item.y }}
-                animate={{ rotate: item.rotate }}
+                animate={{ rotate: item.rotate, x: item.x, y: item.y }}
                 className="absolute cursor-grab select-none z-30 group"
               >
                 {/* 1. PHOTOSTRIP */}

@@ -18,7 +18,7 @@ export const page: SEOPage = {
   sections: [
     {
       heading: 'Creating Your Own Couple Traditions',
-      body: 'One of the most exciting parts of being newlyweds is deciding which traditions you want to carry forward from your families and which new ones you want to create just for the two of you.\n\nTraditions don\'t have to be grand annual events. It could be a weekly Friday pizza night or a Sunday morning coffee ritual. You can use Pairfect\'s **Shared Canvas** to brainstorm and illustrate your ideal weekend routines, creating a visual bucket list of traditions you want to build together.'
+      body: "Talk about traditions you would like to build together. Choose a weekly cooking night, a walk, or a shared playlist. Add ideas to your bucket list in Pairfect and return to them when planning time together."
     },
     {
       heading: 'Documenting the Early Days',

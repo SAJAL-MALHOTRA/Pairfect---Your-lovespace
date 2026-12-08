@@ -30,7 +30,7 @@ export const page: SEOPage = {
     },
     {
       heading: "Pillar 4: Activities for Playfulness & Creativity",
-      body: "Couples who play together stay together. Injecting silliness and creativity into your dynamic relieves stress and builds shared joy.\n\n*   **The \"Blindfolded Taste Test\":** Buy weird snacks and have your partner guess what they are blindfolded.\n*   **Living Room Forts:** Yes, adults should build forts too.\n*   **Co-creation:** Building, drawing, or designing something together.\n\n**How Pairfect Supports Playfulness:**\nTry some [couple challenge ideas](/couple-challenge-ideas) using Pairfect's **Shared Canvas**. Challenge each other to draw the other's portrait from memory in under 2 minutes, or play a game of digital tic-tac-toe. It's a low-stakes way to spark laughter and creativity, no matter where you are."
+      body: "Choose a playful activity you both enjoy. Draw each other on paper, cook a new recipe, or build something together. On Pairfect, try Love Match to compare answers, play Riddle Night, or take a photo strip together. Use the activity as a reason to talk and laugh."
     }
   ],
   faqs: [
@@ -40,7 +40,7 @@ export const page: SEOPage = {
     },
     {
       question: "What if my partner thinks structured activities are cheesy?",
-      answer: "Start small and frame it around fun rather than \"work.\" Don't introduce a heavy communication exercise first; start with something playful like the Shared Canvas or swapping some fun [conversation starters](/conversation-starters-for-couples)."
+      answer: "Start with a small activity you both enjoy, such as taking a photo strip, writing each other a note, or swapping conversation starters."
     },
     {
       question: "Can these activities help resolve serious relationship problems?",

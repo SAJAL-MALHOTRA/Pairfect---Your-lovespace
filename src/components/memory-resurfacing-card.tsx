@@ -25,9 +25,9 @@ const MEMORY_CONFIG: Record<string, { icon: typeof Heart; label: string; href: s
   mood:        { icon: Smile,     label: "Mood Note",    href: "/checkin",       color: "text-blue-600" },
 };
 
-function getCacheKey(): string {
+function getCacheKey(pairId: string): string {
   const d = new Date();
-  return `pairfect_otd_${d.getFullYear()}_${d.getMonth()}_${d.getDate()}`;
+  return `pairfect_otd_${pairId}_${d.getFullYear()}_${d.getMonth()}_${d.getDate()}`;
 }
 
 export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
@@ -38,7 +38,7 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
   useEffect(() => {
     if (!pairId) return;
 
-    const cacheKey = getCacheKey();
+    const cacheKey = getCacheKey(pairId);
 
     // Check localStorage date-key cache first
     try {

@@ -18,7 +18,8 @@ function PhotoBoothContent() {
     window.addEventListener("hashchange", readInvite);
     return () => window.removeEventListener("hashchange", readInvite);
   }, []);
-  const mode = searchParams.get("mode") as "solo" | "duo" | "lobby" | null;
+  const requestedMode = searchParams.get("mode");
+  const mode = requestedMode === "solo" || requestedMode === "duo" ? requestedMode : null;
 
   if (!invite) return null;
   return <LensBoothView key={invite.code ?? "lobby"} initialSessionId={invite.code} initialMode={mode} />;

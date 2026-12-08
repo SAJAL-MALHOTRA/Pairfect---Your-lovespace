@@ -292,7 +292,7 @@ export default function VibeJudgePage() {
     return (
       <UnpairedPrompt
         title="Couples Debate & AI Vibe Judge"
-        description="Plead your case with timed rebuttals and let our playful AI judge deliver an impartial verdict and loving penalty. Connect your partner to start a debate."
+        description="Plead your case with timed rebuttals and let our playful AI judge give a lighthearted verdict and playful challenge. Connect your partner to start a debate."
         icon={Scale}
       />
     );

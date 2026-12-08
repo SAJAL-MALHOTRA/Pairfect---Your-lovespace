@@ -31,6 +31,7 @@ import {
 import { useLensBoothMedia } from "@/hooks/use-lens-booth-media";
 import { useAuth } from "@/components/providers/auth-provider";
 import { BoothPrintTheater } from "./booth-print-theater";
+import { trackActivationEvent } from "@/lib/analytics";
 import curtainStyles from "./booth-curtain.module.css";
 import { BOOTH_CODE_LENGTH, generateBoothCode, normalizeBoothCode } from "@/lib/booth/invite-code";
 
@@ -181,7 +182,7 @@ function drawRoundedRect(
 
 interface LensBoothViewProps {
   initialSessionId?: string | null;
-  initialMode?: "lobby" | "solo" | "duo" | null;
+  initialMode?: "solo" | "duo" | null;
   onExit?: () => void;
 }
 
@@ -190,7 +191,7 @@ export default function LensBoothView({
   initialMode,
   onExit,
 }: LensBoothViewProps) {
-  const { partner, profile } = useAuth();
+  const { partner, profile, pair } = useAuth();
 
   // Mode: "lobby" | "solo" | "duo"
   const [boothMode, setBoothMode] = useState<"lobby" | "solo" | "duo">(() => {
@@ -241,7 +242,11 @@ export default function LensBoothView({
   const [curtain, setCurtain] = useState<"closed" | "opening" | "open">("closed");
   const printIsCurrent = renderedStrip?.style === selectedStripStyle && renderedStrip.filter === resultFilter;
 
-  const [showShareModal, setShowShareModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(Boolean(initialSessionId && initialMode === "duo"));
+  const [copyFailed, setCopyFailed] = useState(false);
+  const shareDialogRef = useRef<HTMLDialogElement | null>(null);
+  const copyLinkRef = useRef<HTMLButtonElement | null>(null);
+  const inviteInputRef = useRef<HTMLInputElement | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const openCurtainRef = useRef<HTMLButtonElement | null>(null);
@@ -284,6 +289,21 @@ export default function LensBoothView({
     const timeout = window.setTimeout(() => setCurtain("open"), 2400);
     return () => window.clearTimeout(timeout);
   }, [curtain]);
+
+  useEffect(() => {
+    if (!showShareModal || curtain !== "open") return;
+    const dialog = shareDialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    copyLinkRef.current?.focus();
+    return () => dialog.close();
+  }, [curtain, showShareModal]);
+
+  useEffect(() => {
+    if (!showShareModal || !copyFailed) return;
+    inviteInputRef.current?.focus();
+    inviteInputRef.current?.select();
+  }, [copyFailed, showShareModal]);
 
   const currentFilterObj = BOOTH_FILTERS.find((f) => f.key === activeFilter) || BOOTH_FILTERS[0];
   const currentResultFilterObj = BOOTH_FILTERS.find((f) => f.key === resultFilter) || BOOTH_FILTERS[0];
@@ -352,6 +372,8 @@ export default function LensBoothView({
   const resetCapture = () => {
     setShowBgTray(false);
     setShowShareModal(false);
+    setCopyFailed(false);
+    setIsCopied(false);
     setRenderedStrip(null);
     setPrintError(false);
     captureRunRef.current++;
@@ -690,6 +712,12 @@ export default function LensBoothView({
     if (stripUrl) URL.revokeObjectURL(stripUrl);
   }, [stripUrl]);
 
+  useEffect(() => {
+    if (stripUrl && boothMode === "duo" && pair?.status === "active") {
+      trackActivationEvent("first_duo_strip_created", pair.id);
+    }
+  }, [stripUrl, boothMode, pair?.id, pair?.status]);
+
   const handleRetake = () => {
     setCaptureError(null);
     setRenderedStrip(null);
@@ -721,7 +749,7 @@ export default function LensBoothView({
     setScreen("capture");
     setShowShareModal(true);
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", window.location.pathname + `#booth=${code}`);
+      window.history.replaceState(null, "", window.location.pathname + `?mode=duo#booth=${code}`);
     }
   };
 
@@ -760,23 +788,21 @@ export default function LensBoothView({
 
   // Share room link handler
   const handleCopyShareLink = async () => {
-    const url = getInviteUrl();
+    setCopyFailed(false);
     try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = url;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
+      await navigator.clipboard.writeText(getInviteUrl());
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2500);
     } catch {
       setIsCopied(false);
+      setCopyFailed(true);
+      setShowShareModal(true);
     }
+  };
+
+  const handleOpenCurtain = () => {
+    if (initialMode === "duo" && boothMode === "lobby") handleStartDuoWithCode();
+    setCurtain("opening");
   };
 
   const background = BACKGROUND_OPTIONS.find(option => option.key === selectedBackground) ?? BACKGROUND_OPTIONS[0];
@@ -805,7 +831,7 @@ export default function LensBoothView({
                 ref={openCurtainRef}
                 type="button"
                 className={curtainStyles.open}
-                onClick={() => setCurtain("opening")}
+                onClick={handleOpenCurtain}
               >
                 Tap here to open the curtains
               </button>
@@ -1692,81 +1718,75 @@ export default function LensBoothView({
         </main>
       )}
 
-      {/* ── SHARE / INVITE PARTNER MODAL ── */}
-      <AnimatePresence>
-        {showShareModal && curtain === "open" && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-zinc-200 space-y-4"
+      {showShareModal && curtain === "open" && (
+        <dialog
+          ref={shareDialogRef}
+          aria-labelledby="booth-share-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            setShowShareModal(false);
+          }}
+          className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-3xl border border-rose-100 bg-white p-5 text-stone-900 shadow-2xl backdrop:bg-black/40 sm:p-6"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-700">
+              <Users className="size-5" aria-hidden="true" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowShareModal(false)}
+              aria-label="Close booth invitation"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-stone-600 hover:bg-stone-100 cursor-pointer"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-500">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-bold text-base text-zinc-900">
-                    Share your booth
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setShowShareModal(false)}
-                  aria-label="Close booth invitation"
-                  className="p-1 rounded-full text-zinc-400 hover:text-zinc-600 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-center">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block mb-1">
-                  Booth Code
-                </span>
-                <span className="font-mono text-base sm:text-lg font-extrabold text-zinc-900 tracking-widest">
-                  {boothCode.match(/.{1,4}/g)?.join(" ")}
-                </span>
-              </div>
-
-              <p className="text-xs text-zinc-600 leading-relaxed text-center">
-                Share this link or code with your partner. Each of you chooses when to turn on your camera.
-              </p>
-
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-50 border border-zinc-200">
-                <input
-                  type="text"
-                  readOnly
-                  aria-label="Booth invitation link"
-                  value={getInviteUrl()}
-                  className="flex-1 bg-transparent text-xs text-zinc-700 outline-none truncate font-mono"
-                />
-                <button
-                  onClick={handleCopyShareLink}
-                  className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  {isCopied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" /> Copy
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <button
-                onClick={() => setShowShareModal(false)}
-                className="w-full py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold cursor-pointer transition-colors"
-              >
-                Close
-              </button>
-            </motion.div>
+              <X className="size-5" aria-hidden="true" />
+            </button>
           </div>
-        )}
-      </AnimatePresence>
+          <h2 id="booth-share-title" className="mt-2 text-xl font-bold">Share your booth</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
+            Send this link to your partner. It opens the same booth on their device.
+          </p>
+
+          <div className="mt-4">
+            <label htmlFor="booth-invitation-link" className="text-xs font-semibold text-stone-700">Booth invitation link</label>
+            <input
+              id="booth-invitation-link"
+              ref={inviteInputRef}
+              type="text"
+              readOnly
+              value={getInviteUrl()}
+              onFocus={(event) => event.currentTarget.select()}
+              className="mt-1.5 block min-h-11 w-full rounded-xl border border-rose-100 bg-rose-50 px-3 text-xs text-stone-800"
+            />
+          </div>
+          <button
+            ref={copyLinkRef}
+            type="button"
+            onClick={handleCopyShareLink}
+            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-stone-900 px-4 text-sm font-bold text-white hover:bg-stone-800 cursor-pointer"
+          >
+            {isCopied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+            Copy booth link
+          </button>
+          {(isCopied || copyFailed) && (
+            <p role="status" className="mt-2 text-center text-xs text-stone-600">
+              {isCopied ? "Link copied." : "Copy the selected link from the field above."}
+            </p>
+          )}
+
+          <details className="mt-3 rounded-xl border border-stone-200 px-3 text-xs text-stone-700">
+            <summary className="flex min-h-11 items-center cursor-pointer font-medium">Use a booth code instead</summary>
+            <p className="pb-3 font-mono tracking-wider select-all">{boothCode.match(/.{1,4}/g)?.join(" ")}</p>
+          </details>
+
+          <button
+            type="button"
+            onClick={() => setShowShareModal(false)}
+            className="mt-2 flex min-h-11 w-full items-center justify-center text-sm font-semibold text-stone-700 hover:underline cursor-pointer"
+          >
+            Continue to booth
+          </button>
+        </dialog>
+      )}
 
       <footer className="w-full py-2 text-center">
         <span className="text-[10px] font-mono text-zinc-400">

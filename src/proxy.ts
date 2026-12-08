@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { normalizePartnerInviteCode, safeAuthDestination } from "@/lib/partner-invite";
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -40,7 +41,9 @@ export async function proxy(request: NextRequest) {
   const isSharedMoments = path.startsWith("/moments") && (request.nextUrl.searchParams.has("share") || request.nextUrl.searchParams.has("pair"));
   const isPublicPlay = path === "/play" || path.startsWith("/play/love-match") || path.startsWith("/roulette") || path.startsWith("/iq-duel") || path.startsWith("/quiz") || path.startsWith("/riddle") || path.startsWith("/vibe-judge");
 
-  const isProtectedRoute = !isSharedLetter && !isSharedJar && !isSharedMoments && !isPublicPlay && (
+  const isPartnerInvite = path === "/onboarding" && normalizePartnerInviteCode(request.nextUrl.searchParams.get("code"));
+
+  const isProtectedRoute = !isPartnerInvite && !isSharedLetter && !isSharedJar && !isSharedMoments && !isPublicPlay && (
     path.startsWith("/dashboard") ||
     path.startsWith("/checkin") ||
     path.startsWith("/history") ||
@@ -95,15 +98,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (user && isAuthRoute) {
-    const redirectParam = request.nextUrl.searchParams.get("redirect");
-    const safeRedirect =
-      redirectParam &&
-      redirectParam.startsWith("/") &&
-      !redirectParam.startsWith("//") &&
-      !redirectParam.includes("://") &&
-      !redirectParam.includes("\\")
-        ? redirectParam
-        : "/dashboard";
+    const safeRedirect = safeAuthDestination(request.nextUrl.searchParams.get("redirect")) ?? "/dashboard";
     return NextResponse.redirect(new URL(safeRedirect, request.url));
   }
 

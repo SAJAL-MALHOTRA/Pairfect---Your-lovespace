@@ -26,7 +26,7 @@ export const page: SEOPage = {
     },
     {
       heading: 'The Hybrid Approach: Blending the Best of Both Worlds',
-      body: 'The strongest relationships often utilize a hybrid approach, seamlessly blending physical togetherness with digital connectivity.\n\nDigital tools can enhance physical dates. Imagine you are having a cozy night in (a physical date). You can elevate it by using Pairfect\'s **Shared Canvas** to draw together, or exploring the **Virtual Photobooth** to capture the night in a fun, unique way. \n\nSimilarly, digital tools keep the spark alive *between* physical dates. A sweet note in the **Gratitude Jar** or a **Love Letter with GIPHY stickers** bridges the gap when you can\'t be physically together.'
+      body: "Digital activities can be part of an evening together. Try the Virtual Photobooth on Pairfect to make a photo strip at home, then download it. Between visits, leave a note in the Gratitude Jar or send a love letter for your partner to read later."
     },
     {
       heading: 'Making the Right Choice for Your Situation',
@@ -44,7 +44,7 @@ export const page: SEOPage = {
     },
     {
       question: 'Can digital tools really enhance in-person dates?',
-      answer: 'Yes. Digital tools can provide structure, conversation starters, or playful activities (like a Shared Canvas) that enhance the time you spend physically together, preventing you from just defaulting to watching TV.'
+      answer: "Yes. Try a game together or use the Virtual Photobooth to make a photo strip during your evening at home."
     }
   ],
   callToAction: 'Ready to blend digital convenience with deep connection? Try the Virtual Photobooth or start a Riddle Night with your partner on Pairfect today.',

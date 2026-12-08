@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
+import { partnerInviteDestination, safeAuthDestination } from "@/lib/partner-invite";
 import { isBetaModeEnabled, isValidBetaCode, isEmailWhitelisted } from "@/lib/beta";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const rawNext = searchParams.get("next") ?? "/dashboard";
+  const safeNext = safeAuthDestination(searchParams.get("next")) ?? "/dashboard";
+  const inviteDestination = partnerInviteDestination(safeNext);
 
-  // Prevent Open Redirect attacks: ensure 'next' is strictly an internal relative path
-  const safeNext =
-    rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.includes("://")
-      ? rawNext
-      : "/dashboard";
+  function authError(path: "/signup" | "/login", message: string) {
+    const url = new URL(path, origin);
+    url.searchParams.set("error", message);
+    if (inviteDestination) url.searchParams.set("redirect", inviteDestination);
+    return NextResponse.redirect(url);
+  }
 
   if (code) {
     const supabase = await createClient();
@@ -49,11 +52,11 @@ export async function GET(request: Request) {
         if (!isEstablishedUser && !hasValidBetaAccess) {
           // Invalidate session
           await supabase.auth.signOut();
-          return NextResponse.redirect(
-            `${origin}/signup?error=A valid Beta Invite Code is required to join our private testing.`
-          );
+          return authError("/signup", "A valid Beta Invite Code is required to join our private testing.");
         }
       }
+
+      if (inviteDestination) return NextResponse.redirect(new URL(inviteDestination, origin));
 
       // 1. Check user profile display name
       const { data: profile } = await supabase
@@ -79,5 +82,5 @@ export async function GET(request: Request) {
   }
 
   // Return to login with safe error message if code exchange fails
-  return NextResponse.redirect(`${origin}/login?error=Authentication session expired. Please sign in again.`);
+  return authError("/login", "Authentication session expired. Please sign in again.");
 }

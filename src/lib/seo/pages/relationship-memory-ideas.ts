@@ -13,7 +13,7 @@ export const page: SEOPage = {
     secondaryKeywords: ["couple memory book", "preserving relationship memories", "memory keeping for couples"],
     searchIntent: "Inspirational",
     ogTitle: "Relationship Memory Ideas: Creative Ways to Preserve Your Love",
-    ogDescription: "Find unique relationship memory ideas to capture your romance, from digital scrapbooks to shared canvases."
+    ogDescription: "Ideas for keeping relationship memories through photos, letters, and shared notes."
   },
   h1: "Creative Relationship Memory Ideas to Preserve Your Love Story",
   introduction: "Memories are the foundation of any long-term relationship. They serve as anchors during tough times and fuel for future joy. While taking photos on your phone is easy, actively preserving and celebrating those memories takes a bit more thought. Creating dedicated spaces-both physical and digital-to store your relationship milestones can profoundly impact how you view your journey together. In this guide, we'll explore beautiful, creative ways to capture and preserve the moments that make your relationship unique.",
@@ -32,7 +32,7 @@ export const page: SEOPage = {
     },
     {
       heading: "Capturing Memories with Pairfect",
-      body: "Pairfect offers modern, digital tools to help you document your love story effortlessly. Our **Virtual Photobooth** is perfect for snapping candid, spontaneous moments that you might otherwise miss. If you're feeling creative, use the **Shared Canvas** to draw together, saving the final artwork as a quirky memento.\n\nMost importantly, the digital **Gratitude Jar** built into Pairfect allows you to log small moments of thankfulness anytime, anywhere, ensuring that no loving gesture is ever forgotten."
+      body: "Use the Virtual Photobooth on Pairfect to take photographs together and download a strip. Write a letter about a favorite day, or add a moment you appreciated to the Gratitude Jar. Record the details you would like to revisit together."
     }
   ],
   faqs: [

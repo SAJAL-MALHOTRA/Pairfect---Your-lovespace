@@ -9,7 +9,6 @@ export const VERIFIED_PAIRFECT_FEATURES = [
   "Riddle Night",
   "Gratitude Jar",
   "Virtual Photobooth",
-  "Shared Canvas",
   "Love Letter",
   "Love Letter with GIPHY stickers",
   "Spotify Song Search",
@@ -19,6 +18,8 @@ export const VERIFIED_PAIRFECT_FEATURES = [
 
 // Words commonly associated with unverified/forbidden features
 const UNVERIFIED_FEATURE_TRIGGERS = [
+  "shared canvas",
+  "collaborative canvas",
   "budget tracker",
   "shared calendar",
   "expense splitter",

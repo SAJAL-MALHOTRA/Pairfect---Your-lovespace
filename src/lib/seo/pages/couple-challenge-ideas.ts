@@ -26,7 +26,7 @@ export const page: SEOPage = {
     },
     {
       heading: "Weekend Creative Challenges",
-      body: "Got a lazy Sunday? Turn it into a creative workshop. Creative challenges push you out of your comfort zones and encourage collaboration.\n\n*   **The Living Room Fort Challenge:** Build the most epic blanket fort possible, then watch a movie inside it.\n*   **The $10 Thrift Store Outfit Challenge:** Go to a thrift store with a $10 budget and pick out an outfit for each other. You *must* wear it to dinner that night.\n*   **The Masterpiece Challenge:** Try your hand at creating art together. \n\n**How Pairfect makes it better:**\nUse the **Shared Canvas** feature on Pairfect to co-create digital art in real-time. Whether you're drawing a portrait of each other (prepare for laughs) or collaborating on a meaningful abstract design, it's a mess-free way to get creative together."
+      body: "Try a creative challenge together. Draw portraits of each other on paper, build a blanket fort, or choose outfits for each other within an agreed budget. On Pairfect, arrange a digital bouquet or take three different poses in the Virtual Photobooth and download the strip."
     },
     {
       heading: "The Friendly Competition Challenge",
@@ -36,7 +36,7 @@ export const page: SEOPage = {
   faqs: [
     {
       question: "What if one partner is highly competitive and the other isn't?",
-      answer: "Choose collaborative challenges instead of competitive ones. Focus on things like the Gratitude Challenge or the Shared Canvas, where the goal is creating something together rather than winning against each other."
+      answer: "Choose something you can make together, such as a meal or a collection of gratitude notes. Agree on an activity you both enjoy."
     },
     {
       question: "How do we stick to a 30-day challenge?",
@@ -44,10 +44,10 @@ export const page: SEOPage = {
     },
     {
       question: "Are these challenges good for long-distance relationships?",
-      answer: "Many of them are! Digital challenges like the Shared Canvas, IQ Duel, and Gratitude Jar on Pairfect are explicitly designed to work just as well whether you are on the same couch or in different countries."
+      answer: "Yes. Activities such as IQ Duel and the Gratitude Jar on Pairfect can be used from separate devices when you are apart."
     }
   ],
-  callToAction: "Ready to challenge your partner? Download Pairfect and start a Shared Canvas or an IQ Duel today!",
+  callToAction: "Open Pairfect in your browser to try the Virtual Photobooth, Gratitude Jar, or IQ Duel together.",
   internalLinks: [
     {
       url: "/couples-quizzes",

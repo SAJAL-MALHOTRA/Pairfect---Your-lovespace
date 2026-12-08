@@ -22,7 +22,7 @@ export const page: SEOPage = {
     },
     {
       heading: 'Facilitating Check-Ins with Pairfect',
-      body: 'A relationship check-in doesn\'t always have to be a formal sit-down meeting. You can facilitate daily, micro check-ins using technology.\n\nPairfect\'s **Mood Tracking** is an excellent tool for a quick daily check-in. By seeing your partner\'s logged mood, you have an immediate entry point to ask, "I saw you logged that you\'re feeling overwhelmed today; how can I help?" If you want to dive deeper or keep the conversation light, checking the **Between the Lines (AI Vibe Judge)** can offer a playful, objective look at how your communication has been flowing lately.'
+      body: 'A relationship check-in doesn\'t always have to be a formal sit-down meeting. You can facilitate daily, micro check-ins using technology.\n\nPairfect\'s **Mood Tracking** is an excellent tool for a quick daily check-in. By seeing your partner\'s logged mood, you have an immediate entry point to ask, "I saw you logged that you\'re feeling overwhelmed today; how can I help?" Ask whether your partner would like to talk about their mood, and give them time to share in their own words.'
     }
   ],
   faqs: [

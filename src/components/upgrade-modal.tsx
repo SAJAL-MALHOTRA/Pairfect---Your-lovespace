@@ -3,7 +3,7 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Heart, X, Shield, ArrowRight, Camera, Scale, Vault } from "lucide-react";
+import { Sparkles, Heart, X, Shield, ArrowRight, Mail, Scale, Vault } from "lucide-react";
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -72,11 +72,11 @@ export default function UpgradeModal({
                 One Pass Unlocks For Both
               </span>
               <h2 className="font-display italic text-2xl sm:text-3xl font-black text-stone-900 leading-tight pt-1">
-                Elevate Your Sanctuary
+                Pairfect Plus for two
               </h2>
               <p className="text-xs sm:text-sm text-stone-600 max-w-sm mx-auto">
                 {description ||
-                  "Unlock unlimited shared rituals, timeless film strips, and keepsake archiving for you and your partner."}
+                  "See the available passes and included features for your shared space."}
               </p>
             </div>
           </div>
@@ -105,11 +105,11 @@ export default function UpgradeModal({
 
             <div className="flex items-start gap-2.5">
               <div className="p-1 rounded-lg bg-pink-100 text-pink-700 shrink-0 mt-0.5">
-                <Camera className="w-3.5 h-3.5" />
+                <Mail className="w-3.5 h-3.5" />
               </div>
               <div>
-                <strong className="text-stone-900 block font-semibold">Unlimited Photobooth Film Strips</strong>
-                Capture synchronized photo strips with film grain & custom love frames.
+                <strong className="text-stone-900 block font-semibold">Letters for future dates</strong>
+                Write a letter for your partner to open on a date you choose.
               </div>
             </div>
 
@@ -118,8 +118,8 @@ export default function UpgradeModal({
                 <Scale className="w-3.5 h-3.5" />
               </div>
               <div>
-                <strong className="text-stone-900 block font-semibold">AI Vibe Judge Mediation</strong>
-                Playful, objective conflict resolution and couple debate verdicts.
+                <strong className="text-stone-900 block font-semibold">Couples Court</strong>
+                An AI judge gives a playful verdict on your lighthearted debates.
               </div>
             </div>
 
@@ -128,8 +128,8 @@ export default function UpgradeModal({
                 <Vault className="w-3.5 h-3.5" />
               </div>
               <div>
-                <strong className="text-stone-900 block font-semibold">Permanent Keepsake Cloud Vault</strong>
-                Lossless storage for your gratitude notes, letters, voice memos & dates.
+                <strong className="text-stone-900 block font-semibold">Your shared keepsakes</strong>
+                Return to saved letters, gratitude notes, and important dates.
               </div>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function UpgradeModal({
               onClick={handleGoToCheckout}
               className="w-full py-3.5 px-6 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-rose-600 via-rose-500 to-pink-600 hover:from-rose-700 hover:to-pink-700 active:scale-[0.99] transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>Explore Sanctuary Passes (from ₹99)</span>
+              <span>View passes</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 

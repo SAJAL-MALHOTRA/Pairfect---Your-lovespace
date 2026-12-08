@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Script from "next/script";
+import { PARTNER_INVITE_GUARD_SCRIPT } from "@/lib/partner-invite";
 import { Outfit, Lora, Silkscreen, Caveat } from "next/font/google";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -64,6 +66,7 @@ export default function RootLayout({
       className={`${outfit.variable} ${silkscreen.variable} ${lora.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-[var(--bg)] text-[var(--text)]">
+        <Script id="partner-invite-fragment" strategy="beforeInteractive">{PARTNER_INVITE_GUARD_SCRIPT}</Script>
         <ThemeProvider>
           <AmbientHearts />
           <AuthProvider>

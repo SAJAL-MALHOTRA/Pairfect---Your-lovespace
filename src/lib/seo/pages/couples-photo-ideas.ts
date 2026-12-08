@@ -30,7 +30,7 @@ export const page: SEOPage = {
     },
     {
       heading: "Interactive Memories with Pairfect",
-      body: "Sometimes you want the fun of a physical photobooth without having to leave your house. This is where Pairfect shines.\n\nOur **Virtual Photobooth** feature allows you to capture spontaneous, strip-style photos digitally. It guides you through a rapid-fire series of poses, forcing you to be quick, silly, and spontaneous. \n\nWant to take it a step further? Combine it with a [couple challenge idea](/couple-challenge-ideas) and use the **Shared Canvas** feature to digitally draw over or decorate your photobooth strips together. It turns taking a photo from a static action into an interactive, creative date night activity."
+      body: "Use the Virtual Photobooth on Pairfect to take photographs and download a photo strip. Choose a theme or a different expression for each shot. From two devices, join the same booth session to make a shared strip."
     }
   ],
   faqs: [

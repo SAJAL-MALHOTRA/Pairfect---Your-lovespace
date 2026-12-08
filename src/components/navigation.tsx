@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useNotifications } from "@/components/providers/notification-provider";
-import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { PresenceDot, UserAvatar } from "@/components/user-avatar";
 import { MorphPopover } from "@/components/ui/morph-popover";
 import { NotificationsInbox } from "@/components/notifications-inbox";
@@ -23,7 +22,6 @@ import {
   Sparkles,
   Gamepad2,
   HelpCircle,
-  Palette,
   Flame,
   MessageSquare,
   Mail,
@@ -32,8 +30,8 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  ArrowRight,
   ChevronDown,
-  ChevronUp,
   ChevronRight,
   Flower2,
   Music,
@@ -44,28 +42,22 @@ interface JumpInItem {
   id: string;
   name: string;
   href: string;
-  iconBg: string;
-  iconColor: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const JUMP_IN_ACTIVITIES: JumpInItem[] = [
-  { id: "booth", name: "Photobooth", href: "/photo-booth", iconBg: "bg-rose-100", iconColor: "text-rose-600", icon: Camera },
-  { id: "know-me", name: "Love Match", href: "/play/love-match", iconBg: "bg-blue-100", iconColor: "text-blue-600", icon: HelpCircle },
-  { id: "bouquet", name: "Floral Studio", href: "/bouquet", iconBg: "bg-emerald-100", iconColor: "text-emerald-600", icon: Flower2 },
-  { id: "letters", name: "Love Letters", href: "/love-letter", iconBg: "bg-amber-100", iconColor: "text-amber-600", icon: Mail },
-  { id: "court", name: "Couples Court", href: "/vibe-judge", iconBg: "bg-rose-100", iconColor: "text-rose-600", icon: Scale },
-  { id: "iq-duel", name: "IQ Duel", href: "/iq-duel", iconBg: "bg-purple-100", iconColor: "text-purple-600", icon: Brain },
-  { id: "gratitude", name: "Gratitude Jar", href: "/gratitude-jar", iconBg: "bg-pink-100", iconColor: "text-pink-600", icon: Heart },
-  { id: "riddles", name: "Riddle Night", href: "/riddle", iconBg: "bg-yellow-100", iconColor: "text-yellow-600", icon: Sparkles },
-  { id: "roulette", name: "Love Roulette", href: "/roulette", iconBg: "bg-red-100", iconColor: "text-red-600", icon: Flame },
-  { id: "mixtape", name: "Spotify Mixtape", href: "/mixtape", iconBg: "bg-teal-100", iconColor: "text-teal-600", icon: Music },
-  { id: "whisper", name: "Whisper Memos", href: "/whisper", iconBg: "bg-sky-100", iconColor: "text-sky-600", icon: MessageSquare },
-  { id: "checkin", name: "Daily Check-in", href: "/checkin", iconBg: "bg-cyan-100", iconColor: "text-cyan-600", icon: Compass },
-  { id: "fridge", name: "Keepsake Fridge", href: "/fridge", iconBg: "bg-amber-100", iconColor: "text-amber-600", icon: Sparkles },
-  { id: "scrapbook", name: "Memory Wall", href: "/moments", iconBg: "bg-indigo-100", iconColor: "text-indigo-600", icon: BookOpen },
-  { id: "draw", name: "Shared Canvas", href: "/moments", iconBg: "bg-violet-100", iconColor: "text-violet-600", icon: Palette },
-  { id: "arcade", name: "Arcade Path", href: "/play", iconBg: "bg-purple-100", iconColor: "text-purple-600", icon: Gamepad2 },
+  { id: "booth", name: "Photobooth", href: "/photo-booth", icon: Camera },
+  { id: "letters", name: "Love Letters", href: "/love-letter", icon: Mail },
+  { id: "bouquet", name: "Floral Studio", href: "/bouquet", icon: Flower2 },
+  { id: "gratitude", name: "Gratitude Jar", href: "/gratitude-jar", icon: Heart },
+  { id: "mixtape", name: "Mixtape", href: "/mixtape", icon: Music },
+  { id: "know-me", name: "Love Match", href: "/play/love-match", icon: HelpCircle },
+  { id: "court", name: "Couples Court", href: "/vibe-judge", icon: Scale },
+  { id: "iq-duel", name: "IQ Duel", href: "/iq-duel", icon: Brain },
+  { id: "riddles", name: "Riddle Night", href: "/riddle", icon: Sparkles },
+  { id: "roulette", name: "Love Roulette", href: "/roulette", icon: Flame },
+  { id: "whisper", name: "Whisper Memos", href: "/whisper", icon: MessageSquare },
+  { id: "checkin", name: "Daily Check-in", href: "/checkin", icon: Compass },
 ];
 
 const PREF_EVENT = "pairfect-nav-pref";
@@ -119,11 +111,49 @@ export default function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const menuButton = mobileMenuButtonRef.current;
+    document.body.style.overflow = "hidden";
+    const frame = requestAnimationFrame(() => {
+      mobileMenuPanelRef.current?.querySelector<HTMLElement>("a")?.focus();
+    });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileMenuOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const controls = Array.from(document.querySelectorAll<HTMLElement>("#pairfect-mobile-menu a, #pairfect-mobile-menu button"));
+      const available = controls.filter((item) => item.getClientRects().length > 0 && !item.hasAttribute("disabled"));
+      const first = available[0];
+      const last = available.at(-1);
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      menuButton?.focus();
+    };
+  }, [isMobileMenuOpen]);
 
   const showAllJumpIn = useSyncExternalStore(
     subscribeNavPref,
-    () => readBoolPref(SHOW_ALL_KEY, true),
-    () => true
+    () => readBoolPref(SHOW_ALL_KEY, false),
+    () => false
   );
   const isSidebarCollapsed = useSyncExternalStore(
     subscribeNavPref,
@@ -166,11 +196,12 @@ export default function Navigation() {
   const isPairedActive = authStatus === "authenticated" && pairingStatus === "active";
 
   const isHomeActive = pathname === "/dashboard" || pathname === "/home";
-  const isActivitiesActive = pathname === "/play" || pathname === "/activities";
+  const isActivitiesActive = pathname === "/play" || pathname.startsWith("/play/");
   const isBoothActive = pathname.startsWith("/photo-booth");
   const isProfileActive = pathname.startsWith("/profile");
+  const isMemoriesActive = pathname.startsWith("/moments");
 
-  const visibleJumpIn = showAllJumpIn ? JUMP_IN_ACTIVITIES : JUMP_IN_ACTIVITIES.slice(0, 6);
+  const visibleJumpIn = showAllJumpIn ? JUMP_IN_ACTIVITIES : JUMP_IN_ACTIVITIES.slice(0, 5);
 
   const profileTitleName = isSignedOut
     ? "Guest"
@@ -256,7 +287,7 @@ export default function Navigation() {
   const primaryNavLinks = [
     { href: "/dashboard", label: "Home", icon: Home, active: isHomeActive },
     { href: "/play", label: "Activities", icon: Gamepad2, active: isActivitiesActive },
-    { href: "/profile", label: "Profile", icon: User, active: isProfileActive },
+    { href: "/moments", label: "Memories", icon: BookOpen, active: isMemoriesActive },
   ];
 
   const renderSidebarBody = (profileTestId: string, onNavigate?: () => void) => (
@@ -265,67 +296,55 @@ export default function Navigation() {
         {/* User Profile Card (Separated Auth / Pairing / Presence contract) */}
         {renderProfileCard(profileTestId, onNavigate)}
 
-        {/* Primary Pill Navigation (Home, Activities, Profile) */}
         <nav className="space-y-1" aria-label="Primary sections">
           {primaryNavLinks.map((item) => {
             const Icon = item.icon;
             return (
-              <motion.div key={item.href} whileHover={{ x: 2 }} whileTap={{ scale: 0.98 }}>
+              <div key={item.href}>
                 <Link
                   href={item.href}
                   onClick={onNavigate}
-                  className={`flex items-center gap-3 px-4 py-2.5 rounded-full text-[13px] font-heading transition-all ${
+                  aria-current={item.active ? "page" : undefined}
+                  className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-[13px] font-heading transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
                     item.active
-                      ? "bg-[#FFE4EA] text-[#E11D48] font-bold shadow-[0_2px_8px_rgba(232,82,125,0.12)]"
-                      : "text-stone-800 font-semibold hover:bg-[#FFF5F7] hover:text-[#E11D48]"
+                      ? "bg-[#FBE8EB] text-[#8E2945] font-bold"
+                      : "text-[#49323B] font-semibold hover:bg-[#FAF0EF] hover:text-[#8E2945]"
                   }`}
                 >
                   <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      item.active ? "text-[#E11D48]" : "text-stone-500"
-                    }`}
+                    className="w-4 h-4 shrink-0"
                   />
                   <span>{item.label}</span>
                 </Link>
-              </motion.div>
+              </div>
             );
           })}
         </nav>
 
-        {/* JUMP IN Shortcuts List */}
-        <div className="pt-2">
-          <p className="text-[10px] font-mono font-bold tracking-[0.2em] text-stone-400 uppercase px-2.5 mb-2">
-            JUMP IN
+        <div className="pt-4 border-t border-[#F1E4E2]">
+          <p className="text-[10px] font-semibold tracking-[0.17em] text-[#79616A] uppercase px-3 mb-2">
+            Make together
           </p>
           <div className="space-y-0.5">
             {visibleJumpIn.map((item) => {
               const Icon = item.icon;
-              const isItemActive =
-                pathname === item.href && !(item.id === "draw" && pathname === "/moments");
+              const isItemActive = pathname === item.href;
               return (
-                <motion.div
-                  key={item.id}
-                  whileHover={{ scale: 1.02, x: 2 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={{ type: "spring", stiffness: 450, damping: 26 }}
-                >
+                <div key={item.id}>
                   <Link
                     href={item.href}
                     onClick={onNavigate}
-                    className={`flex items-center gap-3 px-2.5 py-1.5 rounded-xl transition-all text-[13px] font-heading ${
+                    aria-current={isItemActive ? "page" : undefined}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-[13px] font-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
                       isItemActive
-                        ? "bg-[#FFF0F5] text-[#E11D48] font-bold shadow-2xs"
-                        : "text-stone-800 font-semibold hover:bg-stone-50 hover:text-stone-950"
+                        ? "bg-[#FBE8EB] text-[#8E2945] font-bold"
+                        : "text-[#49323B] font-medium hover:bg-[#FAF0EF] hover:text-[#8E2945]"
                     }`}
                   >
-                    <div
-                      className={`w-7 h-7 rounded-lg ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0 shadow-2xs`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
+                    <Icon className="w-4 h-4 shrink-0 text-[#A35168]" />
                     <span className="truncate">{item.name}</span>
                   </Link>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -333,40 +352,19 @@ export default function Navigation() {
           <button
             type="button"
             onClick={toggleShowAllJumpIn}
-            className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-mono font-bold text-[#E8527D] hover:text-[#D13D68] hover:bg-rose-50/60 rounded-xl transition-colors cursor-pointer"
+            aria-expanded={showAllJumpIn}
+            className="mt-2 w-full flex items-center justify-between gap-2 py-2 px-3 text-xs font-semibold text-[#8E2945] hover:bg-[#FAF0EF] rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
-            <span>{showAllJumpIn ? "Show less" : `See all (${JUMP_IN_ACTIVITIES.length})`}</span>
-            {showAllJumpIn ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <span>{showAllJumpIn ? "Show fewer experiences" : `More experiences (${JUMP_IN_ACTIVITIES.length - 5})`}</span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${showAllJumpIn ? "rotate-180" : ""}`} />
           </button>
+          <Link href="/play" onClick={onNavigate} className="mt-1 flex items-center justify-between gap-2 px-3 py-2 text-xs text-[#79616A] hover:text-[#8E2945] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
+            <span>Browse all activities</span><ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
 
-      {/* Bottom Section: This Week's Date Night Mascot Card + Settings */}
-      <div className="pt-4 mt-4 space-y-3 border-t border-stone-200/80">
-        <motion.div
-          whileHover={{ y: -2, scale: 1.01 }}
-          transition={{ type: "spring", stiffness: 360, damping: 24 }}
-          className="p-4 rounded-3xl bg-[#FFF0F5] border border-[#FCD5E1] text-center space-y-2.5 shadow-2xs relative overflow-hidden"
-        >
-          <CoupleBeansMascot className="w-20 h-14 mx-auto" />
-          <div>
-            <p className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[#E8527D]">
-              THIS WEEK&apos;S DATE NIGHT
-            </p>
-            <p className="font-heading font-bold text-sm text-stone-900 mt-0.5">
-              Couples Court
-            </p>
-          </div>
-          <Link
-            href="/vibe-judge"
-            onClick={onNavigate}
-            className="w-full py-2 px-4 rounded-full bg-[#E8527D] hover:bg-[#D13D68] active:scale-98 text-white font-mono text-[11px] font-bold uppercase tracking-widest shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <span>PLAY</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </motion.div>
-
+      <div className="pt-4 mt-4 border-t border-[#F1E4E2]">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/settings"
@@ -503,7 +501,7 @@ export default function Navigation() {
           onClick={toggleSidebarCollapsed}
           aria-label="Expand sidebar"
           title="Expand sidebar"
-          className="hidden lg:inline-flex fixed top-4 left-4 z-40 items-center gap-2 px-3 py-2 rounded-full bg-white/95 border border-[#F5CAD6] text-stone-700 hover:text-[#E11D48] shadow-sm text-xs font-mono font-bold cursor-pointer transition-colors"
+          className="hidden lg:inline-flex fixed top-4 left-4 z-40 items-center gap-2 px-3 py-2 rounded-full bg-[#FFFCF9] border border-[#EADBD9] text-[#49323B] hover:text-[#8E2945] shadow-sm text-xs font-semibold cursor-pointer transition-colors"
         >
           <PanelLeftOpen className="w-4 h-4" />
           <span>Menu</span>
@@ -513,7 +511,7 @@ export default function Navigation() {
       {visible && !isSidebarCollapsed && (
         <aside
           aria-label="Main Navigation"
-          className="hidden lg:flex fixed top-0 left-0 bottom-0 w-60 xl:w-64 bg-white border-r border-stone-200/90 z-40 flex-col justify-between p-4 xl:p-5 select-none overflow-y-auto sidebar-scroll"
+          className="hidden lg:flex fixed top-0 left-0 bottom-0 w-60 xl:w-64 bg-[#FFFCF9] border-r border-[#EADBD9] z-40 flex-col justify-between p-4 xl:p-5 select-none overflow-y-auto sidebar-scroll"
         >
           <div>
             {/* Top Brand Logo + Collapse Button */}
@@ -527,20 +525,16 @@ export default function Navigation() {
                   className="rounded-md object-contain"
                   priority
                 />
-                <span className="font-sans font-black text-[22px] tracking-tight text-stone-900 group-hover:text-[#E11D48] transition-colors">
+                <span className="font-sans font-bold text-[22px] tracking-tight text-[#321D28] group-hover:text-[#8E2945] transition-colors">
                   pairfect
                 </span>
-                <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#FF5E8E] group-hover:scale-125 transition-transform" />
-                  <span className="w-2 h-2 rounded-full bg-[#4F86F7] group-hover:scale-125 transition-transform" />
-                </div>
               </Link>
               <button
                 type="button"
                 onClick={toggleSidebarCollapsed}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="w-8 h-8 rounded-xl border border-stone-200 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-xl border border-[#EADBD9] flex items-center justify-center text-[#79616A] hover:text-[#8E2945] hover:bg-[#FAF0EF] transition-colors cursor-pointer"
               >
                 <PanelLeftClose className="w-4 h-4" />
               </button>
@@ -554,7 +548,7 @@ export default function Navigation() {
       {/* ══════════════════════════════════════════════════
           3. MOBILE / TABLET (< 1024px) TOP BAR & DRAWER
           ══════════════════════════════════════════════════ */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-white/95 backdrop-blur-md border-b border-stone-200/90 z-50 px-4 flex items-center justify-between select-none">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#FFFCF9]/95 backdrop-blur-md border-b border-[#EADBD9] z-50 px-4 flex items-center justify-between select-none">
         <Link href="/dashboard" className="flex items-center gap-2">
           <Image
             src="/logo-book.png"
@@ -564,11 +558,7 @@ export default function Navigation() {
             className="rounded-md object-contain"
             priority
           />
-          <span className="font-sans font-black text-xl tracking-tight text-stone-900">pairfect</span>
-          <div className="flex items-center gap-0.5">
-            <span className="w-2 h-2 rounded-full bg-[#FF5E8E]" />
-            <span className="w-2 h-2 rounded-full bg-[#4F86F7]" />
-          </div>
+          <span className="font-sans font-bold text-xl tracking-tight text-[#321D28]">pairfect</span>
         </Link>
 
         {/* Mobile controls: Avatar + Adjacent Toggle Button (Notifications bell floats at right-[100px]) */}
@@ -601,10 +591,12 @@ export default function Navigation() {
 
           <button
             type="button"
+            ref={mobileMenuButtonRef}
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-            className="w-9 h-9 rounded-xl border border-stone-200 bg-white flex items-center justify-center text-stone-700 active:scale-95 transition-transform cursor-pointer"
+            className="w-9 h-9 rounded-xl border border-[#EADBD9] bg-white flex items-center justify-center text-[#49323B] active:scale-95 transition-transform cursor-pointer"
             aria-label="Toggle navigation"
             aria-expanded={isMobileMenuOpen}
+            aria-controls="pairfect-mobile-menu"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -614,17 +606,22 @@ export default function Navigation() {
       {/* Mobile Slide-Over Drawer */}
       <AnimatePresence>
         {isMobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-xs flex">
+          <div className="lg:hidden fixed inset-0 z-[45] bg-[#321D28]/45 backdrop-blur-xs flex">
             <motion.div
+              id="pairfect-mobile-menu"
+              ref={mobileMenuPanelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
               initial={{ x: -280, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -280, opacity: 0 }}
               transition={{ type: "spring", stiffness: 350, damping: 30 }}
-              className="w-72 bg-white h-full pt-16 pb-20 px-4 flex flex-col justify-between overflow-y-auto shadow-2xl sidebar-scroll"
+              className="w-72 bg-[#FFFCF9] h-full pt-16 pb-20 px-4 flex flex-col justify-between overflow-y-auto shadow-2xl sidebar-scroll"
             >
               {renderSidebarBody("mobile-profile-card", () => setIsMobileMenuOpen(false))}
             </motion.div>
-            <div className="flex-1" onClick={() => setIsMobileMenuOpen(false)} />
+            <button type="button" tabIndex={-1} className="flex-1 cursor-default" aria-label="Close navigation menu" onClick={() => setIsMobileMenuOpen(false)} />
           </div>
         )}
       </AnimatePresence>
@@ -634,7 +631,7 @@ export default function Navigation() {
           ══════════════════════════════════════════════════ */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_12px_rgba(0,0,0,0.03)] select-none"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFCF9]/95 backdrop-blur-md border-t border-[#EADBD9] pb-[env(safe-area-inset-bottom)] select-none"
       >
         <div className="grid grid-cols-4 h-16 items-center px-2 max-w-md mx-auto">
           <Link
