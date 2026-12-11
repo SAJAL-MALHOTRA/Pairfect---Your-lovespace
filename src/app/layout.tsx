@@ -6,6 +6,7 @@ import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { NotificationProvider } from "@/components/providers/notification-provider";
 import AmbientHearts from "@/components/ambient-hearts";
+import { DevAgentation } from "@/components/dev-agentation";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 
@@ -70,7 +71,10 @@ export default function RootLayout({
         <ThemeProvider>
           <AmbientHearts />
           <AuthProvider>
-            <NotificationProvider>{children}</NotificationProvider>
+            <NotificationProvider>
+              {children}
+              <DevAgentation />
+            </NotificationProvider>
           </AuthProvider>
         </ThemeProvider>
         <GoogleAnalytics gaId="G-NPQ65ZKZ0T" />

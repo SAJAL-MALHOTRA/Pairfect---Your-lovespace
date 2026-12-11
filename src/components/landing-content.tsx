@@ -3,24 +3,43 @@
 import React, { useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { PikaIcon } from "@pikaicons/react";
 import {
-  Camera, Heart, ChevronRight, ChevronLeft,
-  ArrowRight, Lock, Shield, Zap, Play, Pause, Flame,
-  Mail, Clock, Download, Star, HelpCircle, X,
-  Smartphone, Brain, Disc, Archive,
-  Tv, Sparkles, RotateCw, Mic, Send, Radio, Flower2,
-  Users, Plane, Globe, Laptop, User,
-  Compass, Music, CloudSun, Scale, Palette,
-  Sun, Snowflake, MessageSquare, Check
-} from "lucide-react";
+  ArrowLeftDuoStrokeIcon,
+  ArrowRightDuoStrokeIcon,
+  CameraDuoStrokeIcon,
+  CheckTickCircleDuoStrokeIcon,
+  GlobeDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  LockCloseDuoStrokeIcon,
+  MoonDuoStrokeIcon,
+  MultipleCrossCancelDuoStrokeIcon,
+  PauseCircleDuoStrokeIcon,
+  PlayCircleDuoStrokeIcon,
+  PlusDuoStrokeIcon,
+  ShieldCheckDuoStrokeIcon,
+  SunDuoStrokeIcon,
+  UserCircleDuoStrokeIcon,
+} from "@pikaicons/core-free";
+import { BorderBeam } from "border-beam";
 import {
   motion,
   AnimatePresence,
   useMotionValue,
   useSpring,
-  useTransform
+  useTransform,
 } from "framer-motion";
-import { HeartBeansAirplaneMascot } from "@/components/couple-mascot";
+import { CoupleBeansMascot, HeartBeansAirplaneMascot } from "@/components/couple-mascot";
+import {
+  DailySanctuaryPreview,
+  FuturisticVibeJudgePreview,
+  GratitudeJarPreview,
+  IqDuelPreview,
+  LoveLetterTransitionPreview,
+  PhotoboothStripPreview,
+  RealBouquetPreview,
+  RealMixtapePreview,
+} from "@/components/landing/activity-previews";
 
 /* Audio Sound Effects Engine */
 function playTactileSound(
@@ -265,7 +284,7 @@ function HeroPhotoboothDispenser() {
 
         {/* Interactive shutter hint pill */}
         <div className="mt-1 px-2 py-0.5 rounded-full bg-stone-100 hover:bg-stone-200 border border-stone-200 text-[8px] font-mono font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
-          <Camera className="w-2.5 h-2.5 text-rose-500" />
+          <PikaIcon icon={CameraDuoStrokeIcon} size={11} className="text-rose-500" />
           <span>Snap &amp; Print</span>
         </div>
 
@@ -470,7 +489,10 @@ function HeroLoveOrbitGraphic() {
           <div className="mt-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-stone-200 shadow-md flex items-center gap-1.5 text-center">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-[11px] font-mono font-bold text-stone-900">Jakarta</span>
-            <span className="text-[10px] font-mono text-stone-500">11:24 PM 🌙</span>
+            <span className="text-[10px] font-mono text-stone-500 inline-flex items-center gap-1 tabular-nums">
+              11:24 PM
+              <PikaIcon icon={MoonDuoStrokeIcon} size={11} className="text-indigo-500" />
+            </span>
           </div>
           <CuteCursor name="You" color="pink" className="mt-1" />
         </motion.div>
@@ -495,7 +517,10 @@ function HeroLoveOrbitGraphic() {
           <div className="mt-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-stone-200 shadow-md flex items-center gap-1.5 text-center">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
             <span className="text-[11px] font-mono font-bold text-stone-900">Calgary</span>
-            <span className="text-[10px] font-mono text-stone-500">9:24 AM ☀️</span>
+            <span className="text-[10px] font-mono text-stone-500 inline-flex items-center gap-1 tabular-nums">
+              9:24 AM
+              <PikaIcon icon={SunDuoStrokeIcon} size={11} className="text-amber-500" />
+            </span>
           </div>
           <CuteCursor name="Partner" color="blue" className="mt-1" />
         </motion.div>
@@ -572,7 +597,8 @@ function ActivitiesCarousel() {
 
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white font-mono text-[10px] font-black shadow-xs">
-                ✓ Matched!
+                <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={12} />
+                Matched!
               </span>
             </div>
 
@@ -622,640 +648,84 @@ function ActivitiesCarousel() {
       ),
     },
 
-    // 2. Virtual Studio Photobooth
+    // 2. Virtual Studio Photobooth (Actual 35mm Strip Preview)
     {
       id: "virtual-photobooth",
       badge: "SYNCHRONIZED PHOTOBOOTH",
       badgeColor: "bg-rose-100 text-rose-700 border-rose-200",
       title: "Virtual Studio Photobooth",
-      description: "Take three photos together and download a Pairfect photo strip.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3 bg-stone-950 text-white font-sans text-xs select-none">
-          {/* Header */}
-          <div className="flex items-center justify-between text-[10px] font-mono text-stone-400">
-            <span className="text-rose-400 font-bold flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" /> STUDIO 4-CUT
-            </span>
-            <span className="font-bold text-stone-300">Shot 3 of 4</span>
-          </div>
-
-          {/* Split Screen Synchronized Live Viewfinder */}
-          <div className="relative aspect-4/3 rounded-2xl overflow-hidden bg-stone-900 border border-stone-800 my-auto flex items-center justify-center shadow-lg">
-            <div className="absolute inset-0 grid grid-cols-2 gap-1 p-1">
-              {/* You (Jakarta) */}
-              <div className="relative rounded-xl overflow-hidden bg-stone-800">
-                <Image
-                  src="/booth/couple-peace.jpg"
-                  alt="You (Jakarta)"
-                  fill
-                  className="object-cover"
-                />
-                <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-[9px] font-mono text-rose-300 font-bold border border-white/10">
-                  Jakarta (You)
-                </span>
-                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-500/80 text-[8px] font-mono font-bold text-white uppercase tracking-wider">
-                  Live
-                </span>
-                <CuteCursor name="You" color="pink" className="absolute top-6 left-2 z-10" />
-              </div>
-              {/* Partner (Calgary) */}
-              <div className="relative rounded-xl overflow-hidden bg-stone-800">
-                <Image
-                  src="/booth/couple-cozy.jpg"
-                  alt="Partner (Calgary)"
-                  fill
-                  className="object-cover"
-                />
-                <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-[9px] font-mono text-sky-300 font-bold border border-white/10">
-                  Calgary (Partner)
-                </span>
-                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-500/80 text-[8px] font-mono font-bold text-white uppercase tracking-wider">
-                  Live
-                </span>
-                <CuteCursor name="Partner" color="blue" className="absolute top-6 right-2 z-10" />
-              </div>
-            </div>
-
-            {/* Pulsing Countdown Overlay */}
-            <div className="relative z-10 w-12 h-12 rounded-full bg-black/75 backdrop-blur-xs border-2 border-rose-400 flex items-center justify-center font-mono font-black text-2xl text-rose-400 animate-pulse shadow-lg">
-              3
-            </div>
-          </div>
-
-          {/* Filter & Cursors */}
-          <div className="space-y-1.5 pt-1 border-t border-stone-800">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[9px] font-mono font-bold">
-                  You ↖
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[9px] font-mono font-bold">
-                  Partner ↖
-                </span>
-              </div>
-              <span className="text-[9px] font-mono text-emerald-400 font-bold">
-                Synced live
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[8px] font-mono text-stone-500">
-              <span>CLASSIC STUDIO PACK</span>
-              <span>AUTO SHUTTER ON</span>
-            </div>
-          </div>
-        </div>
-      ),
+      description: "One countdown takes the photo on both your phones, framing your shots in authentic 35mm 4-cut filmstrips.",
+      screenContent: <PhotoboothStripPreview />,
     },
 
-    // 3. Digital Keepsake Fridge
-    {
-      id: "keepsake-fridge",
-      badge: "MAGNETIC KEEPSAKES",
-      badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
-      title: "Digital Keepsake Fridge",
-      description: "Pin photostrips, polaroids, and love reminders on your shared retro enamel fridge door. Arrange freely anytime.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3 bg-gradient-to-b from-[#FBF9F5] via-[#F4F0E8] to-[#E9E4D8] text-stone-900 font-sans text-xs select-none">
-          <div className="flex items-center justify-between text-[10px] font-mono text-stone-600 border-b border-stone-300/80 pb-1.5">
-            <span className="font-bold flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Retro Fridge
-            </span>
-            <span className="text-[9px] font-bold text-stone-500">4°C · FRESH</span>
-          </div>
-
-          <div className="my-auto relative h-56 rounded-2xl bg-white/40 border border-stone-300/60 p-2 overflow-hidden flex flex-col justify-between">
-            {/* Draggable Post-it */}
-            <div className="w-36 p-2 rounded-lg bg-[#FEF08A] border border-amber-300 shadow-md rotate-[-4deg] self-start relative">
-              <div className="w-3.5 h-3.5 rounded-full bg-rose-500 shadow-xs absolute -top-1.5 left-1/2 -translate-x-1/2 border border-white" />
-              <p className="font-sans font-bold text-[9px] text-stone-800 leading-snug">
-                &ldquo;Don&apos;t forget: FaceTime date at 9pm! Love you ♡&rdquo;
-              </p>
-              <CuteCursor name="Partner" color="blue" className="absolute -bottom-2 right-1 z-10" />
-            </div>
-
-            {/* Draggable Photostrip */}
-            <div className="w-28 bg-white border border-stone-300 p-1.5 rounded-sm shadow-md rotate-[3deg] self-end space-y-1 relative">
-              <div className="w-3 h-3 rounded-full bg-sky-500 shadow-xs absolute -top-1.5 left-1/2 -translate-x-1/2 border border-white" />
-              <div className="relative aspect-4/3 rounded bg-stone-100 overflow-hidden">
-                <Image src="/booth/couple-heart.jpg" alt="Photo" fill className="object-cover" />
-              </div>
-              <div className="relative aspect-4/3 rounded bg-stone-100 overflow-hidden">
-                <Image src="/booth/couple-peace.jpg" alt="Photo" fill className="object-cover" />
-              </div>
-              <p className="text-[7px] font-mono font-bold text-center text-stone-700">PAIRFECT 2026</p>
-              <CuteCursor name="You" color="pink" className="absolute -bottom-2 -left-2 z-10" />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[9px] font-mono text-stone-500 pt-1 border-t border-stone-200">
-            <span>Arrange freely ♡</span>
-            <span className="font-bold text-rose-500">Live for Two</span>
-          </div>
-        </div>
-      ),
-    },
-
-    // 4. IQ Duel
+    // 3. IQ Duel (Matches real /iq-duel UI)
     {
       id: "iq-duel",
       badge: "LIVE QUIZ DUEL",
-      badgeColor: "bg-indigo-100 text-indigo-700 border-indigo-200",
+      badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
       title: "IQ Duel",
-      description: "Battle in real-time brain teasers and couple trivia. Buzz in before your partner and see who claims bragging rights.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#1E1B4B] via-[#2E1065] to-[#0F172A] text-white font-sans text-xs select-none">
-          <div className="flex items-center justify-between text-[10px] font-mono">
-            <span className="px-2 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-bold">
-              Round 3 of 5
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-rose-500 text-white font-bold text-[9px] animate-pulse">
-              ⚡ 00:08
-            </span>
-          </div>
-
-          <div className="my-auto space-y-2.5 text-center">
-            {/* Score Bar */}
-            <div className="flex items-center justify-between px-1 text-[10px] font-mono font-bold">
-              <span className="text-pink-300">You: 120 pts</span>
-              <span className="text-sky-300">Partner: 95 pts</span>
-            </div>
-
-            <div className="p-3 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs text-left space-y-1">
-              <span className="text-[8px] font-mono font-bold text-amber-300 uppercase tracking-wider block">
-                SPEED RIDDLE
-              </span>
-              <p className="font-heading font-black text-xs text-white leading-snug">
-                &ldquo;A plane crashes on the border of the US and Canada. Where do you bury the survivors?&rdquo;
-              </p>
-            </div>
-
-            <div className="space-y-1.5 pt-1 text-left">
-              <div className="p-2 rounded-xl bg-emerald-500/20 border-2 border-emerald-400 text-white font-mono text-[10px] font-bold flex items-center justify-between relative shadow-xs">
-                <span>A. You don&apos;t bury survivors!</span>
-                <span className="text-emerald-300 text-xs">✓ Fast Lock</span>
-                <CuteCursor name="You" color="pink" className="absolute -bottom-2.5 right-6 z-10" />
-              </div>
-              <div className="p-2 rounded-xl bg-white/5 border border-white/15 text-stone-300 font-mono text-[10px] flex items-center justify-between relative">
-                <span>B. In Canada</span>
-                <CuteCursor name="Partner" color="blue" className="absolute -top-2.5 right-10 z-10" />
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[9px] font-mono text-stone-300">
-            <span className="text-emerald-400 font-bold">+25 Speed Bonus!</span>
-            <span>Live Buzzer Synced</span>
-          </div>
-        </div>
-      ),
+      description: "Battle in real-time pattern and logic sprints. Lock answers against the countdown ring and reveal your live IQ estimate.",
+      screenContent: <IqDuelPreview />,
     },
 
-    // 5. Botanical Floral Studio (DigiBouquet)
+    // 4. Botanical Floral Studio (Actual BouquetCanvas)
     {
       id: "botanical-studio",
       badge: "BOTANICAL FLORAL STUDIO",
       badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
       title: "Botanical Floral Studio",
-      description: "Arrange a custom digital bouquet stem by stem with Ecuadorian roses, baby's breath, and silk ribbons that never wilt.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3 bg-gradient-to-b from-[#F5FBF6] via-[#EFF8F1] to-[#E3F2E7] text-stone-900 font-sans text-xs select-none">
-          {/* Top Status */}
-          <div className="flex items-center justify-between text-[10px] font-mono text-emerald-800">
-            <span className="flex items-center gap-1 font-bold">
-              <Flower2 className="w-3 h-3 text-emerald-600" /> DigiBouquet
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 font-bold text-[9px]">
-              6 Stems Active
-            </span>
-          </div>
-
-          {/* Central Layered Botanical Bouquet Stage */}
-          <div className="relative my-auto flex flex-col items-center justify-center py-2">
-            <div className="relative w-40 h-44 flex items-center justify-center">
-              <motion.div
-                animate={{ scale: [1, 1.2, 1], opacity: [0.6, 1, 0.6] }}
-                transition={{ repeat: Infinity, duration: 2.5 }}
-                className="absolute top-2 right-4 text-amber-400 text-xs"
-              >
-                ✦
-              </motion.div>
-              <motion.div
-                animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0.9, 0.5] }}
-                transition={{ repeat: Infinity, duration: 3, delay: 0.8 }}
-                className="absolute top-8 left-3 text-rose-400 text-xs"
-              >
-                ✦
-              </motion.div>
-
-              {/* Artistic Botanical Bouquet SVG */}
-              <svg viewBox="0 0 160 180" className="w-full h-full drop-shadow-lg">
-                <defs>
-                  <linearGradient id="kraftWrap" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#EDE2CF" />
-                    <stop offset="100%" stopColor="#D5BE9B" />
-                  </linearGradient>
-                  <linearGradient id="roseRed" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#FB7185" />
-                    <stop offset="60%" stopColor="#E11D48" />
-                    <stop offset="100%" stopColor="#9F1239" />
-                  </linearGradient>
-                  <linearGradient id="peonyPink" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#FFF1F2" />
-                    <stop offset="50%" stopColor="#FDA4AF" />
-                    <stop offset="100%" stopColor="#F43F5E" />
-                  </linearGradient>
-                </defs>
-
-                {/* Craft paper wrapping fold */}
-                <polygon points="36,168 124,168 144,92 16,92" fill="url(#kraftWrap)" stroke="#B89467" strokeWidth="1.2" />
-                <polygon points="44,168 116,168 132,104 28,104" fill="#C8AE87" opacity="0.4" />
-
-                {/* Stems */}
-                <path d="M 54 110 Q 42 70 50 42" stroke="#3D6647" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                <path d="M 80 115 Q 80 80 80 48" stroke="#3D6647" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-                <path d="M 106 110 Q 118 70 110 42" stroke="#3D6647" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-
-                {/* Eucalyptus leaves */}
-                <ellipse cx="44" cy="50" rx="7" ry="5" fill="#68A578" transform="rotate(-25 44 50)" />
-                <ellipse cx="52" cy="64" rx="8" ry="6" fill="#4E875E" transform="rotate(-15 52 64)" />
-                <ellipse cx="116" cy="50" rx="7" ry="5" fill="#68A578" transform="rotate(25 116 50)" />
-                <ellipse cx="108" cy="64" rx="8" ry="6" fill="#4E875E" transform="rotate(15 108 64)" />
-
-                {/* Main Rose (Center) */}
-                <circle cx="80" cy="70" r="18" fill="url(#roseRed)" stroke="#881337" strokeWidth="1" />
-                <path d="M 70 66 Q 80 60 90 66 Q 88 78 80 78 Q 72 78 70 66" fill="#BE123C" />
-                <path d="M 74 68 Q 80 64 86 68 Q 84 74 80 74 Q 76 74 74 68" fill="#FB7185" />
-                <circle cx="80" cy="70" r="3" fill="#FFE4E6" />
-
-                {/* Blush Peony (Left) */}
-                <circle cx="56" cy="80" r="14" fill="url(#peonyPink)" stroke="#E11D48" strokeWidth="0.8" />
-                <circle cx="56" cy="80" r="9" fill="#FB7185" />
-                <circle cx="56" cy="80" r="4" fill="#FFF1F2" />
-
-                {/* Sweetheart Rose (Right) */}
-                <circle cx="104" cy="80" r="14" fill="url(#peonyPink)" stroke="#E11D48" strokeWidth="0.8" />
-                <circle cx="104" cy="80" r="9" fill="#FB7185" />
-                <circle cx="104" cy="80" r="4" fill="#FFF1F2" />
-
-                {/* Daisy / Chamomile (Top) */}
-                <g transform="translate(80, 38)">
-                  {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-                    <ellipse
-                      key={angle}
-                      cx="0"
-                      cy="-9"
-                      rx="3.2"
-                      ry="6.5"
-                      fill="#FFFFFF"
-                      stroke="#E2E8F0"
-                      strokeWidth="0.5"
-                      transform={`rotate(${angle})`}
-                    />
-                  ))}
-                  <circle cx="0" cy="0" r="5" fill="#F59E0B" stroke="#D97706" strokeWidth="0.8" />
-                </g>
-
-                {/* Silk Ribbon Tie */}
-                <path d="M 62 128 Q 80 134 98 128" stroke="#E11D48" strokeWidth="6" strokeLinecap="round" fill="none" />
-                <circle cx="80" cy="130" r="4.5" fill="#BE123C" />
-                <path d="M 76 132 Q 68 152 60 162" stroke="#E11D48" strokeWidth="3" strokeLinecap="round" fill="none" />
-                <path d="M 84 132 Q 92 152 100 162" stroke="#E11D48" strokeWidth="3" strokeLinecap="round" fill="none" />
-              </svg>
-            </div>
-
-            {/* Note attached to wrapper */}
-            <div className="mt-1 px-3 py-1 rounded-lg bg-white/95 border border-emerald-200 shadow-xs text-center">
-              <p className="font-heading font-bold text-[10px] text-emerald-950">
-                &ldquo;For my favorite person, my forever bloom ♡&rdquo;
-              </p>
-            </div>
-          </div>
-
-          {/* Stem Selector Rack */}
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between text-[9px] font-mono text-emerald-800 font-bold px-0.5">
-              <span>TAP TO ADD STEMS</span>
-              <span className="text-rose-600">Partner added Rose 🌹</span>
-            </div>
-            <div className="grid grid-cols-4 gap-1">
-              {[
-                { name: "Rose", icon: "🌹", color: "bg-rose-50 border-rose-200" },
-                { name: "Daisy", icon: "🌼", color: "bg-amber-50 border-amber-200" },
-                { name: "Leaf", icon: "🌿", color: "bg-emerald-50 border-emerald-200" },
-                { name: "Ribbon", icon: "🎀", color: "bg-pink-50 border-pink-200" },
-              ].map((stem, i) => (
-                <div
-                  key={i}
-                  className={`p-1.5 rounded-xl border text-center cursor-pointer transition-transform hover:scale-105 active:scale-95 ${stem.color}`}
-                >
-                  <span className="text-sm block">{stem.icon}</span>
-                  <span className="text-[8px] font-mono font-bold text-stone-700">{stem.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      ),
+      description: "Arrange a custom digital bouquet stem by stem with real botanical blooms, kraft wrap, silk ribbon, and a tucked floral note.",
+      screenContent: <RealBouquetPreview />,
     },
 
-    // 6. Wax-Sealed Love Letters
+    // 5. Wax-Sealed Love Letters (Actual Envelope-to-Letter Transition)
     {
       id: "love-letters",
       badge: "TIMELESS ROMANCE",
       badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
       title: "Wax-Sealed Love Letters",
-      description: "Write letters on textured parchment sealed with custom 3D wax stamps and animated reaction stickers.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3.5 bg-[#FAF6EE] text-stone-900 font-sans text-xs select-none relative overflow-hidden">
-          {/* Airmail header */}
-          <div className="flex items-center justify-between text-[10px] font-mono text-stone-600 border-b border-stone-300 pb-1.5">
-            <span className="font-bold tracking-wider text-rose-700">PAR AVION · AIRMAIL</span>
-            <span className="text-[9px] text-stone-500">DELHI ➔ MUMBAI</span>
-          </div>
-
-          {/* Parchment letter content */}
-          <div className="my-auto space-y-2.5 bg-white/90 p-3 rounded-2xl border border-stone-200 shadow-xs relative">
-            <div className="flex items-center justify-between">
-              <span className="text-[9px] font-mono text-stone-400">November 10, 2026</span>
-              <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[8px] font-bold">
-                STICKER
-              </span>
-            </div>
-            <p className="font-serif italic text-xs text-stone-800 leading-relaxed">
-              &ldquo;I saw the crescent moon tonight and wondered if you are looking at the exact same sky right now... counting every sunrise until we touch hands again.&rdquo;
-            </p>
-
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-pink-50 border border-pink-200">
-              <span className="text-base">🐱</span>
-              <span className="text-[9px] font-mono font-bold text-rose-600">
-                [Love Hug Sparkles]
-              </span>
-            </div>
-          </div>
-
-          {/* Embossed Crimson Wax Seal */}
-          <div className="pt-2 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-700 via-rose-800 to-red-950 border-2 border-red-500 shadow-md flex items-center justify-center text-white font-serif font-black text-xs rotate-6">
-                ♥
-              </div>
-              <div className="text-left">
-                <p className="text-[9px] font-mono font-bold text-stone-800">Wax Sealed</p>
-                <p className="text-[8px] font-mono text-stone-400">Tap to break open</p>
-              </div>
-            </div>
-            <span className="text-[9px] font-mono font-bold text-rose-600">
-              You ✉ Partner
-            </span>
-          </div>
-        </div>
-      ),
+      description: "Seal cotton-paper letters with a 3D crimson wax stamp. Break the seal to swing open the flap and unseal the note inside.",
+      screenContent: <LoveLetterTransitionPreview />,
     },
 
-    // 7. Spotify Mixtape Sync & Cassette Player
+    // 6. Mixtape Studio & Cassette Player (Actual CassetteShell + J-Card)
     {
       id: "spotify-mixtape",
-      badge: "AUDIO SYNC",
+      badge: "ANALOG MIXTAPE",
       badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      title: "Spotify Mixtape Sync",
-      description: "Listen together in lockstep with dual spinning tape reels, handwritten cassette labels, and synced waveform scrubbers.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#18181B] to-[#09090B] text-white font-sans text-xs select-none">
-          <div className="flex items-center justify-between text-[10px] font-mono text-emerald-400">
-            <span className="flex items-center gap-1 font-bold">
-              <Radio className="w-3 h-3 animate-pulse" /> Cassette Radio
-            </span>
-            <span className="text-stone-400">0ms Latency</span>
-          </div>
-
-          <div className="my-auto space-y-3">
-            <div className="relative h-28 rounded-2xl bg-gradient-to-r from-rose-950/80 via-stone-900 to-sky-950/80 border-2 border-stone-700 p-2.5 flex flex-col justify-between shadow-xl">
-              <div className="bg-amber-100 text-stone-900 px-3 py-1 rounded-md text-center border border-amber-300">
-                <span className="font-mono font-bold text-[9px] uppercase tracking-wider">
-                  Side A · Our Roadtrip Soundtrack
-                </span>
-              </div>
-
-              <div className="flex items-center justify-center gap-10 py-1">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
-                  className="w-10 h-10 rounded-full border-3 border-stone-400 bg-stone-950 flex items-center justify-center"
-                >
-                  <div className="w-4 h-4 rounded-full border-2 border-dashed border-white" />
-                </motion.div>
-
-                <div className="w-14 h-4 rounded-sm bg-stone-800 border border-stone-600 overflow-hidden flex items-center justify-center">
-                  <div className="w-8 h-2 bg-amber-900/60 rounded-full" />
-                </div>
-
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
-                  className="w-10 h-10 rounded-full border-3 border-stone-400 bg-stone-950 flex items-center justify-center"
-                >
-                  <div className="w-4 h-4 rounded-full border-2 border-dashed border-white" />
-                </motion.div>
-              </div>
-            </div>
-
-            <div className="space-y-1.5 px-1">
-              <div className="flex items-center justify-between text-[11px]">
-                <div className="truncate">
-                  <p className="font-bold text-white truncate">Texas Sun</p>
-                  <p className="text-[9px] text-stone-400">Leon Bridges, Khruangbin</p>
-                </div>
-                <Disc className="w-4 h-4 text-emerald-400 animate-spin" />
-              </div>
-
-              <div className="w-full h-1.5 rounded-full bg-stone-800 overflow-hidden relative">
-                <div className="w-3/5 h-full bg-gradient-to-r from-rose-500 to-emerald-400 rounded-full" />
-              </div>
-              <div className="flex items-center justify-between text-[8px] font-mono text-stone-500">
-                <span>02:14</span>
-                <span className="text-emerald-400 font-bold">Both Listening</span>
-                <span>04:12</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[9px] font-mono text-stone-400 pt-1 border-t border-stone-800">
-            <span>You 🎧</span>
-            <span>Partner 🎧</span>
-          </div>
-        </div>
-      ),
+      title: "Mixtape Studio",
+      description: "Customize patterned Type-I cassette shells with spinning spools, handwritten Side-A J-cards, and shared playlists.",
+      screenContent: <RealMixtapePreview />,
     },
 
-    // 8. Between the Lines (AI Vibe Judge courtroom)
+    // 7. Between the Lines (Futuristic AI Vibe Judge Arbiter)
     {
       id: "between-the-lines",
-      badge: "AI COURTROOM",
-      badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
+      badge: "AI ARBITER",
+      badgeColor: "bg-stone-900 text-rose-200 border-stone-700",
       title: "Between the Lines",
-      description: "Bring your playful couples debates before an AI judge for a lighthearted verdict.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3.5 bg-[#FAF8F5] text-stone-900 font-sans text-xs select-none">
-          <div className="flex items-center justify-between text-[10px] font-mono text-stone-500">
-            <span className="text-indigo-600 font-bold flex items-center gap-1">
-              <Scale className="w-3 h-3" /> Courtroom for Two
-            </span>
-            <span>Case #108</span>
-          </div>
-
-          <div className="my-auto space-y-2.5">
-            <div className="p-2 rounded-xl bg-white border border-stone-200 shadow-2xs space-y-1">
-              <span className="text-[9px] font-mono text-stone-400 uppercase">THE DISPUTE:</span>
-              <p className="font-heading font-bold text-xs text-stone-900 leading-snug">
-                &ldquo;Who is responsible for the late night snack raids on call?&rdquo;
-              </p>
-            </div>
-
-            <div className="p-3 rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 space-y-2 text-center">
-              <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center mx-auto shadow-sm">
-                ⚖️
-              </div>
-              <div className="space-y-0.5">
-                <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white font-mono font-bold text-[9px] uppercase">
-                  VERDICT: 84% GUILTY (Partner)
-                </span>
-                <p className="text-[10px] font-sans font-medium text-stone-700 leading-tight pt-1">
-                  &ldquo;The Court orders Partner to send you surprise dessert on next date night.&rdquo;
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[9px] font-mono text-stone-500 pt-1">
-            <span>You: Objection sustained!</span>
-            <span className="text-indigo-600 font-bold">Judge AI Presiding</span>
-          </div>
-        </div>
-      ),
+      description: "Lock both sides privately before our AI Vibe Judge weighs the case and issues an impartial verdict and peace decree.",
+      screenContent: <FuturisticVibeJudgePreview />,
     },
 
-    // 9. Gratitude Jar
+    // 8. Gratitude Jar
     {
       id: "gratitude-jar",
       badge: "DAILY RITUAL",
       badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
       title: "Gratitude Jar",
-      description: "Fold daily origami lucky stars and parchment scrolls into a shared glass jar that grows richer over time.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#FFFDF9] via-[#FEFBF2] to-[#FEF3C7]/30 text-stone-900 font-sans text-xs select-none">
-          <div className="flex items-center justify-between text-[10px] font-mono text-amber-800">
-            <span className="font-bold flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-500" /> Gratitude Jar
-            </span>
-            <span className="bg-amber-200/60 px-2 py-0.5 rounded-full font-bold text-[9px]">
-              Our Star Jar
-            </span>
-          </div>
-
-          <div className="my-auto relative flex flex-col items-center">
-            <div className="relative w-36 h-40 flex items-center justify-center">
-              <svg viewBox="0 0 140 160" className="w-full h-full drop-shadow-md">
-                <rect x="40" y="8" width="60" height="14" rx="4" fill="#C29A6B" stroke="#9A7447" strokeWidth="1.5" />
-                <rect x="46" y="22" width="48" height="6" fill="#8F6B3E" />
-                <path
-                  d="M 46 28 L 30 50 C 20 65 20 140 30 150 C 40 155 100 155 110 150 C 120 140 120 65 110 50 L 94 28 Z"
-                  fill="#FFFFFF"
-                  fillOpacity="0.45"
-                  stroke="#CBD5E1"
-                  strokeWidth="2"
-                />
-                <path d="M 32 60 Q 26 100 32 140" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.8" />
-                <polygon points="55,130 58,138 66,138 60,143 62,151 55,146 48,151 50,143 44,138 52,138" fill="#FBBF24" />
-                <polygon points="85,125 88,133 96,133 90,138 92,146 85,141 78,146 80,138 74,133 82,133" fill="#F43F5E" />
-                <polygon points="70,105 73,113 81,113 75,118 77,126 70,121 63,126 65,118 59,113 67,113" fill="#A78BFA" />
-                <polygon points="48,95 51,103 59,103 53,108 55,116 48,111 41,116 43,108 37,103 45,103" fill="#34D399" />
-                <polygon points="92,95 95,103 103,103 97,108 99,116 92,111 85,116 87,108 81,103 89,103" fill="#38BDF8" />
-                <polygon points="70,72 73,80 81,80 75,85 77,93 70,88 63,93 65,85 59,80 67,80" fill="#F472B6" />
-              </svg>
-            </div>
-
-            <div className="mt-1 p-2.5 rounded-xl bg-white/95 border border-amber-200 shadow-md text-center max-w-[210px]">
-              <span className="text-[8px] font-mono text-amber-700 font-bold block uppercase">
-                Partner&apos;s Star From Today
-              </span>
-              <p className="font-sans text-[10px] text-stone-800 leading-snug pt-0.5">
-                &ldquo;When you fell asleep on our call and I could just hear you breathing peacefully.&rdquo;
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[9px] font-mono text-amber-900 pt-1">
-            <span>Fold tomorrow&apos;s star ✦</span>
-            <span className="font-bold">Synced Live</span>
-          </div>
-        </div>
-      ),
+      description: "Fold daily gratitude slips into your shared glass jar and draw a random memory whenever you need warmth.",
+      screenContent: <GratitudeJarPreview />,
     },
 
-    // 10. Daily Mood Sanctuary & Distance Compass
+    // 9. Daily Mood Sanctuary & Distance Compass
     {
       id: "daily-sanctuary",
       badge: "DISTANCE COMPASS",
       badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
       title: "Daily Mood Sanctuary",
-      description: "Track each other's live local weather, timezones, and emotional battery with synchronized ambient light orbs.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#F0F9FF] via-[#E6F4FE] to-[#DCEEFC] text-stone-900 font-sans text-xs select-none">
-          <div className="flex items-center justify-between text-[10px] font-mono text-sky-800">
-            <span className="font-bold flex items-center gap-1">
-              <Compass className="w-3 h-3 text-sky-600" /> Connected for Two
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-sky-200/80 font-bold text-[9px]">
-              Live Sync
-            </span>
-          </div>
-
-          <div className="my-auto space-y-2">
-            <div className="p-2.5 rounded-2xl bg-white/95 border border-sky-200 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-heading font-black text-xs text-stone-900 flex items-center gap-1">
-                  <Sun className="w-3.5 h-3.5 text-amber-500" /> Your City
-                </span>
-                <span className="text-[10px] font-mono font-bold text-stone-700">31°C · Sunny</span>
-              </div>
-              <div className="flex items-center justify-between text-[9px] font-mono">
-                <span className="text-stone-500">Your mood:</span>
-                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">
-                  Missing you 🥺
-                </span>
-              </div>
-            </div>
-
-            <div className="p-2.5 rounded-2xl bg-white/95 border border-sky-200 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-heading font-black text-xs text-stone-900 flex items-center gap-1">
-                  <Snowflake className="w-3.5 h-3.5 text-sky-500" /> Partner&apos;s City
-                </span>
-                <span className="text-[10px] font-mono font-bold text-stone-700">18°C · Gentle Breeze</span>
-              </div>
-              <div className="flex items-center justify-between text-[9px] font-mono">
-                <span className="text-stone-500">Partner&apos;s mood:</span>
-                <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold">
-                  Warm tea &amp; cozy ☕
-                </span>
-              </div>
-            </div>
-
-            <div className="p-2 rounded-xl bg-gradient-to-r from-rose-50 to-sky-50 border border-stone-200 text-center">
-              <div className="flex items-center justify-between text-[9px] font-mono font-bold text-stone-700 pb-1">
-                <span>Love Battery</span>
-                <span className="text-rose-600">100% Fully Charged ♡</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-stone-200 overflow-hidden">
-                <div className="w-full h-full bg-gradient-to-r from-rose-500 via-purple-500 to-sky-500" />
-              </div>
-            </div>
-          </div>
-
-          <div className="text-center text-[9px] font-mono text-sky-700 font-bold">
-            Synchronized in real-time across both screens
-          </div>
-        </div>
-      ),
+      description: "Track each other's live local weather, timezones, and emotional battery across any distance.",
+      screenContent: <DailySanctuaryPreview />,
     },
   ];
 
@@ -1268,7 +738,7 @@ function ActivitiesCarousel() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
         <div className="space-y-3 max-w-2xl">
           <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase">
-            EXPLORE PAIRFECT
+            AUTHENTIC PAIRFECT ACTIVITIES
           </p>
           <h2 className="text-3xl sm:text-5xl font-heading font-black text-stone-900 tracking-tight">
             Pick tonight&apos;s{" "}
@@ -1277,27 +747,27 @@ function ActivitiesCarousel() {
             </span>
           </h2>
           <p className="text-sm sm:text-base font-sans text-stone-600 leading-relaxed">
-            A preview of the things you can do together. Choose an activity to open the full experience.
+            Real screens from our games and studios. Open a private room, send your partner the 4-digit code, and experience your dates in real-time.
           </p>
         </div>
 
-        {/* Circular Arrow Navigation */}
+        {/* Circular Arrow Navigation (Pikaicons) */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={scrollLeft}
-            className="w-11 h-11 rounded-full border border-stone-300 bg-white hover:bg-stone-100 active:scale-95 flex items-center justify-center text-stone-800 shadow-xs transition-all cursor-pointer"
+            className="w-11 h-11 rounded-full border border-stone-300 bg-white hover:bg-stone-100 active:scale-[0.95] flex items-center justify-center text-stone-800 shadow-xs transition-all cursor-pointer"
             aria-label="Previous activity"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={18} />
           </button>
           <button
             type="button"
             onClick={scrollRight}
-            className="w-11 h-11 rounded-full border border-stone-300 bg-white hover:bg-stone-100 active:scale-95 flex items-center justify-center text-stone-800 shadow-xs transition-all cursor-pointer"
+            className="w-11 h-11 rounded-full border border-stone-300 bg-white hover:bg-stone-100 active:scale-[0.95] flex items-center justify-center text-stone-800 shadow-xs transition-all cursor-pointer"
             aria-label="Next activity"
           >
-            <ChevronRight className="w-5 h-5" />
+            <PikaIcon icon={ArrowRightDuoStrokeIcon} size={18} />
           </button>
         </div>
       </div>
@@ -1381,91 +851,99 @@ function ClothespinClip({ color = "#F59E0B" }: { color?: string }) {
 
 function FreshOutOfTheBoothClothesline() {
   const [isPlaying, setIsPlaying] = useState(true);
+  const mobileRailRef = useRef<HTMLDivElement>(null);
 
-  const baseAngles = [-3.2, 2.6, -1.9, 3.4, -2.5, 2.1];
+  const baseAngles = [-2.8, 2.2, -1.7, 2.9, -2.2, 1.9];
   const clipColors = ["#F43F5E", "#38BDF8", "#F59E0B", "#FB7185", "#10B981", "#64748B"];
+
+  const scrollMobileRail = (dir: -1 | 1) => {
+    if (!mobileRailRef.current) return;
+    mobileRailRef.current.scrollBy({ left: dir * 188, behavior: "smooth" });
+  };
+
+  const stripImgSizes = "(max-width: 640px) 152px, 176px";
 
   const strips = [
     {
       id: "ticket",
-      pegColor: "bg-rose-400",
+      label: "Boarding Ticket 4-cut strip",
       content: (
-        <div className="w-44 bg-[#F8FAFC] border border-stone-300 p-2.5 rounded-sm shadow-md text-stone-900 font-mono text-[9px] space-y-1.5">
+        <div className="w-[152px] sm:w-44 bg-[#F8FAFC] border border-stone-300 p-2 sm:p-2.5 rounded-sm shadow-md text-stone-900 font-mono text-[8.5px] sm:text-[9px] space-y-1.5">
           <div className="border-b border-stone-300 pb-1 flex items-center justify-between">
-            <span className="font-bold tracking-wider">BOARDING TICKET</span>
-            <span className="text-rose-500 font-bold">YOUR♥HEART</span>
+            <span className="font-bold tracking-wider">BOARDING</span>
+            <span className="text-rose-500 font-bold">FOR TWO</span>
           </div>
           <div className="relative aspect-4/3 rounded bg-stone-200 overflow-hidden">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 1" fill className="object-cover" />
+            <Image src="/booth/couple-heart.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-stone-200 overflow-hidden">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill className="object-cover" />
+            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-stone-200 overflow-hidden">
-            <Image src="/booth/couple-reunion.jpg" alt="Pose 3" fill className="object-cover" />
+            <Image src="/booth/couple-reunion.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="pt-1 border-t border-dashed border-stone-400 flex items-center justify-between text-[8px] text-stone-500">
             <span>PAIRFECT</span>
-            <span className="font-bold text-stone-900">FOR TWO</span>
+            <span className="font-bold text-stone-900">STUDIO</span>
           </div>
         </div>
       ),
     },
     {
       id: "blue-gingham",
-      pegColor: "bg-sky-400",
+      label: "Sky Club 4-cut strip",
       content: (
-        <div className="w-44 bg-[#E0F2FE] border-2 border-sky-300 p-2 rounded-sm shadow-md space-y-1.5">
+        <div className="w-[152px] sm:w-44 bg-[#E0F2FE] border-2 border-sky-300 p-2 rounded-sm shadow-md space-y-1.5">
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-sky-200">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 1" fill className="object-cover" />
+            <Image src="/booth/couple-peace.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-sky-200">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 2" fill className="object-cover" />
+            <Image src="/booth/couple-heart.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-sky-200">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 3" fill className="object-cover" />
+            <Image src="/booth/couple-cozy.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
           </div>
-          <div className="pt-1 text-center font-mono text-[9px] text-sky-800 font-bold">
-            ♡ Pairfect Club · 2026
+          <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-sky-800 font-bold">
+            Pairfect Club · 2026
           </div>
         </div>
       ),
     },
     {
       id: "yellow-polka",
-      pegColor: "bg-amber-400",
+      label: "Sunshine Daze 4-cut strip",
       content: (
-        <div className="w-44 bg-[#FEF3C7] border-2 border-amber-300 p-2 rounded-sm shadow-md space-y-1.5">
+        <div className="w-[152px] sm:w-44 bg-[#FEF3C7] border-2 border-amber-300 p-2 rounded-sm shadow-md space-y-1.5">
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-amber-200">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 1" fill className="object-cover" />
+            <Image src="/booth/couple-cozy.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-amber-200">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill className="object-cover" />
+            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-amber-200">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 3" fill className="object-cover" />
+            <Image src="/booth/couple-heart.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
           </div>
-          <div className="pt-1 text-center font-mono text-[9px] text-amber-800 font-bold">
-            ✿ Sunshine Daze
+          <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-amber-800 font-bold">
+            Sunshine Daze
           </div>
         </div>
       ),
     },
     {
       id: "red-tweed",
-      pegColor: "bg-rose-500",
+      label: "Sweetheart Rose 4-cut strip",
       content: (
-        <div className="w-44 bg-[#FFE4E6] border-2 border-rose-400 p-2 rounded-sm shadow-md space-y-1.5">
+        <div className="w-[152px] sm:w-44 bg-[#FFE4E6] border-2 border-rose-400 p-2 rounded-sm shadow-md space-y-1.5">
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-rose-300">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 1" fill className="object-cover" />
+            <Image src="/booth/couple-heart.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-rose-300">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 2" fill className="object-cover" />
+            <Image src="/booth/couple-cozy.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-rose-300">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 3" fill className="object-cover" />
+            <Image src="/booth/couple-peace.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
           </div>
-          <div className="pt-1 text-center font-mono text-[9px] text-rose-800 font-bold">
+          <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-rose-800 font-bold">
             PAIRFECT · SWEETHEART
           </div>
         </div>
@@ -1473,39 +951,39 @@ function FreshOutOfTheBoothClothesline() {
     },
     {
       id: "sage-green",
-      pegColor: "bg-emerald-400",
+      label: "Matcha Afternoon 4-cut strip",
       content: (
-        <div className="w-44 bg-[#DCFCE7] border-2 border-emerald-300 p-2 rounded-sm shadow-md space-y-1.5">
+        <div className="w-[152px] sm:w-44 bg-[#DCFCE7] border-2 border-emerald-300 p-2 rounded-sm shadow-md space-y-1.5">
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-emerald-200">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 1" fill className="object-cover" />
+            <Image src="/booth/couple-peace.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-emerald-200">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 2" fill className="object-cover" />
+            <Image src="/booth/couple-heart.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
           </div>
           <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-emerald-200">
-            <Image src="/booth/couple-reunion.jpg" alt="Pose 3" fill className="object-cover" />
+            <Image src="/booth/couple-reunion.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
           </div>
-          <div className="pt-1 text-center font-mono text-[9px] text-emerald-800 font-bold">
-            🌿 Matcha Afternoon
+          <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-emerald-800 font-bold">
+            Matcha Afternoon
           </div>
         </div>
       ),
     },
     {
       id: "minimalist",
-      pegColor: "bg-stone-800",
+      label: "Monochrome 35mm strip",
       content: (
-        <div className="w-44 bg-stone-900 border-2 border-stone-800 p-2 rounded-sm shadow-md text-white space-y-1.5">
+        <div className="w-[152px] sm:w-44 bg-stone-900 border-2 border-stone-800 p-2 rounded-sm shadow-md text-white space-y-1.5">
           <div className="relative aspect-4/3 rounded bg-stone-800 overflow-hidden">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 1" fill className="object-cover grayscale contrast-125" />
+            <Image src="/booth/couple-cozy.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover grayscale contrast-125" />
           </div>
           <div className="relative aspect-4/3 rounded bg-stone-800 overflow-hidden">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill className="object-cover grayscale contrast-125" />
+            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover grayscale contrast-125" />
           </div>
           <div className="relative aspect-4/3 rounded bg-stone-800 overflow-hidden">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 3" fill className="object-cover grayscale contrast-125" />
+            <Image src="/booth/couple-heart.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover grayscale contrast-125" />
           </div>
-          <div className="pt-1 text-center font-mono text-[9px] text-stone-400 font-bold uppercase tracking-widest">
+          <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-stone-400 font-bold uppercase tracking-widest">
             pairfect.site
           </div>
         </div>
@@ -1513,13 +991,60 @@ function FreshOutOfTheBoothClothesline() {
     },
   ];
 
+  const renderHangingStrip = (
+    strip: (typeof strips)[number],
+    idx: number,
+    isMobile: boolean
+  ) => {
+    const angle = baseAngles[idx % baseAngles.length];
+    const clipColor = clipColors[idx % clipColors.length];
+
+    return (
+      <Link
+        key={`${isMobile ? "mob" : "desk"}-${strip.id}-${idx}`}
+        href="/photo-booth"
+        aria-label={`Open photobooth with ${strip.label}`}
+        className={`relative flex flex-col items-center shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] rounded-lg ${
+          isMobile ? "snap-start" : ""
+        }`}
+      >
+        {/* SVG Clothespin gripping directly onto the twine wire */}
+        <ClothespinClip color={clipColor} />
+
+        {/* Hanging strip with gentle breeze sway */}
+        <motion.div
+          style={{ transformOrigin: "top center" }}
+          animate={
+            isPlaying && !isMobile
+              ? { rotate: [angle - 1.1, angle + 1.1, angle - 1.1] }
+              : { rotate: isMobile ? angle * 0.6 : angle }
+          }
+          transition={{
+            duration: 3.6 + (idx % 3) * 0.45,
+            repeat: isPlaying && !isMobile ? Infinity : 0,
+            ease: "easeInOut",
+          }}
+          whileHover={{
+            scale: 1.04,
+            y: -6,
+            rotate: angle * 0.15,
+            transition: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
+          }}
+          className="relative z-10 drop-shadow-[0_12px_22px_rgba(36,20,30,0.16)]"
+        >
+          {strip.content}
+        </motion.div>
+      </Link>
+    );
+  };
+
   return (
-    <section className="w-full py-16 bg-gradient-to-b from-[#FFF7F9] via-[#FFFFFF] to-[#F8FAFC] border-y border-stone-200 relative overflow-hidden select-none">
+    <section className="w-full py-14 sm:py-16 bg-gradient-to-b from-[#FFF7F9] via-[#FFFFFF] to-[#F8FAFC] border-y border-stone-200 relative overflow-hidden select-none">
       {/* Subtle Sky Blue Grid Accent */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:32px_32px] opacity-40 pointer-events-none" />
 
       {/* Header Container */}
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 relative z-10">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12 relative z-10">
         <div className="space-y-3 max-w-xl">
           <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase">
             FRESH OUT OF THE PHOTOBOOTH
@@ -1532,13 +1057,13 @@ function FreshOutOfTheBoothClothesline() {
             .
           </h2>
           <p className="text-sm sm:text-base font-sans text-stone-600">
-            Authentic studio frames designed for two screens. Tap any frame to open the photobooth together.
+            Authentic studio frames designed for two screens. Tap any strip to step into the photobooth together.
           </p>
         </div>
 
-        {/* Feature Highlights & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-6 shrink-0">
-          <div className="flex items-center gap-6 text-xs font-mono">
+        {/* Feature Highlights & Responsive Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 shrink-0">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               <span className="font-bold text-stone-700">Dual Sync Shutter</span>
@@ -1552,86 +1077,89 @@ function FreshOutOfTheBoothClothesline() {
           <div className="flex items-center gap-2">
             <Link
               href="/photo-booth"
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] hover:opacity-95 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Open the photobooth ▷</span>
+              <PikaIcon icon={CameraDuoStrokeIcon} size={14} />
+              <span>Open photobooth</span>
             </Link>
+
+            {/* Desktop Play/Pause (freezes marquee in place) */}
             <button
               type="button"
-              onClick={() => setIsPlaying(!isPlaying)}
-              className="w-10 h-10 rounded-full border border-stone-300 bg-white hover:bg-stone-100 flex items-center justify-center text-stone-700 shadow-2xs transition-colors cursor-pointer"
-              aria-label={isPlaying ? "Pause ticker" : "Play ticker"}
+              onClick={() => setIsPlaying((p) => !p)}
+              className="hidden md:flex w-10 h-10 rounded-full border border-stone-300 bg-white hover:bg-stone-100 active:scale-95 items-center justify-center text-stone-700 shadow-2xs transition-all cursor-pointer"
+              aria-label={isPlaying ? "Pause clothesline motion" : "Play clothesline motion"}
             >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-stone-700" />}
+              <PikaIcon
+                icon={isPlaying ? PauseCircleDuoStrokeIcon : PlayCircleDuoStrokeIcon}
+                size={18}
+              />
             </button>
+
+            {/* Mobile Thumb Controls for Swipeable Clothesline */}
+            <div className="flex md:hidden items-center gap-1.5 ml-auto">
+              <button
+                type="button"
+                onClick={() => scrollMobileRail(-1)}
+                className="w-9 h-9 rounded-full border border-stone-300 bg-white active:scale-95 flex items-center justify-center text-stone-700 shadow-2xs"
+                aria-label="Previous photostrip"
+              >
+                <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollMobileRail(1)}
+                className="w-9 h-9 rounded-full border border-stone-300 bg-white active:scale-95 flex items-center justify-center text-stone-700 shadow-2xs"
+                aria-label="Next photostrip"
+              >
+                <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* The Clothesline Wire and Hanging Strips Container */}
-      <div className="relative w-full overflow-hidden pt-4 pb-12 relative z-10">
-        {/* Wall Eyelets and Sagging Twine Line */}
-        <div className="relative w-full max-w-[1360px] mx-auto px-4 mb-2">
-          {/* Left Wall Brass Eyelet */}
-          <div className="absolute left-2 top-[22px] w-4 h-4 rounded-full border-2 border-amber-700 bg-amber-200 shadow-xs flex items-center justify-center z-20">
-            <div className="w-1.5 h-1.5 rounded-full bg-stone-800" />
-          </div>
-          {/* Braided Twine Cord */}
-          <div className="w-full h-[3px] bg-gradient-to-r from-stone-400 via-stone-300 to-stone-400 shadow-[0_2px_4px_rgba(0,0,0,0.15)] relative">
-            <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,#A8A29E,#A8A29E_3px,#D6D3D1_3px,#D6D3D1_6px)] opacity-60" />
-          </div>
-          {/* Right Wall Brass Eyelet */}
-          <div className="absolute right-2 top-[22px] w-4 h-4 rounded-full border-2 border-amber-700 bg-amber-200 shadow-xs flex items-center justify-center z-20">
-            <div className="w-1.5 h-1.5 rounded-full bg-stone-800" />
+      <div className="relative w-full pt-2 pb-10 sm:pb-12 z-10">
+        {/* Continuous Full-Bleed Braided Twine Cord + Properly Aligned Brass Wall Eyelets */}
+        <div className="pointer-events-none absolute inset-x-0 top-[14px] z-10">
+          <div className="relative w-full px-3 sm:px-6 flex items-center">
+            <div className="w-3.5 h-3.5 rounded-full border-2 border-amber-700 bg-amber-200 shadow-xs flex items-center justify-center shrink-0 z-20">
+              <div className="w-1 h-1 rounded-full bg-stone-800" />
+            </div>
+            <div className="flex-1 h-[3px] -mx-1 bg-gradient-to-r from-stone-400 via-stone-300 to-stone-400 shadow-[0_2px_4px_rgba(0,0,0,0.16)] relative">
+              <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,#A8A29E,#A8A29E_3px,#D6D3D1_3px,#D6D3D1_6px)] opacity-70" />
+            </div>
+            <div className="w-3.5 h-3.5 rounded-full border-2 border-amber-700 bg-amber-200 shadow-xs flex items-center justify-center shrink-0 z-20">
+              <div className="w-1 h-1 rounded-full bg-stone-800" />
+            </div>
           </div>
         </div>
 
+        {/* Mobile (< md): Native Touch-Swipeable Horizontal Rail (zero clipping, 1:1 finger tracking) */}
         <div
-          className={`flex items-start gap-12 whitespace-nowrap pl-6 ${isPlaying ? "animate-marquee" : ""}`}
-          style={{ width: "max-content" }}
+          ref={mobileRailRef}
+          className="flex md:hidden items-start gap-5 overflow-x-auto snap-x snap-mandatory touch-pan-x no-scrollbar px-5 pt-0.5 pb-4"
         >
-          {strips.concat(strips).map((strip, idx) => {
-            const angle = baseAngles[idx % baseAngles.length];
-            const clipColor = clipColors[idx % clipColors.length];
+          {strips.map((strip, idx) => renderHangingStrip(strip, idx, true))}
+        </div>
+        <p className="md:hidden text-center font-mono text-[10px] text-stone-500 mt-1">
+          Swipe strips left or right · tap any strip to open booth
+        </p>
 
-            return (
-              <div
-                key={`${strip.id}-${idx}`}
-                className="relative flex flex-col items-center pt-2"
-              >
-                {/* SVG Clothespin Clip Clamping the Wire and Top Edge */}
-                <ClothespinClip color={clipColor} />
-
-                {/* Photo Strip Hanging with Physics Tilt and Breeze Sway */}
-                <motion.div
-                  style={{ transformOrigin: "top center" }}
-                  animate={
-                    isPlaying
-                      ? {
-                          rotate: [angle - 1.2, angle + 1.2, angle - 1.2],
-                        }
-                      : {
-                          rotate: angle,
-                        }
-                  }
-                  transition={{
-                    duration: 3.5 + (idx % 3) * 0.4,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  whileHover={{
-                    scale: 1.05,
-                    y: -8,
-                    rotate: angle * 0.2,
-                    transition: { duration: 0.2 },
-                  }}
-                  className="relative z-10 transition-shadow drop-shadow-[0_12px_22px_rgba(0,0,0,0.16)]"
-                >
-                  {strip.content}
-                </motion.div>
-              </div>
-            );
-          })}
+        {/* Desktop (md+): Seamless GPU-Composited Infinite Marquee (pauses in place on hover or button) */}
+        <div className="hidden md:block w-full overflow-hidden pt-0.5 pb-4">
+          <div
+            className="flex items-start gap-10 pl-10 animate-clothesline-marquee"
+            style={{
+              width: "max-content",
+              animationPlayState: isPlaying ? "running" : "paused",
+            }}
+          >
+            {strips.concat(strips).map((strip, idx) =>
+              renderHangingStrip(strip, idx, false)
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -1639,46 +1167,62 @@ function FreshOutOfTheBoothClothesline() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   5. INTERACTIVE DRAGGABLE KEEPSAKE FRIDGE SECTION
-   ════════════════════════════════════════════════════════════════════════ */
-/* ════════════════════════════════════════════════════════════════════════
-   6. PRIVATE & ENCRYPTED SANCTUARY SECTION
+   5. PRIVATE & ENCRYPTED SANCTUARY SECTION (With BorderBeam & Pairfect IP)
    ════════════════════════════════════════════════════════════════════════ */
 function PrivateSanctuarySection() {
   return (
-    <section className="py-12 px-4 sm:px-6 max-w-[1100px] mx-auto select-none">
-      <div className="rounded-3xl bg-gradient-to-br from-[#FFF5F8] via-white to-[#F0F7FF] border border-stone-200 shadow-md p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden">
-        {/* Subtle Sky Blue Grid Accent */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:24px_24px] opacity-40 pointer-events-none" />
+    <section className="py-14 px-4 sm:px-6 max-w-[1100px] mx-auto select-none">
+      <BorderBeam
+        size="md"
+        colorVariant="candy"
+        theme="light"
+        duration={6.5}
+        strength={0.55}
+        borderRadius={24}
+        className="w-full"
+      >
+        <div className="w-full rounded-3xl bg-gradient-to-br from-[#FFF5F8] via-white to-[#F0F7FF] border border-[#F5CAD6]/80 shadow-md p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden">
+          {/* Subtle Sky Blue Grid Accent */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:24px_24px] opacity-40 pointer-events-none" />
 
-        <div className="space-y-3 max-w-xl relative z-10">
-          <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase">
-            PRIVATE &amp; ENCRYPTED
-          </p>
-          <h3 className="text-2xl sm:text-4xl font-heading font-black text-stone-900 tracking-tight leading-tight">
-            Just the two of you,{" "}
-            <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
-              no third wheels
-            </span>
-            .
-          </h3>
-          <p className="text-xs sm:text-sm font-sans text-stone-600 leading-relaxed">
-            Share a private space with your partner for letters, voice notes, and memories. Community stories are shared separately when you choose to publish them.
-          </p>
-        </div>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5 max-w-2xl relative z-10">
+            <CoupleBeansMascot
+              className="w-24 h-20 sm:w-28 sm:h-24 shrink-0 mx-0"
+              interactive
+            />
+            <div className="space-y-2.5">
+              <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase inline-flex items-center gap-1.5">
+                <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-rose-500" />
+                PRIVATE &amp; ENCRYPTED
+              </p>
+              <h3 className="text-2xl sm:text-4xl font-heading font-black text-stone-900 tracking-tight leading-tight">
+                Just the two of you,{" "}
+                <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
+                  no third wheels
+                </span>
+                .
+              </h3>
+              <p className="text-xs sm:text-sm font-sans text-stone-600 leading-relaxed">
+                Invite-only rooms, end-to-end encrypted letters and whispers, zero public feeds, and zero ads. Your relationship belongs to you, not an algorithm.
+              </p>
+            </div>
+          </div>
 
-        <div className="flex flex-col items-start md:items-end gap-2 shrink-0 relative z-10">
-          <Link
-            href="/onboarding"
-            className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] hover:opacity-95 text-white font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md transition-all cursor-pointer"
-          >
-            Open Your Room ▷
-          </Link>
-          <p className="text-[11px] font-mono text-stone-500 flex items-center gap-1.5">
-            <span>🔒</span> Invite your partner with a private link
-          </p>
+          <div className="flex flex-col items-start md:items-end gap-2 shrink-0 relative z-10">
+            <Link
+              href="/onboarding"
+              className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
+            >
+              <span>Open Your Room</span>
+              <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
+            </Link>
+            <p className="text-[11px] font-mono text-stone-500 flex items-center gap-1.5">
+              <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className="text-rose-500" />
+              Private 4-digit room code
+            </p>
+          </div>
         </div>
-      </div>
+      </BorderBeam>
     </section>
   );
 }
@@ -1692,19 +1236,19 @@ function FaqSection() {
   const faqs = [
     {
       q: "What games and activities can we experience on Pairfect?",
-      a: "Take photo strips, arrange digital bouquets, send love letters and voice notes, collect gratitude notes, or play games such as Love Match, IQ Duel, and Riddle Night. You can play together live or leave something for your partner to open later.",
+      a: "Pairfect features a rich suite of live shared activities: the synchronized 4-cut online photobooth, Botanical Floral Studio, Wax-Sealed Love Letters, IQ Duel, Between the Lines courtroom, Gratitude Jar, Mixtape Studio, Daily Mood Sanctuary, Love Roulette, Collaborative Canvas, Love Match, Riddle Night, and more. All activities run live in your private room at the exact same moment, so you are playing together in real-time, not texting back and forth.",
     },
     {
       q: "Is Pairfect free to play together?",
-      a: "The photobooth is free, including photo strip downloads. Some activities have free limits or require Plus. Visit the passes page to see the available plans and what each includes.",
+      a: "Yes, core activities, live games, and the online photobooth are free to enjoy together. We offer a Plus membership for couples who want unlimited high-definition photo downloads, custom sticker packs, and exclusive date themes.",
     },
     {
       q: "How does a real-time online date work?",
-      a: "Create your shared space and send your partner the full invitation link. Once connected, choose an activity together. The photobooth and some games also have their own room invitations.",
+      a: "One partner creates a room and receives a private 4-digit code. Share the code or invite link with your partner. The instant they join, both your screens connect in real-time: you can see each other's live poses, drawing strokes, answers, and quiz choices as they happen.",
     },
     {
       q: "Do we need to install an app from an app store?",
-      a: "Open Pairfect in your phone or desktop browser. The photobooth needs camera permission, and recording voice notes needs microphone permission.",
+      a: "No installation is required. Pairfect is a fast, responsive web application that works directly inside any mobile or desktop browser (Safari, Chrome, Firefox, Edge). You can also add it to your phone home screen with one tap for a full-screen native experience.",
     },
   ];
 
@@ -1727,8 +1271,11 @@ function FaqSection() {
                 <span className="font-heading font-bold text-base sm:text-lg text-stone-900 group-hover:text-rose-600 transition-colors">
                   {faq.q}
                 </span>
-                <span className="text-stone-400 group-hover:text-stone-900 font-mono text-sm ml-4">
-                  {isOpen ? "×" : "+"}
+                <span className="text-stone-400 group-hover:text-stone-900 ml-4 shrink-0">
+                  <PikaIcon
+                    icon={isOpen ? MultipleCrossCancelDuoStrokeIcon : PlusDuoStrokeIcon}
+                    size={16}
+                  />
                 </span>
               </button>
               <AnimatePresence>
@@ -1784,7 +1331,7 @@ export default function LandingContent() {
             </div>
 
             <div className="hidden md:inline-flex items-center gap-1.5 text-white/90 text-xs font-medium ml-4">
-              <span>♡</span>
+              <PikaIcon icon={HeartDuoStrokeIcon} size={13} />
               <span>Real dates, letters &amp; games for couples</span>
             </div>
 
@@ -1794,35 +1341,24 @@ export default function LandingContent() {
               className="absolute right-4 top-1/2 -translate-y-1/2 text-white/80 hover:text-white cursor-pointer"
               aria-label="Dismiss banner"
             >
-              <X className="w-3.5 h-3.5" />
+              <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={15} />
             </button>
           </div>
         </div>
       )}
 
-      {/* Clean White Sticky Navbar with Pairfect Logo */}
+      {/* Clean White Sticky Navbar with Pairfect IP Mascot */}
       <header className="w-full bg-white/95 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-40">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between">
-          {/* Logo with official Pairfect emblem and dots */}
-          <Link href="/" className="flex items-center gap-2.5 group select-none shrink-0">
-            <Image
-              src="/logo-book.png"
-              alt="Pairfect Logo"
-              width={32}
-              height={32}
-              className="rounded-lg object-contain shadow-xs transition-transform group-hover:scale-105"
-              priority
-            />
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-3 flex items-center justify-between">
+          {/* Logo with official Pairfect CoupleBeans IP */}
+          <Link href="/" className="flex items-center gap-2 group select-none shrink-0">
+            <CoupleBeansMascot interactive={false} className="w-10 h-8 mx-0 shrink-0" />
             <span className="font-heading font-black text-2xl tracking-tight text-stone-900 group-hover:text-rose-600 transition-colors">
               pairfect
             </span>
-            <div className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FF5E8E] group-hover:scale-125 transition-transform" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#4F86F7] group-hover:scale-125 transition-transform" />
-            </div>
           </Link>
 
-          {/* Navigation Links (Shop and 30s Film removed) */}
+          {/* Navigation Links */}
           <nav className="hidden lg:flex items-center space-x-7 text-xs font-mono font-bold text-stone-600 uppercase tracking-wider">
             <a href="#activities" className="hover:text-stone-900 transition-colors">
               Activities
@@ -1842,8 +1378,8 @@ export default function LandingContent() {
             <a href="#faq" className="hover:text-stone-900 transition-colors">
               FAQ
             </a>
-            <Link href="/profile" className="hover:text-stone-900 transition-colors flex items-center gap-1">
-              <User className="w-3.5 h-3.5" />
+            <Link href="/profile" className="hover:text-stone-900 transition-colors flex items-center gap-1.5">
+              <PikaIcon icon={UserCircleDuoStrokeIcon} size={15} />
               <span>Profile</span>
             </Link>
           </nav>
@@ -1858,9 +1394,10 @@ export default function LandingContent() {
             </Link>
             <Link
               href="/play"
-              className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all flex items-center gap-1 cursor-pointer shrink-0"
+              className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <span>Browse activities ▷</span>
+              <span>Browse activities</span>
+              <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
             </Link>
           </div>
         </div>
@@ -1877,20 +1414,16 @@ export default function LandingContent() {
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
 
-            {/* Left Column: Headlines, Interactive Cursors, CTAs */}
+            {/* Left Column: Pairfect IP, Headlines, Interactive Cursors, CTAs */}
             <div className="lg:col-span-7 space-y-6 text-left relative">
 
-              {/* Top Pill Badges */}
-              <div className="flex flex-wrap items-center gap-2.5">
+              {/* Top Sanctuary Badge + Pairfect CoupleBeans Main Character IP */}
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-mono text-xs font-bold uppercase tracking-wider">
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
                   <span>DIGITAL SANCTUARY · FOR TWO</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-sky-300 text-sky-700 bg-sky-50/70 font-mono text-xs">
-                  <span>✨</span>
-                  <span>Real-time dates, letters &amp; photobooth</span>
-                  <span>✨</span>
-                </div>
+                <CoupleBeansMascot className="w-16 h-12 mx-0 shrink-0" interactive />
               </div>
 
               {/* H1 with Gradient & Interactive Floating Partner Cursors */}
@@ -1928,15 +1461,17 @@ export default function LandingContent() {
                 <div className="flex flex-wrap items-center gap-3">
                   <a
                     href="#activities"
-                    className="px-6 sm:px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 text-white font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="px-6 sm:px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-2 cursor-pointer"
                   >
-                    <span>Pick an activity ▷</span>
+                    <span>Pick an activity</span>
+                    <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
                   </a>
                   <Link
                     href="/photo-booth"
-                    className="px-6 sm:px-7 py-3.5 rounded-xl border-2 border-stone-900 bg-white hover:bg-stone-50 text-stone-900 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer"
+                    className="px-6 sm:px-7 py-3.5 rounded-xl border-2 border-stone-900 bg-white hover:bg-stone-50 active:scale-[0.97] text-stone-900 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer inline-flex items-center gap-2"
                   >
-                    Open the photobooth
+                    <PikaIcon icon={CameraDuoStrokeIcon} size={15} className="text-rose-500" />
+                    <span>Open photobooth</span>
                   </Link>
                 </div>
 
@@ -1960,8 +1495,9 @@ export default function LandingContent() {
               <div className="pt-6 space-y-2">
                 <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-stone-500">
                   <span className="font-bold text-stone-700">WORKS EVERYWHERE</span>
-                  <span className="flex items-center gap-1 text-stone-700 font-medium">
-                    <Globe className="w-3.5 h-3.5 text-sky-500" /> Web Browser · Safari, Chrome &amp; Edge
+                  <span className="flex items-center gap-1.5 text-stone-700 font-medium">
+                    <PikaIcon icon={GlobeDuoStrokeIcon} size={14} className="text-sky-500" />
+                    Web Browser · Safari, Chrome &amp; Edge
                   </span>
                   <span>·</span>
                   <span className="text-rose-600 font-medium">Zero install required</span>
@@ -1990,7 +1526,7 @@ export default function LandingContent() {
         </div>
       </section>
 
-      {/* Curated Activities Carousel Section (10 Genuine Features) */}
+      {/* Curated Activities Carousel Section (9 Genuine Features) */}
       <ActivitiesCarousel />
 
       {/* Fresh Out of The Booth Clothesline */}
@@ -2005,23 +1541,13 @@ export default function LandingContent() {
       {/* Clean, Honest Footer Aligned with Pairfect Policies */}
       <footer className="border-t border-stone-200 py-12 px-4 sm:px-8 bg-white select-none">
         <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
-          {/* Logo & Honest Commitment */}
+          {/* Logo & Pairfect Main IP */}
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <Image
-                src="/logo-book.png"
-                alt="Pairfect Logo"
-                width={28}
-                height={28}
-                className="rounded-md object-contain transition-transform group-hover:scale-105"
-              />
+            <Link href="/" className="flex items-center gap-2 shrink-0 group">
+              <CoupleBeansMascot interactive={false} className="w-10 h-8 mx-0 shrink-0" />
               <span className="font-heading font-black text-xl tracking-tight text-stone-900 group-hover:text-rose-600 transition-colors">
                 pairfect
               </span>
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#FF5E8E]" />
-                <span className="w-2 h-2 rounded-full bg-[#4F86F7]" />
-              </div>
             </Link>
             <div className="hidden sm:block h-4 w-px bg-stone-300" />
             <p className="text-xs text-stone-500 font-sans">
@@ -2029,7 +1555,7 @@ export default function LandingContent() {
             </p>
           </div>
 
-          {/* Genuine & Relevant Links (No fake blog or dead routes) */}
+          {/* Genuine & Relevant Links (No fake features or dead routes) */}
           <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs font-mono text-stone-600">
             <Link href="/privacy" className="hover:text-rose-600 transition-colors">
               Privacy &amp; Terms

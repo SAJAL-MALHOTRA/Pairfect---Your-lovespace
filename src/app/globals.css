@@ -978,6 +978,25 @@ textarea.input-warm {
   animation: clothesline-sway 5s ease-in-out infinite 1s;
 }
 
+/* Seamless GPU-composited clothesline marquee */
+@keyframes clothesline-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-clothesline-marquee {
+  animation: clothesline-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.animate-clothesline-marquee:hover {
+  animation-play-state: paused;
+}
+
 /* Clothesline wire */
 .clothesline-wire {
   position: absolute;
