@@ -1350,12 +1350,23 @@ export default function LandingContent() {
       {/* Clean White Sticky Navbar with Pairfect IP Mascot */}
       <header className="w-full bg-white/95 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-40">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-3 flex items-center justify-between">
-          {/* Logo with official Pairfect CoupleBeans IP */}
-          <Link href="/" className="flex items-center gap-2 group select-none shrink-0">
-            <CoupleBeansMascot interactive={false} className="w-10 h-8 mx-0 shrink-0" />
+          {/* Logo with official Pairfect emblem and dots */}
+          <Link href="/" className="flex items-center gap-2.5 group select-none shrink-0">
+            <Image
+              src="/logo-book.png"
+              alt="Pairfect Logo"
+              width={32}
+              height={32}
+              className="rounded-lg object-contain shadow-xs transition-transform group-hover:scale-105"
+              priority
+            />
             <span className="font-heading font-black text-2xl tracking-tight text-stone-900 group-hover:text-rose-600 transition-colors">
               pairfect
             </span>
+            <div className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FF5E8E] group-hover:scale-125 transition-transform" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#4F86F7] group-hover:scale-125 transition-transform" />
+            </div>
           </Link>
 
           {/* Navigation Links */}
@@ -1543,11 +1554,21 @@ export default function LandingContent() {
         <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           {/* Logo & Pairfect Main IP */}
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-            <Link href="/" className="flex items-center gap-2 shrink-0 group">
-              <CoupleBeansMascot interactive={false} className="w-10 h-8 mx-0 shrink-0" />
+            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+              <Image
+                src="/logo-book.png"
+                alt="Pairfect Logo"
+                width={28}
+                height={28}
+                className="rounded-md object-contain transition-transform group-hover:scale-105"
+              />
               <span className="font-heading font-black text-xl tracking-tight text-stone-900 group-hover:text-rose-600 transition-colors">
                 pairfect
               </span>
+              <div className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-[#FF5E8E]" />
+                <span className="w-2 h-2 rounded-full bg-[#4F86F7]" />
+              </div>
             </Link>
             <div className="hidden sm:block h-4 w-px bg-stone-300" />
             <p className="text-xs text-stone-500 font-sans">
