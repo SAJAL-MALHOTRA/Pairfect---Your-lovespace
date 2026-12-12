@@ -97,7 +97,7 @@ export function CassetteJewelCase({
                   A
                 </div>
                 <div>
-                  <h3 className="font-pixel text-[13px] tracking-wide text-zinc-900 uppercase">
+                  <h3 className="font-heading text-sm font-bold tracking-tight text-zinc-900">
                     {title || "FAVORITE TRACKS"}
                   </h3>
                   {recipientName && (

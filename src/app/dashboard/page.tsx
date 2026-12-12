@@ -7,24 +7,30 @@ import Navigation from "@/components/navigation";
 import Link from "next/link";
 import {
   Loader2,
-  Calendar,
-  ArrowRight,
-  Heart,
-  Sparkles,
-  Music,
   Moon,
   Sun,
   Coffee,
   Sunset,
-  Flower2,
   Radio,
-  KeyRound,
-  Camera,
   RotateCw,
   BookOpen,
 } from "lucide-react";
-import { motion } from "framer-motion";
-import { PairfectPortrait } from "@/components/cozy-illustrations";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowRightDuoStrokeIcon,
+  CalendarDuoStrokeIcon,
+  CameraDuoStrokeIcon,
+  CrownWinnerKingDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  KeyLeftDuoStrokeIcon,
+  LockCloseDuoStrokeIcon,
+  MusicBeamNoteDuoStrokeIcon,
+  ShieldCheckDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
+import { BorderBeam } from "border-beam";
+import { motion, AnimatePresence } from "framer-motion";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
 import PushOptInBanner from "@/components/push-opt-in-banner";
 import MeanwhileCard from "@/components/meanwhile-card";
 import CitySelectorModal from "@/components/city-selector-modal";
@@ -47,7 +53,6 @@ import {
   MorphingDialogDescription,
   MorphingDialogMedia,
 } from "@/components/ui/morphing-dialog";
-import { DecemberThirdGift } from "@/components/december-third-gift";
 import {
   DateDeckArtwork,
   MemoryKeepsakeArtwork,
@@ -273,68 +278,258 @@ function getExcerpt(text: unknown, maxLen = 75): string {
   return raw.slice(0, maxLen);
 }
 
-function WaxSeal({ letter = "P" }: { letter?: string }) {
+type HomeLetterPhase = "sealed" | "shattering" | "open" | "closing";
+
+const ENVELOPE_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
+
+function HomeWaxSeal({
+  letter = "P",
+  shattering = false,
+}: {
+  letter?: string;
+  shattering?: boolean;
+}) {
+  if (shattering) {
+    return (
+      <div className="relative w-16 h-16 pointer-events-none">
+        {[
+          { x: -30, y: -26, r: -35, bg: "#781121" },
+          { x: 30, y: -24, r: 30, bg: "#96172B" },
+          { x: -34, y: 12, r: -25, bg: "#5E0B19" },
+          { x: 32, y: 14, r: 28, bg: "#781121" },
+          { x: 0, y: -32, r: 15, bg: "#C22941" },
+          { x: 2, y: 30, r: -18, bg: "#5E0B19" },
+        ].map((shard, idx) => (
+          <motion.div
+            key={idx}
+            className="absolute left-1/2 top-1/2 w-4 h-4 rounded-full shadow-sm"
+            style={{ background: shard.bg }}
+            initial={{ x: -8, y: -8, scale: 1, opacity: 1, rotate: 0 }}
+            animate={{
+              x: shard.x,
+              y: shard.y,
+              scale: 0.2,
+              opacity: 0,
+              rotate: shard.r,
+            }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <motion.div
-      className="w-16 h-16 rounded-full flex items-center justify-center"
+      initial={{ scale: 0.85, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      exit={{ scale: 0.7, opacity: 0 }}
+      transition={{ duration: 0.28, ease: ENVELOPE_EASE }}
+      className="relative w-[68px] h-[68px] flex items-center justify-center select-none"
       style={{
-        backgroundColor: "var(--burgundy)",
-        boxShadow: "0 4px 14px rgba(142, 43, 69, 0.35)",
+        filter:
+          "drop-shadow(0 10px 20px rgba(90, 12, 28, 0.4)) drop-shadow(0 3px 6px rgba(0,0,0,0.16))",
       }}
-      animate={{ scale: [1, 1.05, 1] }}
-      transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
     >
-      <div className="w-[50px] h-[50px] rounded-full border border-white/15 flex items-center justify-center">
-        <span className="font-heading italic text-2xl text-white/85 font-bold select-none">
-          {letter}
-        </span>
-      </div>
+      <svg viewBox="0 0 84 84" className="w-full h-full block" fill="none">
+        <defs>
+          <radialGradient id="homeWaxBase" cx="34%" cy="28%" r="70%">
+            <stop offset="0%" stopColor="#D63653" />
+            <stop offset="42%" stopColor="#A61C34" />
+            <stop offset="85%" stopColor="#6D0E1E" />
+            <stop offset="100%" stopColor="#4A0713" />
+          </radialGradient>
+          <radialGradient id="homeWaxWell" cx="44%" cy="38%" r="58%">
+            <stop offset="0%" stopColor="#8E1529" />
+            <stop offset="100%" stopColor="#4A0713" />
+          </radialGradient>
+        </defs>
+        <path
+          d="M42 4.5 C54 4, 64 8.5, 72 16.5 C80 24.5, 82 35.5, 80 47.5 C78 60.5, 71 71, 59 77 C48 82, 34 81, 23 76 C12 71, 4 61, 3 49 C2 36, 6 24, 14 15 C23 6, 31 5, 42 4.5 Z"
+          fill="url(#homeWaxBase)"
+        />
+        <circle
+          cx="42"
+          cy="42"
+          r="27"
+          fill="url(#homeWaxWell)"
+          stroke="#2E040B"
+          strokeWidth="2"
+        />
+        <circle
+          cx="42"
+          cy="42"
+          r="25"
+          fill="none"
+          stroke="#F07B90"
+          strokeWidth="0.9"
+          strokeOpacity="0.4"
+        />
+        <path
+          d="M20 21 C26 14, 35 10, 47 10 C55 10, 62 13, 67 18"
+          stroke="rgba(255,255,255,0.42)"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center font-heading text-2xl text-rose-100/95 font-bold tracking-tight drop-shadow-xs">
+        {letter}
+      </span>
     </motion.div>
   );
 }
 
-function HomeEnvelope({ partnerName }: { partnerName: string }) {
+function HomeEnvelope({
+  partnerName,
+  reducedMotion = false,
+}: {
+  partnerName: string;
+  reducedMotion?: boolean;
+}) {
+  const [phase, setPhase] = useState<HomeLetterPhase>("sealed");
   const monogram = partnerName.trim().charAt(0).toUpperCase() || "P";
 
+  // Same clean 3-stage transition as LoveLetterTransitionPreview on dashboard load:
+  // sealed -> wax shatter -> flap opens & cotton letter rises -> settles open cleanly
+  useEffect(() => {
+    if (reducedMotion) {
+      const t = setTimeout(() => setPhase("sealed"), 0);
+      return () => clearTimeout(t);
+    }
+
+    const t1 = setTimeout(() => setPhase("shattering"), 550);
+    const t2 = setTimeout(() => setPhase("open"), 1020);
+    const t3 = setTimeout(() => setPhase("closing"), 3800);
+    const t4 = setTimeout(() => setPhase("sealed"), 4320);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+    };
+  }, [reducedMotion]);
+
+  const isFlapOpen = phase === "open";
+
   return (
-    <div className="relative select-none w-full max-w-[380px] h-[250px] sm:h-[260px]">
-      <BotanicalFlower className="hidden sm:block absolute -bottom-10 -left-12 w-28 h-40 opacity-75 z-0 pointer-events-none" />
-      <Sparkle className="absolute -top-6 left-12 w-5 h-5 z-10" delay={0} />
-      <Sparkle className="hidden sm:block absolute bottom-10 -right-6 w-4 h-4 z-10" delay={1.2} />
-      <Sparkle className="absolute -bottom-6 left-28 w-4 h-4 z-10" delay={2.4} />
-
+    <motion.div
+      initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.45, ease: ENVELOPE_EASE }}
+      className="relative select-none w-full max-w-[380px] pt-12 pb-2"
+    >
       <div
-        className="relative w-full h-full rounded-2xl border overflow-hidden z-10"
-        style={{
-          backgroundColor: "var(--paper-mid)",
-          borderColor: "var(--border)",
-          boxShadow: "0 18px 40px var(--shadow)",
-        }}
+        className="relative w-full h-[228px] sm:h-[238px]"
+        style={{ perspective: "950px" }}
       >
-        <div className="absolute top-4 right-4 opacity-15 pointer-events-none">
-          <svg width="60" height="60" viewBox="0 0 64 64" fill="none" stroke="var(--burgundy)" strokeWidth="1.2">
-            <circle cx="32" cy="32" r="28" strokeDasharray="3 3" />
-            <circle cx="32" cy="32" r="22" />
-            <text x="50%" y="42%" textAnchor="middle" fontSize="6.5" fontFamily="var(--font-sans)" letterSpacing="1">
-              KEEPSAKE
-            </text>
-            <text x="50%" y="62%" textAnchor="middle" fontSize="6.5" fontFamily="var(--font-sans)" letterSpacing="1">
-              PAIRFECT
-            </text>
+        <BotanicalFlower className="hidden sm:block absolute -bottom-10 -left-12 w-28 h-40 opacity-75 z-0 pointer-events-none" />
+        <Sparkle className="absolute -top-6 left-12 w-5 h-5 z-10" delay={0} />
+        <Sparkle className="hidden sm:block absolute bottom-10 -right-6 w-4 h-4 z-10" delay={1.2} />
+        <Sparkle className="absolute -bottom-6 left-28 w-4 h-4 z-10" delay={2.4} />
+
+        {/* Envelope Back Wall */}
+        <div
+          className="relative w-full h-full rounded-2xl border z-10"
+          style={{
+            background: "linear-gradient(180deg, #F6EBDC 0%, #ECDAC2 100%)",
+            borderColor: "#DFC9AA",
+            boxShadow: "0 18px 40px -12px rgba(102, 58, 36, 0.24)",
+          }}
+        >
+          {/* Rising Cotton Letter — mounted ONLY while open so nothing ever bleeds behind pocket */}
+          <AnimatePresence>
+            {phase === "open" && (
+              <motion.div
+                key="home-cotton-letter"
+                initial={{ y: 46, opacity: 0, scale: 0.94 }}
+                animate={{ y: -56, opacity: 1, scale: 1 }}
+                exit={{ y: 38, opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.55, ease: ENVELOPE_EASE }}
+                className="absolute inset-x-4 top-2 z-20 rounded-xl bg-[#FFFDF9] border border-[#E5D5BC] shadow-[0_14px_28px_-8px_rgba(74,48,28,0.22)] px-4 py-3.5 text-left space-y-1.5 pointer-events-none"
+              >
+                <div className="flex items-center justify-between text-[9px] font-mono text-[#8C705B] border-b border-[#F2E6D6] pb-1">
+                  <span>PAR AVION · FOR {partnerName.toUpperCase()}</span>
+                  <span className="text-[#8A1C2D] font-bold">AES-256</span>
+                </div>
+                <p className="font-sans font-medium text-[13.5px] leading-relaxed text-[#2A1B16]">
+                  &ldquo;I saw the crescent moon tonight and wondered if you are looking at the same sky...&rdquo;
+                </p>
+                <p className="text-right font-sans font-semibold text-[11px] text-[#8A1C2D]">
+                  — Tap to open your letters
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* 100% Opaque Front Envelope Pocket Folds (zero bleed-through) */}
+          <svg
+            viewBox="0 0 400 260"
+            className="absolute inset-0 w-full h-full pointer-events-none z-30 rounded-2xl overflow-hidden"
+            preserveAspectRatio="none"
+            fill="none"
+          >
+            <path
+              d="M0,0 L180,140 L0,260 Z"
+              fill="#F2E4CE"
+              stroke="rgba(160,130,90,0.36)"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M400,0 L220,140 L400,260 Z"
+              fill="#F2E4CE"
+              stroke="rgba(160,130,90,0.36)"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M0,260 L200,124 L400,260 Z"
+              fill="#ECDAC0"
+              stroke="rgba(160,130,90,0.42)"
+              strokeWidth="1.5"
+            />
           </svg>
-        </div>
 
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 380 260" fill="none" preserveAspectRatio="none">
-          <path d="M 0 0 L 190 135 L 380 0" stroke="rgba(232, 82, 125, 0.18)" strokeWidth="1.5" />
-          <path d="M 0 260 L 135 125" stroke="rgba(232, 82, 125, 0.12)" strokeWidth="1" />
-          <path d="M 380 260 L 245 125" stroke="rgba(232, 82, 125, 0.12)" strokeWidth="1" />
-        </svg>
+          {/* 3D Hinged Top Triangular Flap (exact -175deg open flip from LoveLetterTransitionPreview) */}
+          <motion.div
+            className="absolute top-0 left-0 right-0 h-[55%] origin-top pointer-events-none"
+            style={{
+              transformStyle: "preserve-3d",
+              zIndex: isFlapOpen ? 10 : 35,
+            }}
+            animate={{
+              rotateX: isFlapOpen ? -175 : 0,
+            }}
+            transition={{ duration: 0.52, ease: ENVELOPE_EASE }}
+          >
+            <svg
+              viewBox="0 0 400 130"
+              className="w-full h-full drop-shadow-sm"
+              preserveAspectRatio="none"
+              fill="none"
+            >
+              <path
+                d="M16,0 L384,0 Q400,0 398,16 L204,125 Q200,127 196,125 L2,16 Q0,0 16,0 Z"
+                fill="#EFE2CB"
+                stroke="rgba(160,130,90,0.42)"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </motion.div>
 
-        <div className="absolute inset-0 flex items-center justify-center z-20">
-          <WaxSeal letter={monogram} />
+          {/* Embossed 3D Crimson Wax Seal + Shatter Shards */}
+          <div className="absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none">
+            <AnimatePresence mode="wait">
+              {phase === "sealed" && (
+                <HomeWaxSeal key="wax-intact" letter={monogram} shattering={false} />
+              )}
+              {phase === "shattering" && (
+                <HomeWaxSeal key="wax-shatter" letter={monogram} shattering={true} />
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -637,7 +832,10 @@ export default function DashboardPage() {
   };
 
   const isPairedActive = authStatus === "authenticated" && pairingStatus === "active";
-  const partnerName = partner?.display_name?.trim() || "your partner";
+  const rawPartnerName = partner?.display_name?.trim() || "your partner";
+  const partnerName = rawPartnerName === "your partner"
+    ? rawPartnerName
+    : rawPartnerName.replace(/\b\w/g, (c) => c.toUpperCase());
   const selfName = profile?.display_name?.trim() || "You";
 
   const handleSendHugWhisper = async (note: string) => {
@@ -762,7 +960,7 @@ export default function DashboardPage() {
               <div className="sm:hidden">
                 <MorphPopover
                   label="Send hug"
-                  icon={<Heart className="size-3.5 text-[var(--burgundy)] fill-[var(--burgundy)]/20" />}
+                  icon={<PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[var(--burgundy)]" />}
                   placeholder={`Write a sweet whisper to ${partnerName}...`}
                   sentLabel="Hug sent ♡"
                   submitLabel="Send"
@@ -774,10 +972,10 @@ export default function DashboardPage() {
 
             <Link
               href="/profile"
-              className="hidden sm:block flex-shrink-0 transition-transform hover:scale-[1.03] active:scale-[0.97]"
+              className="hidden sm:flex items-center justify-center w-16 h-16 rounded-2xl bg-[#FFF7F9] border border-[#F5CAD6] hover:border-[var(--burgundy)]/55 shadow-xs flex-shrink-0 transition-all hover:scale-[1.05] active:scale-[0.96] p-1"
               title="Customize Us / Profile"
             >
-              <PairfectPortrait className="w-16 h-16 rounded-2xl shadow-xs border border-[var(--border)]" />
+              <CoupleBeansMascot interactive={false} className="w-14 h-12 mx-0" />
             </Link>
           </div>
         </div>
@@ -813,7 +1011,7 @@ export default function DashboardPage() {
                 className="block w-full max-w-[380px] transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                 title="Open Love Letters"
               >
-                <HomeEnvelope partnerName={partnerName} />
+                <HomeEnvelope partnerName={partnerName} reducedMotion={reducedMotion} />
               </Link>
             </div>
 
@@ -846,18 +1044,23 @@ export default function DashboardPage() {
               }}
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF6B95]/15 to-[var(--burgundy)]/15 border border-[#FF6B95]/30 flex items-center justify-center text-[var(--burgundy)] shrink-0">
-                  <Flower2 className="w-5 h-5 text-[var(--burgundy)]" />
+                <div className="relative w-12 h-12 rounded-2xl bg-[#FBF8F3] border border-emerald-200/90 shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+                  <img
+                    src="/bouquet/color/flowers/daisy.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute -right-1 top-0.5 w-8 h-8 object-contain rotate-12 opacity-90 pointer-events-none"
+                  />
+                  <img
+                    src="/bouquet/color/flowers/rose.png"
+                    alt="Digital Bouquet"
+                    className="relative z-10 w-9 h-9 object-contain -ml-1 mt-0.5 drop-shadow-xs group-hover:scale-110 transition-transform duration-200 pointer-events-none"
+                  />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-heading font-bold text-base text-[var(--text)]">
-                      Digital Bouquets
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold uppercase">
-                      New
-                    </span>
-                  </div>
+                  <span className="font-heading font-bold text-base text-[var(--text)] block">
+                    Digital Bouquets
+                  </span>
                   <p className="text-xs text-[var(--text-soft)] truncate">
                     {partner?.display_name
                       ? `Pick fresh blooms for ${partner.display_name}`
@@ -867,7 +1070,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex items-center gap-1 shrink-0 px-3.5 py-1.5 rounded-full bg-[var(--burgundy)] text-white text-xs font-mono font-medium shadow-xs">
                 <span>Create</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
               </div>
             </Link>
 
@@ -938,8 +1141,8 @@ export default function DashboardPage() {
             <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-secondary)] flex flex-col gap-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shrink-0">
-                    <Heart className="w-5 h-5 fill-current" />
+                  <div className="w-10 h-10 rounded-2xl bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shrink-0">
+                    <PikaIcon icon={HeartDuoStrokeIcon} size={20} />
                   </div>
                   <div>
                     <p className="text-[10px] font-mono uppercase text-[var(--text-soft)] tracking-wider">
@@ -954,7 +1157,7 @@ export default function DashboardPage() {
                   href="/calendar"
                   className="py-1.5 px-3 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--burgundy)] bg-white border border-[var(--border)] hover:bg-rose-50 transition-all flex items-center gap-1"
                 >
-                  <Calendar className="w-3 h-3" /> Dates
+                  <PikaIcon icon={CalendarDuoStrokeIcon} size={12} /> Dates
                 </Link>
               </div>
 
@@ -979,20 +1182,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* TODAY'S SPECIAL DAY: 3RD OF DECEMBER GIFT WRAP & SWEATER REVEAL */}
-        <DecemberThirdGift
-          selfName={selfName}
-          partnerName={partnerName}
-          isPairedActive={isPairedActive}
-          onSendSweaterHug={(customNote?: string) =>
-            handleSendHugWhisper(
-              customNote ||
-                "I still remember the 3rd of December — thinking of you wrapped in my sweater right now ♡"
-            )
-          }
-        />
-
-        {/* PUSH & VAULT NOTICES BELOW HERO FOLD */}
+        {/* PUSH, VAULT & PAIRFECT PLUS SECTION */}
         <div className="space-y-4">
           <PushOptInBanner />
 
@@ -1000,7 +1190,7 @@ export default function DashboardPage() {
             <div className="rounded-2xl border border-[#FFD9E3] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
               <div className="flex items-center gap-3 text-left">
                 <div className="w-10 h-10 rounded-xl bg-[#FFEBF0] border border-[#F5CAD6] text-[var(--burgundy)] flex items-center justify-center shrink-0">
-                  <KeyRound className="w-5 h-5" />
+                  <PikaIcon icon={KeyLeftDuoStrokeIcon} size={20} />
                 </div>
                 <div>
                   <p className="font-heading font-bold text-xs sm:text-sm text-[var(--text)]">
@@ -1021,39 +1211,139 @@ export default function DashboardPage() {
           )}
 
           {!isPlus && (
-            <div className="relative overflow-hidden rounded-[24px] border border-[#FFD9E3] bg-gradient-to-r from-[#FFF5F7] via-[#FFFDF9] to-[#FFF0F4] p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 paper-grain">
-              <div className="flex items-center gap-4 text-center sm:text-left">
-                <div className="w-11 h-11 rounded-2xl bg-[var(--burgundy)]/10 text-[var(--burgundy)] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5 text-[#E8527D]" />
-                </div>
-                <div>
-                  <div className="flex items-center justify-center sm:justify-start gap-2 mb-0.5">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#E8527D] bg-[#FFEBF0] px-2 py-0.5 rounded-full border border-[#FFD9E3]">
-                      Pairfect Plus
-                    </span>
-                    <span className="text-[10px] font-mono text-[var(--text-soft)]">
-                      7-Day Free Trial Available
-                    </span>
+            <BorderBeam
+              size="md"
+              colorVariant="candy"
+              theme="light"
+              duration={5.8}
+              strength={0.62}
+              borderRadius={24}
+              className="w-full"
+            >
+              <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#FFFDF9] via-[#FFF6F8] to-[#FCEAF0] border border-[#F0B8C9] p-5 sm:p-7 text-[#24141E] shadow-[0_18px_42px_-16px_rgba(180,62,99,0.2),inset_0_1px_0_rgba(255,255,255,0.92)]">
+                {/* Soft warm rose & champagne blooms */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-20 -left-16 w-64 h-64 rounded-full bg-[#FFB3C6]/25 blur-3xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-24 right-10 w-64 h-64 rounded-full bg-[#FDE2C8]/35 blur-3xl"
+                />
+
+                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  {/* Left + Center: Tactile Keepsake Fan + Sentimental Copy */}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 min-w-0 flex-1">
+                    {/* Miniature Keepsake Stack (35mm strip + wax-sealed letter + pressed rose) */}
+                    <div
+                      aria-hidden="true"
+                      className="relative w-[106px] h-[94px] shrink-0 select-none"
+                    >
+                      {/* Pressed rose bloom peeking behind */}
+                      <img
+                        src="/bouquet/color/flowers/rose.png"
+                        alt=""
+                        className="absolute -right-2 -top-2 w-11 h-11 object-contain rotate-12 opacity-90 drop-shadow-xs pointer-events-none"
+                      />
+
+                      {/* Mini 35mm Photobooth Strip */}
+                      <div className="absolute left-0.5 top-1 w-[46px] rounded-[5px] bg-[#1D1719] p-1 shadow-[0_10px_20px_-6px_rgba(36,20,30,0.38)] -rotate-[8deg] border border-stone-700/80 space-y-1">
+                        <div className="w-full h-[26px] rounded-[2px] overflow-hidden bg-stone-800">
+                          <img
+                            src="/booth/couple-heart.jpg"
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="w-full h-[26px] rounded-[2px] overflow-hidden bg-stone-800">
+                          <img
+                            src="/booth/couple-cozy.jpg"
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="text-[5px] font-mono text-amber-300/90 text-center tracking-widest">
+                          PAIRFECT
+                        </div>
+                      </div>
+
+                      {/* Mini Wax-Sealed Cotton Envelope overlapping cleanly */}
+                      <div
+                        className="absolute right-1 bottom-1 w-[62px] h-[46px] rounded-lg border border-[#DEC7A6] shadow-[0_10px_20px_-6px_rgba(102,58,36,0.28)] rotate-[6deg] overflow-hidden"
+                        style={{
+                          background: "linear-gradient(180deg, #FBF4E7 0%, #EFE1C8 100%)",
+                        }}
+                      >
+                        <svg viewBox="0 0 120 90" className="w-full h-full" fill="none">
+                          <path d="M0 0 L60 48 L120 0" stroke="#D5BC96" strokeWidth="2.5" fill="#F6EBDA" />
+                          <path d="M0 90 L48 44 M120 90 L72 44" stroke="#DEC7A6" strokeWidth="2" />
+                        </svg>
+                        <div className="absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gradient-to-br from-[#D63653] to-[#7D1224] border border-[#F59AAA]/50 shadow-sm flex items-center justify-center">
+                          <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 fill-rose-100">
+                            <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Warm Sentimental Copy */}
+                    <div className="space-y-2 min-w-0">
+                      <p className="text-xs font-semibold text-[#C93563] tracking-tight">
+                        Pairfect Plus · One membership for both of you
+                      </p>
+
+                      <div className="space-y-1">
+                        <h3 className="font-heading font-bold text-xl sm:text-[23px] tracking-[-0.025em] text-[#24141E] leading-snug">
+                          Keep your Memory Wall, letters &amp; mixtapes forever
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[#573846] max-w-xl leading-relaxed">
+                          Preserve every photo and letter on your Memory Wall, seal time-capsule notes for future dates, and unlock unlimited bouquets, mixtapes, and all 14 quiz packs for both you and {partnerName}.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-[#573846]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                          Memory Wall forever
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <PikaIcon icon={LockCloseDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                          Time-capsule letters
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                          Unlimited bouquets, mixtapes &amp; 14 quiz packs
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="font-heading font-bold text-base sm:text-lg text-[var(--text)]">
-                    Everything you share, kept forever
-                  </h3>
+
+                  {/* Right: Warm Tactile CTA */}
+                  <div className="flex flex-col items-stretch sm:items-end gap-2 shrink-0 lg:pl-2">
+                    <motion.button
+                      type="button"
+                      onClick={() => setIsPaywallOpen(true)}
+                      whileHover={{ scale: 1.025, y: -1 }}
+                      whileTap={{ scale: 0.97 }}
+                      transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                      className="w-full sm:w-auto px-6 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white font-sans text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(212,59,104,0.52),inset_0_1px_0_rgba(255,255,255,0.28)] border border-[#C6305D]/30 inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <span>Try 7 days free</span>
+                      <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
+                    </motion.button>
+                    <p className="text-[11.5px] font-medium text-[#6E495B] text-center sm:text-right">
+                      No auto-debit · Passes from ₹129 for both
+                    </p>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsPaywallOpen(true)}
-                className="w-full sm:w-auto btn-journal py-2.5 px-5 text-xs font-mono font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-              >
-                <span>Try Free or Upgrade</span>
-              </button>
-            </div>
+            </BorderBeam>
           )}
 
           {isPlus && isTrial && (
             <div className="rounded-2xl border border-[#F5CAD6] bg-[#FFEBF0]/70 p-3.5 px-5 flex items-center justify-between gap-3 text-xs text-[var(--text)]">
               <div className="flex items-center gap-2.5">
-                <Sparkles className="w-4 h-4 text-[#E8527D] shrink-0" />
+                <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={16} className="text-[#E8527D] shrink-0" />
                 <span>
                   <strong>Pairfect Plus 7-Day Free Trial Active:</strong> {daysRemaining ?? 7} days left across both partners.
                 </span>
@@ -1110,9 +1400,6 @@ export default function DashboardPage() {
                   <div className="relative h-full w-full flex flex-col bg-white">
                     <div className="relative flex-1 overflow-hidden">
                       <DateDeckArtwork id={card.id} className="w-full h-full" />
-                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)]">
-                        {card.tag}
-                      </span>
                     </div>
                     <div className="px-3.5 py-2.5 border-t border-[var(--border)] bg-[var(--paper-warm)] flex items-center justify-between gap-2">
                       <span className="font-heading font-bold text-xs text-[var(--text)] truncate">
@@ -1125,14 +1412,9 @@ export default function DashboardPage() {
                 back={
                   <div className="h-full w-full p-4 flex flex-col justify-between bg-gradient-to-b from-white to-[#FFF4F7] text-left">
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#FFEBF0] border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)] uppercase">
-                          {card.tag}
-                        </span>
-                        <span className="text-[10px] font-mono text-[var(--text-soft)]">
-                          {card.subtitle}
-                        </span>
-                      </div>
+                      <p className="text-[11px] font-medium text-[var(--text-soft)]">
+                        {card.subtitle}
+                      </p>
                       <h3 className="font-heading font-bold text-base text-[var(--text)] pt-1">
                         {card.title}
                       </h3>
@@ -1156,14 +1438,9 @@ export default function DashboardPage() {
         {/* INTERACTIVE KEEPSAKE MEMORIES (Polaroid MorphingDialog Zoom) */}
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[var(--text-soft)] font-bold">
-                Keepsake ideas
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FFEBF0] border border-[var(--border)] text-[10px] font-mono font-bold text-[var(--burgundy)]">
-                From Pairfect
-              </span>
-            </div>
+            <h2 className="font-heading font-bold text-lg text-[var(--text)]">
+              Keepsake ideas
+            </h2>
             <Link
               href="/moments"
               className="text-xs font-mono font-bold text-[var(--burgundy)] hover:underline"
@@ -1218,7 +1495,7 @@ export default function DashboardPage() {
                         href="/photo-booth"
                         className="py-2.5 px-3 rounded-full bg-[var(--burgundy)] text-white text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
                       >
-                        <Camera className="w-3.5 h-3.5" />
+                        <PikaIcon icon={CameraDuoStrokeIcon} size={14} />
                         <span>Photobooth</span>
                       </Link>
                       <Link
@@ -1240,7 +1517,7 @@ export default function DashboardPage() {
             >
               <div className="space-y-2">
                 <div className="w-10 h-10 rounded-full bg-white border border-[var(--border)] flex items-center justify-center text-[var(--burgundy)]">
-                  <Camera className="w-4 h-4" />
+                  <PikaIcon icon={CameraDuoStrokeIcon} size={16} />
                 </div>
                 <h3 className="font-heading font-bold text-base text-[var(--text)]">
                   Take your next strip
@@ -1311,7 +1588,7 @@ export default function DashboardPage() {
               <p className="typo-chapter">Latest</p>
               {latestLetter ? (
                 <div className="p-3 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] space-y-1 shadow-xs">
-                  <p className="italic text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
+                  <p className="text-xs font-medium text-[var(--text)] line-clamp-2 leading-relaxed">
                     &quot;{getExcerpt(latestLetter.content)}&quot;
                   </p>
                   <span className="text-[9px] font-mono text-[var(--text-soft)]">
@@ -1344,7 +1621,7 @@ export default function DashboardPage() {
               <p className="typo-chapter">Today</p>
               {latestGratitude ? (
                 <div className="p-3 rounded-xl space-y-1">
-                  <p className="italic text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
+                  <p className="text-xs font-medium text-[var(--text)] line-clamp-2 leading-relaxed">
                     &quot;{getExcerpt(latestGratitude.content)}&quot;
                   </p>
                   <span className="text-[9px] font-mono text-[var(--text-soft)]">
@@ -1372,7 +1649,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between gap-2">
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
-                  <Music className="w-3.5 h-3.5 text-[var(--burgundy)]" />
+                  <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={14} className="text-[var(--burgundy)]" />
                   <span>Mixtape Studio</span>
                 </div>
                 <h3 className="font-heading font-bold text-xl text-[var(--text)] truncate">

@@ -22,6 +22,10 @@ import {
 } from "@/lib/bouquet/flowers-data";
 import { RenderFlowerIcon } from "@/components/bouquet/flower-illustrations";
 import { exportBouquetToPNG } from "@/lib/bouquet/export-bouquet";
+import { formatDisplayName } from "@/lib/utils";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { PikaIcon } from "@pikaicons/react";
+import { ArrowRightDuoStrokeIcon, EnvelopeDuoStrokeIcon } from "@pikaicons/core-free";
 import { playPlopSound, playChimeSound, playRustleSound } from "@/lib/bouquet/audio";
 import { celebrateBouquet } from "@/lib/bouquet/confetti";
 import {
@@ -561,15 +565,14 @@ export default function BouquetPage() {
             animate={{ opacity: 1, y: 0 }}
             className="mb-5 space-y-1"
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono font-bold uppercase tracking-wider">
-              <Flower2 className="w-3.5 h-3.5 text-rose-600" />
-              <span>A Special Delivery For You</span>
-            </div>
-            <h1 className="font-display italic text-3xl font-bold text-[var(--text)]">
-              {toName || "Someone Special"}
+            <p className="text-xs font-sans font-semibold text-rose-600">
+              A special delivery for you
+            </p>
+            <h1 className="font-heading text-3xl font-bold tracking-tight text-[var(--text)]">
+              {formatDisplayName(toName, "Someone Special")}
             </h1>
-            <p className="text-xs text-[var(--text-soft)] font-mono">
-              From {fromName || "Someone who loves you"}
+            <p className="text-xs text-[var(--text-soft)] font-sans">
+              From {formatDisplayName(fromName, "Someone who loves you")}
             </p>
           </motion.div>
 
@@ -618,26 +621,26 @@ export default function BouquetPage() {
       <main className="max-w-6xl mx-auto px-5 sm:px-8 pt-20 pb-12">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-[var(--border)] pb-6">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono font-bold uppercase tracking-wider">
-              <Flower2 className="w-3.5 h-3.5 text-rose-600" />
-              <span>Botanical Floral Studio</span>
+          <div className="flex items-center gap-4">
+            <CoupleBeansMascot className="w-16 h-11 shrink-0 hidden sm:flex" interactive={false} />
+            <div className="space-y-1">
+              <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text)]">
+                Digital Bouquets
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--text-soft)] font-sans">
+                Handpick botanical blooms, unwrap deliveries from your partner, and keep shared floral memories alive.
+              </p>
             </div>
-            <h1 className="font-display italic text-3xl sm:text-4xl font-bold text-[var(--text)]">
-              Digital Bouquets
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--text-soft)] font-sans">
-              Handpick botanical blooms, unwrap deliveries from your partner, and keep shared floral memories alive.
-            </p>
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               href="/love-letter"
-              className="px-4 py-2 rounded-xl border border-[var(--border)] hover:border-rose-300 text-xs font-mono flex items-center gap-1.5 transition-colors text-[var(--text)]"
+              className="px-4 py-2 rounded-xl border border-[var(--border)] hover:border-rose-300 text-xs font-sans font-semibold flex items-center gap-1.5 transition-colors text-[var(--text)]"
             >
-              <Mail className="w-3.5 h-3.5 text-rose-600" />
-              <span>Wax-Sealed Letters ▷</span>
+              <PikaIcon icon={EnvelopeDuoStrokeIcon} size={15} className="text-rose-600" />
+              <span>Wax-Sealed Letters</span>
+              <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
             </Link>
           </div>
         </div>
@@ -692,7 +695,7 @@ export default function BouquetPage() {
           <div className="space-y-6 max-w-4xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
               <div>
-                <h2 className="font-display italic text-2xl font-bold text-[var(--text)]">
+                <h2 className="font-heading text-2xl font-bold tracking-tight text-[var(--text)]">
                   Bouquets For You
                 </h2>
                 <p className="text-xs text-[var(--text-soft)] font-sans">
@@ -726,11 +729,11 @@ export default function BouquetPage() {
                   <Flower2 className="w-8 h-8" />
                 </div>
                 <div className="space-y-1 max-w-md mx-auto">
-                  <h3 className="font-display italic text-xl font-bold text-[var(--text)]">
+                  <h3 className="font-heading text-xl font-bold tracking-tight text-[var(--text)]">
                     No bouquets received yet
                   </h3>
                   <p className="text-xs text-[var(--text-soft)] font-sans leading-relaxed">
-                    Surprise {partner?.display_name || "your partner"} with a handpicked digital bouquet today, and your shared floral deliveries will appear right here.
+                    Surprise {partner?.display_name ? formatDisplayName(partner.display_name) : "your partner"} with a handpicked digital bouquet today, and your shared floral deliveries will appear right here.
                   </p>
                 </div>
                 <button
@@ -918,7 +921,7 @@ export default function BouquetPage() {
                   >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <h2 className="font-display italic text-xl font-bold text-[var(--text)]">
+                        <h2 className="font-heading text-xl font-bold tracking-tight text-[var(--text)]">
                           Pick 3 to 10 Blooms
                         </h2>
                         <span className="text-xs font-mono font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
@@ -1049,7 +1052,7 @@ export default function BouquetPage() {
                   >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <h2 className="font-display italic text-xl font-bold text-[var(--text)]">
+                        <h2 className="font-heading text-xl font-bold tracking-tight text-[var(--text)]">
                           Style Wrap & Foliage
                         </h2>
                         <div className="flex items-center gap-2">
@@ -1223,7 +1226,7 @@ export default function BouquetPage() {
                     className="space-y-6"
                   >
                     <div className="space-y-1">
-                      <h2 className="font-display italic text-xl font-bold text-[var(--text)]">
+                      <h2 className="font-heading text-xl font-bold tracking-tight text-[var(--text)]">
                         Attached Card Note
                       </h2>
                       <p className="text-xs text-[var(--text-soft)] font-sans">
@@ -1288,10 +1291,7 @@ export default function BouquetPage() {
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Write something heartfelt..."
-                        className="w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] outline-none text-[var(--text)] focus:border-rose-400 leading-relaxed text-sm"
-                        style={{
-                          fontFamily: "var(--font-handwriting), Georgia, serif",
-                        }}
+                        className="w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] outline-none text-[var(--text)] focus:border-rose-400 leading-relaxed text-sm font-sans"
                       />
                     </div>
 

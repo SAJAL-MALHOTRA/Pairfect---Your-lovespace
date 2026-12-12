@@ -178,7 +178,7 @@ export default function CitySelectorModal({
 
           {/* Header */}
           <div className="space-y-1.5 text-center sm:text-left pr-8 shrink-0">
-            <div className="flex items-center gap-2 text-[10px] font-pixel uppercase tracking-widest text-[var(--burgundy)] font-bold">
+            <div className="flex items-center gap-1.5 text-xs font-sans font-semibold text-[var(--burgundy)]">
               <MapPin className="w-3.5 h-3.5" />
               <span>Meanwhile Proximity</span>
             </div>

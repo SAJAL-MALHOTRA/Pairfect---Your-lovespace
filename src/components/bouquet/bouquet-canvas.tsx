@@ -13,7 +13,11 @@ import {
 import { RibbonBow } from "./flower-illustrations";
 import { playChimeSound } from "@/lib/bouquet/audio";
 import { celebrateBouquet } from "@/lib/bouquet/confetti";
-import { Sparkles, Heart } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  HeartDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
 
 interface BouquetCanvasProps {
   flowers: string[];
@@ -32,6 +36,40 @@ interface BouquetCanvasProps {
   isRevealMode?: boolean;
   onUntie?: () => void;
   className?: string;
+}
+
+const CANVAS_W = 460;
+const CANVAS_H = 540;
+const BLOOM_SIZE = 112;
+const KNOT_X = 230;
+const KNOT_Y = 420;
+
+function formatRecipient(name?: string, fallback = "Someone Special"): string {
+  const clean = name?.trim();
+  if (!clean) return fallback;
+  return clean.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/**
+ * Natural tapered rose petal SVG for atmospheric fall (replaces stiff ovals)
+ */
+function OrganicPetal({ tint = "#FDA4AF" }: { tint?: string }) {
+  return (
+    <svg viewBox="0 0 20 26" className="w-3.5 h-4.5 overflow-visible" fill="none" aria-hidden="true">
+      <path
+        d="M 10 1 C 16 4, 19 11, 16.5 18 C 14.5 23, 11 25, 10 25 C 8 24, 3.5 20.5, 3 14 C 2.5 7.5, 6 3, 10 1 Z"
+        fill={tint}
+        opacity="0.82"
+      />
+      <path
+        d="M 10 3 C 10.5 10, 10 17, 10 23"
+        stroke="#FFFFFF"
+        strokeOpacity="0.35"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 export default function BouquetCanvas({
@@ -55,27 +93,30 @@ export default function BouquetCanvas({
   const [isOpened, setIsOpened] = useState(!isRevealMode);
   const [isUntying, setIsUntying] = useState(false);
   const [cardFocused, setCardFocused] = useState(false);
+  const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const wrap = getWrappingStyle(wrappingId);
   const ribbon = RIBBON_STYLES[ribbonId] || RIBBON_STYLES.gold;
   const greenery = getGreeneryData(greeneryId, isMono);
 
-  // Filter or fallback flowers
   const validFlowers = useMemo(() => {
     return Array.isArray(flowers) && flowers.length > 0
       ? flowers.slice(0, 10)
       : ["rose", "peony", "tulip", "daisy"];
   }, [flowers]);
 
-  // Generate organic phyllotaxis layout if external positions are not supplied
   const defaultPositions = useMemo(() => {
-    return generateArrangement(validFlowers, seed, 460, 540);
+    return generateArrangement(validFlowers, seed, CANVAS_W, CANVAS_H);
   }, [validFlowers, seed]);
 
-  const currentPositions = externalPositions && externalPositions.length === validFlowers.length
-    ? externalPositions
-    : defaultPositions;
+  const currentPositions =
+    externalPositions && externalPositions.length === validFlowers.length
+      ? externalPositions
+      : defaultPositions;
+
+  const displayTo = formatRecipient(toName, "My Favorite Person");
+  const displayFrom = formatRecipient(fromName, "Always Yours");
 
   const handleOpenClick = () => {
     setIsUntying(true);
@@ -89,6 +130,10 @@ export default function BouquetCanvas({
     }, 600);
   };
 
+  const petalTints = isMono
+    ? ["#D4D4D8", "#A1A1AA", "#E4E4E7"]
+    : ["#FDA4AF", "#FBCFE8", "#FB7185", "#FECDD3"];
+
   return (
     <div
       ref={containerRef}
@@ -96,7 +141,7 @@ export default function BouquetCanvas({
       style={{
         background: isMono
           ? "linear-gradient(155deg, #27272A 0%, #18181B 100%)"
-          : "linear-gradient(155deg, #FBF8F3 0%, #F5ECE0 60%, #EFE3D3 100%)",
+          : "linear-gradient(155deg, #FBF8F3 0%, #F6EDE2 58%, #EFE2D2 100%)",
       }}
     >
       {/* Untying Golden Sparkle Burst */}
@@ -119,58 +164,68 @@ export default function BouquetCanvas({
         </div>
       )}
 
-      {/* Atmosphere Particles: Floating Rose Petals */}
+      {/* Atmosphere Particles: Organic Fluttering Rose Petals (3D aerodynamic sway) */}
       {atmosphereId === "petals" && (
-        <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <motion.div
-              key={`petal-${i}`}
-              className="absolute w-3.5 h-4.5 bg-gradient-to-br from-rose-200 via-rose-300 to-rose-400/80 rounded-full"
-              style={{
-                borderRadius: "60% 40% 70% 30%",
-                left: `${(i * 11 + 4) % 100}%`,
-                top: "-10%",
-                boxShadow: "0 2px 8px rgba(225,29,72,0.18)",
-              }}
-              animate={{
-                y: ["0%", "1200%"],
-                x: [0, i % 2 === 0 ? 35 : -35, 0],
-                rotateZ: [0, 360],
-                opacity: [0, 0.95, 0],
-              }}
-              transition={{
-                duration: 6 + (i % 4),
-                repeat: Infinity,
-                delay: i * 0.6,
-                ease: "linear",
-              }}
-            />
-          ))}
+        <div
+          className="absolute inset-0 pointer-events-none z-30 overflow-hidden"
+          style={{ perspective: "600px" }}
+        >
+          {Array.from({ length: 7 }).map((_, i) => {
+            const startLeft = 8 + ((i * 15) % 84);
+            const drift = i % 2 === 0 ? 28 : -28;
+            return (
+              <motion.div
+                key={`petal-${i}`}
+                className="absolute"
+                style={{
+                  left: `${startLeft}%`,
+                  top: "-8%",
+                }}
+                animate={{
+                  y: [0, 580],
+                  x: [0, drift, -drift * 0.65, drift * 0.5, 0],
+                  rotateZ: [i * 25, i * 25 + (i % 2 === 0 ? 110 : -110)],
+                  rotateX: [0, 55, -35, 45, 0],
+                  rotateY: [0, -40, 50, -30, 0],
+                  opacity: [0, 0.88, 0.82, 0],
+                }}
+                transition={{
+                  duration: 8.5 + (i % 4) * 1.4,
+                  repeat: Infinity,
+                  delay: i * 1.15,
+                  ease: "easeInOut",
+                }}
+              >
+                <OrganicPetal tint={petalTints[i % petalTints.length]} />
+              </motion.div>
+            );
+          })}
         </div>
       )}
 
       {/* Atmosphere Particles: Golden Stardust */}
       {atmosphereId === "sparkles" && (
         <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
-          {Array.from({ length: 12 }).map((_, i) => (
+          {Array.from({ length: 10 }).map((_, i) => (
             <motion.div
               key={`sparkle-${i}`}
               className="absolute text-amber-400"
               style={{
-                left: `${(i * 9 + 4) % 94}%`,
-                top: `${(i * 14 + 10) % 85}%`,
+                left: `${(i * 9 + 6) % 90}%`,
+                top: `${(i * 14 + 10) % 78}%`,
               }}
               animate={{
-                scale: [0, 1.25, 0],
-                opacity: [0, 0.9, 0],
+                scale: [0, 1.15, 0],
+                opacity: [0, 0.85, 0],
               }}
               transition={{
-                duration: 2.4,
+                duration: 2.8,
                 repeat: Infinity,
-                delay: (i * 0.3) % 2.5,
+                delay: (i * 0.35) % 2.6,
+                ease: "easeInOut",
               }}
             >
-              <Sparkles className="w-3.5 h-3.5 fill-amber-300 text-amber-400 drop-shadow" />
+              <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} />
             </motion.div>
           ))}
         </div>
@@ -179,123 +234,203 @@ export default function BouquetCanvas({
       {/* Atmosphere Particles: Tender Hearts */}
       {atmosphereId === "hearts" && (
         <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 7 }).map((_, i) => (
             <motion.div
               key={`heart-${i}`}
               className="absolute text-rose-400"
               style={{
-                left: `${(i * 13 + 5) % 92}%`,
-                bottom: "5%",
+                left: `${(i * 13 + 8) % 86}%`,
+                bottom: "8%",
               }}
               animate={{
-                y: [0, -420],
-                opacity: [0, 0.85, 0],
-                scale: [0.6, 1.15, 0.8],
+                y: [0, -380],
+                x: [0, i % 2 === 0 ? 14 : -14, 0],
+                opacity: [0, 0.8, 0],
+                scale: [0.65, 1.05, 0.8],
               }}
               transition={{
-                duration: 5 + (i % 3),
+                duration: 5.5 + (i % 3),
                 repeat: Infinity,
-                delay: i * 0.8,
+                delay: i * 0.85,
                 ease: "easeOut",
               }}
             >
-              <Heart className="w-3.5 h-3.5 fill-rose-300 text-rose-400" />
+              <PikaIcon icon={HeartDuoStrokeIcon} size={14} />
             </motion.div>
           ))}
         </div>
       )}
 
-      {/* Background Soft Vignette */}
-      <div className="absolute inset-0 pointer-events-none opacity-30 bg-[radial-gradient(circle_at_center,transparent_40%,rgba(60,40,30,0.18)_100%)]" />
+      {/* Soft Studio Vignette + Ambient Desk Shadow */}
+      <div className="absolute inset-0 pointer-events-none opacity-25 bg-[radial-gradient(circle_at_center,transparent_42%,rgba(60,40,30,0.18)_100%)]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[44%] h-[6%] rounded-full bg-[#3A241A]/15 blur-xl z-[1]"
+      />
 
-      {/* LAYER 1: Back Wrapping Paper Cone or Back Wall */}
+      {/* LAYER 1: Back Origami Wrap Collar (Properly flared WIDE at top, TAPERED to waist) */}
       {!wrap.isVase && (
         <div
-          className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[62%] h-[64%] z-[2] transition-all duration-500"
-          style={{
-            background: wrap.bgGradient,
-            clipPath: "polygon(14% 0%, 86% 0%, 100% 100%, 0% 100%)",
-            boxShadow: `0 16px 36px ${wrap.shadowColor}`,
-            borderTop: `1px solid ${wrap.borderColor}`,
-          }}
-        />
+          aria-hidden="true"
+          className="absolute left-1/2 -translate-x-1/2 bottom-[1%] w-[78%] h-[78%] z-[2] pointer-events-none transition-all duration-500"
+        >
+          {/* Left tall origami paper wing */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: wrap.bgGradient,
+              clipPath: "polygon(6% 14%, 52% 2%, 62% 100%, 36% 100%)",
+              filter: "brightness(0.95)",
+              opacity: 0.96,
+            }}
+          />
+          {/* Right tall origami paper wing */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: wrap.bgGradient,
+              clipPath: "polygon(48% 2%, 94% 14%, 64% 100%, 38% 100%)",
+              filter: "brightness(0.99)",
+              opacity: 0.98,
+            }}
+          />
+        </div>
       )}
 
-      {/* LAYER 2: Foliage Bush Base (Behind Flowers) */}
-      <div className="absolute inset-x-0 bottom-[6%] h-[74%] z-[3] pointer-events-none flex items-center justify-center">
+      {/* LAYER 2: Contained Greenery Foliage Crown (Framed strictly ABOVE wrap rim — never pokes out sides) */}
+      <div
+        aria-hidden="true"
+        className="absolute left-1/2 -translate-x-1/2 top-[11%] w-[74%] h-[54%] z-[4] pointer-events-none flex items-center justify-center overflow-hidden"
+        style={{
+          maskImage: "radial-gradient(ellipse 68% 64% at 50% 48%, #000 56%, transparent 94%)",
+          WebkitMaskImage: "radial-gradient(ellipse 68% 64% at 50% 48%, #000 56%, transparent 94%)",
+        }}
+      >
         <img
           src={greenery.base}
           alt={greenery.name}
-          className="w-[84%] h-[74%] object-contain select-none pointer-events-none filter drop-shadow-[0_4px_14px_rgba(0,0,0,0.32)]"
+          className="w-full h-full object-contain select-none pointer-events-none filter drop-shadow-[0_4px_12px_rgba(32,48,30,0.2)]"
           loading="eager"
         />
       </div>
 
-      {/* LAYER 3: Arranged Botanical Flowers */}
+      {/* LAYER 2.5: Live Converging Botanical Stems (Physically connects every bloom to the tied knot) */}
+      <svg
+        viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
+        className="absolute inset-0 w-full h-full z-[6] pointer-events-none"
+        fill="none"
+        aria-hidden="true"
+      >
+        {currentPositions.map((p, idx) => {
+          const bx = Number((p.x + BLOOM_SIZE / 2).toFixed(2));
+          const by = Number((p.y + BLOOM_SIZE / 2 + 12).toFixed(2));
+          const ctrlX = Number((KNOT_X + (bx - KNOT_X) * 0.42).toFixed(2));
+          const ctrlY = Number(((KNOT_Y + by) * 0.52).toFixed(2));
+          const stemColor = isMono ? "#52525B" : idx % 2 === 0 ? "#4D7C4F" : "#3E6B46";
+          return (
+            <path
+              key={`stem-${p.flowerId}-${idx}`}
+              d={`M ${KNOT_X} ${KNOT_Y} Q ${ctrlX} ${ctrlY} ${bx} ${by}`}
+              stroke={stemColor}
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              opacity="0.88"
+            />
+          );
+        })}
+      </svg>
+
+      {/* LAYER 3: Arranged Botanical Flowers with Coupled Stem-Pivot Breeze & Drag Physics */}
       <div className="absolute inset-0 z-[10] overflow-hidden">
         {currentPositions.map((p, idx) => {
           const flower = getFlowerById(p.flowerId);
           const imgSrc = isMono ? flower.monoImage : flower.image;
 
-          // Scaled coordinates relative to container percentage
-          const pctLeft = (p.x / 460) * 100;
-          const pctTop = (p.y / 540) * 100;
+          const pctLeft = Number(((p.x / CANVAS_W) * 100).toFixed(2));
+          const pctTop = Number(((p.y / CANVAS_H) * 100).toFixed(2));
+          const pctW = Number(((BLOOM_SIZE / CANVAS_W) * 100).toFixed(2));
+          const pctH = Number(((BLOOM_SIZE / CANVAS_H) * 100).toFixed(2));
+          const baseRotate = Number(p.rotation.toFixed(2));
+          const swayAmp = 1.6 + (idx % 3) * 0.55;
+          const isBeingDragged = draggingIdx === idx;
 
           return (
             <motion.div
-              key={`${p.flowerId}-${idx}`}
+              key={`${p.flowerId}-${idx}-${Math.round(p.x)}-${Math.round(p.y)}`}
               className="absolute select-none"
               style={{
                 left: `${pctLeft}%`,
                 top: `${pctTop}%`,
-                zIndex: p.zIndex,
-                width: 120,
-                height: 120,
+                width: `${pctW}%`,
+                height: `${pctH}%`,
+                zIndex: isBeingDragged ? 60 : p.zIndex,
+                transformOrigin: "50% 88%",
                 cursor: allowDrag ? "grab" : "default",
               }}
               drag={allowDrag}
               dragConstraints={containerRef}
-              dragElastic={0.1}
+              dragElastic={0.12}
+              dragMomentum={false}
+              onDragStart={() => setDraggingIdx(idx)}
               whileDrag={{
-                scale: p.scale * 1.15,
-                zIndex: 60,
+                scale: p.scale * 1.12,
                 cursor: "grabbing",
-                filter: "drop-shadow(0 12px 24px rgba(225, 29, 72, 0.45))",
+                filter: "drop-shadow(0 14px 24px rgba(180, 48, 86, 0.32))",
               }}
               onDragEnd={(_, info) => {
+                setDraggingIdx(null);
                 if (onPositionsChange && containerRef.current) {
                   const rect = containerRef.current.getBoundingClientRect();
-                  const newX = Math.max(20, Math.min(380, p.x + (info.offset.x / rect.width) * 460));
-                  const newY = Math.max(20, Math.min(320, p.y + (info.offset.y / rect.height) * 540));
+                  const newX = Math.max(
+                    24,
+                    Math.min(CANVAS_W - BLOOM_SIZE - 24, p.x + (info.offset.x / rect.width) * CANVAS_W)
+                  );
+                  const newY = Math.max(
+                    26,
+                    Math.min(CANVAS_H * 0.54, p.y + (info.offset.y / rect.height) * CANVAS_H)
+                  );
+                  const dx = newX + BLOOM_SIZE / 2 - KNOT_X;
+                  const dy = Math.max(60, KNOT_Y - (newY + BLOOM_SIZE / 2));
+                  const naturalAngle = ((Math.atan2(dx, dy) * 180) / Math.PI) * 0.68;
+
                   const updated = [...currentPositions];
-                  updated[idx] = { ...p, x: newX, y: newY };
+                  updated[idx] = { ...p, x: newX, y: newY, rotation: naturalAngle };
                   onPositionsChange(updated);
                 }
               }}
-              initial={{ scale: 0.2, opacity: 0, rotate: p.rotation - 15 }}
-              animate={{
-                scale: p.scale,
-                rotate: p.rotation,
-                opacity: 1,
-              }}
+              initial={{ scale: 0.45, opacity: 0, rotate: Number((baseRotate - 8).toFixed(2)) }}
+              animate={
+                isBeingDragged
+                  ? { scale: p.scale * 1.1, opacity: 1 }
+                  : {
+                      scale: p.scale,
+                      opacity: 1,
+                      rotate: [
+                        Number((baseRotate - swayAmp).toFixed(2)),
+                        Number((baseRotate + swayAmp).toFixed(2)),
+                        Number((baseRotate - swayAmp).toFixed(2)),
+                      ],
+                    }
+              }
               whileHover={{
-                scale: p.scale * 1.08,
-                rotate: p.rotation + 2,
-                filter: "drop-shadow(0 8px 18px rgba(225, 29, 72, 0.35))",
+                scale: p.scale * 1.06,
+                transition: { type: "spring", stiffness: 360, damping: 22 },
               }}
               transition={{
-                type: "spring",
-                stiffness: 260,
-                damping: 20,
-                delay: idx * 0.06,
+                scale: { type: "spring", stiffness: 280, damping: 22, delay: idx * 0.045 },
+                opacity: { duration: 0.35, delay: idx * 0.045 },
+                rotate: {
+                  duration: 4.4 + (idx % 4) * 0.65,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: idx * 0.25,
+                },
               }}
             >
               <img
                 src={imgSrc}
                 alt={flower.name}
-                width={120}
-                height={120}
-                className="w-full h-full object-contain pointer-events-none filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.36)]"
+                className="w-full h-full object-contain pointer-events-none filter drop-shadow-[0_6px_12px_rgba(44,24,28,0.24)]"
                 loading="eager"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = "/bouquet/color/flowers/rose.png";
@@ -306,22 +441,30 @@ export default function BouquetCanvas({
         })}
       </div>
 
-      {/* LAYER 4: Foliage Top Bush Overlay (Subtle 3D Depth) */}
-      <div className="absolute inset-x-0 bottom-[6%] h-[74%] z-[15] pointer-events-none flex items-center justify-center opacity-65">
+      {/* LAYER 4: Subtle Foreground Greenery Accents (Clipped cleanly within crown) */}
+      <div
+        aria-hidden="true"
+        className="absolute left-1/2 -translate-x-1/2 top-[15%] w-[68%] h-[46%] z-[16] pointer-events-none flex items-center justify-center opacity-45 overflow-hidden"
+        style={{
+          maskImage: "radial-gradient(ellipse 64% 58% at 50% 48%, #000 50%, transparent 90%)",
+          WebkitMaskImage: "radial-gradient(ellipse 64% 58% at 50% 48%, #000 50%, transparent 90%)",
+        }}
+      >
         <img
           src={greenery.top}
           alt=""
-          className="w-[84%] h-[74%] object-contain select-none pointer-events-none filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
+          className="w-full h-full object-contain select-none pointer-events-none"
           loading="eager"
         />
       </div>
 
-      {/* LAYER 5: Front Wrapping Paper or Vase */}
+      {/* LAYER 5: Front Sculpted Origami Paper Cone or Vase */}
       {wrap.isVase ? (
-        // Glass or Ceramic Vase
         <div
           className={`absolute left-1/2 -translate-x-1/2 bottom-[3%] z-[20] transition-all duration-500 ${
-            wrap.id === "glass" ? "w-[124px] h-[210px] rounded-[24px_24px_44px_44px] backdrop-blur-md border border-white/50 shadow-xl" : "w-[134px] h-[200px] rounded-[36px_36px_56px_56px] border border-stone-300 shadow-xl"
+            wrap.id === "glass"
+              ? "w-[28%] h-[40%] rounded-[24px_24px_44px_44px] backdrop-blur-md border border-white/60 shadow-xl"
+              : "w-[30%] h-[38%] rounded-[36px_36px_56px_56px] border border-stone-300 shadow-xl"
           }`}
           style={{
             background: wrap.bgGradient,
@@ -329,105 +472,144 @@ export default function BouquetCanvas({
           }}
         >
           {wrap.id === "glass" && (
-            <div className="absolute inset-y-2 left-3 w-2.5 rounded-full bg-white/40 blur-[1px]" />
+            <div className="absolute inset-y-2 left-3 w-2.5 rounded-full bg-white/45 blur-[1px]" />
           )}
         </div>
       ) : (
-        // Origami Wrapping Sleeve
         <div
-          className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[54%] h-[48%] z-[20] transition-all duration-500"
-          style={{
-            background: wrap.bgGradient,
-            clipPath: "polygon(0 0, 100% 0, 78% 100%, 22% 100%)",
-            boxShadow: `inset 0 -20px 40px rgba(0,0,0,0.08), 0 -8px 24px ${wrap.shadowColor}`,
-          }}
+          aria-hidden="true"
+          className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[64%] h-[49%] z-[20] pointer-events-none transition-all duration-500"
         >
-          {/* Subtle paper fold texture lines */}
-          <div className="absolute inset-0 opacity-15 bg-[linear-gradient(45deg,transparent_45%,#000_50%,transparent_55%)] [background-size:12px_12px]" />
+          {/* Left folded paper overlap */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: wrap.bgGradient,
+              clipPath: "polygon(6% 4%, 64% 20%, 72% 100%, 28% 100%)",
+              boxShadow: `inset -10px 0 22px rgba(45,25,18,0.08)`,
+            }}
+          />
+          {/* Right folded paper overlap crossing gently over left */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: wrap.bgGradient,
+              clipPath: "polygon(94% 4%, 36% 20%, 28% 100%, 72% 100%)",
+              filter: "brightness(1.03)",
+              boxShadow: `inset 12px 0 24px rgba(45,25,18,0.07)`,
+            }}
+          />
+          {/* Delicate diagonal fold crease highlight */}
+          <svg
+            viewBox="0 0 200 200"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            fill="none"
+          >
+            <path
+              d="M 12 8 L 128 40 M 188 8 L 72 40"
+              stroke="rgba(255,255,255,0.45)"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M 100 32 L 100 200"
+              stroke="rgba(80,50,35,0.08)"
+              strokeWidth="1.2"
+            />
+          </svg>
         </div>
       )}
 
-      {/* LAYER 6: Ribbon Tie & Bow */}
+      {/* LAYER 6: Tied Silk Ribbon & Bow (Prominent & Unobstructed at the cinched waist) */}
       <motion.div
-        className="absolute left-1/2 -translate-x-1/2 bottom-[14%] z-[24] pointer-events-none filter drop-shadow-md"
+        className="absolute left-1/2 -translate-x-1/2 bottom-[23%] z-[24] pointer-events-none filter drop-shadow-[0_6px_12px_rgba(40,20,18,0.22)]"
         animate={
           isUntying
             ? {
-                scale: [1, 1.4, 0],
+                scale: [1, 1.35, 0],
                 opacity: [1, 0.8, 0],
-                rotate: [0, 20, -25],
-                y: [0, -10, 30],
+                rotate: [0, 18, -22],
+                y: [0, -10, 28],
               }
             : { scale: 1, opacity: 1, rotate: 0, y: 0 }
         }
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       >
-        <RibbonBow color={ribbon.color} size={100} />
+        <RibbonBow color={ribbon.color} size={96} />
       </motion.div>
 
-      {/* LAYER 7: Tucked Personal Gift Card (Interactive) */}
+      {/* Focus Backdrop when reading note card */}
+      <AnimatePresence>
+        {cardFocused && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setCardFocused(false)}
+            className="absolute inset-0 z-[36] bg-[#24141E]/28 backdrop-blur-[2px] cursor-pointer"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* LAYER 7: Compact Florist Keepsake Note Card (Neatly tucked bottom-right so Ribbon Bow stays 100% visible) */}
       <motion.div
-        className="absolute z-[28] cursor-pointer"
+        className="absolute rounded-2xl cursor-pointer"
         style={{
-          right: "8%",
-          bottom: "16%",
-          width: "58%",
+          right: "4%",
+          bottom: "3.5%",
+          width: "42%",
         }}
         animate={
           cardFocused
             ? {
-                x: "-35%",
-                y: "-45%",
-                scale: 1.18,
+                x: "-48%",
+                y: "-62%",
+                scale: 1.34,
                 rotate: 0,
                 zIndex: 42,
-                boxShadow: "0 22px 45px rgba(0,0,0,0.28)",
               }
             : {
                 x: 0,
                 y: 0,
                 scale: 1,
-                rotate: 4,
+                rotate: 2.5,
                 zIndex: 28,
-                boxShadow: "0 8px 20px rgba(80,60,40,0.18)",
               }
         }
-        transition={{ type: "spring", stiffness: 340, damping: 25 }}
-        onClick={() => setCardFocused(!cardFocused)}
-        title={cardFocused ? "Tap to tuck card back into bouquet" : "Tap to focus and read card"}
+        whileHover={cardFocused ? undefined : { y: -3, rotate: 0.5 }}
+        transition={{ type: "spring", stiffness: 320, damping: 26 }}
+        onClick={() => setCardFocused((prev) => !prev)}
+        title={cardFocused ? "Tap to tuck card back into bouquet" : "Tap to read note"}
       >
         <div
-          className="p-4 sm:p-5 rounded-2xl border transition-all"
+          className="p-3 sm:p-3.5 rounded-2xl border transition-shadow"
           style={{
             background: "#FFFDF9",
-            borderColor: "rgba(180, 140, 100, 0.38)",
+            borderColor: "rgba(180, 140, 100, 0.35)",
             color: "#382923",
+            boxShadow: cardFocused
+              ? "0 24px 48px -12px rgba(36, 20, 30, 0.36)"
+              : "0 10px 24px -8px rgba(68, 44, 28, 0.24)",
           }}
         >
-          <div className="flex items-center justify-between border-b border-rose-200/60 pb-1.5 mb-2">
-            <span className="font-serif font-bold text-xs sm:text-sm text-rose-900 truncate">
-              To: {toName || "My Favorite Person"}
-            </span>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-rose-500">
-              Floral Note
+          <div className="flex items-center justify-between gap-1.5 border-b border-rose-200/60 pb-1 mb-1.5">
+            <span className="font-sans font-bold text-[11px] sm:text-xs text-rose-900 truncate">
+              To: {displayTo}
             </span>
           </div>
 
-          <p className="font-script text-sm sm:text-base leading-relaxed line-clamp-4 text-zinc-800 italic">
+          <p className="font-sans font-medium text-[11px] sm:text-xs leading-snug line-clamp-3 text-zinc-800">
             &ldquo;{message || "Thinking of you today and sending you these blooms."}&rdquo;
           </p>
 
-          <div className="text-right pt-2 border-t border-rose-100/80 mt-2">
-            <span className="font-serif text-[11px] sm:text-xs text-rose-800 font-semibold italic">
-              From: {fromName || "Always Yours"}
+          <div className="flex items-center justify-between pt-1.5 border-t border-rose-100/80 mt-1.5">
+            <span className="text-[9px] font-medium text-rose-500/80">
+              {cardFocused ? "Tap to tuck" : "Tap to read"}
+            </span>
+            <span className="font-sans text-[10px] sm:text-[11px] text-rose-800 font-semibold truncate">
+              — {displayFrom}
             </span>
           </div>
-
-          {cardFocused && (
-            <p className="text-[9px] font-mono text-center text-zinc-400 pt-1 uppercase tracking-widest">
-              Tap to tuck back in
-            </p>
-          )}
         </div>
       </motion.div>
 
@@ -442,26 +624,27 @@ export default function BouquetCanvas({
             className="absolute inset-0 z-50 bg-black/45 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center"
           >
             <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              type="button"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
               disabled={isUntying}
               onClick={handleOpenClick}
-              className="px-6 py-4 rounded-full bg-white text-rose-900 font-sans font-bold text-sm sm:text-base shadow-2xl flex items-center gap-2.5 cursor-pointer border border-rose-200 transition-all active:scale-95 disabled:opacity-70"
+              className="px-6 py-3.5 rounded-full bg-white text-rose-900 font-sans font-bold text-sm sm:text-base shadow-2xl flex items-center gap-2.5 cursor-pointer border border-rose-200 transition-all disabled:opacity-70"
             >
               {isUntying ? (
                 <>
-                  <Sparkles className="w-5 h-5 text-amber-500 animate-spin" />
+                  <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={18} className="text-amber-500 animate-spin" />
                   <span>Untying with love...</span>
                 </>
               ) : (
                 <>
-                  <span>Untie Ribbon and Unwrap Bouquet</span>
-                  <span className="text-lg">🎀</span>
+                  <PikaIcon icon={HeartDuoStrokeIcon} size={18} className="text-[#E8527D]" />
+                  <span>Untie ribbon &amp; unwrap</span>
                 </>
               )}
             </motion.button>
-            <p className="text-white/90 font-mono text-xs mt-3 drop-shadow-sm">
-              Handcrafted for you with botanical love
+            <p className="text-white/90 font-sans text-xs font-medium mt-3 drop-shadow-sm">
+              Handpicked for you with love
             </p>
           </motion.div>
         )}

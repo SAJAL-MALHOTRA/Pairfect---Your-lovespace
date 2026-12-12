@@ -10,6 +10,18 @@ import {
   Sparkles, Disc, Radio, Clock, UserCheck, Users
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  Ai01DuoStrokeIcon,
+  ArrowRightDuoStrokeIcon,
+  CameraDuoStrokeIcon,
+  EnvelopeDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+  SunDuoStrokeIcon,
+} from "@pikaicons/core-free";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { formatDisplayName } from "@/lib/utils";
 
 type MoodCategory = "all" | "quick" | "romantic" | "debate" | "coop";
 
@@ -46,8 +58,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "roulette",
     title: "Pairfect Roulette",
-    badge: "DATE DECIDER",
-    badgeType: "new",
     desc: "Can't decide what to eat, watch, or do tonight? Spin the wheel and let fate settle it playfully.",
     href: "/roulette",
     icon: Disc,
@@ -61,8 +71,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "photo-booth",
     title: "Online Photobooth",
-    badge: "ALWAYS FREE",
-    badgeType: "free",
     desc: "Take three photos in one booth or make a shared strip from two devices.",
     href: "/photo-booth",
     icon: Camera,
@@ -89,8 +97,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "iq-duel",
     title: "IQ Duel",
-    badge: "VERSUS",
-    badgeType: "free",
     desc: "A fast-paced brain duel for two. Test memory, reflex speed, and logic in quick head-to-head rounds.",
     href: "/iq-duel",
     icon: Brain,
@@ -104,8 +110,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "couples-debate",
     title: "Between the Lines",
-    badge: "AI JUDGE",
-    badgeType: "ai",
     desc: "Pick a playful debate topic, state your case, and let an AI judge give a playful verdict.",
     href: "/vibe-judge",
     icon: Scale,
@@ -119,8 +123,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "riddle-night",
     title: "Riddle Night",
-    badge: "CO-OP",
-    badgeType: "coop",
     desc: "Team up against the clock. Crack mind-bending lateral thinking puzzles and logic riddles together.",
     href: "/riddle",
     icon: Sparkles,
@@ -134,8 +136,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "digital-bouquet",
     title: "Digital Bouquets",
-    badge: "KEEPSAKE",
-    badgeType: "new",
     desc: "Pick botanical stems, customize wrapping paper and ribbon, and write a keepsake note for your partner.",
     href: "/bouquet",
     icon: Flower2,
@@ -149,8 +149,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "gratitude-jar",
     title: "Gratitude Jar",
-    badge: "DAILY RITUAL",
-    badgeType: "ritual",
     desc: "Drop folded handwritten origami slips into your shared jar. Open and read notes together on rainy days.",
     href: "/gratitude-jar",
     icon: Gift,
@@ -164,8 +162,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "love-letters",
     title: "Love Letters",
-    badge: "WAX SEALED",
-    badgeType: "ritual",
     desc: "Write letters sealed with wax. Unseal them immediately or schedule for future dates.",
     href: "/love-letter",
     icon: Mail,
@@ -179,8 +175,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "whisper-radio",
     title: "Whisper Radio",
-    badge: "VOICE NOTES",
-    badgeType: "ritual",
     desc: "Broadcast audio notes on your private FM channel. Tune the vintage radio dial to hear your partner.",
     href: "/whisper",
     icon: Radio,
@@ -194,8 +188,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "focus-session",
     title: "Focus Session",
-    badge: "CO-OP",
-    badgeType: "coop",
     desc: "Work or study side-by-side with shared focus status and Pomodoro timers.",
     href: "/focus",
     icon: Timer,
@@ -209,8 +201,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "spotify-mixtape",
     title: "Handmade Mixtape",
-    badge: "MIXTAPE",
-    badgeType: "free",
     desc: "Design a vintage cassette shell with personalized labels and curate your shared relationship soundtrack.",
     href: "/mixtape",
     icon: Music,
@@ -224,8 +214,6 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "stories-archive",
     title: "Stories & Archive",
-    badge: "STORIES",
-    badgeType: "ritual",
     desc: "Explore living relationship journals, community insights, and document your shared history.",
     href: "/stories",
     icon: BookOpen,
@@ -238,12 +226,14 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   },
 ];
 
-const MOOD_FILTERS: { key: MoodCategory; label: string; icon: string }[] = [
-  { key: "all", label: "All Activities", icon: "✨" },
-  { key: "quick", label: "Quick & Playful", icon: "⚡" },
-  { key: "romantic", label: "Deep & Romantic", icon: "💌" },
-  { key: "debate", label: "Quizzes & Debates", icon: "💬" },
-  { key: "coop", label: "Chill & Co-op", icon: "☕" },
+type PikaIconDef = React.ComponentProps<typeof PikaIcon>["icon"];
+
+const MOOD_FILTERS: { key: MoodCategory; label: string; icon: PikaIconDef }[] = [
+  { key: "all", label: "All Activities", icon: SparkleAi01DuoStrokeIcon },
+  { key: "quick", label: "Quick & Playful", icon: HeartDuoStrokeIcon },
+  { key: "romantic", label: "Deep & Romantic", icon: EnvelopeDuoStrokeIcon },
+  { key: "debate", label: "Quizzes & Debates", icon: Ai01DuoStrokeIcon },
+  { key: "coop", label: "Chill & Co-op", icon: SunDuoStrokeIcon },
 ];
 
 export default function GamesHubPage() {
@@ -251,7 +241,9 @@ export default function GamesHubPage() {
   const [selectedMood, setSelectedMood] = useState<MoodCategory>("all");
 
   const isPaired = authStatus === "authenticated" && pairingStatus === "active";
-  const partnerName = partner?.display_name?.trim() || "your partner";
+  const partnerName = partner?.display_name?.trim()
+    ? formatDisplayName(partner.display_name)
+    : "your partner";
 
   const catalogExperiences = REAL_EXPERIENCES.filter((exp) => exp.id !== "photo-booth" && exp.id !== "roulette");
   const filteredExperiences = selectedMood === "all"
@@ -266,13 +258,16 @@ export default function GamesHubPage() {
         
         {/* Header Intro Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-          <div className="space-y-1">
-            <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase">
-              PAIRFECT PLAYROOM
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-display italic font-black text-[var(--text)]">
-              Things we can do <span className="text-[var(--burgundy)]">together.</span>
-            </h1>
+          <div className="flex items-center gap-4">
+            <CoupleBeansMascot className="w-16 h-11 shrink-0 hidden sm:flex" interactive={false} />
+            <div className="space-y-1">
+              <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-tight text-[var(--text)]">
+                Things we can do <span className="text-[var(--burgundy)]">together.</span>
+              </h1>
+              <p className="text-sm text-[var(--text-soft)] font-sans">
+                Games, shared keepsakes, and quiet moments built for two.
+              </p>
+            </div>
           </div>
 
           {authStatus === "authenticated" && (
@@ -296,32 +291,28 @@ export default function GamesHubPage() {
           >
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0 shadow-xs">
-                <Camera className="w-6 h-6" />
+                <PikaIcon icon={CameraDuoStrokeIcon} size={22} />
               </div>
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-sans font-bold text-[var(--text)]">
-                    Online Photobooth
-                  </h2>
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-mono font-bold uppercase tracking-wider">
-                    ALWAYS FREE
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--text-soft)] leading-relaxed">
+                <h2 className="text-xl font-heading font-bold tracking-tight text-[var(--text)]">
+                  Online Photobooth
+                </h2>
+                <p className="text-xs text-[var(--text-soft)] leading-relaxed font-sans">
                   Take three photos in one booth, or make a shared strip from two devices.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]/60">
-              <span className="text-[10px] font-mono text-[var(--text-soft)] flex items-center gap-1">
-                <Clock className="w-3 h-3" /> 2 min session
+              <span className="text-xs font-sans text-[var(--text-soft)] flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> 2 min session
               </span>
               <Link
                 href="/photo-booth"
-                className="text-xs font-mono font-bold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1 group transition-colors px-3 py-1.5 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer"
+                className="text-xs font-sans font-semibold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1.5 group transition-colors px-3.5 py-1.5 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer"
               >
-                <span>Open booth ▷</span>
+                <span>Open booth</span>
+                <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
               </Link>
             </div>
           </motion.div>
@@ -338,29 +329,25 @@ export default function GamesHubPage() {
                 <Disc className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-sans font-bold text-[var(--text)]">
-                    Roll a Date Night
-                  </h2>
-                  <span className="px-2 py-0.5 rounded-md bg-rose-50 text-[var(--burgundy)] border border-rose-200 text-[9px] font-mono font-bold uppercase tracking-wider">
-                    DECIDER
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--text-soft)] leading-relaxed">
+                <h2 className="text-xl font-heading font-bold tracking-tight text-[var(--text)]">
+                  Roll a Date Night
+                </h2>
+                <p className="text-xs text-[var(--text-soft)] leading-relaxed font-sans">
                   Dinner, Activity, Treat, Entertainment. Spin the wheel to decide tonight&apos;s date with zero back-and-forth.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]/60">
-              <span className="text-[10px] font-mono text-[var(--text-soft)] flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-500" /> Settle plans instantly
+              <span className="text-xs font-sans text-[var(--text-soft)] flex items-center gap-1.5">
+                <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={13} className="text-amber-500" /> Settle plans instantly
               </span>
               <Link
                 href="/roulette"
-                className="text-xs font-mono font-bold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1 group transition-colors px-3 py-1.5 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer"
+                className="text-xs font-sans font-semibold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1.5 group transition-colors px-3.5 py-1.5 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer"
               >
-                <span>Spin the wheel ▷</span>
+                <span>Spin the wheel</span>
+                <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
               </Link>
             </div>
           </motion.div>
@@ -369,11 +356,11 @@ export default function GamesHubPage() {
         {/* Interactive Mood Filter Bar */}
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase">
-              FILTER BY MOOD
+            <span className="text-xs font-sans font-semibold text-[var(--text-soft)]">
+              Browse by mood
             </span>
-            <span className="text-xs font-mono text-[var(--text-soft)]">
-              {filteredExperiences.length} more {filteredExperiences.length === 1 ? "activity" : "activities"}
+            <span className="text-xs font-sans text-[var(--text-soft)] tabular-nums">
+              {filteredExperiences.length} {filteredExperiences.length === 1 ? "activity" : "activities"}
             </span>
           </div>
 
@@ -388,15 +375,15 @@ export default function GamesHubPage() {
                 <button
                   key={f.key}
                   onClick={() => setSelectedMood(f.key)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-mono transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-sans transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                     isSelected
-                      ? "bg-[var(--burgundy)] text-white font-bold shadow-xs border border-[var(--burgundy)]"
-                      : "bg-white border border-[var(--border)] text-[var(--text-soft)] hover:text-[var(--text)] hover:border-[var(--rose)]"
+                      ? "bg-[var(--burgundy)] text-white font-semibold shadow-xs border border-[var(--burgundy)]"
+                      : "bg-white border border-[var(--border)] text-[var(--text-soft)] font-medium hover:text-[var(--text)] hover:border-[var(--rose)]"
                   }`}
                 >
-                  <span>{f.icon}</span>
+                  <PikaIcon icon={f.icon} size={14} />
                   <span>{f.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
                     isSelected ? "bg-white/20 text-white" : "bg-[var(--paper-warm)] text-[var(--text-soft)]"
                   }`}>
                     {count}
@@ -429,33 +416,15 @@ export default function GamesHubPage() {
                     className={`p-6 rounded-2xl bg-white border border-[var(--border)] shadow-xs transition-all flex flex-col justify-between text-left space-y-4 h-full min-h-[195px] group ${exp.accentBorder} hover:shadow-md hover:translate-y-[-2px] paper-grain`}
                   >
                     <div className="space-y-3">
-                      {/* Top Row: Icon + Badges */}
+                      {/* Top Icon Row */}
                       <div className="flex items-center justify-between">
-                        <div className={`w-9 h-9 rounded-xl ${exp.iconBg} border border-[var(--border)] flex items-center justify-center ${exp.iconColor} transition-transform group-hover:scale-110 duration-200 shadow-xs`}>
+                        <div className={`w-9 h-9 rounded-xl ${exp.iconBg} border border-[var(--border)] flex items-center justify-center ${exp.iconColor} transition-transform group-hover:scale-105 duration-200 shadow-xs`}>
                           <Icon className="w-5 h-5" />
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          {exp.badge && (
-                            <span className={`px-2 py-0.5 rounded-md text-[8px] font-mono font-bold uppercase tracking-wider border ${
-                              exp.badgeType === "new"
-                                ? "bg-purple-50 text-purple-600 border-purple-200"
-                                : exp.badgeType === "ai"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : exp.badgeType === "coop"
-                                ? "bg-amber-50 text-amber-700 border-amber-200"
-                                : exp.badgeType === "ritual"
-                                ? "bg-rose-50 text-[var(--burgundy)] border-rose-200"
-                                : "bg-blue-50 text-blue-600 border-blue-200"
-                            }`}>
-                              {exp.badge}
-                            </span>
-                          )}
                         </div>
                       </div>
 
                       {/* Title */}
-                      <h3 className="font-sans font-bold text-base text-[var(--text)] group-hover:text-[var(--burgundy)] transition-colors">
+                      <h3 className="font-heading font-bold tracking-tight text-base text-[var(--text)] group-hover:text-[var(--burgundy)] transition-colors">
                         {exp.title}
                       </h3>
 
@@ -466,12 +435,12 @@ export default function GamesHubPage() {
                     </div>
 
                     {/* Bottom Metadata & Launch Cue */}
-                    <div className="pt-2 border-t border-[var(--border)]/60 flex items-center justify-between text-[10px] font-mono text-[var(--text-soft)]">
+                    <div className="pt-2 border-t border-[var(--border)]/60 flex items-center justify-between text-[11px] font-sans text-[var(--text-soft)]">
                       <div className="flex items-center gap-2">
                         <span className="flex items-center gap-1">
                           <Clock className="w-3 h-3" /> {exp.timeEstimate}
                         </span>
-                        <span>•</span>
+                        <span>·</span>
                         <span className="flex items-center gap-1">
                           {exp.soloPlayable ? (
                             <>
@@ -485,8 +454,9 @@ export default function GamesHubPage() {
                         </span>
                       </div>
 
-                      <span className="text-[var(--burgundy)] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                        Play ▷
+                      <span className="text-[var(--burgundy)] font-semibold opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1">
+                        <span>Open</span>
+                        <PikaIcon icon={ArrowRightDuoStrokeIcon} size={12} />
                       </span>
                     </div>
                   </Link>

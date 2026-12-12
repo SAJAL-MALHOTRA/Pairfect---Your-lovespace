@@ -10,7 +10,7 @@ export interface CoupleBeansMascotProps {
 }
 
 export function CoupleBeansMascot({
-  className = "w-32 h-24",
+  className = "w-32 h-24 mx-auto",
   interactive = true,
   onClick,
 }: CoupleBeansMascotProps) {
@@ -24,7 +24,7 @@ export function CoupleBeansMascot({
 
   return (
     <motion.div
-      className={`relative mx-auto flex items-center justify-center select-none ${className}`}
+      className={`relative flex items-center justify-center select-none ${className}`}
       whileHover={interactive ? { scale: 1.06, y: -4 } : undefined}
       whileTap={interactive ? { scale: 0.95, y: 1 } : undefined}
       transition={{

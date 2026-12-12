@@ -186,9 +186,9 @@ export function IqDuelPreview() {
       {/* Header matching src/app/iq-duel/page.tsx */}
       <div className="flex items-center justify-between pb-2 border-b border-[#F5CAD6]/80">
         <div className="space-y-0.5">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold tracking-wider uppercase text-[#E8527D] bg-[#E8527D]/10 border border-[#E8527D]/25">
-            PATTERN
-          </span>
+          <p className="text-[10px] font-semibold text-[#E8527D] tracking-tight">
+            Pattern Sprint
+          </p>
           <p className="font-mono text-[9px] text-[#6E495B] tabular-nums">
             Round 3 of 5
           </p>
@@ -497,11 +497,11 @@ export function LoveLetterTransitionPreview() {
                   <span>NOV 10 · 11:42 PM</span>
                   <span className="text-[#8A1C2D] font-bold">AES-256</span>
                 </div>
-                <p className="font-script text-[15px] leading-[1.35] text-[#2A1B16]">
+                <p className="font-sans font-medium text-[12px] leading-[1.5] text-[#2A1B16]">
                   &ldquo;I saw the crescent moon tonight and wondered if you are
                   looking at the exact same sky right now...&rdquo;
                 </p>
-                <p className="text-right font-serif italic text-[10px] text-[#8A1C2D]">
+                <p className="text-right font-sans font-semibold text-[10px] text-[#8A1C2D]">
                   — Always yours
                 </p>
               </motion.div>
@@ -740,8 +740,8 @@ export function RealMixtapePreview() {
                     {idx + 1}.
                   </span>
                   <span
-                    className={`font-script text-[14px] leading-none truncate ${
-                      active ? "text-[#E8527D] font-bold" : "text-[#24141E]"
+                    className={`font-sans text-[12px] leading-tight truncate ${
+                      active ? "text-[#E8527D] font-semibold" : "text-[#24141E] font-medium"
                     }`}
                   >
                     {track.title}
@@ -825,17 +825,6 @@ export function FuturisticVibeJudgePreview() {
 
   return (
     <div className="h-full flex flex-col justify-between p-3 bg-[#0B0911] text-white font-sans text-xs select-none relative overflow-hidden">
-      {/* Subtle architectural telemetry grid */}
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-20 pointer-events-none"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px)",
-          backgroundSize: "18px 18px",
-        }}
-      />
-
       {/* Ambient dual-heart horizon glow (Pairfect rose -> sky DNA) */}
       <div
         aria-hidden
@@ -852,9 +841,9 @@ export function FuturisticVibeJudgePreview() {
           <PikaIcon icon={Ai01DuoStrokeIcon} size={13} className="text-[#FF5E8E]" />
           ARBITER // {current.docket}
         </span>
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/8 border border-white/12 text-[8px] text-sky-300 font-bold tracking-wider">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          VERIFIED
+        <span className="inline-flex items-center gap-1.5 text-[8.5px] text-sky-300 font-semibold tracking-wider">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          ACTIVE
         </span>
       </div>
 
@@ -1035,7 +1024,7 @@ export function GratitudeJarPreview() {
             <span className="text-[8.5px] font-mono uppercase tracking-wider font-bold text-[#6E495B] block">
               {active.author}
             </span>
-            <p className="font-script text-[15px] leading-[1.35] text-[#24141E]">
+            <p className="font-sans font-medium text-[12px] leading-[1.45] text-[#24141E]">
               &ldquo;{active.note}&rdquo;
             </p>
           </motion.div>
@@ -1067,7 +1056,7 @@ export function DailySanctuaryPreview() {
           <PikaIcon icon={MapPinDuoStrokeIcon} size={13} className="text-[#4F86F7]" />
           Two Cities
         </span>
-        <span className="px-2 py-0.5 rounded-full bg-white border border-sky-200 font-bold text-[8.5px] text-sky-700">
+        <span className="font-semibold text-[9px] text-sky-700">
           Live Sync
         </span>
       </div>

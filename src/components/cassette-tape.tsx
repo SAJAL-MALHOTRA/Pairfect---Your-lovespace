@@ -136,7 +136,7 @@ export default function PhysicalCassetteTape({
             </div>
             {/* Lined paper texture */}
             <div className="pt-2 text-center">
-              <p className="font-handwriting text-xs text-[#4A3B32] dark:text-[#D4C8B8] leading-tight line-clamp-2">
+              <p className="font-sans font-medium text-xs text-[#4A3B32] dark:text-[#D4C8B8] leading-tight line-clamp-2">
                 &ldquo;{noteText}&rdquo;
               </p>
             </div>
@@ -186,7 +186,7 @@ export default function PhysicalCassetteTape({
 
               {/* Tape Label Paper Sticker */}
               <div className="relative mx-auto w-full max-w-[240px] p-2 rounded-md bg-[#FAF5EB]/90 dark:bg-[#1A1410]/95 border border-[#E7DED5] dark:border-[#2E2420] shadow-xs text-center">
-                <p className="font-handwriting text-base font-bold text-[#3A2E22] dark:text-[#F0E8DC] truncate leading-none">
+                <p className="font-heading text-base font-bold tracking-tight text-[#3A2E22] dark:text-[#F0E8DC] truncate leading-none">
                   {tapeTitle}
                 </p>
                 <div className="my-1.5 h-0.5 w-full bg-[#D8CBBA] dark:bg-[#3D3028] opacity-60" />

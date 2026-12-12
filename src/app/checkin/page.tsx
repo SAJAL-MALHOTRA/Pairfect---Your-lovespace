@@ -5,6 +5,9 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { PikaIcon } from "@pikaicons/react";
+import { ArrowLeftDuoStrokeIcon, HeartDuoStrokeIcon } from "@pikaicons/core-free";
 import { Loader2, Heart, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -122,11 +125,14 @@ export default function CheckinPage() {
           animate={{ opacity: 1, y: 0 }}
           className="rounded-3xl border border-[var(--border)] bg-[var(--paper-warm)] shadow-xl p-6 sm:p-8 paper-grain relative overflow-hidden"
         >
-          <div className="text-center mb-8">
-            <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase">
-              ♡ Daily Check-in
-            </span>
-            <h1 className="text-3xl font-display italic mt-2 text-[var(--text)]">How are you feeling?</h1>
+          <div className="text-center mb-7 space-y-2">
+            <CoupleBeansMascot className="w-20 h-15 mx-auto" interactive />
+            <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-[-0.03em] text-[#24141E]">
+              How are you feeling today?
+            </h1>
+            <p className="text-xs sm:text-sm text-[#573846]">
+              Share a quick pulse with {(partner?.display_name || "your partner").trim().toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}.
+            </p>
           </div>
 
           <AnimatePresence mode="wait">
@@ -138,20 +144,27 @@ export default function CheckinPage() {
                 exit={{ opacity: 0, y: -20 }}
                 className="space-y-8"
               >
-                {/* Mood Grid */}
-                <div className="grid grid-cols-5 gap-3">
+                {/* Mood Grid — soft pastel mood-tinted cards instead of flat gray squares */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
                   {MOODS.map(m => {
                     const isSelected = selectedMood === m.key;
                     return (
                       <button
+                        type="button"
                         key={m.key}
                         onClick={() => setSelectedMood(m.key)}
-                        className={`flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl transition-all duration-200 border-2 ${isSelected ? 'border-[var(--burgundy)] bg-white/60 scale-105 shadow-md' : 'border-transparent bg-black/5 hover:bg-black/10'}`}
+                        style={{
+                          backgroundColor: isSelected ? `${m.color}18` : `${m.color}0D`,
+                          borderColor: isSelected ? m.color : `${m.color}28`,
+                        }}
+                        className={`flex flex-col items-center justify-center p-3.5 rounded-2xl transition-all duration-200 border cursor-pointer hover:-translate-y-0.5 ${
+                          isSelected ? "ring-2 ring-offset-1 ring-[#E8527D]/40 shadow-sm scale-[1.03]" : "hover:shadow-2xs"
+                        }`}
                       >
-                        <span className="text-2xl sm:text-3xl mb-1">{m.emoji}</span>
-                        <span className="text-[10px] font-heading font-medium tracking-wide">{m.label}</span>
+                        <span className="text-2xl sm:text-[26px] mb-1.5 leading-none">{m.emoji}</span>
+                        <span className="text-xs font-semibold text-[#24141E]">{m.label}</span>
                       </button>
-                    )
+                    );
                   })}
                 </div>
 
@@ -195,11 +208,19 @@ export default function CheckinPage() {
                       </div>
 
                       <button
+                        type="button"
                         onClick={handleSubmit}
                         disabled={isSubmitting}
-                        className="btn-journal w-full py-4 rounded-xl flex items-center justify-center font-bold font-heading text-sm shadow-md mt-4"
+                        className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] flex items-center justify-center gap-2 mt-4 cursor-pointer disabled:opacity-50"
                       >
-                        {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Log My Mood ♡'}
+                        {isSubmitting ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <PikaIcon icon={HeartDuoStrokeIcon} size={16} />
+                            <span>Log my mood</span>
+                          </>
+                        )}
                       </button>
                     </motion.div>
                   )}
@@ -215,11 +236,11 @@ export default function CheckinPage() {
                 <div className="w-20 h-20 bg-[var(--rose)]/20 rounded-full flex items-center justify-center text-4xl border border-[var(--rose)]/30">
                   {MOODS.find(m => m.key === selectedMood)?.emoji}
                 </div>
-                <h3 className="text-xl font-display italic text-[var(--text)]">Mood logged.</h3>
-                <p className="text-sm font-sans text-[var(--text-soft)]">Thanks for checking in today.</p>
-                <Link href="/dashboard" className="mt-4 text-xs font-mono font-bold uppercase tracking-wider text-[var(--burgundy)] hover:opacity-80 flex items-center">
-                  <ArrowLeft className="w-3 h-3 mr-2" />
-                  Back to Sanctuary
+                <h3 className="text-2xl font-heading font-bold tracking-[-0.025em] text-[#24141E]">Mood logged</h3>
+                <p className="text-sm text-[#573846]">Thanks for checking in today.</p>
+                <Link href="/dashboard" className="mt-3 text-xs font-semibold text-[#E8527D] hover:underline inline-flex items-center gap-1.5">
+                  <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
+                  <span>Back to Sanctuary</span>
                 </Link>
                 <button 
                   onClick={() => { setSubmitted(false); setSelectedMood(null); setNote(""); setIntensity(3); }}
@@ -238,7 +259,7 @@ export default function CheckinPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* My Today's History */}
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--paper-warm)]/60 p-5 paper-grain">
-              <h3 className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase mb-4">My Today</h3>
+              <h3 className="font-heading font-bold text-sm text-[#24141E] mb-3.5">Your today</h3>
               {fetching ? (
                 <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 animate-spin text-[var(--text-soft)]" /></div>
               ) : todaysLogs.length > 0 ? (
@@ -262,13 +283,13 @@ export default function CheckinPage() {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-[var(--text-soft)] text-center py-4 italic">No check-ins yet today.</p>
+                <p className="text-xs text-[#8C6878] text-center py-4">No check-ins yet today.</p>
               )}
             </div>
 
             {/* Partner Latest */}
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--paper-warm)]/60 p-5 paper-grain">
-              <h3 className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase mb-4">{partner?.display_name || "Partner"}'s Latest</h3>
+              <h3 className="font-heading font-bold text-sm text-[#24141E] mb-3.5">{(partner?.display_name || "Partner").trim().toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}&apos;s latest</h3>
               {fetching ? (
                 <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 animate-spin text-[var(--text-soft)]" /></div>
               ) : partnerLatest ? (
@@ -283,14 +304,14 @@ export default function CheckinPage() {
                    </div>
                 </div>
               ) : (
-                <p className="text-xs text-[var(--text-soft)] text-center py-4 italic">No recent check-ins.</p>
+                <p className="text-xs text-[#8C6878] text-center py-4">No recent check-ins yet.</p>
               )}
             </div>
           </div>
 
           {/* 14 Day Timeline */}
           <div className="mt-8">
-            <h3 className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase mb-4 pl-2">Last 14 Days (You)</h3>
+            <h3 className="font-heading font-bold text-sm text-[#24141E] mb-3.5 pl-1">Last 14 days</h3>
             <div className="space-y-3">
               {fetching ? (
                  <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 animate-spin text-[var(--text-soft)]" /></div>
@@ -323,7 +344,7 @@ export default function CheckinPage() {
                   );
                 })
               ) : (
-                <p className="text-xs text-[var(--text-soft)] text-center py-8 italic bg-white/30 rounded-xl border border-[var(--border)]/30">No check-ins in the last 14 days.</p>
+                <p className="text-xs text-[#8C6878] text-center py-8 bg-white/70 rounded-2xl border border-[#F5CAD6]/70">No check-ins in the last 14 days.</p>
               )}
             </div>
           </div>

@@ -11,6 +11,17 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { BorderBeam } from "border-beam";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  Ai01DuoStrokeIcon,
+  ArrowLeftDuoStrokeIcon,
+  ArrowRightDuoStrokeIcon,
+  CrownWinnerKingDuoStrokeIcon,
+  LockCloseDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
 
 import { useNotifications } from "@/components/providers/notification-provider";
 
@@ -298,7 +309,7 @@ export default function VibeJudgePage() {
     );
   }
 
-  const partnerName = partner?.display_name || "Partner";
+  const partnerName = (partner?.display_name || "Partner").trim().toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
   return (
     <div className="relative min-h-screen flex flex-col pb-24 md:pb-8 bg-[var(--bg)] text-[var(--text)] transition-colors duration-300 sanctuary-page-pane">
@@ -317,57 +328,93 @@ export default function VibeJudgePage() {
         {/* HEADER */}
         {!activeDispute && (
           <div className="space-y-8">
-            <div className="border-b border-[var(--border)]/40 pb-6 space-y-2">
-              <h1 className="text-3xl font-heading font-bold tracking-tight text-[var(--text)] flex items-center space-x-2.5">
-                <Scale className="w-7 h-7 text-[var(--burgundy)]" />
-                <span>AI Vibe Judge</span>
-              </h1>
-              <p className="text-sm text-[var(--text-soft)] max-w-2xl leading-relaxed">
-                Settle your relationship disputes playfully with Gemini. State your cases privately, lock in arguments, and receive a warm, fun verdict.
-              </p>
+            <div className="flex items-center gap-4 border-b border-[var(--border)]/60 pb-6">
+              <CoupleBeansMascot className="w-16 h-12 mx-0 shrink-0 hidden sm:flex" interactive />
+              <div className="space-y-1">
+                <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-[-0.03em] text-[#24141E]">
+                  AI Vibe Judge
+                </h1>
+                <p className="text-sm text-[#573846] max-w-2xl leading-relaxed">
+                  Settle playful debates fairly. Both of you lock in your side privately, then let our couples judge deliver a warm, lighthearted ruling.
+                </p>
+              </div>
             </div>
 
             {/* Initiate new case */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] paper-grain p-6 shadow-sm">
-              <h2 className="text-xs font-mono font-bold text-[var(--ink-light)] uppercase tracking-widest flex items-center space-x-1.5 mb-4">
-                <Plus className="w-4 h-4 text-[var(--burgundy)]" />
-                <span>Initiate a Relationship Case</span>
-              </h2>
+            <BorderBeam
+              size="md"
+              colorVariant="candy"
+              theme="light"
+              duration={6}
+              strength={0.5}
+              borderRadius={24}
+              className="w-full"
+            >
+              <div className="rounded-[24px] border border-[#F5CAD6] bg-white p-6 space-y-4 shadow-[0_12px_30px_-14px_rgba(180,62,99,0.16)]">
+                <div className="space-y-0.5">
+                  <h2 className="font-heading font-bold text-lg text-[#24141E]">
+                    Bring a case to court
+                  </h2>
+                  <p className="text-xs text-[#6E495B]">
+                    Pick a playful prompt or write your own debate topic below.
+                  </p>
+                </div>
 
-              <form onSubmit={handleInitiateDispute} className="flex gap-3">
-                <input
-                  type="text"
-                  required
-                  value={newTopic}
-                  onChange={(e) => setNewTopic(e.target.value)}
-                  placeholder="e.g. Kaun movie select karega? or Who is washing the dishes tonight?"
-                  className="block flex-1 px-3.5 py-2.5 input-warm text-sm"
-                />
-                <button
-                  type="submit"
-                  disabled={submittingDispute}
-                  className="flex items-center justify-center space-x-1.5 py-2.5 px-5 rounded-xl text-xs font-bold text-white btn-primary hover:opacity-95 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  {submittingDispute ? <Loader2 className="w-4 h-4 animate-spin" /> : <Scale className="w-4 h-4" />}
-                  <span>Judge Us ⚖️</span>
-                </button>
-              </form>
-            </div>
+                <form onSubmit={handleInitiateDispute} className="flex flex-col sm:flex-row gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={newTopic}
+                    onChange={(e) => setNewTopic(e.target.value)}
+                    placeholder="e.g. Who picks tonight's movie? or Who is washing the dishes?"
+                    className="block flex-1 px-4 py-3 rounded-2xl bg-[#FFF9FB] border border-[#F2C9D6] text-sm font-medium text-[#24141E] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#E8527D] transition-colors"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submittingDispute}
+                    className="inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full text-sm font-semibold text-white bg-gradient-to-b from-[#EC5884] to-[#D43B68] shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] hover:opacity-95 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer shrink-0"
+                  >
+                    {submittingDispute ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <PikaIcon icon={Ai01DuoStrokeIcon} size={16} />
+                    )}
+                    <span>Judge us</span>
+                  </button>
+                </form>
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {[
+                    "Who picks tonight's movie?",
+                    "Who owes dessert this weekend?",
+                    "Who actually stole the blanket?",
+                  ].map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => setNewTopic(prompt)}
+                      className="text-xs font-medium text-[#6E495B] hover:text-[#E8527D] bg-[#FFF4F7] hover:bg-[#FFEBF0] px-3 py-1.5 rounded-full border border-[#F5CAD6]/70 transition-colors cursor-pointer"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </BorderBeam>
 
             {/* Past cases list */}
             <div className="space-y-4">
-              <h2 className="text-xs font-mono font-bold text-[var(--ink-light)] uppercase tracking-widest flex items-center space-x-1.5">
-                <MessageSquare className="w-4 h-4 text-[var(--burgundy)]" />
-                <span>Relationship Court Log</span>
+              <h2 className="font-heading font-bold text-lg text-[#24141E]">
+                Past cases ({disputes.length})
               </h2>
 
               {fetching ? (
                 <div className="text-center py-8">
-                  <Loader2 className="w-6 h-6 text-[var(--burgundy)] animate-spin mx-auto" />
+                  <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin mx-auto" />
                 </div>
               ) : disputes.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-secondary)]/45 p-12 text-center text-[var(--text-soft)]">
-                  No disputes logged yet! Start a case above to settle it with AI.
+                <div className="rounded-[24px] border border-[#F5CAD6] bg-white/80 p-10 text-center text-sm text-[#6E495B]">
+                  No cases yet. Open your first lighthearted debate above.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -377,45 +424,47 @@ export default function VibeJudgePage() {
                     const isWinnerMe = winnerId === user.id;
 
                     return (
-                      <div 
+                      <button
+                        type="button"
                         key={d.id}
                         onClick={() => loadDisputeDetails(d.id)}
-                        className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-5 shadow-sm hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer flex flex-col justify-between"
+                        className="text-left rounded-[22px] border border-[#F5CAD6] bg-white p-5 shadow-2xs hover:border-[#E8527D]/60 hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-4"
                       >
                         <div className="space-y-2">
-                          <div className="flex justify-between items-center">
-                            <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
-                              d.status === "judged" 
-                                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" 
-                                : "bg-amber-500/10 text-amber-500 border-amber-500/20"
-                            }`}>
-                              {d.status}
+                          <div className="flex justify-between items-center text-xs">
+                            <span className={`font-semibold ${d.status === "judged" ? "text-emerald-700" : "text-amber-700"}`}>
+                              {d.status === "judged" ? "Verdict issued" : "Awaiting cases"}
                             </span>
-                            <span className="text-[9px] text-[var(--text-soft)] font-mono">
+                            <span className="text-[#8C6878] tabular-nums">
                               {format(new Date(d.created_at), "MMM d, h:mm a")}
                             </span>
                           </div>
 
-                          <h3 className="text-base font-bold text-[var(--text)] truncate">
-                            "{d.topic}"
+                          <h3 className="font-heading font-bold text-base text-[#24141E] line-clamp-2">
+                            &ldquo;{d.topic}&rdquo;
                           </h3>
 
                           {d.status === "judged" && verdictText && (
-                            <p className="text-xs text-[var(--text-soft)] line-clamp-2 italic leading-relaxed">
-                              "{verdictText}"
+                            <p className="text-xs text-[#573846] line-clamp-2 leading-relaxed">
+                              {verdictText}
                             </p>
                           )}
                         </div>
 
                         {d.status === "judged" && (
-                          <div className="mt-4 pt-3 border-t border-[var(--border)]/40 flex items-center space-x-1.5 text-xs">
-                            <Trophy className="w-3.5 h-3.5 text-yellow-500" />
-                            <span className="font-bold text-[var(--text)]">
-                              {winnerId ? (isWinnerMe ? "You Won! 🏆" : `${partnerName} Won 🏆`) : "Draw Verdict 🤝"}
+                          <div className="pt-3 border-t border-[#F5CAD6]/70 flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#24141E]">
+                              <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={14} className="text-amber-500" />
+                              {winnerId
+                                ? isWinnerMe
+                                  ? "You won"
+                                  : `${partnerName} won`
+                                : "Draw verdict"}
                             </span>
+                            <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} className="text-[#E8527D]" />
                           </div>
                         )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -436,8 +485,8 @@ export default function VibeJudgePage() {
                 }}
                 className="inline-flex items-center space-x-1.5 text-xs font-bold text-[var(--text-soft)] hover:text-[var(--text)] uppercase font-mono tracking-widest cursor-pointer"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Court Lobby</span>
+                <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
+                <span>All cases</span>
               </button>
 
               <span className="bg-[var(--burgundy)]/10 text-[var(--burgundy)] text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--burgundy)]/20">
@@ -471,7 +520,7 @@ export default function VibeJudgePage() {
                     <textarea
                       value={myArgument}
                       onChange={(e) => setMyArgument(e.target.value)}
-                      placeholder="Write down your argument text here privately. Be creative, Gemini judges humor!"
+                      placeholder="Write your side of the story privately. Creativity and humor count!"
                       className="block w-full h-28 px-3.5 py-2.5 input-warm text-sm resize-none placeholder:text-[var(--text-soft)]/45 transition-all"
                     />
 
@@ -480,8 +529,8 @@ export default function VibeJudgePage() {
                       disabled={submittingArgument}
                       className="w-full flex items-center justify-center space-x-2 py-3 px-6 rounded-xl text-sm font-bold text-white btn-primary hover:opacity-95 disabled:opacity-50 disabled:scale-100 active:scale-[0.98] transition-all cursor-pointer shadow-md"
                     >
-                      <Lock className="w-4 h-4" />
-                      <span>Lock In My Case ⚖️</span>
+                      <PikaIcon icon={LockCloseDuoStrokeIcon} size={16} />
+                      <span>Lock in my case</span>
                     </button>
                   </div>
                 </div>
@@ -497,7 +546,7 @@ export default function VibeJudgePage() {
                     Your argument has been locked in!
                   </p>
                   <p className="text-xs text-[var(--text-soft)]">
-                    Waiting for {partnerName} to submit their argument. Gemini will evaluate the dispute once both cases are locked.
+                    Waiting for {partnerName} to lock in their side. The verdict will appear as soon as both are ready.
                   </p>
                 </div>
               )}
@@ -507,7 +556,7 @@ export default function VibeJudgePage() {
                 <div className="py-10 flex flex-col items-center justify-center space-y-3 max-w-md mx-auto">
                   <div className="w-12 h-12 rounded-full border-4 border-dashed border-[var(--burgundy)] animate-spin flex items-center justify-center" />
                   <p className="text-sm font-bold text-[var(--text)] animate-pulse">
-                    Gemini is currently evaluating your cases...
+                    Weighing both sides of your case...
                   </p>
                   <p className="text-xs text-[var(--text-soft)]">
                     Formulating a warm, playful verdict and sentencing the loser!
@@ -528,10 +577,10 @@ export default function VibeJudgePage() {
 
                     <div className="space-y-2">
                       <p className="text-xl font-bold text-[var(--text)]">
-                        Court Verdict: {verdict.winner_user_id === user.id ? "Victory is Yours! 🏆" : (verdict.winner_user_id === partner?.id ? `${partnerName} Wins 🏆` : "A Draw Decision 🤝")}
+                        {verdict.winner_user_id === user.id ? "Victory is yours" : (verdict.winner_user_id === partner?.id ? `${partnerName} wins` : "A playful draw")}
                       </p>
-                      <p className="text-sm text-[var(--text)] leading-relaxed italic">
-                        "{verdict.verdict_text}"
+                      <p className="text-sm text-[#24141E] leading-relaxed">
+                        &ldquo;{verdict.verdict_text}&rdquo;
                       </p>
                     </div>
 
@@ -541,7 +590,7 @@ export default function VibeJudgePage() {
                           Playful sentence decreed
                         </p>
                         <p className="text-xs font-bold text-[var(--burgundy)] uppercase tracking-wider bg-[var(--burgundy)]/10 border border-[var(--burgundy)]/20 rounded-lg py-2 px-3 inline-block">
-                          📜 {verdict.playful_sentence}
+                          {verdict.playful_sentence}
                         </p>
                       </div>
                     )}

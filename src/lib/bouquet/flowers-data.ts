@@ -588,7 +588,7 @@ export const OCCASION_STARTERS: OccasionStarter[] = [
   },
 ];
 
-// Organic Golden-Angle Phyllotaxis Arrangement Engine
+// Stem-Convergent Conical Bouquet Dome Arrangement Engine
 export function generateArrangement(
   flowerList: string[],
   seed = 0.5,
@@ -601,35 +601,88 @@ export function generateArrangement(
     return (s - 1) / 2147483646;
   };
 
-  const positions: ArrangementPosition[] = [];
-  const centerX = canvasWidth / 2;
-  const centerY = canvasHeight * 0.38;
-
   const count = flowerList.length;
+  const centerX = canvasWidth * 0.5;
+  const domeCenterY = canvasHeight * 0.36;
+  const knotX = canvasWidth * 0.5;
+  const knotY = canvasHeight * 0.76;
+  const bloomSize = 112;
 
-  flowerList.forEach((flowerId, i) => {
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    const angle = i * goldenAngle + rand() * 0.65;
-    const t = i / Math.max(count - 1, 1);
-    const radius = 24 + t * 105 + rand() * 32;
+  // Structured dome slots (back crown -> mid arch -> front focal cluster)
+  // so blooms form a lush, cohesive bouquet with zero floating detached gaps.
+  const positions: ArrangementPosition[] = flowerList.map((flowerId, i) => {
+    let cx = centerX;
+    let cy = domeCenterY;
+    let baseScale = 0.94;
 
-    const x = centerX + Math.cos(angle) * radius * 0.95 - 55;
-    const y = centerY + Math.sin(angle) * radius * 0.72 - 55;
-    const rotation = (rand() - 0.5) * 28;
-    const scale = 0.76 + rand() * 0.32;
-    const zIndex = 3 + Math.floor(rand() * 10);
+    if (count === 1) {
+      cx = centerX;
+      cy = domeCenterY + 6;
+      baseScale = 1.08;
+    } else if (count <= 4) {
+      const fanAngles =
+        count === 2
+          ? [-0.42, 0.42]
+          : count === 3
+          ? [-0.55, 0, 0.55]
+          : [-0.65, -0.22, 0.22, 0.65];
+      const a = fanAngles[i] ?? 0;
+      const r = count <= 2 ? 46 : 62;
+      cx = centerX + Math.sin(a) * r + (rand() - 0.5) * 10;
+      cy = domeCenterY - Math.cos(a) * 26 + 18 + (rand() - 0.5) * 10;
+      baseScale = 0.92 + (1 - Math.abs(a)) * 0.14;
+    } else {
+      // Multi-tier floral dome: back tier -> mid tier -> front hero blooms
+      const backCount = Math.max(2, Math.ceil(count * 0.42));
+      const midCount = Math.max(2, Math.ceil((count - backCount) * 0.6));
+      const frontCount = Math.max(1, count - backCount - midCount);
 
-    positions.push({
+      if (i < backCount) {
+        const u = backCount === 1 ? 0.5 : i / (backCount - 1);
+        const spread = (u - 0.5) * 2; // -1..1
+        cx = centerX + spread * 82 + (rand() - 0.5) * 10;
+        cy = domeCenterY - 46 + Math.abs(spread) * 22 + (rand() - 0.5) * 8;
+        baseScale = 0.84 + rand() * 0.08;
+      } else if (i < backCount + midCount) {
+        const j = i - backCount;
+        const u = midCount === 1 ? 0.5 : j / (midCount - 1);
+        const spread = (u - 0.5) * 2;
+        cx = centerX + spread * 66 + (rand() - 0.5) * 10;
+        cy = domeCenterY - 6 + Math.abs(spread) * 14 + (rand() - 0.5) * 8;
+        baseScale = 0.92 + rand() * 0.09;
+      } else {
+        const j = i - backCount - midCount;
+        const u = frontCount === 1 ? 0.5 : j / (frontCount - 1);
+        const spread = (u - 0.5) * 2;
+        cx = centerX + spread * 42 + (rand() - 0.5) * 8;
+        cy = domeCenterY + 34 + Math.abs(spread) * 8 + (rand() - 0.5) * 6;
+        baseScale = 0.98 + rand() * 0.08;
+      }
+    }
+
+    // Physical stem angle from binding knot -> bloom center gives natural outward lean
+    const dx = cx - knotX;
+    const dy = Math.max(60, knotY - cy);
+    const stemAngleDeg = (Math.atan2(dx, dy) * 180) / Math.PI;
+    const rotation = stemAngleDeg * 0.68 + (rand() - 0.5) * 7;
+
+    const x = Math.max(24, Math.min(canvasWidth - bloomSize - 24, cx - bloomSize / 2));
+    const y = Math.max(26, Math.min(canvasHeight * 0.54, cy - bloomSize / 2));
+
+    return {
       flowerId,
-      x: Math.max(canvasWidth * 0.05, Math.min(canvasWidth * 0.76, x)),
-      y: Math.max(canvasHeight * 0.05, Math.min(canvasHeight * 0.58, y)),
+      x,
+      y,
       rotation,
-      scale,
-      zIndex,
-    });
+      scale: baseScale,
+      zIndex: 10,
+    };
   });
 
-  // Sort by Y so lower flowers naturally layer in front
+  // Sort strictly by vertical depth (back/upper blooms behind, front/lower blooms in front)
   positions.sort((a, b) => a.y - b.y);
-  return positions;
+  return positions.map((pos, idx) => ({
+    ...pos,
+    zIndex: 10 + idx,
+  }));
 }

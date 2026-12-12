@@ -308,10 +308,9 @@ export default function SettingsPage() {
 
       <main className="max-w-md mx-auto px-5 pt-20 pb-28 lg:pb-24 space-y-8">
 
-        {/* Header: the simplicity IS the hero */}
+        {/* Header */}
         <div>
-          <p className="text-[9px] font-mono tracking-widest uppercase text-[var(--text-soft)]">Account</p>
-          <h1 className="font-display italic text-3xl font-black text-[var(--text)] mt-0.5">Settings</h1>
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-[var(--text)]">Settings</h1>
         </div>
 
         {/* Feedback messages */}

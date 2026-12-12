@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lock, Heart, BookOpen, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { formatDisplayName } from "@/lib/utils";
 
 interface Prompt {
   id: string;
@@ -27,25 +28,32 @@ export default function JournalCard() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchJournal = async () => {
+  const partnerLabel = formatDisplayName(partner?.display_name, "Partner");
+
+  const fetchJournal = useCallback(async () => {
     try {
       const res = await fetch("/api/journal");
       if (!res.ok) throw new Error("Failed to load journal");
       const data = await res.json();
       setPrompt(data.prompt);
       setEntries(data.entries);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load journal");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (user && pair) {
-      fetchJournal();
-    }
-  }, [user, pair]);
+    if (!user || !pair) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) void fetchJournal();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, pair, fetchJournal]);
 
   const handleSubmit = async () => {
     if (!content.trim() || !prompt) return;
@@ -66,8 +74,8 @@ export default function JournalCard() {
       
       await fetchJournal();
       setContent("");
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to submit");
     } finally {
       setSubmitting(false);
     }
@@ -115,7 +123,7 @@ export default function JournalCard() {
         <>
           {prompt && (
             <div className="mb-6">
-              <h3 className="font-handwriting text-2xl md:text-3xl text-[var(--text)] leading-tight mb-2">
+              <h3 className="font-heading font-bold text-2xl md:text-3xl tracking-[-0.02em] text-[var(--text)] leading-tight mb-2">
                 {prompt.prompt_text}
               </h3>
             </div>
@@ -160,7 +168,7 @@ export default function JournalCard() {
                   <Lock size={20} />
                 </div>
                 <div>
-                  <p className="font-medium text-[var(--text)]">Locked until {partner?.display_name || "your partner"} writes theirs</p>
+                  <p className="font-medium text-[var(--text)]">Locked until {partner?.display_name ? partnerLabel : "your partner"} writes theirs</p>
                   <p className="text-sm text-[var(--text-soft)] mt-1 opacity-60">Your entry is safely sealed.</p>
                 </div>
               </motion.div>
@@ -177,7 +185,7 @@ export default function JournalCard() {
                   <p className="text-[var(--text)] whitespace-pre-wrap">{entries.user?.content}</p>
                 </div>
                 <div className="bg-white/60 rounded-2xl p-5 border border-[var(--border)] relative mt-4 md:mt-0 pt-6">
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-[var(--burgundy)] uppercase absolute -top-2.5 left-4 bg-[var(--paper-warm)] px-2 border border-[var(--border)] rounded-full">{partner?.display_name || "Partner"}</span>
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-[var(--burgundy)] uppercase absolute -top-2.5 left-4 bg-[var(--paper-warm)] px-2 border border-[var(--border)] rounded-full">{partnerLabel}</span>
                   <p className="text-[var(--text)] whitespace-pre-wrap">{entries.partner?.content}</p>
                 </div>
               </motion.div>

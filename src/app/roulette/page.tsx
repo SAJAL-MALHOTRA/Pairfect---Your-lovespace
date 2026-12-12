@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Navigation from "@/components/navigation";
+import { PikaIcon } from "@pikaicons/react";
+import { LockCloseDuoStrokeIcon } from "@pikaicons/core-free";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -412,34 +414,28 @@ export default function RoulettePage() {
 
       <main className="w-full max-w-5xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-16 flex-1 flex flex-col items-center">
         
-        {/* Header with Presence Pill */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto mb-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/90 border border-[#FFD9E3] text-[#E8527D] text-[10px] font-mono font-bold tracking-widest uppercase shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 fill-current" />
-            <span>Pairfect Parlor · Let Fate Decide</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display italic font-black text-[#2D1F2D] tracking-tight">
+        {/* Clean Header (Zero slop parlor pills) */}
+        <div className="text-center space-y-2.5 max-w-2xl mx-auto mb-6">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-[#24141E] tracking-[-0.03em]">
             Pairfect Roulette
           </h1>
 
-          <p className="text-sm sm:text-base text-[#6E5564] leading-relaxed max-w-xl mx-auto">
-            Can't decide what to eat, watch, or do? Spin the wheel together.{" "}
-            <span className="font-semibold text-[#E8527D]">No arguing — the wheel has spoken. ♡</span>
+          <p className="text-sm sm:text-base text-[#573846] leading-relaxed max-w-xl mx-auto">
+            Can&apos;t decide what to eat, watch, or do? Spin the wheel together.{" "}
+            <span className="font-semibold text-[#E8527D]">No arguing — the wheel decides.</span>
           </p>
 
-          {/* Connection presence indicator */}
-          {pair && (
-            <div className="inline-flex items-center gap-2 text-xs font-mono px-3.5 py-1 rounded-full bg-white/80 border border-[#FFD9E3] text-[#6E5564]">
-              <Users className="w-3.5 h-3.5 text-[#E8527D]" />
+          {pair && partnerOnline && (
+            <p className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>
-                {partnerOnline ? (
-                  <strong className="text-emerald-700">● {partner?.display_name || "Partner"} is watching live</strong>
-                ) : (
-                  <span>Solo spin or spin for both</span>
-                )}
+                {(partner?.display_name || "Partner")
+                  .trim()
+                  .toLowerCase()
+                  .replace(/\b\w/g, (c) => c.toUpperCase())}{" "}
+                is watching live
               </span>
-            </div>
+            </p>
           )}
         </div>
 
@@ -462,9 +458,7 @@ export default function RoulettePage() {
                   <span className="text-sm">{preset.icon}</span>
                   <span>{preset.name}</span>
                   {preset.isPlusOnly && !isPlus && (
-                    <span className="text-[9px] font-mono font-bold text-[#E8527D] bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-                      🔒 PLUS
-                    </span>
+                    <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className={isActive ? "text-white/90" : "text-[#E8527D]"} />
                   )}
                 </button>
               );
@@ -791,13 +785,13 @@ export default function RoulettePage() {
 
                   <div className="space-y-1 py-1">
                     <span className="text-4xl block mb-2">{winner.emoji}</span>
-                    <h3 className="text-2xl sm:text-3xl font-display italic font-bold text-[#2D1F2D] leading-snug">
+                    <h3 className="text-2xl sm:text-3xl font-heading font-bold tracking-tight text-[#2D1F2D] leading-snug">
                       {winner.fullTitle}
                     </h3>
                   </div>
 
-                  <p className="font-handwriting text-lg text-[#E8527D] italic">
-                    "No arguing. The wheel has spoken. ♡"
+                  <p className="font-sans text-sm font-medium text-[#E8527D]">
+                    No arguing — the wheel has decided for tonight.
                   </p>
 
                   <div className="pt-3 flex flex-col gap-2.5">
@@ -842,7 +836,7 @@ export default function RoulettePage() {
                         ) : (
                           <>
                             <Save className="w-3.5 h-3.5" />
-                            <span>Save to Memory Wall ▷</span>
+                            <span>Save to Memory Wall</span>
                           </>
                         )}
                       </button>
@@ -854,7 +848,7 @@ export default function RoulettePage() {
                   <div className="w-12 h-12 rounded-2xl bg-rose-50 text-[#E8527D] flex items-center justify-center mx-auto">
                     <Sparkles className="w-6 h-6" />
                   </div>
-                  <h3 className="font-display italic text-2xl font-bold text-[#2D1F2D]">
+                  <h3 className="font-heading text-2xl font-bold tracking-tight text-[#2D1F2D]">
                     Fate is Waiting...
                   </h3>
                   <p className="text-xs text-[#6E5564] leading-relaxed max-w-xs mx-auto">

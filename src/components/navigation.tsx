@@ -2,13 +2,20 @@
 
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { PairfectLogo } from "@/components/ui/pairfect-logo";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useNotifications } from "@/components/providers/notification-provider";
 import { PresenceDot, UserAvatar } from "@/components/user-avatar";
 import { MorphPopover } from "@/components/ui/morph-popover";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  HeartDuoStrokeIcon,
+  LogOutRightDuoStrokeIcon,
+  Settings01DuoStrokeIcon,
+  UserCircleDuoStrokeIcon,
+} from "@pikaicons/core-free";
 import { NotificationsInbox } from "@/components/notifications-inbox";
 import {
   Home,
@@ -410,7 +417,7 @@ export default function Navigation() {
             <div className="hidden lg:block">
               <MorphPopover
                 label="Send hug"
-                icon={<Heart className="size-3.5 text-[var(--burgundy)] fill-[var(--burgundy)]/20" />}
+                icon={<PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[var(--burgundy)]" />}
                 placeholder={`Write a sweet whisper to ${partner?.display_name || "your partner"}...`}
                 sentLabel="Hug sent ♡"
                 submitLabel="Send"
@@ -424,12 +431,20 @@ export default function Navigation() {
 
           {!isSignedOut && (
             <div className="hidden lg:block relative" ref={userMenuRef}>
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setShowUserMenu((prev) => !prev)}
-                className="rounded-full transition-transform hover:scale-105 active:scale-95 cursor-pointer bg-white/90 p-0.5 border border-[var(--border)] shadow-xs"
+                whileHover={{ scale: 1.08, y: -1 }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 460, damping: 24 }}
+                className={`relative rounded-full cursor-pointer bg-white/95 p-0.5 border shadow-xs transition-shadow ${
+                  showUserMenu
+                    ? "border-[var(--burgundy)] ring-4 ring-[var(--burgundy)]/18 shadow-md"
+                    : "border-[var(--border)] hover:border-[var(--burgundy)]/60 hover:shadow-sm"
+                }`}
                 title={profileTitleName}
                 aria-label="Account Menu"
+                aria-expanded={showUserMenu}
               >
                 <UserAvatar
                   avatarUrl={selfAvatarUrl}
@@ -437,53 +452,80 @@ export default function Navigation() {
                   fallbackInitial={profileTitleName.charAt(0).toUpperCase()}
                   size="sm"
                 />
-              </button>
+              </motion.button>
 
               <AnimatePresence>
                 {showUserMenu && (
                   <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                    className="absolute right-0 mt-2 w-60 p-3 rounded-2xl bg-white border border-[var(--border)] shadow-2xl z-50 space-y-2"
+                    initial={{ opacity: 0, y: -6, scale: 0.92, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -4, scale: 0.95, filter: "blur(3px)" }}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    style={{ transformOrigin: "top right" }}
+                    className="absolute right-0 mt-2.5 w-64 p-2.5 rounded-2xl bg-white/98 backdrop-blur-md border border-[var(--border)] shadow-[0_20px_48px_-14px_rgba(36,20,30,0.24)] z-50 space-y-1.5"
                   >
-                    <div className="px-2 pb-2 border-b border-[var(--border)]">
-                      <p className="font-heading font-bold text-sm text-[var(--text)] truncate">
-                        {profileTitleName}
-                      </p>
-                      <p className="text-[11px] text-[var(--text-soft)] truncate font-mono">
-                        {user?.email}
-                      </p>
-                    </div>
-                    <Link
-                      href="/profile"
-                      onClick={() => setShowUserMenu(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                    <motion.div
+                      initial={{ opacity: 0, x: 4 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.18, delay: 0.03, ease: [0.23, 1, 0.32, 1] }}
+                      className="px-2.5 pb-2.5 pt-1 border-b border-[var(--border)]/80 flex items-center gap-2.5"
                     >
-                      <User className="w-3.5 h-3.5 text-[var(--burgundy)]" />
-                      <span>Profile &amp; Bucket List</span>
-                    </Link>
-                    <Link
-                      href="/settings"
-                      onClick={() => setShowUserMenu(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                      <UserAvatar
+                        avatarUrl={selfAvatarUrl}
+                        displayName={profileTitleName}
+                        fallbackInitial={profileTitleName.charAt(0).toUpperCase()}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-heading font-bold text-sm text-[var(--text)] truncate">
+                          {profileTitleName}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-soft)] truncate font-mono">
+                          {user?.email}
+                        </p>
+                      </div>
+                    </motion.div>
+                    <motion.div
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.18, delay: 0.06, ease: [0.23, 1, 0.32, 1] }}
+                      className="space-y-0.5"
                     >
-                      <Settings className="w-3.5 h-3.5 text-[var(--text-soft)]" />
-                      <span>Settings</span>
-                    </Link>
-                    <div className="pt-1 border-t border-[var(--border)]">
+                      <Link
+                        href="/profile"
+                        onClick={() => setShowUserMenu(false)}
+                        className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text)] hover:bg-[var(--bg-secondary)] active:scale-[0.98] transition-all"
+                      >
+                        <PikaIcon icon={UserCircleDuoStrokeIcon} size={15} className="text-[var(--burgundy)] group-hover:scale-110 transition-transform" />
+                        <span>Profile &amp; Bucket List</span>
+                      </Link>
+                      <Link
+                        href="/settings"
+                        onClick={() => setShowUserMenu(false)}
+                        className="group flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text)] hover:bg-[var(--bg-secondary)] active:scale-[0.98] transition-all"
+                      >
+                        <PikaIcon icon={Settings01DuoStrokeIcon} size={15} className="text-[var(--text-soft)] group-hover:rotate-45 transition-transform" />
+                        <span>Settings</span>
+                      </Link>
+                    </motion.div>
+                    <motion.div
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.18, delay: 0.09, ease: [0.23, 1, 0.32, 1] }}
+                      className="pt-1 border-t border-[var(--border)]/80"
+                    >
                       <button
                         type="button"
                         onClick={async () => {
                           setShowUserMenu(false);
                           await signOut();
                         }}
-                        className="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                        className="group w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 active:scale-[0.98] transition-all cursor-pointer"
                       >
-                        <LogOut className="w-3.5 h-3.5 text-red-500" />
+                        <PikaIcon icon={LogOutRightDuoStrokeIcon} size={15} className="text-red-500 group-hover:translate-x-0.5 transition-transform" />
                         <span>Log Out</span>
                       </button>
-                    </div>
+                    </motion.div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -516,18 +558,8 @@ export default function Navigation() {
           <div>
             {/* Top Brand Logo + Collapse Button */}
             <div className="flex items-center justify-between px-1 pt-0.5 mb-4">
-              <Link href="/dashboard" className="flex items-center gap-2 group">
-                <Image
-                  src="/logo-book.png"
-                  alt="Pairfect Logo"
-                  width={26}
-                  height={26}
-                  className="rounded-md object-contain"
-                  priority
-                />
-                <span className="font-sans font-bold text-[22px] tracking-tight text-[#321D28] group-hover:text-[#8E2945] transition-colors">
-                  pairfect
-                </span>
+              <Link href="/dashboard" className="inline-flex items-center group" aria-label="Pairfect Home">
+                <PairfectLogo size="md" />
               </Link>
               <button
                 type="button"
@@ -549,16 +581,8 @@ export default function Navigation() {
           3. MOBILE / TABLET (< 1024px) TOP BAR & DRAWER
           ══════════════════════════════════════════════════ */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#FFFCF9]/95 backdrop-blur-md border-b border-[#EADBD9] z-50 px-4 flex items-center justify-between select-none">
-        <Link href="/dashboard" className="flex items-center gap-2">
-          <Image
-            src="/logo-book.png"
-            alt="Pairfect Logo"
-            width={24}
-            height={24}
-            className="rounded-md object-contain"
-            priority
-          />
-          <span className="font-sans font-bold text-xl tracking-tight text-[#321D28]">pairfect</span>
+        <Link href="/dashboard" className="inline-flex items-center group" aria-label="Pairfect Home">
+          <PairfectLogo size="sm" />
         </Link>
 
         {/* Mobile controls: Avatar + Adjacent Toggle Button (Notifications bell floats at right-[100px]) */}

@@ -10,14 +10,12 @@ import {
   CameraDuoStrokeIcon,
   CheckTickCircleDuoStrokeIcon,
   GlobeDuoStrokeIcon,
-  HeartDuoStrokeIcon,
   LockCloseDuoStrokeIcon,
   MoonDuoStrokeIcon,
   MultipleCrossCancelDuoStrokeIcon,
   PauseCircleDuoStrokeIcon,
   PlayCircleDuoStrokeIcon,
   PlusDuoStrokeIcon,
-  ShieldCheckDuoStrokeIcon,
   SunDuoStrokeIcon,
   UserCircleDuoStrokeIcon,
 } from "@pikaicons/core-free";
@@ -30,6 +28,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { CoupleBeansMascot, HeartBeansAirplaneMascot } from "@/components/couple-mascot";
+import { PairfectLogo } from "@/components/ui/pairfect-logo";
 import {
   DailySanctuaryPreview,
   FuturisticVibeJudgePreview,
@@ -731,16 +730,10 @@ function ActivitiesCarousel() {
 
   return (
     <section id="activities" className="py-20 px-4 sm:px-6 max-w-[1360px] mx-auto select-none space-y-10 relative">
-      {/* Delicate Sky Blue Grid Accent in Background */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:32px_32px] opacity-35 pointer-events-none [mask-image:radial-gradient(ellipse_70%_50%_at_50%_50%,#000_60%,transparent_100%)]" />
-
       {/* Section Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
         <div className="space-y-3 max-w-2xl">
-          <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase">
-            AUTHENTIC PAIRFECT ACTIVITIES
-          </p>
-          <h2 className="text-3xl sm:text-5xl font-heading font-black text-stone-900 tracking-tight">
+          <h2 className="text-3xl sm:text-5xl font-heading font-bold text-stone-900 tracking-[-0.03em]">
             Pick tonight&apos;s{" "}
             <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
               activity.
@@ -795,18 +788,11 @@ function ActivitiesCarousel() {
             </div>
 
             {/* Activity Meta Information */}
-            <div className="px-2 space-y-1">
-              {act.badge && (
-                <span
-                  className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border mb-1 ${act.badgeColor}`}
-                >
-                  {act.badge}
-                </span>
-              )}
-              <h3 className="font-heading font-black text-lg text-stone-900 group-hover:text-rose-600 transition-colors">
+            <div className="px-2 space-y-1.5 pt-0.5">
+              <h3 className="font-heading font-bold text-lg tracking-[-0.02em] text-stone-900 group-hover:text-rose-600 transition-colors">
                 {act.title}
               </h3>
-              <p className="text-xs font-sans text-stone-600 leading-snug">
+              <p className="text-xs font-sans text-stone-600 leading-relaxed">
                 {act.description}
               </p>
             </div>
@@ -1039,17 +1025,11 @@ function FreshOutOfTheBoothClothesline() {
   };
 
   return (
-    <section className="w-full py-14 sm:py-16 bg-gradient-to-b from-[#FFF7F9] via-[#FFFFFF] to-[#F8FAFC] border-y border-stone-200 relative overflow-hidden select-none">
-      {/* Subtle Sky Blue Grid Accent */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:32px_32px] opacity-40 pointer-events-none" />
-
+    <section className="w-full py-14 sm:py-16 bg-gradient-to-b from-[#FFF7F9] via-[#FFFFFF] to-[#F9FAFB] border-y border-stone-200/80 relative overflow-hidden select-none">
       {/* Header Container */}
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12 relative z-10">
         <div className="space-y-3 max-w-xl">
-          <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase">
-            FRESH OUT OF THE PHOTOBOOTH
-          </p>
-          <h2 className="text-3xl sm:text-5xl font-heading font-black text-stone-900 tracking-tight leading-tight">
+          <h2 className="text-3xl sm:text-5xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
             Capture your moments in{" "}
             <span className="bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] bg-clip-text text-transparent">
               four-cut filmstrips
@@ -1061,19 +1041,8 @@ function FreshOutOfTheBoothClothesline() {
           </p>
         </div>
 
-        {/* Feature Highlights & Responsive Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-stone-700">Dual Sync Shutter</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500" />
-              <span className="font-bold text-stone-700">Custom Frame Packs</span>
-            </div>
-          </div>
-
+        {/* Responsive Actions */}
+        <div className="flex items-center gap-3 shrink-0">
           <div className="flex items-center gap-2">
             <Link
               href="/photo-booth"
@@ -1181,21 +1150,14 @@ function PrivateSanctuarySection() {
         borderRadius={24}
         className="w-full"
       >
-        <div className="w-full rounded-3xl bg-gradient-to-br from-[#FFF5F8] via-white to-[#F0F7FF] border border-[#F5CAD6]/80 shadow-md p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden">
-          {/* Subtle Sky Blue Grid Accent */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:24px_24px] opacity-40 pointer-events-none" />
-
+        <div className="w-full rounded-3xl bg-gradient-to-br from-[#FFF6F9] via-white to-[#F4F8FF] border border-[#F5CAD6]/80 shadow-md p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 max-w-2xl relative z-10">
             <CoupleBeansMascot
               className="w-24 h-20 sm:w-28 sm:h-24 shrink-0 mx-0"
               interactive
             />
             <div className="space-y-2.5">
-              <p className="text-xs font-mono font-bold tracking-widest text-rose-500 uppercase inline-flex items-center gap-1.5">
-                <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-rose-500" />
-                PRIVATE &amp; ENCRYPTED
-              </p>
-              <h3 className="text-2xl sm:text-4xl font-heading font-black text-stone-900 tracking-tight leading-tight">
+              <h3 className="text-2xl sm:text-4xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
                 Just the two of you,{" "}
                 <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
                   no third wheels
@@ -1305,68 +1267,14 @@ function FaqSection() {
    8. MAIN EXPORT: LANDING CONTENT COMPONENT
    ════════════════════════════════════════════════════════════════════════ */
 export default function LandingContent() {
-  const [isBannerVisible, setIsBannerVisible] = useState(true);
-
   return (
     <div className="relative min-h-screen flex flex-col overflow-x-hidden bg-white text-stone-900 font-sans selection:bg-rose-100 selection:text-rose-900">
 
-      {/* Top Announcement Ribbon with Pink to Blue Flow */}
-      {isBannerVisible && (
-        <div className="w-full bg-gradient-to-r from-[#FF6B8B] via-[#DF7BFE] to-[#4F86F7] text-white py-2 px-4 shadow-xs relative z-50 select-none">
-          <div className="max-w-[1360px] mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 text-xs font-mono">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 text-stone-900 shadow-xs">
-              <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-bold text-[9px] uppercase">
-                PAIRFECT
-              </span>
-              <span className="font-medium text-[11px]">
-                A private digital sanctuary for you and your favorite person
-              </span>
-              <Link
-                href="/play"
-                className="text-[11px] font-bold text-rose-600 hover:text-rose-700 underline flex items-center gap-0.5"
-              >
-                <span>explore</span>
-                <span>&gt;</span>
-              </Link>
-            </div>
-
-            <div className="hidden md:inline-flex items-center gap-1.5 text-white/90 text-xs font-medium ml-4">
-              <PikaIcon icon={HeartDuoStrokeIcon} size={13} />
-              <span>Real dates, letters &amp; games for couples</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsBannerVisible(false)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-white/80 hover:text-white cursor-pointer"
-              aria-label="Dismiss banner"
-            >
-              <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={15} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Clean White Sticky Navbar with Pairfect IP Mascot */}
+      {/* Clean White Sticky Navbar */}
       <header className="w-full bg-white/95 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-40">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-3 flex items-center justify-between">
-          {/* Logo with official Pairfect emblem and dots */}
-          <Link href="/" className="flex items-center gap-2.5 group select-none shrink-0">
-            <Image
-              src="/logo-book.png"
-              alt="Pairfect Logo"
-              width={32}
-              height={32}
-              className="rounded-lg object-contain shadow-xs transition-transform group-hover:scale-105"
-              priority
-            />
-            <span className="font-heading font-black text-2xl tracking-tight text-stone-900 group-hover:text-rose-600 transition-colors">
-              pairfect
-            </span>
-            <div className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FF5E8E] group-hover:scale-125 transition-transform" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#4F86F7] group-hover:scale-125 transition-transform" />
-            </div>
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between">
+          <Link href="/" className="group inline-flex items-center shrink-0" aria-label="Pairfect Home">
+            <PairfectLogo size="lg" />
           </Link>
 
           {/* Navigation Links */}
@@ -1414,12 +1322,10 @@ export default function LandingContent() {
         </div>
       </header>
 
-      {/* Hero Section with Pink-White Flow & Subtle Blue Grid Pattern */}
-      <section className="relative overflow-hidden pt-10 sm:pt-16 pb-16">
-        {/* Pink & White Flow Ambient Background with Sky-Blue Precision Grid */}
+      {/* Hero Section with Clean Warm Blush Wash (Zero Grid) */}
+      <section className="relative overflow-hidden pt-12 sm:pt-16 pb-16">
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[560px] bg-gradient-to-b from-[#FFF0F4] via-[#FFF9FA] to-transparent" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#E0F2FE_1px,transparent_1px),linear-gradient(to_bottom,#E0F2FE_1px,transparent_1px)] bg-[size:32px_32px] opacity-60 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
+          <div className="absolute top-0 left-0 right-0 h-[560px] bg-gradient-to-b from-[#FFF2F6] via-[#FFF9FB] to-transparent" />
         </div>
 
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 relative z-10">
@@ -1428,18 +1334,14 @@ export default function LandingContent() {
             {/* Left Column: Pairfect IP, Headlines, Interactive Cursors, CTAs */}
             <div className="lg:col-span-7 space-y-6 text-left relative">
 
-              {/* Top Sanctuary Badge + Pairfect CoupleBeans Main Character IP */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-mono text-xs font-bold uppercase tracking-wider">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                  <span>DIGITAL SANCTUARY · FOR TWO</span>
-                </div>
-                <CoupleBeansMascot className="w-16 h-12 mx-0 shrink-0" interactive />
+              {/* Pairfect CoupleBeans Main Character IP */}
+              <div className="flex items-center">
+                <CoupleBeansMascot className="w-20 h-14 mx-0 shrink-0" interactive />
               </div>
 
               {/* H1 with Gradient & Interactive Floating Partner Cursors */}
               <div className="relative">
-                <h1 className="text-4xl sm:text-6xl md:text-[4.4rem] font-heading font-black text-stone-900 tracking-tight leading-[1.05]">
+                <h1 className="text-4xl sm:text-6xl md:text-[4.4rem] font-heading font-bold text-stone-900 tracking-[-0.035em] leading-[1.04]">
                   A Private Sanctuary for{" "}
                   <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
                     Two Hearts
@@ -1458,7 +1360,7 @@ export default function LandingContent() {
                   pathX={[0, 24, 10, 28, 0]}
                   pathY={[0, -14, -24, -8, 0]}
                   duration={4.8}
-                  className="top-1/2 left-32 sm:left-48"
+                  className="-top-6 right-16 sm:right-28"
                 />
               </div>
 
@@ -1552,23 +1454,10 @@ export default function LandingContent() {
       {/* Clean, Honest Footer Aligned with Pairfect Policies */}
       <footer className="border-t border-stone-200 py-12 px-4 sm:px-8 bg-white select-none">
         <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
-          {/* Logo & Pairfect Main IP */}
+          {/* Brand Logo */}
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <Image
-                src="/logo-book.png"
-                alt="Pairfect Logo"
-                width={28}
-                height={28}
-                className="rounded-md object-contain transition-transform group-hover:scale-105"
-              />
-              <span className="font-heading font-black text-xl tracking-tight text-stone-900 group-hover:text-rose-600 transition-colors">
-                pairfect
-              </span>
-              <div className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#FF5E8E]" />
-                <span className="w-2 h-2 rounded-full bg-[#4F86F7]" />
-              </div>
+            <Link href="/" className="group inline-flex items-center shrink-0" aria-label="Pairfect Home">
+              <PairfectLogo size="md" />
             </Link>
             <div className="hidden sm:block h-4 w-px bg-stone-300" />
             <p className="text-xs text-stone-500 font-sans">

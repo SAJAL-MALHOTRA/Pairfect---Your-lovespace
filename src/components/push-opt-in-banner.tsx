@@ -2,7 +2,11 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
-import { Bell, Heart } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  HeartDuoStrokeIcon,
+  NotificationBellOnDuoStrokeIcon,
+} from "@pikaicons/core-free";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function PushOptInBanner() {
@@ -10,10 +14,8 @@ export default function PushOptInBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Check if user has already made a choice about push notifications
     const pushChoice = localStorage.getItem("pairfect_push_opt_in_choice");
     if (!pushChoice && partner) {
-      // Show contextual prompt after a slight delay
       const timer = setTimeout(() => setVisible(true), 3000);
       return () => clearTimeout(timer);
     }
@@ -44,36 +46,40 @@ export default function PushOptInBanner() {
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 16 }}
-        className="mb-6 p-4 rounded-[var(--radius-card)] bg-[var(--paper-warm)] border border-[var(--border)] paper-grain shadow-md flex items-center justify-between gap-4"
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+        transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+        className="mb-6 p-4 rounded-[var(--radius-card)] bg-[var(--paper-warm)] border border-[var(--border)] paper-grain shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] border border-[var(--border)] flex items-center justify-center text-[var(--burgundy)] shrink-0">
-            <Bell className="w-5 h-5" />
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FFF0F4] to-[#FFE2EA] border border-[#F5CAD6] flex items-center justify-center text-[var(--burgundy)] shrink-0 shadow-2xs">
+            <PikaIcon icon={NotificationBellOnDuoStrokeIcon} size={20} />
           </div>
           <div>
             <p className="font-heading font-bold text-sm text-[var(--text)]">
-              Stay close with {partnerName} ♡
+              Stay close with {partnerName}
             </p>
             <p className="font-sans text-xs text-[var(--text-soft)]">
-              Would you like to be notified when {partnerName} sends a letter or ping?
+              Get a gentle chime when {partnerName} sends a letter, whisper, or hug.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={handleOptIn}
-            className="btn-primary py-2 px-3.5 text-xs inline-flex items-center gap-1.5"
+            className="btn-primary py-2 px-3.5 text-xs inline-flex items-center gap-1.5 active:scale-[0.97]"
           >
-            <Heart className="w-3.5 h-3.5 fill-current" /> Enable
+            <PikaIcon icon={HeartDuoStrokeIcon} size={14} />
+            <span>Enable</span>
           </button>
 
           <button
+            type="button"
             onClick={handleDismiss}
-            className="btn-secondary py-2 px-3 text-xs text-[var(--text-soft)]"
+            className="btn-secondary py-2 px-3 text-xs text-[var(--text-soft)] active:scale-[0.97]"
           >
             Not now
           </button>

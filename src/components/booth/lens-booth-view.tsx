@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { PairfectMark } from "@/components/ui/pairfect-logo";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Camera,
@@ -888,11 +889,9 @@ export default function LensBoothView({
               <ArrowLeft className="w-4 h-4" />
             </Link>
           )}
-          <span className="font-pixel text-[11px] sm:text-xs tracking-wider bg-[var(--burgundy)] text-white px-2.5 sm:px-3 py-1 rounded-md sm:rounded-lg font-bold shadow-xs select-none">
-            PAIRFECT
-          </span>
-          <h1 className="hidden sm:block font-pixel text-sm sm:text-lg tracking-wider text-[var(--text)] uppercase">
-            PHOTO BOOTH
+          <PairfectMark size={24} className="shrink-0" />
+          <h1 className="font-heading text-base sm:text-lg font-bold tracking-tight text-[var(--text)]">
+            Photo Booth
           </h1>
         </div>
 
@@ -1488,8 +1487,8 @@ export default function LensBoothView({
                       year: "numeric",
                     })}
                   </p>
-                  <p className="text-[9px] font-pixel text-rose-400/90 tracking-widest mt-0.5">
-                    PAIRFECT 400
+                  <p className="text-[10px] font-sans font-semibold tracking-wider text-rose-400/90 mt-0.5">
+                    pairfect 400
                   </p>
                 </div>
               </div>

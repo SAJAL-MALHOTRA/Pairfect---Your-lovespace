@@ -98,13 +98,8 @@ export default function JournalHistoryPage() {
         </div>
 
         {/* Page Header */}
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--rose)]/15 text-[var(--burgundy)] text-[10px] font-mono font-bold tracking-widest uppercase">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Dual-Lock Journal Archive</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl font-display italic font-bold text-[var(--text)]">
+        <div className="space-y-2">
+          <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-tight text-[var(--text)]">
             Our Sealed &amp; Unsealed Words
           </h1>
 
@@ -128,14 +123,14 @@ export default function JournalHistoryPage() {
             <div className="w-12 h-12 rounded-2xl bg-[var(--rose)]/15 text-[var(--burgundy)] flex items-center justify-center mx-auto">
               <PenLine className="w-6 h-6" />
             </div>
-            <h3 className="font-display italic text-2xl font-bold text-[var(--text)]">
+            <h3 className="font-heading text-2xl font-bold tracking-tight text-[var(--text)]">
               Your story starts today
             </h3>
             <p className="text-xs text-[var(--text-soft)] max-w-md mx-auto leading-relaxed">
               You haven't sealed any dual-lock journal entries together yet. Write today's prompt on your dashboard!
             </p>
             <Link href="/dashboard" className="btn-journal inline-block py-2.5 px-6 text-xs font-mono font-bold">
-              <span>Write Today's Journal ▷</span>
+              <span>Write Today&apos;s Journal</span>
             </Link>
           </div>
         ) : (
@@ -181,7 +176,7 @@ export default function JournalHistoryPage() {
                       <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
                         Prompt #{day.prompt.category ? `· ${day.prompt.category}` : ""}
                       </p>
-                      <h3 className="font-handwriting text-2xl sm:text-3xl text-[var(--text)] leading-snug">
+                      <h3 className="font-heading font-bold tracking-tight text-2xl sm:text-3xl text-[var(--text)] leading-snug">
                         {day.prompt.prompt_text}
                       </h3>
                     </div>

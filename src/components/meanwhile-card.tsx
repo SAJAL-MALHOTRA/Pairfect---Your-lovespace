@@ -2,9 +2,26 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { Heart, MapPin, Wind, Droplets, CloudRain, Sun, Cloud, Moon, RefreshCw, Send, Mail, Edit3 } from "lucide-react";
-import { ChibiAvatar, parseAvatarConfig } from "@/components/chibi-avatar";
+import { motion } from "framer-motion";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowRightDuoStrokeIcon,
+  CloudRainDuoStrokeIcon,
+  CloudSunDuoStrokeIcon,
+  EnvelopeDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  MapPinDuoStrokeIcon,
+  MoonDuoStrokeIcon,
+  PencilEditDuoStrokeIcon,
+  RefreshDuoStrokeIcon,
+  SendPlaneHorizontalDuoStrokeIcon,
+  SunDuoStrokeIcon,
+  WaterDropletDuoStrokeIcon,
+} from "@pikaicons/core-free";
+import {
+  CoupleBeanPortrait,
+  CoupleConnectionBridge,
+} from "@/components/meanwhile-connection";
 import { getTimeOfDay } from "@/lib/weather-codes";
 
 interface MeanwhileData {
@@ -38,43 +55,109 @@ interface MeanwhileData {
   };
 }
 
+interface MeanwhileProfileShape {
+  display_name?: string | null;
+  avatar_url?: string | null;
+  city?: string | { name?: string; country?: string; timezone?: string } | null;
+}
+
 interface MeanwhileCardProps {
-  userProfile: any;
-  partnerProfile: any;
+  userProfile: MeanwhileProfileShape | null;
+  partnerProfile: MeanwhileProfileShape | null;
   onOpenCitySelector: () => void;
 }
 
 const MICROCOPY_QUOTES = [
-  "Same sky, different places. ♥",
-  "Miles may lie between us, but we share the same sky. ♥",
+  "Same sky, different places.",
+  "Miles may lie between us, but we share the same sky.",
   "One little window into their day.",
   "Different places. Same story.",
   "Distance makes the little moments mean more.",
 ];
 
-export default function MeanwhileCard({ userProfile, partnerProfile, onOpenCitySelector }: MeanwhileCardProps) {
+function getTimezoneOffsetLabel(yourTz?: string, partnerTz?: string): string {
+  if (!partnerTz) return "";
+  try {
+    const now = new Date();
+    const tzA = yourTz || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const getMinutes = (tz: string) => {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz,
+        timeZoneName: "shortOffset",
+      }).formatToParts(now);
+      const raw = parts.find((part) => part.type === "timeZoneName")?.value || "GMT";
+      const match = raw.match(/GMT([+-])(\d+)(?::(\d+))?/);
+      if (!match) return 0;
+      const sign = match[1] === "-" ? -1 : 1;
+      return sign * (parseInt(match[2], 10) * 60 + parseInt(match[3] || "0", 10));
+    };
+    const diff = getMinutes(partnerTz) - getMinutes(tzA);
+    if (diff === 0) return "Same timezone";
+    const abs = Math.abs(diff);
+    const hrs = Math.floor(abs / 60);
+    const mins = abs % 60;
+    const dur = mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+    return diff > 0 ? `${dur} ahead` : `${dur} behind`;
+  } catch {
+    return "";
+  }
+}
+
+function AtmosphericBg() {
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-[28px] opacity-30">
+      <svg className="w-full h-full" viewBox="0 0 400 240" fill="none" preserveAspectRatio="none">
+        <circle cx="340" cy="48" r="88" fill="url(#meanwhileSkyGlow)" opacity="0.65" />
+        <circle cx="64" cy="56" r="76" fill="url(#meanwhileRoseGlow)" opacity="0.55" />
+        <path
+          d="M 0 185 Q 140 148 250 188 T 400 172 L 400 240 L 0 240 Z"
+          fill="var(--rose)"
+          opacity="0.14"
+        />
+        <defs>
+          <radialGradient id="meanwhileSkyGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#BFDBFE" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#EFF6FF" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="meanwhileRoseGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FFD9E3" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#FFF3F6" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+      </svg>
+    </div>
+  );
+}
+
+export default function MeanwhileCard({
+  userProfile,
+  partnerProfile,
+  onOpenCitySelector,
+}: MeanwhileCardProps) {
   const [data, setData] = useState<MeanwhileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [partnerTime, setPartnerTime] = useState<string>("");
 
-  const fetchMeanwhileData = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/meanwhile");
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
-      }
-    } catch (err) {
-      console.error("Failed to fetch meanwhile data:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchMeanwhileData();
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/meanwhile");
+        if (res.ok && !cancelled) {
+          const json = await res.json();
+          setData(json);
+        }
+      } catch (err) {
+        console.error("Failed to fetch meanwhile data:", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [userProfile?.city, partnerProfile?.city]);
 
   // Live ticking clock for partner's timezone
@@ -91,74 +174,31 @@ export default function MeanwhileCard({ userProfile, partnerProfile, onOpenCityS
           hour12: true,
         });
         setPartnerTime(formatted);
-      } catch (e) {
+      } catch {
         setPartnerTime("8:42 PM");
       }
     };
 
     updateClock();
-    const interval = setInterval(updateClock, 60000); // Update every minute
+    const interval = setInterval(updateClock, 60000);
     return () => clearInterval(interval);
   }, [data?.partner?.timezone]);
 
-  // Rotate microcopy quote on mount
   useEffect(() => {
-    const randomIdx = Math.floor(Math.random() * MICROCOPY_QUOTES.length);
-    setQuoteIndex(randomIdx);
+    const t = setTimeout(() => {
+      setQuoteIndex(Math.floor(Math.random() * MICROCOPY_QUOTES.length));
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
-  const partnerName = partnerProfile?.display_name || data?.partnerName || "partner";
+  const partnerName = partnerProfile?.display_name || data?.partnerName || "Partner";
   const myName = userProfile?.display_name || "You";
 
-  // Render avatars helper
-  const renderAvatar = (prof: any, defaultInitial: string) => {
-    if (prof?.avatar_url) {
-      return (
-        <ChibiAvatar
-          config={parseAvatarConfig(prof.avatar_url)}
-          pose="profile"
-          className="w-full h-full"
-        />
-      );
-    }
-    return (
-      <span className="font-heading font-bold text-lg text-[var(--burgundy)]">
-        {prof?.display_name?.charAt(0).toUpperCase() || defaultInitial}
-      </span>
-    );
-  };
-
-  // Weather background SVG illustration component
-  const AtmosphericBg = ({ isDay, description }: { isDay?: boolean; description?: string }) => {
-    return (
-      <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-[28px] opacity-25">
-        <svg className="w-full h-full" viewBox="0 0 400 240" fill="none" preserveAspectRatio="none">
-          <circle cx="340" cy="50" r="80" fill="url(#sunGlow)" opacity="0.6" />
-          <path
-            d="M 50 180 Q 150 140 250 190 T 400 170 L 400 240 L 0 240 Z"
-            fill="var(--rose)"
-            opacity="0.15"
-          />
-          <defs>
-            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFD9E3" stopOpacity="0.8" />
-              <stop offset="100%" stopColor="#FFF3F6" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-        </svg>
-      </div>
-    );
-  };
-
-  // ═══════════════════════════════════════════════════════════════
   // STATE 1: Loading
-  // ═══════════════════════════════════════════════════════════════
   if (loading && !data) {
     return (
-      <div
-        className="w-full p-8 rounded-[28px] border border-[var(--border)] bg-[var(--bg-secondary)] flex flex-col items-center justify-center min-h-[280px] shadow-sm space-y-3"
-      >
-        <RefreshCw className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
+      <div className="w-full p-8 rounded-[28px] border border-[var(--border)] bg-[var(--bg-secondary)] flex flex-col items-center justify-center min-h-[280px] shadow-sm space-y-3">
+        <PikaIcon icon={RefreshDuoStrokeIcon} size={20} className="text-[var(--burgundy)] animate-spin" />
         <p className="text-xs font-mono text-[var(--text-soft)] uppercase tracking-wider">
           Connecting your skies...
         </p>
@@ -166,59 +206,63 @@ export default function MeanwhileCard({ userProfile, partnerProfile, onOpenCityS
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // STATE 2: Neither has a city set
-  // ═══════════════════════════════════════════════════════════════
   if (data?.state === "no_city") {
     return (
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
         className="relative w-full p-8 sm:p-10 rounded-[28px] border border-[var(--border)] bg-[var(--bg-secondary)] shadow-crafted-card flex flex-col items-center text-center space-y-5 overflow-hidden paper-grain"
       >
-        <div className="w-14 h-14 rounded-full bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shadow-xs">
-          <MapPin className="w-7 h-7" />
+        <div className="w-14 h-14 rounded-2xl bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shadow-xs">
+          <PikaIcon icon={MapPinDuoStrokeIcon} size={26} />
         </div>
 
         <div className="space-y-2 max-w-md">
-          <p className="font-pixel text-[10px] uppercase tracking-widest text-[var(--burgundy)] font-bold">Meanwhile Proximity</p>
+          <p className="font-sans text-[11px] font-semibold tracking-wide text-[var(--burgundy)]">
+            Meanwhile Proximity
+          </p>
           <h2 className="typo-display text-2xl sm:text-3xl text-[var(--text)]">
-            Where in the world are you two? ♥
+            Where in the world are you two?
           </h2>
           <p className="font-sans text-xs text-[var(--text-soft)] leading-relaxed">
-            Choose your city so Pairfect can show your distance, {partnerName}'s local weather and local time. Your exact location is never shared.
+            Choose your city so Pairfect can show your distance, {partnerName}&apos;s local weather and local time. Your exact location is never shared.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={onOpenCitySelector}
-          className="btn-primary py-3 px-8 text-xs font-mono uppercase tracking-widest cursor-pointer shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
+          className="btn-primary py-3 px-8 text-xs font-mono uppercase tracking-widest cursor-pointer shadow-md transition-transform hover:scale-[1.02] active:scale-[0.97] inline-flex items-center gap-2"
         >
-          Choose Your City →
+          <span>Choose Your City</span>
+          <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
         </button>
       </motion.div>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // STATE 3: Current user has city, partner does not
-  // ═══════════════════════════════════════════════════════════════
   if (data?.state === "waiting_partner") {
     const myCityName = data.you?.city || "your city";
     return (
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
         className="relative w-full p-8 sm:p-10 rounded-[28px] border border-[var(--border)] bg-[var(--bg-secondary)] shadow-crafted-card flex flex-col items-center text-center space-y-5 overflow-hidden paper-grain"
       >
-        <div className="w-14 h-14 rounded-full bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shadow-xs">
-          <Heart className="w-7 h-7 fill-current" />
+        <div className="w-14 h-14 rounded-2xl bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shadow-xs">
+          <PikaIcon icon={HeartDuoStrokeIcon} size={26} />
         </div>
 
         <div className="space-y-2 max-w-md">
-          <p className="font-pixel text-[10px] uppercase tracking-widest text-[var(--burgundy)] font-bold">Meanwhile Proximity</p>
+          <p className="font-sans text-[11px] font-semibold tracking-wide text-[var(--burgundy)]">
+            Meanwhile Proximity
+          </p>
           <h2 className="typo-display text-2xl sm:text-3xl text-[var(--text)]">
-            You're in {myCityName} ♥
+            You&apos;re in {myCityName}
           </h2>
           <p className="font-sans text-xs text-[var(--text-soft)] leading-relaxed">
             Ask {partnerName} to choose their city in Pairfect so you can see your distance, their local weather, and local time.
@@ -227,10 +271,11 @@ export default function MeanwhileCard({ userProfile, partnerProfile, onOpenCityS
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={onOpenCitySelector}
             className="btn-secondary py-2.5 px-5 text-xs font-mono uppercase tracking-wider flex items-center gap-1.5"
           >
-            <Edit3 className="w-3.5 h-3.5" />
+            <PikaIcon icon={PencilEditDuoStrokeIcon} size={14} />
             <span>Change My City</span>
           </button>
         </div>
@@ -238,126 +283,90 @@ export default function MeanwhileCard({ userProfile, partnerProfile, onOpenCityS
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // STATE 4: FULL MEANWHILE EXPERIENCE (Both partners have cities)
-  // ═══════════════════════════════════════════════════════════════
+  // STATE 4: FULL MEANWHILE EXPERIENCE
   const youCity = data?.you?.city || "Jalandhar";
   const partnerCity = data?.partner?.city || "Delhi";
   const distanceLabel = data?.distance?.label || "86 miles apart";
   const pWeather = data?.partnerWeather;
   const yWeather = data?.yourWeather;
   const timeInfo = getTimeOfDay(data?.partner?.timezone || "Asia/Kolkata");
+  const isYourDay = new Date().getHours() >= 6 && new Date().getHours() < 19;
+  const timezoneDeltaLabel = getTimezoneOffsetLabel(data?.you?.timezone, data?.partner?.timezone);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="relative w-full rounded-[28px] border border-[var(--border)] bg-[var(--bg-secondary)] shadow-crafted-hero overflow-hidden paper-grain p-6 sm:p-8 space-y-8"
+      transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+      className="relative w-full rounded-[28px] border border-[var(--border)] bg-[var(--bg-secondary)] shadow-crafted-hero overflow-hidden paper-grain p-6 sm:p-8 space-y-7"
     >
-      <AtmosphericBg isDay={pWeather?.isDay} description={pWeather?.description} />
+      <AtmosphericBg />
 
-      {/* ── 1. HEADER & DISTANCE ── */}
+      {/* 1. HEADER & DISTANCE */}
       <div className="relative z-10 flex flex-col items-center text-center space-y-2">
         <div className="flex items-center justify-between w-full">
-          <div className="flex items-center gap-1.5 text-[10px] font-pixel uppercase tracking-[0.2em] text-[var(--burgundy)] font-bold">
-            <Heart className="w-3.5 h-3.5 fill-current" />
-            <span>MEANWHILE</span>
+          <div className="flex items-center gap-1.5 text-[11px] font-sans uppercase tracking-[0.14em] text-[var(--burgundy)] font-semibold">
+            <PikaIcon icon={HeartDuoStrokeIcon} size={14} />
+            <span>Meanwhile</span>
           </div>
 
           <button
+            type="button"
             onClick={onOpenCitySelector}
-            className="text-[10px] font-mono text-[var(--text-soft)] hover:text-[var(--burgundy)] transition-colors flex items-center gap-1"
+            className="text-[10px] font-mono text-[var(--text-soft)] hover:text-[var(--burgundy)] transition-colors flex items-center gap-1.5 cursor-pointer"
             title="Change your city"
           >
-            <Edit3 className="w-3 h-3" />
+            <PikaIcon icon={PencilEditDuoStrokeIcon} size={13} />
             <span className="hidden sm:inline">Change City</span>
           </button>
         </div>
 
-        {/* Large Outfit 700 Distance Display */}
-        <h2 className="font-display font-bold text-4xl sm:text-5xl text-[var(--text)] tracking-tight pt-1">
+        <h2 className="font-display font-bold text-4xl sm:text-5xl text-[var(--text)] tracking-tight pt-1 tabular-nums">
           {distanceLabel}
         </h2>
       </div>
 
-      {/* ── 2. TWO AVATARS & DOTTED HEART PATH CONNECTING CITIES ── */}
-      <div className="relative z-10 py-4 flex items-center justify-between max-w-lg mx-auto w-full px-4 sm:px-8">
-        
-        {/* You Avatar */}
-        <div className="flex flex-col items-center text-center space-y-2 shrink-0">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-[var(--border)] bg-[var(--paper-warm)] p-1 shadow-md overflow-hidden flex items-center justify-center">
-            {renderAvatar(userProfile, "Y")}
-          </div>
-          <div>
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text)] block">
-              {myName}
-            </span>
-            <span className="text-[10px] font-sans text-[var(--text-soft)] block">
-              {youCity}, India
-            </span>
-          </div>
-        </div>
+      {/* 2. HANDCRAFTED PAIRFECT BEAN PORTRAITS + LIVING CONNECTION BRIDGE */}
+      <div className="relative z-10 py-2 flex items-center justify-between max-w-xl mx-auto w-full px-1 sm:px-6">
+        <CoupleBeanPortrait
+          variant="you"
+          name={myName}
+          city={youCity}
+          isDay={isYourDay}
+          temperature={yWeather?.temperature}
+          photoUrl={userProfile?.avatar_url}
+        />
 
-        {/* Connecting Dotted Arc Path with Floating Hearts */}
-        <div className="flex-1 relative h-16 mx-3 flex items-center justify-center">
-          <svg className="w-full h-12 overflow-visible" viewBox="0 0 200 40" fill="none">
-            <path
-              d="M 10 30 Q 100 0 190 30"
-              stroke="var(--rose)"
-              strokeWidth="2"
-              strokeDasharray="4 4"
-              strokeLinecap="round"
-              opacity="0.7"
-            />
-          </svg>
+        <CoupleConnectionBridge distanceLabel={distanceLabel} sublabel={timezoneDeltaLabel} />
 
-          {/* Floating Heart Monogram in center */}
-          <motion.div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[var(--burgundy)] text-white flex items-center justify-center shadow-md"
-            animate={{ y: [-2, 2, -2] }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <Heart className="w-4 h-4 fill-current" />
-          </motion.div>
-        </div>
-
-        {/* Partner Avatar */}
-        <div className="flex flex-col items-center text-center space-y-2 shrink-0">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-[var(--border)] bg-[var(--paper-warm)] p-1 shadow-md overflow-hidden flex items-center justify-center">
-            {renderAvatar(partnerProfile, "P")}
-          </div>
-          <div>
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text)] block">
-              {partnerName}
-            </span>
-            <span className="text-[10px] font-sans text-[var(--text-soft)] block">
-              {partnerCity}, India
-            </span>
-          </div>
-        </div>
-
+        <CoupleBeanPortrait
+          variant="partner"
+          name={partnerName}
+          city={partnerCity}
+          isDay={pWeather?.isDay ?? timeInfo.period !== "night"}
+          temperature={pWeather?.temperature}
+          photoUrl={partnerProfile?.avatar_url}
+        />
       </div>
 
-      {/* ── 3. THEIR SKY & LOCAL TIME GRID ── */}
+      {/* 3. THEIR SKY & LOCAL TIME GRID */}
       <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-4">
-        
-        {/* Partner Weather Card ("THEIR SKY") */}
-        <div
-          className="p-5 rounded-[22px] border border-[var(--border)] bg-[var(--paper-warm)] shadow-xs flex flex-col justify-between space-y-4"
-        >
+        {/* Partner Weather Card */}
+        <div className="p-5 rounded-[22px] border border-[var(--border)] bg-[var(--paper-warm)] shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
             <span className="text-[9px] font-mono uppercase tracking-widest text-[var(--text-soft)] font-bold">
               THEIR SKY · {partnerCity}
             </span>
-            <span className="text-xl" title={pWeather?.description}>
-              {pWeather?.icon || "☁️"}
-            </span>
+            <PikaIcon
+              icon={pWeather?.isDay === false ? MoonDuoStrokeIcon : CloudSunDuoStrokeIcon}
+              size={18}
+              className="text-[var(--burgundy)]"
+            />
           </div>
 
           <div className="flex items-baseline justify-between">
             <div>
-              <div className="font-heading font-black text-4xl sm:text-5xl text-[var(--text)] leading-none">
+              <div className="font-heading font-black text-4xl sm:text-5xl text-[var(--text)] leading-none tabular-nums">
                 {pWeather?.temperature ?? 24}°C
               </div>
               <p className="font-sans font-medium text-xs text-[var(--text-soft)] mt-1">
@@ -366,95 +375,86 @@ export default function MeanwhileCard({ userProfile, partnerProfile, onOpenCityS
             </div>
           </div>
 
-          {/* Meteorological Metrics */}
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-[10px] font-mono text-[var(--text-soft)]">
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-[10px] font-mono text-[var(--text-soft)] tabular-nums">
             <div className="flex items-center gap-1.5">
-              <Droplets className="w-3.5 h-3.5 text-[var(--rose)]" />
+              <PikaIcon icon={WaterDropletDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
               <span>Hum {pWeather?.humidity ?? 68}%</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Wind className="w-3.5 h-3.5 text-[var(--rose)]" />
+              <PikaIcon icon={CloudSunDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
               <span>Wind {pWeather?.windSpeed ?? 12}km/h</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <CloudRain className="w-3.5 h-3.5 text-[var(--rose)]" />
+              <PikaIcon icon={CloudRainDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
               <span>Rain {pWeather?.precipitation ?? 0}%</span>
             </div>
           </div>
         </div>
 
         {/* Partner Local Time Card */}
-        <div
-          className="p-5 rounded-[22px] border border-[var(--border)] bg-[var(--paper-warm)] shadow-xs flex flex-col justify-between space-y-4"
-        >
+        <div className="p-5 rounded-[22px] border border-[var(--border)] bg-[var(--paper-warm)] shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
             <span className="text-[9px] font-mono uppercase tracking-widest text-[var(--text-soft)] font-bold">
               THEIR LOCAL TIME · {partnerCity}
             </span>
-            {timeInfo.period === "night" ? (
-              <Moon className="w-4 h-4 text-[var(--burgundy)]" />
-            ) : (
-              <Sun className="w-4 h-4 text-amber-500" />
-            )}
+            <PikaIcon
+              icon={timeInfo.period === "night" ? MoonDuoStrokeIcon : SunDuoStrokeIcon}
+              size={18}
+              className={timeInfo.period === "night" ? "text-[var(--burgundy)]" : "text-amber-500"}
+            />
           </div>
 
           <div>
             <div className="font-heading font-black text-4xl sm:text-5xl text-[var(--text)] leading-none tabular-nums">
               {partnerTime || "8:42 PM"}
             </div>
-            <p className="font-quote italic text-sm text-[var(--burgundy)] mt-1.5">
-              "{timeInfo.label}"
+            <p className="font-sans font-medium text-sm text-[var(--burgundy)] mt-1.5">
+              {timeInfo.label}
             </p>
           </div>
 
-          {/* Your Weather Companion Comparison */}
           {yWeather && (
             <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px] font-sans text-[var(--text-soft)]">
               <span>YOUR SKY ({youCity})</span>
-              <span className="font-semibold text-[var(--text)]">
-                {yWeather.icon} {yWeather.temperature}°C · {yWeather.description}
+              <span className="font-semibold text-[var(--text)] tabular-nums">
+                {yWeather.temperature}°C · {yWeather.description}
               </span>
             </div>
           )}
         </div>
-
       </div>
 
-      {/* ── 4. EMOTIONAL MICROCOPY & CTAs ── */}
+      {/* 4. EMOTIONAL MICROCOPY & CTAs */}
       <div className="relative z-10 pt-2 flex flex-col items-center text-center space-y-5">
-        <p className="font-quote italic text-lg sm:text-xl text-[var(--burgundy)] leading-relaxed max-w-lg">
-          "{MICROCOPY_QUOTES[quoteIndex]}"
+        <p className="font-sans font-medium text-base sm:text-lg text-[var(--burgundy)] leading-relaxed max-w-lg">
+          &ldquo;{MICROCOPY_QUOTES[quoteIndex]}&rdquo;
         </p>
 
         <div className="flex items-center gap-3 flex-wrap justify-center">
-          {/* Send Ping Action */}
           <Link
             href="/dashboard"
             onClick={(e) => {
-              // Trigger ping button in navigation if available
               const pingBtn = document.querySelector<HTMLButtonElement>("button[title*='Thinking of You']");
               if (pingBtn) {
                 e.preventDefault();
                 pingBtn.click();
               }
             }}
-            className="btn-primary py-3 px-7 text-xs font-mono uppercase tracking-widest inline-flex items-center gap-2 rounded-full shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
+            className="btn-primary py-3 px-7 text-xs font-mono uppercase tracking-widest inline-flex items-center gap-2 rounded-full shadow-md transition-transform hover:scale-[1.02] active:scale-[0.97]"
           >
-            <Send className="w-3.5 h-3.5" />
-            <span>Send a Ping →</span>
+            <PikaIcon icon={SendPlaneHorizontalDuoStrokeIcon} size={14} />
+            <span>Send a Ping</span>
           </Link>
 
-          {/* Write a Letter Action */}
           <Link
             href="/love-letter"
-            className="btn-secondary py-3 px-7 text-xs font-mono uppercase tracking-widest inline-flex items-center gap-2 rounded-full border-[var(--border)] bg-[var(--paper-warm)] text-[var(--text)] hover:border-[var(--burgundy)]"
+            className="btn-secondary py-3 px-7 text-xs font-mono uppercase tracking-widest inline-flex items-center gap-2 rounded-full border-[var(--border)] bg-[var(--paper-warm)] text-[var(--text)] hover:border-[var(--burgundy)] active:scale-[0.97]"
           >
-            <Mail className="w-3.5 h-3.5 text-[var(--burgundy)]" />
-            <span>Write a Letter →</span>
+            <PikaIcon icon={EnvelopeDuoStrokeIcon} size={14} className="text-[var(--burgundy)]" />
+            <span>Write a Letter</span>
           </Link>
         </div>
 
-        {/* Open-Meteo Attribution */}
         <p className="text-[9px] font-mono text-[var(--text-soft)] opacity-60 pt-2">
           Weather data provided by Open-Meteo · City-level proximity only
         </p>

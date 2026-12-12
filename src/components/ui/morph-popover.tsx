@@ -22,7 +22,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Heart, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import { HeartDuoStrokeIcon } from "@pikaicons/core-free";
 import { cn } from "@/lib/utils";
 
 export interface MorphPopoverProps {
@@ -51,7 +53,7 @@ const getIsApple = () =>
 
 export function MorphPopover({
   label = "Send hug",
-  icon = <Heart className="size-3.5 text-rose-500 fill-rose-500/20" />,
+  icon = <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-rose-500" />,
   placeholder = "Write a quick whisper for your partner...",
   sentLabel = "Sent",
   submitLabel = "Send",

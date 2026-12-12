@@ -67,11 +67,8 @@ export default function UpgradeModal({
               <Heart className="w-7 h-7 fill-white/90 text-white" />
             </div>
 
-            <div className="space-y-1">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-rose-700 font-bold bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
-                One Pass Unlocks For Both
-              </span>
-              <h2 className="font-display italic text-2xl sm:text-3xl font-black text-stone-900 leading-tight pt-1">
+            <div className="space-y-1.5">
+              <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 leading-tight">
                 Pairfect Plus for two
               </h2>
               <p className="text-xs sm:text-sm text-stone-600 max-w-sm mx-auto">

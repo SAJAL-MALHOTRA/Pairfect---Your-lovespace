@@ -248,7 +248,7 @@ export default function ProfilePage() {
           className="text-center space-y-2"
         >
           {since && (
-            <p className="font-handwriting text-xs text-[var(--text-soft)] italic">
+            <p className="font-sans font-medium text-xs text-[var(--text-soft)]">
               Since {since}
             </p>
           )}
@@ -258,7 +258,7 @@ export default function ProfilePage() {
           >
             {daysTogether}
           </h1>
-          <p className="font-handwriting text-base text-[var(--text-soft)] italic">
+          <p className="font-sans font-medium text-base text-[var(--text-soft)]">
             days of choosing each other
           </p>
           <div className="pt-3 flex items-center justify-center gap-2">
@@ -427,7 +427,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="pt-2.5 text-center">
-                <p className="font-handwriting text-xs text-[var(--text)] truncate">
+                <p className="font-sans font-semibold text-xs text-[var(--text)] truncate">
                   {person.displayName}
                 </p>
               </div>
@@ -494,8 +494,8 @@ export default function ProfilePage() {
                         value={editText}
                         onChange={(e) => setEditText(e.target.value)}
                         autoFocus
-                        className="flex-1 bg-white/80 px-2 py-0.5 rounded border border-[var(--border)] text-sm focus:outline-none focus:ring-1 focus:ring-[var(--burgundy)]"
-                        style={{ fontFamily: "var(--font-handwriting),cursive", color: "var(--text)" }}
+                        className="flex-1 bg-white/80 px-2 py-0.5 rounded border border-[var(--border)] text-sm font-sans focus:outline-none focus:ring-1 focus:ring-[var(--burgundy)]"
+                        style={{ color: "var(--text)" }}
                       />
                       <button
                         type="submit"
@@ -517,11 +517,10 @@ export default function ProfilePage() {
                     <>
                       <span
                         onClick={() => toggleTodo(item.id)}
-                        className={`flex-1 text-sm leading-relaxed transition-all duration-200 cursor-pointer ${
+                        className={`flex-1 text-sm font-sans font-medium leading-relaxed transition-all duration-200 cursor-pointer ${
                           item.done ? "line-through" : ""
                         }`}
                         style={{
-                          fontFamily: "var(--font-handwriting),cursive",
                           color: item.done ? "#9C8E7B" : "#3A2E22",
                         }}
                       >
@@ -562,8 +561,7 @@ export default function ProfilePage() {
                 value={newTodo}
                 onChange={(e) => setNewTodo(e.target.value)}
                 placeholder="Add another dream to our bucket list..."
-                className="flex-1 bg-transparent text-sm placeholder:text-[#9C8E7B] text-[#3A2E22] focus:outline-none"
-                style={{ fontFamily: "var(--font-handwriting),cursive" }}
+                className="flex-1 bg-transparent text-sm font-sans placeholder:text-[#9C8E7B] text-[#3A2E22] focus:outline-none"
               />
               <button
                 type="submit"

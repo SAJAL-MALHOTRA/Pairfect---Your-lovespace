@@ -11,7 +11,25 @@ import {
   Copy, UserCheck
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MATCH_QUESTIONS, MatchQuestion, getMatchFeedback } from "@/lib/match-game/questions";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowLeftDuoStrokeIcon,
+  ArrowRightDuoStrokeIcon,
+  CheckTickCircleDuoStrokeIcon,
+  CopyDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  LockCloseDuoStrokeIcon,
+  RefreshDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { MATCH_QUESTIONS, getMatchFeedback } from "@/lib/match-game/questions";
+
+function titleCaseName(raw?: string | null, fallback = "Partner"): string {
+  const clean = raw?.trim();
+  if (!clean) return fallback;
+  return clean.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 type GamePhase = "lobby" | "playing" | "locked" | "comparing" | "revealed" | "completed";
 
@@ -314,185 +332,237 @@ export default function LoveMatchGamePage() {
   };
 
   const isCurrentMatch = myAnswer && partnerAnswer && myAnswer === partnerAnswer;
-  const userName = effectiveDisplayName;
-  const partnerName = dynamicPartnerName || partner?.display_name || "Partner";
+  const userName = titleCaseName(effectiveDisplayName, "You");
+  const partnerName = titleCaseName(dynamicPartnerName || partner?.display_name, "Your Partner");
+  const isUuidRoom = roomCode.length > 12;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain sanctuary-page-pane">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[#24141E] transition-colors sanctuary-page-pane">
       <Navigation />
 
-      <main className="flex-1 max-w-[1140px] w-full mx-auto px-5 sm:px-8 pt-20 pb-24 lg:pb-16 flex flex-col justify-center">
-
+      <main className="flex-1 max-w-4xl w-full mx-auto px-5 sm:px-8 pt-20 pb-24 lg:pb-16 flex flex-col justify-center">
         {/* Guest Join Modal */}
         {isGuestPromptOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="max-w-md w-full p-8 rounded-3xl bg-white border border-[var(--border)] shadow-2xl text-center space-y-6 paper-grain"
+              className="max-w-md w-full p-8 rounded-[28px] bg-white border border-[#F5CAD6] shadow-2xl text-center space-y-6"
             >
-              <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center text-2xl mx-auto shadow-xs">
-                💌
-              </div>
+              <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive={false} />
 
               <div className="space-y-1.5">
-                <h3 className="font-display italic font-bold text-2xl text-[var(--text)]">
-                  You&apos;re Invited to Love Match!
+                <h3 className="font-heading font-bold text-2xl tracking-[-0.025em] text-[#24141E]">
+                  You&apos;re invited to Love Match
                 </h3>
-                <p className="text-xs text-[var(--text-soft)] font-mono">
-                  Room Code: <span className="text-[var(--burgundy)] font-bold">{roomCode}</span>
-                </p>
-                <p className="text-xs text-[var(--text-soft)] leading-relaxed">
-                  Enter your name to jump into the dual-phone game live with zero signup required.
+                <p className="text-sm text-[#573846] leading-relaxed">
+                  Enter your name to join your partner&apos;s live match room — no signup needed.
                 </p>
               </div>
 
-              <form onSubmit={handleGuestSubmit} className="space-y-4">
+              <form onSubmit={handleGuestSubmit} className="space-y-3.5">
                 <input
                   type="text"
                   required
                   autoFocus
-                  placeholder="Your Name or Nickname..."
+                  placeholder="Your name or nickname..."
                   value={guestInput}
                   onChange={(e) => setGuestInput(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-[var(--border)] bg-[var(--paper-warm)] text-sm font-medium focus:outline-hidden focus:border-[var(--burgundy)] text-center"
+                  className="w-full px-4 py-3 rounded-2xl border border-[#F2C9D6] bg-[#FFF9FB] text-sm font-medium text-[#24141E] focus:outline-none focus:border-[#E8527D] text-center"
                 />
 
                 <button
                   type="submit"
-                  className="w-full btn-journal py-3 text-xs font-mono font-bold justify-center cursor-pointer"
+                  className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  Join Match Room ▷
+                  <span>Join match room</span>
+                  <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
                 </button>
               </form>
             </motion.div>
           </div>
         )}
 
-        {/* Top Back Button & Header Bar */}
+        {/* Top Back Button & Progress */}
         <div className="flex items-center justify-between pb-6">
           <Link
             href="/play"
-            className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] hover:text-[var(--text)] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#573846] hover:text-[#24141E] transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} />
             <span>Back to Playroom</span>
           </Link>
 
           {phase !== "lobby" && (
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-soft)] px-3 py-1 rounded-full bg-[var(--paper-warm)] border border-[var(--border)]">
-                Question {String(currentQIndex + 1).padStart(2, "0")} / {String(MATCH_QUESTIONS.length).padStart(2, "0")}
-              </span>
-            </div>
+            <span className="text-xs font-semibold text-[#6E495B] tabular-nums">
+              Question {currentQIndex + 1} of {MATCH_QUESTIONS.length}
+            </span>
           )}
         </div>
 
-        {/* PHASE 1: LOBBY SCREEN */}
+        {/* PHASE 1: WARM TWO-PARTNER LOBBY */}
         {phase === "lobby" && (
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-xl mx-auto w-full p-8 sm:p-10 rounded-3xl bg-white border border-[var(--border)] shadow-md text-center space-y-6 paper-grain"
+            transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+            className="max-w-xl mx-auto w-full p-7 sm:p-10 rounded-[28px] bg-white border border-[#F5CAD6] shadow-[0_18px_44px_-18px_rgba(180,62,99,0.2)] text-center space-y-7"
           >
-            <div className="w-16 h-16 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center text-3xl mx-auto shadow-xs">
-              💖
-            </div>
+            <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive />
 
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-600 text-[9px] font-mono font-bold uppercase tracking-wider">
-                <Sparkles className="w-3 h-3" />
-                <span>Real-Time Couple Match Game</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-display italic font-black text-[var(--text)]">
+              <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-[-0.03em] text-[#24141E]">
                 Love Match
               </h1>
-              <p className="text-xs sm:text-sm text-[var(--text-soft)] max-w-md mx-auto leading-relaxed">
-                One question, two screens. Both lock in your answers privately (neither can peek), then both choices flip at the exact same second!
+              <p className="text-sm text-[#573846] max-w-md mx-auto leading-relaxed">
+                One question, two screens. Both of you lock in your answer privately, then both cards flip at the exact same second.
               </p>
             </div>
 
-            {/* Room Connection Card */}
-            <div className="p-4 rounded-2xl bg-[var(--paper-warm)] border border-[var(--border)] flex items-center justify-between text-left">
-              <div className="flex items-center gap-3">
-                <div className={`w-3 h-3 rounded-full ${partnerConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`} />
-                <div>
-                  <p className="text-xs font-bold text-[var(--text)]">
-                    {partnerConnected ? partnerName : "Waiting for partner..."}
+            {/* Live Two-Partner Presence Strip (Zero exposed UUID, zero yellow slop pill) */}
+            <div className="p-5 rounded-[22px] bg-[#FFF8FA] border border-[#F5CAD6] space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                {/* You */}
+                <div className="flex flex-col items-center text-center min-w-0 w-[112px]">
+                  <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#FF5E8E] to-[#E8527D] text-white font-heading font-bold text-base flex items-center justify-center shadow-sm border-2 border-white">
+                    {userName.charAt(0).toUpperCase()}
+                  </span>
+                  <p className="text-xs font-bold text-[#24141E] truncate w-full mt-2">
+                    {userName}
                   </p>
-                  <p className="text-[10px] font-mono text-[var(--text-soft)]">
-                    {partnerConnected ? "Online & Synchronized" : `Room Code: ${roomCode}`}
+                  <p className="text-[11px] font-medium text-emerald-700 inline-flex items-center gap-1 mt-0.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Ready
+                  </p>
+                </div>
+
+                {/* Live Connecting Thread */}
+                <div className="flex-1 flex flex-col items-center gap-1.5 min-w-[60px]">
+                  <div className="relative w-full h-1 rounded-full bg-[#F5CAD6]/70 overflow-hidden">
+                    <motion.div
+                      className="h-full rounded-full bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7]"
+                      animate={
+                        partnerConnected
+                          ? { width: "100%", x: 0 }
+                          : { width: "45%", x: ["-20%", "140%"] }
+                      }
+                      transition={
+                        partnerConnected
+                          ? { duration: 0.45, ease: [0.23, 1, 0.32, 1] }
+                          : { duration: 2.2, repeat: Infinity, ease: "easeInOut" }
+                      }
+                    />
+                  </div>
+                  <span className="text-[11px] font-medium text-[#6E495B]">
+                    {partnerConnected ? "Both screens synced" : "Waiting for partner"}
+                  </span>
+                </div>
+
+                {/* Partner */}
+                <div className="flex flex-col items-center text-center min-w-0 w-[112px]">
+                  <span
+                    className={`w-11 h-11 rounded-full font-heading font-bold text-base flex items-center justify-center border-2 border-white transition-all ${
+                      partnerConnected
+                        ? "bg-gradient-to-br from-[#60A5FA] to-[#4F86F7] text-white shadow-sm"
+                        : "bg-white text-[#8C6878] border-dashed border-[#D8B4C4]"
+                    }`}
+                  >
+                    {partnerName.charAt(0).toUpperCase()}
+                  </span>
+                  <p className="text-xs font-bold text-[#24141E] truncate w-full mt-2">
+                    {partnerName}
+                  </p>
+                  <p
+                    className={`text-[11px] font-medium inline-flex items-center gap-1 mt-0.5 ${
+                      partnerConnected ? "text-emerald-700" : "text-[#8C6878]"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        partnerConnected ? "bg-emerald-500" : "bg-amber-400 animate-pulse"
+                      }`}
+                    />
+                    {partnerConnected ? "Connected" : "Not here yet"}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              {/* Clean Invite Bar (Never prints a 36-char database UUID) */}
+              <div className="pt-3.5 border-t border-[#F5CAD6]/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+                <p className="text-xs text-[#573846]">
+                  {partnerConnected
+                    ? `You and ${partnerName} are in the same private room.`
+                    : isUuidRoom
+                    ? `Send ${partnerName} this link so they open the exact same room.`
+                    : `Private room ${roomCode} · Share the link so they can join live.`}
+                </p>
+
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  title="Copy direct invite link"
-                  className="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-white text-[10px] font-mono font-bold hover:border-[var(--burgundy)] transition-colors flex items-center gap-1 cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-xs font-semibold text-[#24141E] transition-colors shadow-2xs cursor-pointer"
                 >
-                  {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                  <span>{copied ? "Link Copied!" : "Copy Link"}</span>
+                  <PikaIcon
+                    icon={copied ? CheckTickCircleDuoStrokeIcon : CopyDuoStrokeIcon}
+                    size={14}
+                    className={copied ? "text-emerald-600" : "text-[#E8527D]"}
+                  />
+                  <span>{copied ? "Invite copied" : "Copy invite link"}</span>
                 </button>
-                <span className={`text-[9px] font-mono font-bold px-2.5 py-1 rounded-full uppercase ${
-                  partnerConnected ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200"
-                }`}>
-                  {partnerConnected ? "READY" : "WAITING"}
-                </span>
               </div>
             </div>
 
-            {/* Launch Actions */}
-            <div className="space-y-3 pt-2">
-              <button
+            {/* Primary Launch CTA */}
+            <div className="pt-1">
+              <motion.button
+                type="button"
                 onClick={handleStartGame}
                 disabled={!partnerConnected}
-                className="w-full btn-journal py-3.5 text-xs font-mono font-bold justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                whileHover={partnerConnected ? { scale: 1.02, y: -1 } : undefined}
+                whileTap={partnerConnected ? { scale: 0.98 } : undefined}
+                className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(212,59,104,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-opacity"
               >
-                <span>{partnerConnected ? "Start 2-Player Match ▷" : "Waiting for your partner"}</span>
-              </button>
-
+                <span>
+                  {partnerConnected
+                    ? "Start 2-player match"
+                    : `Waiting for ${partnerName} to join...`}
+                </span>
+                {partnerConnected && <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} />}
+              </motion.button>
             </div>
           </motion.div>
         )}
 
-        {/* ACTIVE QUESTION & DUAL-PHONE GAME STAGE */}
+        {/* ACTIVE QUESTION & DUAL-SCREEN GAME STAGE */}
         {(phase === "playing" || phase === "locked" || phase === "comparing" || phase === "revealed") && (
           <div className="space-y-8">
-
-            {/* Center Question Banner */}
             <div className="text-center space-y-2 max-w-2xl mx-auto">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[var(--text-soft)]">
-                QUESTION {String(currentQIndex + 1).padStart(2, "0")}
-              </span>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-display italic font-black text-[var(--text)]">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold tracking-[-0.03em] text-[#24141E] leading-tight">
                 {currentQ.question}
               </h2>
               {currentQ.subtitle && (
-                <p className="text-xs text-[var(--text-soft)] font-mono">
-                  {currentQ.subtitle}
-                </p>
+                <p className="text-sm text-[#573846]">{currentQ.subtitle}</p>
               )}
             </div>
 
             {/* Dual Player Stage */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch max-w-4xl mx-auto">
-
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
               {/* Player A (You) */}
-              <div className={`p-6 sm:p-7 rounded-3xl bg-white border-2 shadow-md transition-all flex flex-col justify-between relative paper-grain ${
-                myAnswer ? "border-rose-300 shadow-rose-100" : "border-[var(--border)]"
-              }`}>
-                <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
+              <div
+                className={`p-6 sm:p-7 rounded-[26px] bg-white border-2 shadow-sm transition-all flex flex-col justify-between ${
+                  myAnswer ? "border-[#FF8FAB]" : "border-[#F5CAD6]"
+                }`}
+              >
+                <div className="flex items-center justify-between pb-4 border-b border-[#F5CAD6]/80">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                    <span className="font-heading font-bold text-sm text-[var(--text)]">
-                      ✨ {userName} (You)
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#FF5E8E]" />
+                    <span className="font-heading font-bold text-sm text-[#24141E]">
+                      {userName} (You)
                     </span>
                   </div>
-                  <span className="text-[9px] font-mono font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full uppercase">
-                    {myAnswer ? "🔒 LOCKED IN" : "YOUR TURN"}
+                  <span className="text-xs font-semibold text-[#C93563] inline-flex items-center gap-1">
+                    {myAnswer && <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} />}
+                    <span>{myAnswer ? "Locked in" : "Your turn"}</span>
                   </span>
                 </div>
 
@@ -501,48 +571,54 @@ export default function LoveMatchGamePage() {
                     const isSelected = myAnswer === opt.id;
                     return (
                       <button
+                        type="button"
                         key={opt.id}
                         disabled={!!myAnswer}
                         onClick={() => handleSelectOption(opt.id)}
-                        className={`w-full p-3.5 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all flex items-center justify-between gap-3 ${
+                        className={`w-full p-3.5 rounded-2xl border text-left text-sm font-medium transition-all flex items-center justify-between gap-3 ${
                           isSelected
-                            ? "bg-gradient-to-r from-rose-500 to-[#E8527D] text-white border-rose-600 shadow-md scale-[1.01]"
+                            ? "bg-gradient-to-r from-[#EC5884] to-[#D43B68] text-white border-[#D43B68] shadow-sm scale-[1.01]"
                             : myAnswer
-                            ? "bg-gray-50/60 border-[var(--border)] text-[var(--text-soft)]/50 cursor-not-allowed"
-                            : "bg-[var(--paper-warm)]/60 hover:bg-rose-50/70 border-[var(--border)] hover:border-rose-300 text-[var(--text)] cursor-pointer"
+                            ? "bg-[#FFF9FB] border-[#F5CAD6]/70 text-[#8C6878]/60 cursor-not-allowed"
+                            : "bg-[#FFF9FB] hover:bg-[#FFF0F4] border-[#F5CAD6] hover:border-[#E8527D] text-[#24141E] cursor-pointer"
                         }`}
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-base">{opt.emoji || "✨"}</span>
-                          <span>{opt.text}</span>
-                        </div>
-                        {isSelected && <Check className="w-4 h-4 text-white shrink-0" />}
+                        <span>{opt.text}</span>
+                        {isSelected && (
+                          <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={16} className="text-white shrink-0" />
+                        )}
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-[10px] font-mono text-[var(--text-soft)]">
-                  <span>Choice Privacy: Encrypted 🔒</span>
-                  <span className="font-bold text-rose-600">
-                    {myAnswer ? "Submitted ✓" : "Pick one option"}
+                <div className="pt-3 border-t border-[#F5CAD6]/80 flex items-center justify-between text-xs text-[#6E495B]">
+                  <span className="inline-flex items-center gap-1">
+                    <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className="text-[#E8527D]" />
+                    Private until both lock
+                  </span>
+                  <span className="font-semibold text-[#C93563]">
+                    {myAnswer ? "Submitted" : "Pick one"}
                   </span>
                 </div>
               </div>
 
               {/* Player B (Partner) */}
-              <div className={`p-6 sm:p-7 rounded-3xl bg-white border-2 shadow-md transition-all flex flex-col justify-between relative paper-grain ${
-                partnerLocked ? "border-blue-300 shadow-blue-100" : "border-[var(--border)]"
-              }`}>
-                <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
+              <div
+                className={`p-6 sm:p-7 rounded-[26px] bg-white border-2 shadow-sm transition-all flex flex-col justify-between ${
+                  partnerLocked ? "border-[#93B4FF]" : "border-[#F5CAD6]"
+                }`}
+              >
+                <div className="flex items-center justify-between pb-4 border-b border-[#F5CAD6]/80">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                    <span className="font-heading font-bold text-sm text-[var(--text)]">
-                      💙 {partnerName}
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#4F86F7]" />
+                    <span className="font-heading font-bold text-sm text-[#24141E]">
+                      {partnerName}
                     </span>
                   </div>
-                  <span className="text-[9px] font-mono font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full uppercase">
-                    {partnerLocked ? "🔒 LOCKED IN" : "THINKING..."}
+                  <span className="text-xs font-semibold text-[#3B72F2] inline-flex items-center gap-1">
+                    {partnerLocked && <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} />}
+                    <span>{partnerLocked ? "Locked in" : "Thinking..."}</span>
                   </span>
                 </div>
 
@@ -553,174 +629,172 @@ export default function LoveMatchGamePage() {
                       return (
                         <div
                           key={opt.id}
-                          className={`w-full p-3.5 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all flex items-center justify-between gap-3 ${
+                          className={`w-full p-3.5 rounded-2xl border text-left text-sm font-medium transition-all flex items-center justify-between gap-3 ${
                             isPartnerSelected
-                              ? "bg-gradient-to-r from-blue-500 to-[#3B82F6] text-white border-blue-600 shadow-md scale-[1.01]"
-                              : "bg-gray-50/60 border-[var(--border)] text-[var(--text-soft)]/50"
+                              ? "bg-gradient-to-r from-[#5B8BF7] to-[#3B72F2] text-white border-[#3B72F2] shadow-sm scale-[1.01]"
+                              : "bg-[#F8FAFF] border-[#E2ECFF] text-[#8C9BB8]"
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
-                            <span className="text-base">{opt.emoji || "✨"}</span>
-                            <span>{opt.text}</span>
-                          </div>
-                          {isPartnerSelected && <Check className="w-4 h-4 text-white shrink-0" />}
+                          <span>{opt.text}</span>
+                          {isPartnerSelected && (
+                            <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={16} className="text-white shrink-0" />
+                          )}
                         </div>
                       );
                     })
                   ) : (
-                    <div className="p-8 rounded-2xl bg-[var(--paper-warm)]/70 border border-dashed border-[var(--border)] text-center space-y-3 my-auto">
-                      <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 text-blue-500 flex items-center justify-center mx-auto text-lg">
-                        {partnerLocked ? "🔒" : "⏳"}
+                    <div className="p-8 rounded-2xl bg-[#F8FAFF] border border-dashed border-[#C7DAFF] text-center space-y-3 my-auto">
+                      <div className="w-11 h-11 rounded-full bg-white border border-[#C7DAFF] text-[#4F86F7] flex items-center justify-center mx-auto shadow-2xs">
+                        <PikaIcon
+                          icon={partnerLocked ? LockCloseDuoStrokeIcon : SparkleAi01DuoStrokeIcon}
+                          size={18}
+                        />
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-[var(--text)]">
-                          {partnerLocked ? `${partnerName} has locked their answer!` : `Waiting for ${partnerName} to pick...`}
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-[#24141E]">
+                          {partnerLocked
+                            ? `${partnerName} locked their answer`
+                            : `Waiting for ${partnerName} to choose...`}
                         </p>
-                        <p className="text-[10px] font-mono text-[var(--text-soft)] mt-0.5">
-                          {partnerLocked ? "Answers will reveal at the same second" : "Nobody can peek before submitting"}
+                        <p className="text-xs text-[#6E495B]">
+                          {partnerLocked
+                            ? "Both choices reveal at the exact same second."
+                            : "Neither of you can peek before submitting."}
                         </p>
                       </div>
                     </div>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-[10px] font-mono text-[var(--text-soft)]">
-                  <span>Choice Privacy: Encrypted 🔒</span>
-                  <span className="font-bold text-blue-600">
-                    {partnerLocked ? "Locked In ✓" : "Pending Pick"}
+                <div className="pt-3 border-t border-[#F5CAD6]/80 flex items-center justify-between text-xs text-[#6E495B]">
+                  <span className="inline-flex items-center gap-1">
+                    <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className="text-[#4F86F7]" />
+                    Synced live
+                  </span>
+                  <span className="font-semibold text-[#3B72F2]">
+                    {partnerLocked ? "Locked in" : "Choosing"}
                   </span>
                 </div>
               </div>
-
             </div>
 
-            {/* Reveal Result Overlay */}
+            {/* Reveal Result Card */}
             <AnimatePresence>
               {phase === "revealed" && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  className="max-w-xl mx-auto p-6 sm:p-8 rounded-3xl bg-white border border-[var(--border)] shadow-xl text-center space-y-5 paper-grain"
+                  className="max-w-lg mx-auto p-6 sm:p-8 rounded-[26px] bg-white border border-[#F5CAD6] shadow-lg text-center space-y-5"
                 >
-                  <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-tr from-rose-500 to-blue-500 text-white text-2xl shadow-lg border-2 border-white">
-                    {isCurrentMatch ? "💖" : "✨"}
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[#FF5E8E] to-[#4F86F7] text-white shadow-md">
+                    <PikaIcon
+                      icon={isCurrentMatch ? HeartDuoStrokeIcon : SparkleAi01DuoStrokeIcon}
+                      size={22}
+                    />
                   </div>
 
                   <div className="space-y-1">
-                    <h3 className="text-2xl font-display italic font-black text-[var(--text)]">
-                      {isCurrentMatch ? "100% MATCH 💕" : "DIFFERENT PICKS ✨"}
+                    <h3 className="text-2xl font-heading font-bold tracking-[-0.025em] text-[#24141E]">
+                      {isCurrentMatch ? "Exact match!" : "Different picks"}
                     </h3>
-                    <p className="text-xs font-mono text-[var(--text-soft)]">
+                    <p className="text-sm text-[#573846]">
                       {isCurrentMatch
-                        ? "Both of you picked the exact same option!"
-                        : "You picked different options: variety keeps things exciting!"}
+                        ? "Both of you chose the exact same answer."
+                        : "Opposites keep things interesting."}
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[var(--paper-warm)] border border-[var(--border)] flex items-center justify-between max-w-sm mx-auto">
-                    <span className="text-[10px] font-mono font-bold uppercase text-[var(--text-soft)]">
-                      Overall Sync
-                    </span>
-                    <span className="font-mono font-black text-lg text-[var(--burgundy)]">
-                      {animatedPercentage}% IN SYNC
+                  <div className="p-4 rounded-2xl bg-[#FFF8FA] border border-[#F5CAD6] flex items-center justify-between max-w-xs mx-auto">
+                    <span className="text-xs font-semibold text-[#6E495B]">Overall sync</span>
+                    <span className="font-heading font-bold text-lg text-[#E8527D] tabular-nums">
+                      {animatedPercentage}%
                     </span>
                   </div>
 
-                  <div className="pt-2">
-                    <button
-                      onClick={handleNextQuestion}
-                      className="btn-journal py-3 px-8 text-xs font-mono font-bold cursor-pointer"
-                    >
-                      <span>
-                        {currentQIndex + 1 < MATCH_QUESTIONS.length ? "Next Question ▷" : "See Final Match Score ▷"}
-                      </span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handleNextQuestion}
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>
+                      {currentQIndex + 1 < MATCH_QUESTIONS.length
+                        ? "Next question"
+                        : "See final score"}
+                    </span>
+                    <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
-
           </div>
         )}
 
-        {/* PHASE 6: COMPLETION / FINAL SCORE SCREEN */}
+        {/* COMPLETION / FINAL SCORE SCREEN */}
         {phase === "completed" && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="max-w-xl mx-auto w-full p-8 sm:p-12 rounded-3xl bg-white border border-[var(--border)] shadow-xl text-center space-y-8 paper-grain"
+            className="max-w-xl mx-auto w-full p-8 sm:p-11 rounded-[28px] bg-white border border-[#F5CAD6] shadow-xl text-center space-y-7"
           >
-            <div className="space-y-2">
-              <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase">
-                LOVE MATCH COMPLETE
-              </span>
-              <h2 className="text-xl sm:text-2xl font-sans font-bold text-[var(--text)]">
-                YOU TWO ARE
-              </h2>
-            </div>
+            <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive />
 
-            {/* Percentage Score */}
-            <div className="space-y-2">
-              <div className="text-6xl sm:text-7xl font-display italic font-black text-[var(--burgundy)] tracking-tight">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-[#C93563]">Love Match complete</p>
+              <div className="text-6xl sm:text-7xl font-heading font-bold text-[#E8527D] tracking-[-0.04em] tabular-nums">
                 {animatedPercentage}%
               </div>
-              <p className="text-sm font-mono font-bold tracking-widest text-[var(--text)] uppercase">
-                IN SYNC 💕
-              </p>
-              <p className="text-xs font-mono text-[var(--text-soft)]">
-                {matchHistory.filter((h) => h.isMatch).length} of {matchHistory.length} answers matched
+              <p className="text-sm font-semibold text-[#24141E]">
+                in sync · {matchHistory.filter((h) => h.isMatch).length} of {matchHistory.length} matched
               </p>
             </div>
 
-            {/* Verdict Note */}
-            <div className="p-5 rounded-2xl bg-[var(--paper-warm)] border border-[var(--border)] space-y-1.5 text-left">
-              <p className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                <span>{getMatchFeedback(animatedPercentage).emoji}</span>
-                <span>{getMatchFeedback(animatedPercentage).headline}</span>
+            <div className="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F5CAD6] space-y-1.5 text-left">
+              <p className="text-sm font-bold text-[#24141E]">
+                {getMatchFeedback(animatedPercentage).headline}
               </p>
-              <p className="text-xs text-[var(--text-soft)] leading-relaxed">
+              <p className="text-sm text-[#573846] leading-relaxed">
                 {getMatchFeedback(animatedPercentage).message}
               </p>
             </div>
 
-            {/* Soft Conversion Note for Guest Players */}
             {!user && (
-              <div className="p-5 rounded-2xl border border-rose-200 bg-rose-50/60 text-left space-y-2">
-                <p className="text-xs font-bold text-[var(--burgundy)] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> Save Your Memories Together
+              <div className="p-5 rounded-2xl border border-[#F5CAD6] bg-[#FFF4F7] text-left space-y-2">
+                <p className="text-sm font-bold text-[#C93563] inline-flex items-center gap-1.5">
+                  <PikaIcon icon={HeartDuoStrokeIcon} size={15} />
+                  <span>Keep your memories together</span>
                 </p>
-                <p className="text-xs text-[var(--text-soft)] leading-relaxed">
-                  Liked playing? Create a free private Lovespace to send 3D wax-sealed love letters, drop notes in a gratitude jar, and record your milestones.
+                <p className="text-xs text-[#573846] leading-relaxed">
+                  Create a private Pairfect space for wax-sealed love letters, a shared gratitude jar, and live date nights.
                 </p>
                 <Link
                   href="/signup"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[var(--burgundy)] hover:underline pt-1"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E8527D] hover:underline pt-1"
                 >
-                  Create Free Shared Space ▷
+                  <span>Create your free space</span>
+                  <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
                 </Link>
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
               <button
+                type="button"
                 onClick={handlePlayAgain}
-                className="w-full sm:w-auto btn-journal py-3 px-6 text-xs font-mono font-bold justify-center cursor-pointer"
+                className="w-full sm:w-auto px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Play Again ▷</span>
+                <PikaIcon icon={RefreshDuoStrokeIcon} size={15} />
+                <span>Play again</span>
               </button>
 
               <Link
                 href="/play"
-                className="w-full sm:w-auto btn-journal-ghost py-3 px-6 text-xs font-mono font-bold justify-center"
+                className="w-full sm:w-auto px-7 py-3 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-sm font-semibold text-[#24141E] transition-colors inline-flex items-center justify-center"
               >
-                <span>Playroom</span>
+                Back to Playroom
               </Link>
             </div>
           </motion.div>
         )}
-
       </main>
     </div>
   );

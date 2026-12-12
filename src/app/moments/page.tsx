@@ -5,7 +5,16 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
-import { Loader2, Search, Heart, Camera, Mail, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Loader2, Search, Trash2 } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowRightDuoStrokeIcon,
+  CameraDuoStrokeIcon,
+  EnvelopeDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
@@ -182,19 +191,19 @@ export default function MomentsPage() {
       <main className="w-full max-w-7xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20 space-y-12">
         
         {/* Header section */}
-        <div className="text-center md:text-left space-y-4">
-          <div className="text-[10px] font-mono font-bold tracking-[0.2em] text-[var(--text-soft)] uppercase">
-            ♡ Memory Vault
+        <div className="flex flex-col md:flex-row md:items-center gap-5 text-center md:text-left">
+          <CoupleBeansMascot className="w-20 h-14 shrink-0 mx-auto md:mx-0" interactive={false} />
+          <div className="space-y-2">
+            <h1 className="text-4xl md:text-5xl font-heading font-bold tracking-tight text-[var(--text)]">
+              Every little thing, preserved together.
+            </h1>
+            <p className="text-sm md:text-base text-[var(--text-soft)] max-w-xl mx-auto md:mx-0 font-sans">
+              Every letter you&apos;ve written, photostrip you&apos;ve taken, and moment you&apos;ve shared.
+            </p>
+            <p className="text-xs text-[var(--text-soft)] font-sans max-w-xl mx-auto md:mx-0 leading-relaxed">
+              New photo strips are end-to-end encrypted on your device. Earlier photos stay in your private couple storage.
+            </p>
           </div>
-          <h1 className="text-4xl md:text-5xl font-display italic font-bold text-[var(--text)]">
-            Every little thing, preserved forever.
-          </h1>
-          <p className="text-sm md:text-base text-[var(--text-soft)] max-w-xl mx-auto md:mx-0 font-sans">
-            Every letter you've written, photostrip you've taken, and moment you've shared.
-          </p>
-          <p className="text-[10px] text-[var(--text-soft)] font-mono max-w-xl mx-auto md:mx-0 leading-relaxed">
-            New photo strips are end-to-end encrypted on your device. Photos taken before encryption was enabled remain in standard couple cloud storage.
-          </p>
         </div>
 
         {/* ─── PERMANENT MEMORY WALL PLUS BANNER ─── */}
@@ -202,10 +211,10 @@ export default function MomentsPage() {
           <div className="rounded-2xl border border-[#FFD9E3] bg-gradient-to-r from-rose-50/70 via-stone-50/70 to-pink-50/70 p-4 md:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[var(--burgundy)]/10 text-[var(--burgundy)] flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-[#E8527D]" />
+                <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={20} className="text-[#E8527D]" />
               </div>
               <div>
-                <p className="text-xs font-bold text-[var(--text)]">
+                <p className="text-xs font-semibold text-[var(--text)]">
                   Free Plan: 30-Day Memory Wall Storage
                 </p>
                 <p className="text-[11px] text-[var(--text-soft)] mt-0.5">
@@ -216,9 +225,10 @@ export default function MomentsPage() {
             <button
               type="button"
               onClick={() => setIsPaywallOpen(true)}
-              className="btn-journal py-2 px-4 text-xs font-mono font-bold shrink-0 w-full sm:w-auto cursor-pointer"
+              className="btn-journal py-2 px-4 text-xs font-sans font-semibold shrink-0 w-full sm:w-auto cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
-              <span>Keep Forever with Plus ▷</span>
+              <span>Keep Forever with Plus</span>
+              <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
             </button>
           </div>
         )}
@@ -230,10 +240,10 @@ export default function MomentsPage() {
               <button
                 key={filter}
                 onClick={() => setActiveFilter(filter)}
-                className={`px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider whitespace-nowrap transition-all ${
+                className={`px-4 py-2 rounded-full text-xs font-sans capitalize whitespace-nowrap transition-all cursor-pointer ${
                   activeFilter === filter
-                    ? "bg-[var(--rose)]/20 text-[var(--burgundy)] font-bold shadow-xs"
-                    : "text-[var(--text-soft)] hover:bg-black/5"
+                    ? "bg-[var(--rose)]/20 text-[var(--burgundy)] font-semibold shadow-xs"
+                    : "text-[var(--text-soft)] font-medium hover:bg-black/5"
                 }`}
               >
                 {filter}
@@ -244,9 +254,9 @@ export default function MomentsPage() {
           <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
             <Link
               href="/fridge"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[var(--paper-warm)] hover:bg-[var(--bg-secondary)] border border-[var(--border)] text-xs font-mono font-bold uppercase tracking-wider text-[var(--burgundy)] shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[var(--paper-warm)] hover:bg-[var(--bg-secondary)] border border-[var(--border)] text-xs font-sans font-semibold text-[var(--burgundy)] shadow-sm transition-all cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} />
               <span>Note board · this device</span>
             </Link>
             <div className="relative w-full md:w-64">
@@ -275,20 +285,20 @@ export default function MomentsPage() {
                 className="text-center py-20 px-4 bg-[var(--paper-warm)] border border-[var(--border)] rounded-[20px] shadow-sm paper-grain max-w-2xl mx-auto space-y-6"
               >
                 <div className="w-16 h-16 rounded-full bg-[var(--rose)]/15 flex items-center justify-center mx-auto text-[var(--burgundy)]">
-                  <Sparkles className="w-8 h-8" />
+                  <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={28} />
                 </div>
-                <h3 className="text-2xl font-display italic font-bold text-[var(--text)]">
+                <h3 className="text-2xl font-heading font-bold tracking-tight text-[var(--text)]">
                   The vault is empty.
                 </h3>
                 <p className="text-sm text-[var(--text-soft)] font-sans max-w-md mx-auto">
                   Start filling your shared sanctuary with moments, letters, and photos. Every memory you create will live here.
                 </p>
                 <div className="flex flex-wrap gap-4 justify-center pt-4">
-                  <Link href="/love-letter" className="btn-journal py-2 px-6 shadow-sm">
-                    <Mail className="w-4 h-4 mr-2" /> Write a Letter
+                  <Link href="/love-letter" className="btn-journal py-2 px-6 shadow-sm inline-flex items-center gap-2">
+                    <PikaIcon icon={EnvelopeDuoStrokeIcon} size={16} /> Write a Letter
                   </Link>
-                  <Link href="/photo-booth" className="btn-journal-ghost py-2 px-6">
-                    <Camera className="w-4 h-4 mr-2" /> Take a Photo
+                  <Link href="/photo-booth" className="btn-journal-ghost py-2 px-6 inline-flex items-center gap-2">
+                    <PikaIcon icon={CameraDuoStrokeIcon} size={16} /> Take a Photo
                   </Link>
                 </div>
               </motion.div>
@@ -397,22 +407,23 @@ function PhotoStripCard({ data, onDelete }: { data: any; onDelete?: (id: string)
         </div>
       ) : (
         <div className="w-full aspect-[3/4] bg-black/5 flex items-center justify-center text-black/30">
-          <Camera className="w-8 h-8" />
+          <PikaIcon icon={CameraDuoStrokeIcon} size={28} />
         </div>
       )}
-      
+
       <div className="text-center px-2 mt-2">
-        <p className="font-handwriting text-2xl text-black/80 leading-tight">
+        <p className="font-heading text-lg font-bold tracking-tight text-black/80 leading-tight">
           {data.caption || "Us"}
         </p>
-        <p className="text-[10px] font-mono text-black/40 mt-1 uppercase">
+        <p className="text-[11px] font-sans text-black/45 mt-1">
           {new Date(data.created_at).toLocaleDateString()}
         </p>
       </div>
 
       <div className="mt-2 text-center flex items-center justify-between px-2 pt-1 border-t border-black/5">
-        <Link href={`/photo-booth`} className="text-[10px] font-mono uppercase tracking-wider text-black/50 hover:text-black/80 font-bold transition-colors">
-          View Strip ▷
+        <Link href={`/photo-booth`} className="text-xs font-sans text-black/60 hover:text-black font-semibold inline-flex items-center gap-1 transition-colors">
+          <span>View Strip</span>
+          <PikaIcon icon={ArrowRightDuoStrokeIcon} size={12} />
         </Link>
         <button
           onClick={handleDelete}
@@ -445,20 +456,20 @@ function LetterCard({ data }: { data: any }) {
             style={{ backgroundColor: waxColor }}
           >
             <div className="w-[30px] h-[30px] rounded-full border border-white/20 flex items-center justify-center">
-              <Heart className="w-4 h-4 text-white/80 fill-white/80" />
+              <PikaIcon icon={HeartDuoStrokeIcon} size={16} className="text-white/90" />
             </div>
           </div>
-          
+
           <div>
-            <h4 className="font-display italic font-bold text-lg text-[var(--text)]">
+            <h4 className="font-heading font-bold tracking-tight text-lg text-[var(--text)]">
               Love Letter
             </h4>
-            <p className="text-[10px] font-mono uppercase text-[var(--text-soft)] mt-1 tracking-wider">
+            <p className="text-xs font-sans text-[var(--text-soft)] mt-1">
               {new Date(data.created_at).toLocaleDateString()}
             </p>
           </div>
 
-          <p className="text-sm font-handwriting text-[var(--text-soft)] text-xl leading-relaxed italic">
+          <p className="text-sm font-sans text-[var(--text-soft)] leading-relaxed">
             "{excerpt}"
           </p>
         </div>
@@ -485,12 +496,12 @@ function MomentCard({ data }: { data: any }) {
       )}
       
       <div className="p-6">
-        <div className="text-[10px] font-mono text-[var(--text-soft)] uppercase tracking-wider mb-2 flex items-center gap-2">
-          <Heart className="w-3 h-3 text-[var(--rose)] fill-[var(--rose)]" />
+        <div className="text-xs font-sans text-[var(--text-soft)] mb-2 flex items-center gap-1.5">
+          <PikaIcon icon={HeartDuoStrokeIcon} size={13} className="text-[var(--rose)]" />
           {new Date(data.moment_date || data.created_at).toLocaleDateString()}
         </div>
-        
-        <h3 className="font-display italic font-bold text-xl text-[var(--text)] mb-2">
+
+        <h3 className="font-heading font-bold tracking-tight text-xl text-[var(--text)] mb-2">
           {data.title || "A special moment"}
         </h3>
         

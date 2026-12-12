@@ -99,12 +99,11 @@ export default function PlusPaywallModal({
 
           {/* Header */}
           <div className="text-center space-y-2 mb-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-100 text-[#E8527D] text-[10px] font-mono font-bold tracking-widest uppercase shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 fill-current" />
-              <span>PAIRFECT PLUS</span>
-            </div>
+            <p className="text-xs font-semibold text-[#C93563] tracking-tight">
+              Pairfect Plus
+            </p>
 
-            <h2 className="text-2xl sm:text-3xl font-display italic font-black text-[#2D1F2D] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-heading font-bold text-[#2D1F2D] tracking-[-0.025em]">
               {featureTitle || "Get Pairfect Plus"}
             </h2>
 
@@ -129,7 +128,7 @@ export default function PlusPaywallModal({
                 <Check className="w-3 h-3 stroke-[2.5]" />
               </div>
               <span>
-                <strong>Memory Wall</strong> — keep all your photos, strips, and letters forever
+                <strong>Memory Wall forever</strong> — keep all your photos and letters without expiring
               </span>
             </div>
             <div className="flex items-center gap-2.5">
@@ -153,7 +152,7 @@ export default function PlusPaywallModal({
                 <Check className="w-3 h-3 stroke-[2.5]" />
               </div>
               <span>
-                <strong>High-res photostrips</strong> — download print-quality photo booth strips
+                <strong>Unlimited bouquets &amp; mixtapes</strong> — arrange botanical blooms and Spotify tapes anytime
               </span>
             </div>
           </div>

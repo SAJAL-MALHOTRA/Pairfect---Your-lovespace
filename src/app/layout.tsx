@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { PARTNER_INVITE_GUARD_SCRIPT } from "@/lib/partner-invite";
-import { Outfit, Lora, Silkscreen, Caveat } from "next/font/google";
+import { Plus_Jakarta_Sans, Silkscreen } from "next/font/google";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { NotificationProvider } from "@/components/providers/notification-provider";
@@ -10,18 +10,10 @@ import { DevAgentation } from "@/components/dev-agentation";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 
-const outfit = Outfit({
+const roobertFallback = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-roobert-fallback",
   weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-const lora = Lora({
-  subsets: ["latin"],
-  variable: "--font-handwriting",
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -32,22 +24,15 @@ const silkscreen = Silkscreen({
   display: "swap",
 });
 
-const caveat = Caveat({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-script",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "Pairfect - Private Relationship Sanctuary",
   description: "A private digital sanctuary & living archive for two.",
   icons: {
     icon: [
-      { url: "/logo-book.png", type: "image/png" },
+      { url: "/logo-mark.svg", type: "image/svg+xml" },
       { url: "/favicon.png", type: "image/png" },
     ],
-    shortcut: ["/logo-book.png"],
+    shortcut: ["/logo-mark.svg"],
     apple: [
       { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
     ],
@@ -64,8 +49,12 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       style={{ colorScheme: "light" }}
-      className={`${outfit.variable} ${silkscreen.variable} ${lora.variable} ${caveat.variable} h-full antialiased`}
+      className={`${roobertFallback.variable} ${silkscreen.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.cdnfonts.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/roobert" />
+      </head>
       <body className="min-h-full flex flex-col font-sans bg-[var(--bg)] text-[var(--text)]">
         <Script id="partner-invite-fragment" strategy="beforeInteractive">{PARTNER_INVITE_GUARD_SCRIPT}</Script>
         <ThemeProvider>

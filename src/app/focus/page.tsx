@@ -462,9 +462,8 @@ export default function FocusZonePage() {
         
         {/* Title */}
         <div className="mb-10">
-          <p className="text-[9px] font-mono tracking-widest uppercase text-[var(--ink-light)]">Focus Zone</p>
-          <h1 className="font-display italic text-3xl font-black text-[var(--ink-dark)] mt-0.5">Focus Space</h1>
-          <p className="font-handwriting text-sm text-[var(--ink-mid)] mt-2">Study, reflect, and stay in the zone together.</p>
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-[var(--ink-dark)]">Focus Space</h1>
+          <p className="font-sans text-sm text-[var(--ink-mid)] mt-1.5">Study, reflect, and stay in the zone together.</p>
         </div>
 
         {/* Database setup notification helper */}

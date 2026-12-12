@@ -25,7 +25,22 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
-import { WritingLetters } from "@/components/cozy-illustrations";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowLeftDuoStrokeIcon,
+  ArrowRightDuoStrokeIcon,
+  CheckTickCircleDuoStrokeIcon,
+  DownloadBarDownDuoStrokeIcon,
+  EnvelopeDuoStrokeIcon,
+  GiftDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  LockCloseDuoStrokeIcon,
+  MultipleCrossCancelDuoStrokeIcon,
+  PencilEditDuoStrokeIcon,
+  PlusDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { useSubscription } from "@/hooks/use-subscription";
 import PlusPaywallModal from "@/components/plus-paywall-modal";
 import { exportLetterToPNG } from "@/lib/love-letter/export-letter";
@@ -626,9 +641,78 @@ const OCCASIONS = [
   },
 ];
 
+function formatLetterName(raw?: string | null, fallback = "Someone Special"): string {
+  const clean = raw?.trim();
+  if (!clean) return fallback;
+  return clean.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function MiniEnvelopeEmblem({
+  isSealed,
+  isLocked,
+  isMine,
+}: {
+  isSealed: boolean;
+  isLocked: boolean;
+  isMine: boolean;
+}) {
+  return (
+    <div
+      className="relative w-14 h-10 rounded-xl border shrink-0 overflow-hidden shadow-[0_4px_12px_-4px_rgba(92,56,34,0.2)] flex items-center justify-center"
+      style={{
+        background: isSealed
+          ? "linear-gradient(180deg, #FBF2E3 0%, #EEDDC2 100%)"
+          : isMine
+          ? "linear-gradient(180deg, #FFF7F9 0%, #FFE8EF 100%)"
+          : "linear-gradient(180deg, #FFFDF9 0%, #F7ECDC 100%)",
+        borderColor: isSealed ? "#DEC49F" : isMine ? "#F5C2D1" : "#E5D3B8",
+      }}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 56 40" className="absolute inset-0 w-full h-full" fill="none">
+        <path
+          d="M 1 1 L 28 22 L 55 1"
+          stroke={isMine && !isSealed ? "rgba(232,82,125,0.28)" : "rgba(154,118,82,0.34)"}
+          strokeWidth="1.3"
+          fill={isSealed ? "rgba(238,221,194,0.65)" : "rgba(255,255,255,0.45)"}
+        />
+        <path
+          d="M 1 39 L 20 21 M 55 39 L 36 21"
+          stroke={isMine && !isSealed ? "rgba(232,82,125,0.18)" : "rgba(154,118,82,0.22)"}
+          strokeWidth="1.1"
+        />
+      </svg>
+
+      {isLocked ? (
+        <span className="relative z-10 w-5 h-5 rounded-full bg-[#24141E] text-amber-200 flex items-center justify-center shadow-xs">
+          <PikaIcon icon={LockCloseDuoStrokeIcon} size={11} />
+        </span>
+      ) : isSealed ? (
+        <span className="relative z-10 w-5 h-5 rounded-full bg-gradient-to-br from-[#D63653] to-[#7D1224] border border-rose-200/50 shadow-sm flex items-center justify-center">
+          <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 fill-rose-100">
+            <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
+          </svg>
+        </span>
+      ) : (
+        <span
+          className={`relative z-10 w-4 h-4 rounded-full border shadow-2xs flex items-center justify-center ${
+            isMine
+              ? "bg-[#E8527D]/15 border-[#E8527D]/30 text-[#E8527D]"
+              : "bg-amber-800/10 border-amber-800/20 text-[#8A1C2D]"
+          }`}
+        >
+          <svg viewBox="0 0 24 24" className="w-2 h-2 fill-current">
+            <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
+          </svg>
+        </span>
+      )}
+    </div>
+  );
+}
+
 // Main Component
 export default function LoveLetterPage() {
-  const { user, pair, partner, loading } = useAuth();
+  const { user, profile, pair, partner, loading } = useAuth();
   const { isPlus } = useSubscription();
   const supabase = createClient();
 
@@ -636,6 +720,7 @@ export default function LoveLetterPage() {
   const [activeLetter, setActiveLetter] = useState<any>(null);
   const [fetching, setFetching] = useState(true);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
+  const [inboxFilter, setInboxFilter] = useState<"all" | "received" | "sent">("all");
 
   // Compose state
   const [isWriting, setIsWriting] = useState(false);
@@ -756,15 +841,20 @@ export default function LoveLetterPage() {
     }
   }, [lettersList]);
 
-  // Auto-fill names
+  // Auto-fill names with clean Title Case
   useEffect(() => {
     if (partner?.display_name && !toName) {
-      setToName(partner.display_name);
+      setToName(formatLetterName(partner.display_name, ""));
     }
-    if (user?.user_metadata?.name && !fromName) {
-      setFromName(user.user_metadata.name);
+    const selfDisplay =
+      profile?.display_name ||
+      user?.user_metadata?.display_name ||
+      user?.user_metadata?.full_name ||
+      user?.user_metadata?.name;
+    if (selfDisplay && !fromName) {
+      setFromName(formatLetterName(selfDisplay, ""));
     }
-  }, [user, partner, toName, fromName]);
+  }, [user, profile, partner, toName, fromName]);
 
   // Draft persistence
   useEffect(() => {
@@ -1001,336 +1091,458 @@ export default function LoveLetterPage() {
     );
   }
 
-  // COMPOSE: The blank lined paper
+  // COMPOSE: Heirloom 3-step writing desk (Write -> Envelope -> Seal & Deliver)
   if (isWriting) {
     const cfg = STYLES[style] || STYLES.classic;
+    const styleSubtitles: Record<string, string> = {
+      classic: "Warm ivory cotton",
+      blush: "Soft petal linen",
+      midnight: "Deep evening navy",
+      kraft: "Artisan kraft paper",
+    };
+
+    const stepItems = [
+      { n: 1, label: "Write" },
+      { n: 2, label: "Envelope" },
+      { n: 3, label: "Seal" },
+    ];
+
     return (
       <div
         className="min-h-screen relative"
-        style={{ background: "var(--paper-warm)" }}
+        style={{ background: "var(--bg)" }}
       >
-        <main className="max-w-lg mx-auto px-5 py-12 pb-32">
-          {/* Top Switcher & Cancel */}
-          <div className="flex items-center justify-between mb-8">
+        <main className="max-w-xl mx-auto px-5 sm:px-8 py-10 pb-28">
+          {/* Clean Top Bar + 3-Step Indicator (Zero monospace clutter) */}
+          <div className="flex items-center justify-between gap-4 mb-8">
             <motion.button
+              type="button"
               whileTap={{ x: -2 }}
               onClick={() => {
                 setIsWriting(false);
                 setStep(1);
               }}
-              className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-[var(--ink-mid)] hover:text-[var(--ink-dark)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#573846] hover:text-[#24141E] cursor-pointer transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Cancel
+              <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} />
+              <span>Cancel</span>
             </motion.button>
 
-            <div className="flex items-center gap-3">
-              <Link
-                href="/bouquet"
-                className="text-[10px] font-mono uppercase tracking-widest text-rose-600 hover:text-rose-700 flex items-center gap-1 transition-colors"
-              >
-                <Flower2 className="w-3.5 h-3.5" /> Digital Bouquet ▷
-              </Link>
-              <span className="text-[9px] font-mono uppercase tracking-widest text-[var(--ink-light)]">
-                {step} / 3
-              </span>
+            <div className="flex items-center gap-1.5">
+              {stepItems.map((item) => {
+                const isCurrent = step === item.n;
+                const isDone = step > item.n;
+                return (
+                  <button
+                    key={item.n}
+                    type="button"
+                    disabled={item.n > step && blocks.every((b) => b.type === "text" && !b.value.trim())}
+                    onClick={() => setStep(item.n)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${
+                      isCurrent
+                        ? "bg-[#E8527D] text-white shadow-2xs"
+                        : isDone
+                        ? "bg-[#FFE4EC] text-[#C93563]"
+                        : "text-[#8C6878]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <AnimatePresence mode="wait">
-            {/* STEP 1: The paper & occasion starters */}
+            {/* STEP 1: Seamless Cotton Stationery Composer */}
             {step === 1 && (
               <motion.div
                 key="step1"
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-5"
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                className="space-y-6"
               >
-                <div>
-                  <h1 className="font-display italic text-3xl font-black text-[var(--ink-dark)]">
-                    Compose
+                <div className="space-y-1">
+                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#24141E]">
+                    Write your letter
                   </h1>
-                  <p className="text-xs text-[var(--ink-mid)] font-mono mt-1">
-                    Write what is in your heart, or pick an occasion starter.
+                  <p className="text-sm text-[#573846]">
+                    Pour your heart onto cotton paper, or start with a gentle prompt.
                   </p>
                 </div>
 
-                {/* Heartfelt Occasion Starters */}
-                <div className="space-y-2">
-                  <p className="text-[9px] font-mono uppercase tracking-widest text-[var(--ink-light)] flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-amber-500" />
-                    <span>Inspiration Starters</span>
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {OCCASIONS.map((occ) => (
-                      <button
-                        key={occ.label}
-                        type="button"
-                        onClick={() => handleApplyOccasion(occ.prompt)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-mono border border-[var(--border-warm)] bg-white/70 hover:bg-white hover:border-[var(--seal-red)] text-[var(--ink-dark)] cursor-pointer transition-all shadow-xs hover:scale-102"
-                      >
-                        <span>{occ.icon}</span>
-                        <span>{occ.label}</span>
-                      </button>
-                    ))}
-                  </div>
+                {/* Clean Emoji-Free Occasion Starters */}
+                <div className="flex flex-wrap gap-2">
+                  {OCCASIONS.map((occ) => (
+                    <button
+                      key={occ.label}
+                      type="button"
+                      onClick={() => handleApplyOccasion(occ.prompt)}
+                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#F2C9D6] bg-white hover:border-[#E8527D] hover:text-[#E8527D] text-[#4A2E3B] cursor-pointer transition-all shadow-2xs"
+                    >
+                      {occ.label}
+                    </button>
+                  ))}
                 </div>
 
-                {/* The lined paper */}
+                {/* Seamless Cotton Paper Sheet (No boxed white textarea or browser resize handle) */}
                 <div
-                  className="relative rounded-3xl overflow-hidden paper-grain"
+                  className="relative rounded-[28px] overflow-hidden border border-[#E6D3B8] shadow-[0_16px_44px_-16px_rgba(92,56,34,0.18)]"
                   style={{
-                    background:
-                      "linear-gradient(180deg,#FFFDF5 0%,#FBF6EA 100%)",
-                    border: "1px solid var(--border-warm)",
-                    backgroundImage:
-                      "linear-gradient(180deg,#FFFDF5 0%,#FBF6EA 100%),linear-gradient(transparent calc(32px - 1px),rgba(196,168,130,0.22) calc(32px - 1px),rgba(196,168,130,0.22) 32px,transparent 32px)",
-                    backgroundSize: "100%,100% 32px",
-                    boxShadow:
-                      "0 8px 40px rgba(60,40,20,0.1),0 2px 8px rgba(60,40,20,0.06)",
+                    background: "linear-gradient(180deg, #FFFDF9 0%, #FAF3E6 100%)",
                   }}
                 >
-                  {/* Washi tape strip */}
                   <div
-                    className="absolute top-3 right-8 w-16 h-5 pointer-events-none"
+                    className="absolute top-3.5 right-8 w-14 h-4 rounded-[2px] pointer-events-none"
                     style={{
-                      background: "var(--washi-warm)",
+                      background: "rgba(232, 82, 125, 0.14)",
                       transform: "rotate(-2deg)",
                     }}
                   />
-                  <Sprig className="absolute bottom-3 right-3 w-10 h-16 opacity-40 pointer-events-none" />
+                  <Sprig className="absolute bottom-3 right-3 w-10 h-16 opacity-35 pointer-events-none" />
 
-                  <div className="px-8 pt-10 pb-6">
-                    {blocks.map((block, idx) => (
-                      <div key={idx} className="relative group mb-3">
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() => {
-                            if (
-                              blocks.length === 1 &&
-                              blocks[0].type === "text"
-                            ) {
-                              setBlocks([{ type: "text", value: "" }]);
-                              return;
-                            }
-                            setBlocks(blocks.filter((_, j) => j !== idx));
-                          }}
-                          className="absolute -right-3 top-0 opacity-0 group-hover:opacity-100 p-1 text-[var(--ink-light)] hover:text-red-500 rounded cursor-pointer transition-all z-10"
-                        >
-                          <X className="w-3 h-3" />
-                        </motion.button>
-                        {block.type === "text" ? (
-                          <textarea
-                            value={block.value}
-                            onChange={(e) => {
-                              const u = [...blocks];
-                              u[idx].value = e.target.value;
-                              setBlocks(u);
-                            }}
-                            placeholder={idx === 0 ? "Dearest..." : "Continue..."}
-                            rows={5}
-                            className="input-warm w-full resize-none text-base"
-                            style={{
-                              lineHeight: "32px",
-                              fontFamily:
-                                "var(--font-handwriting), Georgia, serif",
-                              color: "var(--ink-dark)",
-                            }}
-                          />
-                        ) : (
-                          <div className="rounded-xl overflow-hidden border border-[var(--border-warm)] max-w-xs p-2 bg-white/70">
-                            <GiphyRenderer giphyId={block.giphy_id} />
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                    <div className="flex gap-4 pt-2 border-t border-[var(--border-warm)]/50">
+                  <div className="px-7 sm:px-9 pt-9 pb-6 space-y-4">
+                    <div className="flex items-center justify-between text-xs font-medium text-[#8C6D56] border-b border-[#E8D8C2] pb-3">
+                      <span>Dearest {formatLetterName(toName || partner?.display_name, "My Love")},</span>
+                      <span className="tabular-nums">{format(new Date(), "MMMM d, yyyy")}</span>
+                    </div>
+
+                    <div className="space-y-4">
+                      {blocks.map((block, idx) => (
+                        <div key={idx} className="relative group">
+                          {blocks.length > 1 && (
+                            <button
+                              type="button"
+                              aria-label="Remove block"
+                              onClick={() => setBlocks(blocks.filter((_, j) => j !== idx))}
+                              className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 p-1 text-[#8C6D56] hover:text-rose-600 rounded-full cursor-pointer transition-opacity z-10"
+                            >
+                              <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={14} />
+                            </button>
+                          )}
+                          {block.type === "text" ? (
+                            <textarea
+                              value={block.value}
+                              onChange={(e) => {
+                                const u = [...blocks];
+                                u[idx].value = e.target.value;
+                                setBlocks(u);
+                              }}
+                              placeholder={
+                                idx === 0
+                                  ? "Write what you've been wanting to tell them..."
+                                  : "Add another paragraph..."
+                              }
+                              rows={6}
+                              className="w-full bg-transparent border-0 p-0 resize-none font-sans text-[16px] leading-[1.85] text-[#2A1D17] placeholder:text-[#9A7E68]/75 focus:outline-none"
+                            />
+                          ) : (
+                            <div className="rounded-2xl overflow-hidden border border-[#E5D5BC] max-w-xs p-2 bg-white/75">
+                              <GiphyRenderer giphyId={block.giphy_id} />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-4 pt-3 border-t border-[#E8D8C2]">
                       <button
+                        type="button"
                         onClick={() =>
                           setBlocks([...blocks, { type: "text", value: "" }])
                         }
-                        className="text-[9px] font-mono uppercase tracking-widest text-[var(--ink-light)] hover:text-[var(--ink-dark)] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#24141E] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
-                        <Plus className="w-3 h-3" /> Paragraph
+                        <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
+                        <span>Add paragraph</span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => setGalleryOpen(true)}
-                        className="text-[9px] font-mono uppercase tracking-widest text-[var(--ink-light)] hover:text-[var(--seal-red)] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#E8527D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
-                        <Smile className="w-3 h-3" /> Sticker
+                        <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} />
+                        <span>Add sticker</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
-                <div className="text-center pt-2">
-                  <button
+                <div className="flex justify-end pt-1">
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
                     onClick={() => setStep(2)}
                     disabled={blocks.every(
                       (b) => b.type === "text" && !b.value.trim()
                     )}
-                    className="btn-primary py-3 px-10 text-[10px] uppercase tracking-widest disabled:opacity-40 cursor-pointer"
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    Choose Envelope →
-                  </button>
+                    <span>Choose envelope</span>
+                    <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
+                  </motion.button>
                 </div>
               </motion.div>
             )}
 
-            {/* STEP 2: Envelope */}
+            {/* STEP 2: Tactile Folded Envelope & Wax Seal Picker */}
             {step === 2 && (
               <motion.div
                 key="step2"
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-5"
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                className="space-y-6"
               >
-                <div>
-                  <h1 className="font-display italic text-3xl font-black text-[var(--ink-dark)]">
-                    Envelope
+                <div className="space-y-1">
+                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#24141E]">
+                    Pick an envelope
                   </h1>
-                  <p className="text-xs text-[var(--ink-mid)] font-mono mt-1">
-                    Choose the outer wrapping and wax seal.
+                  <p className="text-sm text-[#573846]">
+                    Choose the paper finish and wax seal for your letter.
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {Object.entries(STYLES).map(([key, cfg]) => {
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {Object.entries(STYLES).map(([key, itemCfg]) => {
                     const sel = style === key;
+                    const foldStroke = itemCfg.foldDark
+                      ? "rgba(255,255,255,0.16)"
+                      : "rgba(138,106,74,0.28)";
+                    const flapFill = itemCfg.foldDark
+                      ? "rgba(255,255,255,0.06)"
+                      : "rgba(255,255,255,0.34)";
                     return (
                       <motion.button
                         key={key}
+                        type="button"
                         onClick={() => setStyle(key)}
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.97 }}
-                        className={`relative rounded-2xl h-32 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all border ${
+                        whileHover={{ y: -3 }}
+                        whileTap={{ scale: 0.98 }}
+                        className={`relative rounded-[22px] p-4 text-left cursor-pointer transition-all border bg-white ${
                           sel
-                            ? "border-[var(--seal-red)] shadow-[0_0_0_3px_rgba(128,32,48,0.12)]"
-                            : "border-[var(--border-mid)] opacity-70"
+                            ? "border-[#E8527D] ring-2 ring-[#E8527D]/20 shadow-[0_14px_28px_-10px_rgba(232,82,125,0.26)]"
+                            : "border-[#F5CAD6] hover:border-[#E8527D]/50 shadow-2xs"
                         }`}
-                        style={{ background: cfg.bg }}
                       >
-                        {sel && (
-                          <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-[var(--seal-red)] flex items-center justify-center">
-                            <div className="w-1.5 h-1.5 rounded-full bg-white" />
-                          </div>
-                        )}
-                        <p
-                          className="text-xs font-bold text-center leading-tight px-3"
+                        {/* Real miniature folded envelope preview */}
+                        <div
+                          className="relative w-full aspect-[1.65/1] rounded-2xl overflow-hidden border shadow-inner mb-3 flex items-center justify-center"
                           style={{
-                            color: cfg.foldDark
-                              ? "rgba(255,255,255,0.8)"
-                              : "#3A2E22",
+                            background: itemCfg.bg,
+                            borderColor: itemCfg.foldDark
+                              ? "rgba(255,255,255,0.12)"
+                              : "rgba(160,130,90,0.28)",
                           }}
                         >
-                          {cfg.name}
-                        </p>
+                          <svg
+                            viewBox="0 0 240 144"
+                            className="absolute inset-0 w-full h-full pointer-events-none"
+                            preserveAspectRatio="none"
+                            fill="none"
+                          >
+                            <path
+                              d="M 0 0 L 120 76 L 240 0 Z"
+                              fill={flapFill}
+                              stroke={foldStroke}
+                              strokeWidth="1.5"
+                            />
+                            <path
+                              d="M 0 144 L 86 72 M 240 144 L 154 72"
+                              stroke={foldStroke}
+                              strokeWidth="1.2"
+                            />
+                          </svg>
+
+                          {/* Miniature 3D crimson wax seal */}
+                          <div className="relative z-10 w-8 h-8 rounded-full bg-gradient-to-br from-[#D63653] via-[#A61C34] to-[#5E0B19] border border-rose-200/40 shadow-[0_6px_12px_rgba(74,7,19,0.4)] flex items-center justify-center mt-1">
+                            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-rose-100/95">
+                              <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
+                            </svg>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 px-0.5">
+                          <div>
+                            <p className="font-heading font-bold text-sm text-[#24141E]">
+                              {itemCfg.name}
+                            </p>
+                            <p className="text-xs text-[#6E495B]">
+                              {styleSubtitles[key] || "Fine stationery"}
+                            </p>
+                          </div>
+                          {sel && (
+                            <PikaIcon
+                              icon={CheckTickCircleDuoStrokeIcon}
+                              size={18}
+                              className="text-[#E8527D] shrink-0"
+                            />
+                          )}
+                        </div>
                       </motion.button>
                     );
                   })}
                 </div>
-                <div className="flex gap-3 justify-center">
+
+                <div className="flex items-center justify-between pt-2">
                   <button
+                    type="button"
                     onClick={() => setStep(1)}
-                    className="btn-secondary py-2.5 px-6 text-[10px] uppercase tracking-widest cursor-pointer"
+                    className="px-5 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-xs font-semibold text-[#573846] hover:text-[#24141E] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    ← Back
+                    <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
+                    <span>Back</span>
                   </button>
-                  <button
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
                     onClick={() => setStep(3)}
-                    className="btn-primary py-2.5 px-6 text-[10px] uppercase tracking-widest cursor-pointer"
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer"
                   >
-                    Address & Share →
-                  </button>
+                    <span>Seal &amp; address</span>
+                    <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
+                  </motion.button>
                 </div>
               </motion.div>
             )}
 
-            {/* STEP 3: Seal & Share */}
+            {/* STEP 3: Live Sealed Envelope Preview + Address & Deliver */}
             {step === 3 && (
               <motion.div
                 key="step3"
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
                 className="space-y-5"
               >
-                <div>
-                  <h1 className="font-display italic text-3xl font-black text-[var(--ink-dark)]">
-                    Seal & Deliver
+                <div className="space-y-1">
+                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#24141E]">
+                    Seal &amp; deliver
                   </h1>
-                  <p className="text-xs text-[var(--ink-mid)] font-mono mt-1">
-                    Address your letter and pick how you want to send it.
+                  <p className="text-sm text-[#573846]">
+                    Confirm the names on your envelope and send it straight to their inbox.
                   </p>
                 </div>
-                <div className="bg-[var(--bg-secondary)] border border-[var(--border-mid)] rounded-3xl p-6 space-y-4 paper-grain">
-                  {[
-                    {
-                      label: "To",
-                      val: toName,
-                      set: setToName,
-                      placeholder: "My Love",
-                    },
-                    {
-                      label: "From",
-                      val: fromName,
-                      set: setFromName,
-                      placeholder: "Your name",
-                    },
-                  ].map((f) => (
-                    <div key={f.label} className="space-y-1.5">
-                      <label className="text-[9px] font-mono uppercase tracking-widest text-[var(--ink-light)] block">
-                        {f.label}
-                      </label>
-                      <input
-                        type="text"
-                        value={f.val}
-                        onChange={(e) => f.set(e.target.value)}
-                        placeholder={f.placeholder}
-                        className="input-warm w-full"
-                        style={{
-                          fontFamily: "var(--font-handwriting),cursive",
-                        }}
-                      />
-                    </div>
-                  ))}
 
-                  {/* Future lock date option (if paired) */}
-                  {pair && (
-                    <div className="pt-2 border-t border-[var(--border-warm)]/50">
-                      <div className="flex items-center justify-between">
-                        <label className="flex items-center gap-2 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={scheduleUnseal}
-                            onChange={(e) => {
-                              if (!isPlus) {
-                                setIsPaywallOpen(true);
-                                return;
-                              }
-                              setScheduleUnseal(e.target.checked);
-                            }}
-                            className="rounded border-[var(--border-mid)] text-[var(--seal-red)] focus:ring-[var(--seal-red)] w-4 h-4 cursor-pointer"
-                          />
-                          <span className="text-xs font-medium text-[var(--ink-dark)] flex items-center gap-1.5">
-                            <Lock className="w-3.5 h-3.5 text-[var(--burgundy)]" />
-                            <span>Schedule future unseal date</span>
-                          </span>
+                {/* Live Mini Sealed Envelope Preview */}
+                <div
+                  className="relative rounded-[24px] p-5 border overflow-hidden shadow-[0_14px_34px_-14px_rgba(74,48,28,0.22)] flex items-center justify-between gap-4"
+                  style={{
+                    background: cfg.bg,
+                    borderColor: cfg.foldDark
+                      ? "rgba(255,255,255,0.14)"
+                      : "rgba(176,144,104,0.34)",
+                  }}
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <p
+                      className="text-xs font-medium"
+                      style={{
+                        color: cfg.foldDark ? "rgba(255,255,255,0.65)" : "#7C5A46",
+                      }}
+                    >
+                      {cfg.name} envelope
+                    </p>
+                    <p
+                      className="font-heading font-bold text-lg truncate"
+                      style={{ color: cfg.foldDark ? "#FFFFFF" : "#2A1D17" }}
+                    >
+                      For {formatLetterName(toName, "My Love")}
+                    </p>
+                    <p
+                      className="text-xs font-medium truncate"
+                      style={{
+                        color: cfg.foldDark ? "rgba(255,255,255,0.72)" : "#6E5240",
+                      }}
+                    >
+                      From {formatLetterName(fromName, "Always Yours")}
+                    </p>
+                  </div>
+                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#D63653] via-[#A61C34] to-[#5E0B19] border border-rose-200/40 shadow-[0_8px_18px_rgba(74,7,19,0.42)] flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-rose-100">
+                      <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Address Form + Clean Time-Capsule Toggle */}
+                <div className="bg-white border border-[#F5CAD6] rounded-[26px] p-6 space-y-4 shadow-2xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {[
+                      {
+                        label: "To",
+                        val: toName,
+                        set: setToName,
+                        placeholder: "My Love",
+                      },
+                      {
+                        label: "From",
+                        val: fromName,
+                        set: setFromName,
+                        placeholder: "Your name",
+                      },
+                    ].map((f) => (
+                      <div key={f.label} className="space-y-1.5">
+                        <label className="text-xs font-semibold text-[#573846] block">
+                          {f.label}
                         </label>
-                        <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#E8527D] bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                          PLUS
-                        </span>
+                        <input
+                          type="text"
+                          value={f.val}
+                          onChange={(e) => f.set(e.target.value)}
+                          placeholder={f.placeholder}
+                          className="w-full rounded-xl border border-[#F2C9D6] bg-[#FFF9FB] px-3.5 py-2.5 text-sm font-medium text-[#24141E] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#E8527D] transition-colors"
+                        />
                       </div>
-                      <p className="text-[10px] text-[var(--ink-light)] mt-1 ml-6">
-                        Seal a letter with digital wax that only opens on an
-                        upcoming anniversary, birthday, or milestone.
-                      </p>
+                    ))}
+                  </div>
+
+                  {/* Future Time-Capsule Toggle (Clean tactile switch, no slop PLUS pill) */}
+                  {pair && (
+                    <div className="pt-4 border-t border-[#F5CAD6]/70">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-1.5 text-sm font-semibold text-[#24141E]">
+                            <PikaIcon icon={LockCloseDuoStrokeIcon} size={15} className="text-[#E8527D]" />
+                            <span>Schedule future unseal date</span>
+                          </div>
+                          <p className="text-xs text-[#6E495B] leading-relaxed">
+                            Seal this letter as a time-capsule that opens on a future anniversary or birthday.{!isPlus ? " Included with Pairfect Plus." : ""}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={scheduleUnseal}
+                          aria-label="Schedule future unseal date"
+                          onClick={() => {
+                            if (!isPlus) {
+                              setIsPaywallOpen(true);
+                              return;
+                            }
+                            setScheduleUnseal((prev) => !prev);
+                          }}
+                          className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer mt-0.5 ${
+                            scheduleUnseal ? "bg-[#E8527D]" : "bg-[#EAD4DC]"
+                          }`}
+                        >
+                          <span
+                            className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                              scheduleUnseal ? "translate-x-5" : "translate-x-0"
+                            }`}
+                          />
+                        </button>
+                      </div>
+
                       {scheduleUnseal && (
-                        <div className="mt-3 ml-6">
+                        <div className="mt-3">
                           <input
                             type="date"
                             value={unsealDate}
@@ -1343,7 +1555,7 @@ export default function LoveLetterPage() {
                               new Date(Date.now() + 10 * 365 * 86400000),
                               "yyyy-MM-dd"
                             )}
-                            className="input-warm w-full text-xs"
+                            className="w-full rounded-xl border border-[#F2C9D6] bg-[#FFF9FB] px-3.5 py-2.5 text-sm font-medium text-[#24141E] focus:outline-none focus:border-[#E8527D]"
                           />
                         </div>
                       )}
@@ -1351,55 +1563,68 @@ export default function LoveLetterPage() {
                   )}
                 </div>
 
-                {/* Keepsake Option */}
-                <div className="grid grid-cols-1 gap-3 pt-2">
+                {/* Download Keepsake Option */}
+                <button
+                  type="button"
+                  onClick={handleExportPNG}
+                  disabled={isExporting}
+                  className="w-full p-4 rounded-2xl border border-[#F5CAD6] bg-white hover:border-[#E8527D]/55 text-left transition-all shadow-2xs cursor-pointer flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#FFF4F7] border border-[#F5CAD6] text-[#E8527D] flex items-center justify-center shrink-0">
+                      <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#24141E]">
+                        {isExporting ? "Rendering keepsake..." : "Download keepsake image"}
+                      </p>
+                      <p className="text-xs text-[#6E495B]">
+                        Save a print-ready high-resolution copy of this letter.
+                      </p>
+                    </div>
+                  </div>
+                  <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} className="text-[#8C6878] shrink-0" />
+                </button>
+
+                {/* Bottom Actions */}
+                <div className="flex items-center justify-between pt-2 gap-3">
                   <button
                     type="button"
-                    onClick={handleExportPNG}
-                    disabled={isExporting}
-                    className="p-4 rounded-2xl border border-[var(--border-warm)] bg-white/80 hover:bg-white text-left transition-all shadow-xs cursor-pointer group"
-                  >
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-mono font-bold text-[var(--ink-dark)] flex items-center gap-1.5">
-                        <Download className="w-4 h-4 text-amber-600" />
-                        <span>Download Keepsake PNG</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-[var(--ink-light)]">
-                        {isExporting ? "Rendering..." : "300 DPI"}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--ink-mid)] font-sans">
-                      Generate an authentic high-resolution calligraphy letter image to save or print.
-                    </p>
-                  </button>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                  <button
                     onClick={() => setStep(2)}
-                    className="btn-secondary py-2.5 px-6 text-[10px] uppercase tracking-widest cursor-pointer"
+                    className="px-5 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-xs font-semibold text-[#573846] hover:text-[#24141E] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    ← Back
+                    <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
+                    <span>Back</span>
                   </button>
 
                   {pair ? (
-                    <button
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
                       onClick={handleSend}
                       disabled={sending || !toName.trim()}
-                      className="btn-primary py-2.5 px-8 text-[10px] uppercase tracking-widest cursor-pointer disabled:opacity-40"
+                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
                     >
                       {sending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Sealing...</span>
+                        </>
                       ) : (
-                        "Send to Partner 💌"
+                        <>
+                          <PikaIcon icon={EnvelopeDuoStrokeIcon} size={16} />
+                          <span>Seal &amp; send letter</span>
+                        </>
                       )}
-                    </button>
+                    </motion.button>
                   ) : (
                     <Link
                       href="/onboarding"
-                      className="btn-primary py-2.5 px-8 text-[10px] uppercase tracking-widest cursor-pointer inline-flex items-center justify-center"
+                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2"
                     >
-                      Link with Partner to Send 💌
+                      <PikaIcon icon={EnvelopeDuoStrokeIcon} size={16} />
+                      <span>Connect partner to send</span>
                     </Link>
                   )}
                 </div>
@@ -1593,7 +1818,7 @@ export default function LoveLetterPage() {
         )}
 
         <main className="flex items-start justify-center min-h-screen pt-14 px-5 pb-24">
-          <div className="w-full max-w-md">
+          <div className="w-full max-w-lg">
             <AnimatePresence mode="wait">
               {/* SEALED, SHATTERING & UNSEALING: Physical Envelope Flap & Paper Rise */}
               {(readPhase === "sealed" ||
@@ -1664,8 +1889,8 @@ export default function LoveLetterPage() {
                             </span>
                             <span className="text-xs">💌</span>
                           </div>
-                          <p className="font-handwriting text-lg font-bold text-[#4A3A28]">
-                            Dearest {activeLetter.recipient_name},
+                          <p className="font-heading text-base font-bold text-[#4A3A28]">
+                            Dearest {formatLetterName(activeLetter.recipient_name, "My Love")},
                           </p>
                           <div className="space-y-2 pt-1">
                             <div className="h-1.5 w-3/4 rounded-full bg-[rgba(196,168,130,0.35)]" />
@@ -1674,8 +1899,8 @@ export default function LoveLetterPage() {
                           </div>
                         </div>
                         <div className="text-right pt-2 border-t border-[rgba(196,168,130,0.2)]">
-                          <span className="font-handwriting text-sm text-[#6B573E]">
-                            With love, {activeLetter.sender_name}
+                          <span className="font-sans font-medium text-xs text-[#6B573E]">
+                            With love, {formatLetterName(activeLetter.sender_name, "Always Yours")}
                           </span>
                         </div>
                       </motion.div>
@@ -1721,7 +1946,7 @@ export default function LoveLetterPage() {
                           For
                         </span>
                         <p
-                          className="font-handwriting text-2xl font-bold tracking-wide mt-0.5"
+                          className="font-heading text-xl font-bold tracking-tight mt-0.5"
                           style={{
                             color: cfg.foldDark ? "rgba(255,255,255,0.92)" : "#3D2B1B",
                             textShadow: cfg.foldDark
@@ -1729,7 +1954,7 @@ export default function LoveLetterPage() {
                               : "0 1px 1px rgba(255,255,255,0.6)",
                           }}
                         >
-                          {activeLetter.recipient_name}
+                          {formatLetterName(activeLetter.recipient_name, "My Love")}
                         </p>
                         <div
                           className="w-16 h-px mt-1.5"
@@ -1835,14 +2060,17 @@ export default function LoveLetterPage() {
 
                     <div className="p-8 md:p-12 space-y-6">
                       <div
-                        className="flex justify-between text-xs font-handwriting"
+                        className="flex justify-between text-xs font-semibold border-b pb-3"
                         style={{
                           color: candle
-                            ? "rgba(245,210,150,0.5)"
-                            : "var(--ink-light)",
+                            ? "rgba(245,210,150,0.65)"
+                            : "#7C5A46",
+                          borderColor: candle
+                            ? "rgba(255,255,255,0.08)"
+                            : "rgba(196,168,130,0.3)",
                         }}
                       >
-                        <span>To: {activeLetter.recipient_name}</span>
+                        <span>To: {formatLetterName(activeLetter.recipient_name, "My Love")}</span>
                         <span>
                           {format(
                             parseISO(activeLetter.sent_at),
@@ -1865,12 +2093,10 @@ export default function LoveLetterPage() {
                                 >
                                   {block.type === "text" ? (
                                     <p
-                                      className="text-base leading-8 whitespace-pre-wrap"
+                                      className="font-sans text-[16px] leading-[1.85] whitespace-pre-wrap"
                                       style={{
-                                        fontFamily:
-                                          "var(--font-handwriting),cursive",
                                         color: candle
-                                          ? "rgba(245,210,150,0.88)"
+                                          ? "rgba(245,210,150,0.9)"
                                           : "var(--ink-dark)",
                                       }}
                                     >
@@ -1896,7 +2122,7 @@ export default function LoveLetterPage() {
                           )
                         ) : (
                           <p
-                            className="text-base leading-8 whitespace-pre-wrap font-handwriting"
+                            className="text-base leading-8 whitespace-pre-wrap font-sans"
                             style={{
                               color: candle
                                 ? "rgba(245,210,150,0.88)"
@@ -1923,42 +2149,43 @@ export default function LoveLetterPage() {
                           }}
                         >
                           <p
-                            className="text-right text-xl font-handwriting"
+                            className="text-right font-heading font-bold text-lg tracking-tight"
                             style={{
                               color: candle
-                                ? "rgba(245,210,150,0.9)"
-                                : "var(--ink-dark)",
+                                ? "rgba(245,210,150,0.92)"
+                                : "#2A1D17",
                             }}
                           >
-                            With love, {activeLetter.sender_name}
+                            With love, {formatLetterName(activeLetter.sender_name, "Always Yours")}
                           </p>
 
                           {/* Action Bar */}
-                          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                             <button
+                              type="button"
                               onClick={handleExportPNG}
                               disabled={isExporting}
-                              className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full text-xs font-mono font-medium border border-[var(--border-warm)] bg-white/80 hover:bg-white text-[var(--ink-dark)] cursor-pointer transition-all shadow-xs"
+                              className="inline-flex items-center gap-2 py-2.5 px-4 rounded-full text-xs font-semibold border border-[#E5D5BC] bg-white hover:bg-[#FFFDF9] text-[#24141E] cursor-pointer transition-all shadow-2xs"
                             >
-                              <Download className="w-3.5 h-3.5 text-amber-600" />
+                              <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={15} className="text-[#8A1C2D]" />
                               <span>
-                                {isExporting ? "Saving..." : "Download Keepsake"}
+                                {isExporting ? "Saving..." : "Download keepsake"}
                               </span>
                             </button>
 
                             <button
+                              type="button"
                               onClick={() => {
                                 setIsWriting(true);
                                 setStep(1);
-                                setToName(activeLetter.sender_name || "");
+                                setToName(formatLetterName(activeLetter.sender_name, ""));
                                 setBlocks([{ type: "text", value: "" }]);
                                 setActiveLetter(null);
                               }}
-                              className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full text-xs font-mono font-medium text-white cursor-pointer transition-all shadow-xs"
-                              style={{ background: "var(--seal-red)" }}
+                              className="inline-flex items-center gap-2 py-2.5 px-5 rounded-full text-xs font-semibold text-white cursor-pointer transition-all shadow-[0_8px_20px_-6px_rgba(212,59,104,0.45)] bg-gradient-to-b from-[#EC5884] to-[#D43B68]"
                             >
-                              <Heart className="w-3.5 h-3.5" />
-                              <span>Write a Reply</span>
+                              <PikaIcon icon={HeartDuoStrokeIcon} size={15} />
+                              <span>Write a reply</span>
                             </button>
                           </div>
                         </motion.div>
@@ -1974,229 +2201,300 @@ export default function LoveLetterPage() {
     );
   }
 
-  // INBOX: The unread letter card and archives
-  const unread = lettersList.filter(
+  // INBOX: Sentimental Wax-Sealed Correspondence Desk
+  const filteredLetters = lettersList.filter((l) => {
+    if (inboxFilter === "received") return l.sender_id !== user?.id;
+    if (inboxFilter === "sent") return l.sender_id === user?.id;
+    return true;
+  });
+
+  const unread = filteredLetters.filter(
     (l) => l.sender_id !== user?.id && !l.is_opened
   );
-  const read = lettersList.filter(
+  const read = filteredLetters.filter(
     (l) => !(l.sender_id !== user?.id && !l.is_opened)
   );
+  const receivedCount = lettersList.filter((l) => l.sender_id !== user?.id).length;
+  const sentCount = lettersList.filter((l) => l.sender_id === user?.id).length;
 
   return (
     <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--bg)" }}>
       <Navigation />
-      <main className="max-w-lg mx-auto px-5 pt-20 pb-28 lg:pb-20">
-        {/* Top Mode Toggle: Letters & Bouquets */}
-        <div className="flex items-center justify-center mb-8">
-          <div className="inline-flex p-1 rounded-2xl bg-[var(--paper-mid)] border border-[var(--border-warm)] shadow-xs">
-            <span className="px-4 py-1.5 rounded-xl text-xs font-medium bg-white text-[var(--ink-dark)] shadow-xs font-mono">
-              💌 Love Letters
+      <main className="max-w-2xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20 space-y-8">
+        {/* Clean Mode Switcher: Love Letters & Digital Bouquets (Pikaicons + Roobert, zero emojis) */}
+        <div className="flex items-center justify-center">
+          <div className="inline-flex p-1 rounded-full bg-white/85 border border-[#F5CAD6] shadow-2xs">
+            <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#FFEBF0] text-[#24141E] inline-flex items-center gap-1.5">
+              <PikaIcon icon={EnvelopeDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+              <span>Love Letters</span>
             </span>
             <Link
               href="/bouquet"
-              className="px-4 py-1.5 rounded-xl text-xs font-medium text-[var(--ink-light)] hover:text-[var(--ink-dark)] transition-all flex items-center gap-1.5 font-mono"
+              className="px-4 py-1.5 rounded-full text-xs font-medium text-[#6E495B] hover:text-[#24141E] transition-colors inline-flex items-center gap-1.5"
             >
-              <span>💐</span>
+              <PikaIcon icon={GiftDuoStrokeIcon} size={14} className="text-[#E8527D]/70" />
               <span>Digital Bouquets</span>
             </Link>
           </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
+        {/* Clean Editorial Header with Pairfect Bean IP (Zero slop kicker or clipart square) */}
+        <motion.header
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex items-end justify-between mb-8"
+          transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)]/70 pb-5"
         >
-          <div>
-            <p className="text-[9px] font-mono tracking-widest uppercase text-[var(--ink-light)]">
-              Keepsakes
-            </p>
-            <h1 className="font-display italic text-3xl font-black text-[var(--ink-dark)] mt-0.5">
-              Letters
-            </h1>
+          <div className="flex items-center gap-4">
+            <CoupleBeansMascot className="w-16 h-12 mx-0 shrink-0 hidden sm:flex" interactive />
+            <div className="space-y-1 text-left">
+              <h1 className="font-heading font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-[#24141E] leading-tight">
+                Love Letters
+              </h1>
+              <p className="text-sm text-[#573846]">
+                Wax-sealed notes &amp; time-capsule letters kept privately between the two of you.
+              </p>
+            </div>
           </div>
-          <button
+
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.025, y: -1 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => {
               setIsWriting(true);
               setStep(1);
             }}
-            className="btn-primary py-2 px-5 text-[10px] uppercase tracking-widest cursor-pointer"
+            className="self-start sm:self-center px-5 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer shrink-0"
           >
-            Write
-          </button>
-        </motion.div>
+            <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
+            <span>Write a letter</span>
+          </motion.button>
+        </motion.header>
 
-        {/* If unpaired, show friendly prompt with write action */}
+        {/* Unpaired Prompt */}
         {!pair ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-12 flex flex-col items-center gap-5 border border-[var(--border-warm)] rounded-3xl p-6 bg-white/60 paper-grain"
+            className="text-center py-12 flex flex-col items-center gap-5 border border-[#F5CAD6] rounded-[28px] p-8 bg-white/80 shadow-xs"
           >
-            <WritingLetters className="w-44 h-44 rounded-3xl" />
+            <CoupleBeansMascot className="w-28 h-22 mx-auto" interactive />
             <div className="space-y-2 max-w-sm">
-              <h2 className="font-display italic text-2xl text-[var(--ink-dark)]">
+              <h2 className="font-heading font-bold text-2xl tracking-[-0.025em] text-[#24141E]">
                 Wax-Sealed Love Letters
               </h2>
-              <p className="text-xs text-[var(--ink-mid)] font-sans">
-                Write heartfelt handwritten letters on vintage parchment, seal them with wax, and share secret unlisted links. Connect your partner to save directly to each other is inboxes.
+              <p className="text-sm text-[#573846] leading-relaxed">
+                Write heartfelt letters on cotton stationery, seal them with digital wax, and share secret links. Connect your partner to keep every letter in your shared inbox.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
               <button
+                type="button"
                 onClick={() => {
                   setIsWriting(true);
                   setStep(1);
                 }}
-                className="btn-primary py-2.5 px-6 text-xs uppercase font-mono tracking-wider cursor-pointer"
+                className="px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
               >
-                Write a Letter
+                <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
+                <span>Write a letter</span>
               </button>
               <Link
-                href="/dashboard"
-                className="btn-secondary py-2.5 px-6 text-xs uppercase font-mono tracking-wider"
+                href="/onboarding"
+                className="px-6 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-sm font-semibold text-[#24141E] hover:border-[#E8527D]/60 transition-colors"
               >
-                Connect Partner
+                Connect partner
               </Link>
             </div>
           </motion.div>
         ) : lettersList.length === 0 ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.3 }}
-            className="text-center py-16 flex flex-col items-center gap-5"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center py-14 px-6 rounded-[28px] bg-white/80 border border-[#F5CAD6] flex flex-col items-center gap-4 shadow-xs"
           >
-            <WritingLetters className="w-48 h-48 rounded-3xl" />
-            <div>
-              <p className="font-display italic text-2xl text-[var(--ink-mid)] mb-2">
-                The box is empty.
+            <MiniEnvelopeEmblem isSealed isLocked={false} isMine={false} />
+            <div className="space-y-1 max-w-xs">
+              <p className="font-heading font-bold text-xl text-[#24141E]">
+                Your letterbox is waiting
               </p>
-              <p className="text-[10px] font-mono text-[var(--ink-light)]">
-                Write the first letter to your partner.
+              <p className="text-sm text-[#573846]">
+                Write the first wax-sealed note for {formatLetterName(partner?.display_name, "your partner")} to open.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsWriting(true);
+                setStep(1);
+              }}
+              className="mt-1 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
+            >
+              <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
+              <span>Write your first letter</span>
+            </button>
           </motion.div>
         ) : (
-          <div className="space-y-4">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="flex justify-center mb-6"
-            >
-              <WritingLetters className="w-44 h-44 rounded-3xl" />
-            </motion.div>
-
-            <div className="space-y-3">
-              {unread.map((l, i) => {
-                const isLocked =
-                  l.unseal_at && new Date(l.unseal_at) > new Date();
-                return (
-                  <motion.button
-                    key={l.id}
-                    onClick={() => !isLocked && handleUnseal(l)}
-                    className={`w-full text-left cursor-pointer ${
-                      isLocked ? "opacity-80" : ""
+          <div className="space-y-5">
+            {/* Quiet Filter Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center p-1 rounded-full bg-white border border-[#F5CAD6]">
+                {(
+                  [
+                    { id: "all", label: `All (${lettersList.length})` },
+                    { id: "received", label: `Received (${receivedCount})` },
+                    { id: "sent", label: `Sent (${sentCount})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setInboxFilter(tab.id)}
+                    className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                      inboxFilter === tab.id
+                        ? "bg-[#E8527D] text-white"
+                        : "text-[#573846] hover:text-[#24141E]"
                     }`}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.08 }}
-                    whileHover={!isLocked ? { y: -2 } : {}}
-                    whileTap={!isLocked ? { scale: 0.98 } : {}}
                   >
-                    <div
-                      className="relative material-cotton rounded-2xl px-6 py-5"
-                      style={{
-                        boxShadow:
-                          "0 4px 20px rgba(128,32,48,0.1), 0 1px 4px rgba(60,40,20,0.06)",
-                      }}
-                    >
-                      {!isLocked && (
-                        <motion.div
-                          className="absolute right-5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[var(--seal-red)] flex items-center justify-center"
-                          animate={{ scale: [1, 1.2, 1] }}
-                          transition={{ duration: 2, repeat: Infinity }}
-                        >
-                          <div className="w-1.5 h-1.5 rounded-full bg-white/80" />
-                        </motion.div>
-                      )}
-                      <div className="flex items-center gap-4 pr-8">
-                        <div className="w-10 h-10 rounded-xl bg-[var(--paper-mid)] border border-[var(--border-warm)] flex items-center justify-center flex-shrink-0">
-                          {isLocked ? (
-                            <Lock className="w-4 h-4 text-[var(--ink-mid)]" />
-                          ) : (
-                            <Gift className="w-4 h-4 text-[var(--seal-red)]" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-heading italic font-bold text-base text-[var(--ink-dark)]">
-                            From {l.sender_name}
-                          </p>
-                          {isLocked ? (
-                            <p className="text-[9px] font-mono mt-0.5 text-[var(--seal-red)]">
-                              Unseals on{" "}
-                              {format(
-                                parseISO(l.unseal_at),
-                                "MMMM d, yyyy"
-                              )}
-                            </p>
-                          ) : (
-                            <p className="text-[9px] font-mono text-[var(--ink-light)] mt-0.5">
-                              {format(
-                                parseISO(l.sent_at),
-                                "MMMM d, yyyy"
-                              )}{" "}
-                              · Sealed
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </motion.button>
-                );
-              })}
-
-              {unread.length > 0 && read.length > 0 && (
-                <div className="flex items-center gap-3 py-3">
-                  <div className="flex-1 h-px bg-[var(--border-mid)]" />
-                  <span className="text-[8px] font-mono uppercase tracking-widest text-[var(--ink-light)]">
-                    Earlier
-                  </span>
-                  <div className="flex-1 h-px bg-[var(--border-mid)]" />
-                </div>
-              )}
-
-              {read.map((l, i) => (
-                <motion.button
-                  key={l.id}
-                  onClick={() => handleUnseal(l)}
-                  className="w-full text-left cursor-pointer"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: (unread.length + i) * 0.07 }}
-                  whileHover={{ y: -1 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <div className="flex items-center gap-4 material-cotton rounded-2xl px-5 py-4 transition-colors hover:bg-[var(--paper-warm)]">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--border-mid)] flex items-center justify-center flex-shrink-0">
-                      <Mail className="w-3.5 h-3.5 text-[var(--ink-mid)]" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-[var(--ink-dark)]">
-                        {l.sender_id === user?.id
-                          ? `To ${l.recipient_name}`
-                          : `From ${l.sender_name}`}
-                      </p>
-                      <p className="text-[9px] font-mono text-[var(--ink-light)] mt-0.5">
-                        {format(parseISO(l.sent_at), "MMM d, yyyy")}
-                      </p>
-                    </div>
-                  </div>
-                </motion.button>
-              ))}
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs font-medium text-[#6E495B]">
+                Tap any envelope to unseal &amp; read
+              </p>
             </div>
+
+            {filteredLetters.length === 0 ? (
+              <div className="rounded-3xl bg-white/75 border border-[#F5CAD6] py-10 px-6 text-center text-sm text-[#6E495B]">
+                No letters in this folder yet.
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {/* Unopened / Sealed Heirloom Envelopes */}
+                {unread.map((l, i) => {
+                  const isLocked = Boolean(
+                    l.unseal_at && new Date(l.unseal_at) > new Date()
+                  );
+                  const senderDisplay = formatLetterName(l.sender_name, "Your Partner");
+
+                  return (
+                    <motion.button
+                      key={l.id}
+                      type="button"
+                      onClick={() => !isLocked && handleUnseal(l)}
+                      className={`w-full text-left group ${
+                        isLocked ? "cursor-default opacity-85" : "cursor-pointer"
+                      }`}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.06, ease: [0.23, 1, 0.32, 1] }}
+                      whileHover={!isLocked ? { y: -2 } : undefined}
+                      whileTap={!isLocked ? { scale: 0.99 } : undefined}
+                    >
+                      <div
+                        className="relative rounded-[22px] border border-[#E2C8A5] px-5 py-4 flex items-center justify-between gap-4 transition-shadow group-hover:shadow-[0_14px_30px_-10px_rgba(128,32,48,0.18)]"
+                        style={{
+                          background: "linear-gradient(180deg, #FFFDF9 0%, #F8EFE0 100%)",
+                          boxShadow: "0 8px 22px -10px rgba(102, 58, 36, 0.18)",
+                        }}
+                      >
+                        <div className="flex items-center gap-4 min-w-0">
+                          <MiniEnvelopeEmblem isSealed isLocked={isLocked} isMine={false} />
+                          <div className="min-w-0">
+                            <p className="font-heading font-bold text-base text-[#24141E] truncate">
+                              From {senderDisplay}
+                            </p>
+                            {isLocked ? (
+                              <p className="text-xs font-medium text-[#8A1C2D] mt-0.5">
+                                Time-capsule · Unseals {format(parseISO(l.unseal_at), "MMMM d, yyyy")}
+                              </p>
+                            ) : (
+                              <p className="text-xs font-medium text-[#7C5A46] mt-0.5">
+                                {format(parseISO(l.sent_at), "MMMM d, yyyy")} · Wax-sealed for you
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {!isLocked && (
+                          <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A1C2D] group-hover:translate-x-0.5 transition-transform">
+                            <span className="hidden sm:inline">Break seal</span>
+                            <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
+                          </span>
+                        )}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+
+                {unread.length > 0 && read.length > 0 && (
+                  <div className="flex items-center gap-3 py-1">
+                    <div className="flex-1 h-px bg-[#F5CAD6]/80" />
+                    <span className="text-[11px] font-medium text-[#7A5665]">
+                      Keepsake archive
+                    </span>
+                    <div className="flex-1 h-px bg-[#F5CAD6]/80" />
+                  </div>
+                )}
+
+                {/* Sent & Opened Heirloom Envelopes */}
+                {read.map((l, i) => {
+                  const isMine = l.sender_id === user?.id;
+                  const titleName = isMine
+                    ? `To ${formatLetterName(l.recipient_name, formatLetterName(partner?.display_name, "Your Partner"))}`
+                    : `From ${formatLetterName(l.sender_name, "Your Partner")}`;
+                  const isFutureLocked = Boolean(
+                    l.unseal_at && new Date(l.unseal_at) > new Date()
+                  );
+
+                  return (
+                    <motion.button
+                      key={l.id}
+                      type="button"
+                      onClick={() => handleUnseal(l)}
+                      className="w-full text-left cursor-pointer group"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: (unread.length + i) * 0.05, ease: [0.23, 1, 0.32, 1] }}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.99 }}
+                    >
+                      <div className="rounded-[22px] bg-white border border-[#F5CAD6]/90 px-5 py-4 flex items-center justify-between gap-4 shadow-[0_6px_18px_-10px_rgba(180,62,99,0.14)] group-hover:border-[#E8527D]/55 group-hover:shadow-[0_12px_26px_-10px_rgba(180,62,99,0.2)] transition-all">
+                        <div className="flex items-center gap-4 min-w-0">
+                          <MiniEnvelopeEmblem
+                            isSealed={false}
+                            isLocked={isFutureLocked}
+                            isMine={isMine}
+                          />
+                          <div className="min-w-0">
+                            <p className="font-heading font-bold text-[15.5px] text-[#24141E] truncate">
+                              {titleName}
+                            </p>
+                            <p className="text-xs font-medium text-[#6E495B] mt-0.5 tabular-nums">
+                              {format(parseISO(l.sent_at), "MMMM d, yyyy")}
+                              {" · "}
+                              {isFutureLocked
+                                ? `Scheduled for ${format(parseISO(l.unseal_at), "MMM d, yyyy")}`
+                                : isMine
+                                ? l.is_opened
+                                  ? "Opened"
+                                  : "Sealed & delivered"
+                                : "Opened keepsake"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="shrink-0 w-8 h-8 rounded-full bg-[#FFF4F7] group-hover:bg-[#FFE4EC] text-[#E8527D] flex items-center justify-center transition-colors">
+                          <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
+                        </span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

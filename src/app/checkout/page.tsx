@@ -8,19 +8,25 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useSubscription } from "@/hooks/use-subscription";
 import { PAYMENT_PLANS, PaymentPlan, getPlan } from "@/lib/plans";
 import {
-  Heart,
-  Sparkles,
-  ShieldCheck,
   Check,
   CheckCircle2,
   AlertCircle,
   CreditCard,
-  Camera,
   Scale,
-  Archive,
-  Infinity,
-  Users,
+  Infinity as InfinityIcon,
 } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowRightDuoStrokeIcon,
+  BookmarkDuoStrokeIcon,
+  CameraDuoStrokeIcon,
+  CheckTickCircleDuoStrokeIcon,
+  HeartDuoStrokeIcon,
+  ShieldCheckDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { formatDisplayName } from "@/lib/utils";
 
 function CheckoutContent() {
   const router = useRouter();
@@ -79,7 +85,7 @@ function CheckoutContent() {
       if (!res.ok || data.error) {
         throw new Error(data.error || "Failed to activate 7-day trial.");
       }
-      setTrialMessage("✨ 7-day Pairfect Plus trial activated for both of you! Refreshing your couple space...");
+      setTrialMessage("7-day Pairfect Plus trial activated for both of you. Refreshing your shared space...");
       setTimeout(() => {
         window.location.reload();
       }, 1500);
@@ -134,19 +140,16 @@ function CheckoutContent() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#3D2432] py-12 px-4 sm:px-6 lg:px-8 selection:bg-[#E8527D] selection:text-white">
       <div className="max-w-5xl mx-auto space-y-8">
-        {/* Breadcrumb / Plus Badge */}
+        {/* Header */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF0F4] border border-[#FFD9E3] text-[#802030] text-xs font-mono font-bold tracking-widest uppercase shadow-xs">
-            <Heart className="w-3.5 h-3.5 fill-current text-[#E8527D]" />
-            <span>One Payment Covers Both Partners</span>
-          </div>
+          <CoupleBeansMascot className="w-20 h-14 mx-auto" interactive={false} />
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#3D2432] font-display italic">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold tracking-tight text-[#3D2432]">
             Pairfect Plus Passes
           </h1>
 
-          <p className="max-w-2xl mx-auto text-sm sm:text-base text-[#7A4B5D] leading-relaxed">
-            When either partner buys a pass, both accounts get full access. No recurring auto-debit surprises - recharge only when you want.
+          <p className="max-w-2xl mx-auto text-sm sm:text-base text-[#7A4B5D] leading-relaxed font-sans">
+            One pass unlocks both partners&apos; accounts together. No recurring auto-debit surprises — renew only when you choose.
           </p>
 
           {/* User Sign-In Notice if unauthenticated */}
@@ -160,9 +163,10 @@ function CheckoutContent() {
               </div>
               <Link
                 href={`/login?redirect=${encodeURIComponent("/checkout" + (planParam ? `?plan=${planParam}` : ""))}`}
-                className="btn-journal py-1.5 px-4 text-xs shrink-0 w-full sm:w-auto text-center"
+                className="btn-journal py-2 px-4 text-xs font-sans font-semibold shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5"
               >
-                Sign In First ▷
+                <span>Sign In First</span>
+                <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
               </Link>
             </div>
           )}
@@ -208,18 +212,13 @@ function CheckoutContent() {
           <div className="p-6 rounded-3xl bg-gradient-to-r from-[#FFF5F8] via-[#FFF9F5] to-[#FFF3F6] border border-[#FFD9E3] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
             <div className="flex flex-col sm:flex-row items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-[#E8527D] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#E8527D]/20">
-                <Sparkles className="w-6 h-6" />
+                <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={22} />
               </div>
               <div>
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                  <span className="font-display italic font-bold text-lg text-[#3D2432]">
-                    Try Pairfect Plus free for 7 days
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
-                    NO CARD REQUIRED
-                  </span>
-                </div>
-                <p className="text-xs text-[#7A4B5D] mt-1 max-w-xl leading-relaxed">
+                <span className="font-heading font-bold tracking-tight text-lg text-[#3D2432]">
+                  Try Pairfect Plus free for 7 days — no card required
+                </span>
+                <p className="text-xs text-[#7A4B5D] mt-1 max-w-xl leading-relaxed font-sans">
                   Full access for both of you. Keep everything on your Memory Wall forever, seal time-capsule letters for future anniversaries, and play all 14 quiz packs.
                 </p>
               </div>
@@ -228,9 +227,10 @@ function CheckoutContent() {
               type="button"
               onClick={handleActivateTrial}
               disabled={trialLoading}
-              className="btn-journal py-3 px-6 text-xs font-mono font-bold shrink-0 w-full sm:w-auto shadow-sm whitespace-nowrap cursor-pointer hover:scale-[1.02] active:scale-98 transition-transform"
+              className="btn-journal py-3 px-6 text-xs font-sans font-semibold shrink-0 w-full sm:w-auto shadow-sm whitespace-nowrap cursor-pointer hover:scale-[1.02] active:scale-98 transition-transform inline-flex items-center justify-center gap-1.5"
             >
-              {trialLoading ? "Activating..." : "Start 7-Day Free Trial ▷"}
+              <span>{trialLoading ? "Activating..." : "Start 7-Day Free Trial"}</span>
+              {!trialLoading && <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />}
             </button>
           </div>
         )}
@@ -252,30 +252,16 @@ function CheckoutContent() {
                     : "bg-white/90 hover:bg-white border border-[#FFD9E3] hover:border-[#E8527D]/50 shadow-[0_4px_20px_rgba(61,36,50,0.04)] hover:shadow-[0_8px_30px_rgba(232,82,125,0.08)] hover:-translate-y-0.5"
                 }`}
               >
-                {/* Badge if present */}
-                {plan.badge && (
-                  <span
-                    className={`absolute -top-3.5 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold uppercase tracking-widest py-1 px-3.5 rounded-full shadow-xs whitespace-nowrap transition-transform group-hover:scale-105 ${
-                      isSelected
-                        ? "bg-[#E8527D] text-white ring-2 ring-white"
-                        : plan.popular
-                        ? "bg-[#802030] text-white ring-2 ring-white"
-                        : "bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3] ring-2 ring-white"
-                    }`}
-                  >
-                    {plan.badge}
-                  </span>
-                )}
-
                 <div className="space-y-4">
                   {/* Title & Radio indicator */}
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="font-display italic font-bold text-[#3D2432] text-xl">
+                      <h3 className="font-heading font-bold tracking-tight text-[#3D2432] text-xl">
                         {plan.name}
                       </h3>
-                      <p className="text-[10px] text-[#7A4B5D] font-mono uppercase tracking-wider mt-0.5">
+                      <p className="text-xs text-[#7A4B5D] font-sans mt-0.5">
                         {plan.durationDays ? `${plan.durationDays} days access` : "Lifetime access"}
+                        {plan.popular ? " · Most popular" : ""}
                       </p>
                     </div>
                     <div
@@ -294,26 +280,26 @@ function CheckoutContent() {
                   {/* Price Row */}
                   <div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="font-display font-black text-3xl sm:text-4xl text-[#3D2432] tracking-tight">
+                      <span className="font-heading font-bold text-3xl sm:text-4xl text-[#3D2432] tracking-tight tabular-nums">
                         ₹{plan.amount.toLocaleString("en-IN")}
                       </span>
-                      <span className="text-xs text-[#7A4B5D] font-mono font-medium">
+                      <span className="text-xs text-[#7A4B5D] font-sans font-medium">
                         {getPeriodLabel(plan)}
                       </span>
                     </div>
-                    <div className="mt-1.5 inline-block text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3]/70">
+                    <div className="mt-1.5 inline-block text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded-md bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3]/70">
                       {getPerMonthOrPartnerText(plan)}
                     </div>
                   </div>
 
                   {/* Subtitle */}
-                  <p className="text-xs text-[#7A4B5D] leading-relaxed min-h-[2.5rem]">
+                  <p className="text-xs text-[#7A4B5D] leading-relaxed min-h-[2.5rem] font-sans">
                     {plan.subtitle}
                   </p>
 
                   {/* Features List */}
                   <div className="pt-3.5 border-t border-[#FFD9E3]/70 space-y-2.5">
-                    <div className="text-[10px] font-mono font-bold text-[#7A4B5D] uppercase tracking-wider">
+                    <div className="text-xs font-sans font-semibold text-[#7A4B5D]">
                       Included for both of you:
                     </div>
                     <ul className="space-y-2 text-xs text-[#3D2432]">
@@ -332,13 +318,23 @@ function CheckoutContent() {
                 {/* Plan Selection Action Button */}
                 <div className="pt-5 mt-auto">
                   <div
-                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase tracking-wider text-center transition-all ${
+                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-sans font-semibold text-center transition-all inline-flex items-center justify-center gap-1.5 ${
                       isSelected
                         ? "bg-[#E8527D] text-white shadow-sm"
                         : "bg-[#FFF0F4] text-[#802030] group-hover:bg-[#FFE3EB] border border-[#FFD9E3]"
                     }`}
                   >
-                    {isSelected ? "Selected Pass ✓" : "Choose Pass ▷"}
+                    {isSelected ? (
+                      <>
+                        <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={14} />
+                        <span>Selected Pass</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Choose Pass</span>
+                        <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -354,25 +350,20 @@ function CheckoutContent() {
                 <CreditCard className="w-6 h-6" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display italic font-bold text-[#3D2432] text-xl sm:text-2xl">
-                    Instant Payment &amp; Activation
-                  </h2>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3] uppercase tracking-wider">
-                    Safe &amp; Encrypted
-                  </span>
-                </div>
-                <p className="text-xs text-[#7A4B5D] mt-0.5">
+                <h2 className="font-heading font-bold tracking-tight text-[#3D2432] text-xl sm:text-2xl">
+                  Instant Payment &amp; Activation
+                </h2>
+                <p className="text-xs text-[#7A4B5D] mt-0.5 font-sans">
                   Secured by Cashfree with UPI (Google Pay, PhonePe, Paytm), Debit/Credit Cards &amp; Netbanking.
                 </p>
               </div>
             </div>
             <div className="sm:text-right bg-[#FFF9FB] sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-[#FFD9E3]/60 flex sm:block items-center justify-between">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#7A4B5D] block">
+                <span className="text-xs font-sans font-medium text-[#7A4B5D] block">
                   Total Due ({selectedPlan.name})
                 </span>
-                <span className="text-3xl sm:text-4xl font-display font-black text-[#3D2432] tracking-tight">
+                <span className="text-3xl sm:text-4xl font-heading font-bold text-[#3D2432] tracking-tight tabular-nums">
                   ₹{selectedPlan.amount.toLocaleString("en-IN")}
                 </span>
               </div>
@@ -382,7 +373,7 @@ function CheckoutContent() {
           {/* Contact Prefill Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-mono font-bold text-[#7A4B5D] tracking-wider uppercase mb-1.5">
+              <label className="block text-xs font-sans font-semibold text-[#7A4B5D] mb-1.5">
                 Your Name
               </label>
               <input
@@ -394,7 +385,7 @@ function CheckoutContent() {
               />
             </div>
             <div>
-              <label className="block text-xs font-mono font-bold text-[#7A4B5D] tracking-wider uppercase mb-1.5">
+              <label className="block text-xs font-sans font-semibold text-[#7A4B5D] mb-1.5">
                 Email Address
               </label>
               <input
@@ -406,7 +397,7 @@ function CheckoutContent() {
               />
             </div>
             <div>
-              <label className="block text-xs font-mono font-bold text-[#7A4B5D] tracking-wider uppercase mb-1.5">
+              <label className="block text-xs font-sans font-semibold text-[#7A4B5D] mb-1.5">
                 Phone Number (Optional)
               </label>
               <input
@@ -422,21 +413,21 @@ function CheckoutContent() {
             </div>
           </div>
 
-          {/* Pay Button & Security Badges */}
+          {/* Pay Button & Security Info */}
           <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#FFD9E3]/70">
-            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[#7A4B5D]">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-sans text-[#7A4B5D]">
               <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={15} className="text-emerald-600" />
                 <span>256-bit SSL Encrypted</span>
               </div>
-              <span className="text-[#FFD9E3]">•</span>
+              <span className="text-[#FFD9E3]">·</span>
               <div className="flex items-center gap-1.5">
-                <Heart className="w-4 h-4 text-[#E8527D] fill-current" />
+                <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[#E8527D]" />
                 <span>One Pass for Both Partners</span>
               </div>
-              <span className="text-[#FFD9E3]">•</span>
+              <span className="text-[#FFD9E3]">·</span>
               <div className="flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-500" />
+                <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-amber-500" />
                 <span>Instant Activation</span>
               </div>
             </div>
@@ -447,15 +438,15 @@ function CheckoutContent() {
                 planName={selectedPlan.name}
                 displayAmount={`₹${selectedPlan.amount.toLocaleString("en-IN")}`}
                 phone={customerPhone}
-                customerName={customerName}
-                buttonText={`Pay ₹${selectedPlan.amount.toLocaleString("en-IN")} via Cashfree ▷`}
+                customerName={formatDisplayName(customerName || profile?.display_name, "")}
+                buttonText={`Pay ₹${selectedPlan.amount.toLocaleString("en-IN")} via Cashfree`}
                 onSuccess={(orderId) => {
                   router.push(`/payment-status?order_id=${encodeURIComponent(orderId)}`);
                 }}
                 onError={(err) => {
                   handleError(err);
                 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-8 rounded-xl font-mono text-xs font-bold tracking-wider uppercase text-white bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.99] transition-all shadow-md hover:shadow-lg cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-8 rounded-xl font-sans text-sm font-semibold text-white bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.99] transition-all shadow-md hover:shadow-lg cursor-pointer whitespace-nowrap"
               />
             </div>
           </div>
@@ -465,12 +456,12 @@ function CheckoutContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
           <div className="p-5 rounded-2xl bg-white/80 border border-[#FFD9E3] space-y-2 shadow-xs hover:border-[#E8527D]/40 hover:bg-white transition-all">
             <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#E8527D] flex items-center justify-center">
-              <Camera className="w-4 h-4" />
+              <PikaIcon icon={CameraDuoStrokeIcon} size={17} />
             </div>
-            <strong className="block font-display italic font-bold text-[#3D2432] text-sm">
+            <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
               Free photobooth
             </strong>
-            <p className="text-[#7A4B5D] leading-relaxed">
+            <p className="text-[#7A4B5D] leading-relaxed font-sans">
               Photo strip capture and downloads are included on the free plan.
             </p>
           </div>
@@ -479,34 +470,34 @@ function CheckoutContent() {
             <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-amber-600 flex items-center justify-center">
               <Scale className="w-4 h-4" />
             </div>
-            <strong className="block font-display italic font-bold text-[#3D2432] text-sm">
+            <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
               AI Vibe Judge
             </strong>
-            <p className="text-[#7A4B5D] leading-relaxed">
+            <p className="text-[#7A4B5D] leading-relaxed font-sans">
               An AI judge gives a playful verdict on lighthearted debates.
             </p>
           </div>
 
           <div className="p-5 rounded-2xl bg-white/80 border border-[#FFD9E3] space-y-2 shadow-xs hover:border-[#E8527D]/40 hover:bg-white transition-all">
             <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#E8527D] flex items-center justify-center">
-              <Archive className="w-4 h-4" />
+              <PikaIcon icon={BookmarkDuoStrokeIcon} size={17} />
             </div>
-            <strong className="block font-display italic font-bold text-[#3D2432] text-sm">
+            <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
               Shared memories
             </strong>
-            <p className="text-[#7A4B5D] leading-relaxed">
+            <p className="text-[#7A4B5D] leading-relaxed font-sans">
               Revisit saved letters and memories in your shared space. Download photo strips to keep them on your device.
             </p>
           </div>
 
           <div className="p-5 rounded-2xl bg-white/80 border border-[#FFD9E3] space-y-2 shadow-xs hover:border-[#E8527D]/40 hover:bg-white transition-all">
             <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#802030] flex items-center justify-center">
-              <Infinity className="w-4 h-4" />
+              <InfinityIcon className="w-4 h-4" />
             </div>
-            <strong className="block font-display italic font-bold text-[#3D2432] text-sm">
+            <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
               No Auto-Debit Traps
             </strong>
-            <p className="text-[#7A4B5D] leading-relaxed">
+            <p className="text-[#7A4B5D] leading-relaxed font-sans">
               Recharge with simple passes when you need them. No surprise recurring charges ever.
             </p>
           </div>
@@ -516,7 +507,7 @@ function CheckoutContent() {
         <div className="text-center pt-2">
           <Link
             href="/dashboard"
-            className="text-xs font-mono text-[#7A4B5D] hover:text-[#3D2432] underline underline-offset-4 transition-colors"
+            className="text-xs font-sans font-medium text-[#7A4B5D] hover:text-[#3D2432] underline underline-offset-4 transition-colors"
           >
             Return to Dashboard
           </Link>

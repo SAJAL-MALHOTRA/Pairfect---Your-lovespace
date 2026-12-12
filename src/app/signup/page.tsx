@@ -317,9 +317,9 @@ function SignupFormContent() {
 
                 <button
                   type="submit"
-                  className="w-full btn-journal py-3.5 text-xs font-mono font-bold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
+                  className="w-full btn-journal py-3.5 text-sm font-sans font-semibold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
                 >
-                  <span>Unlock Signup ▷</span>
+                  <span>Unlock Signup</span>
                 </button>
               </form>
 
@@ -383,7 +383,7 @@ function SignupFormContent() {
                 <Lock className="w-7 h-7" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-2xl font-display italic font-bold tracking-tight text-[var(--text)]">Confirm your email</h3>
+                <h3 className="text-2xl font-heading font-bold tracking-tight text-[var(--text)]">Confirm your email</h3>
                 <p className="text-xs text-[var(--text-soft)] max-w-xs mx-auto leading-relaxed">
                   Enter the 6-digit verification code sent to <span className="font-bold text-[var(--text)]">{verificationEmail}</span>
                 </p>
@@ -409,9 +409,9 @@ function SignupFormContent() {
                 <button
                   type="submit"
                   disabled={loading || otp.join("").length < 6}
-                  className="w-full btn-journal py-3.5 text-xs font-mono font-bold justify-center shadow-md cursor-pointer"
+                  className="w-full btn-journal py-3.5 text-sm font-sans font-semibold justify-center shadow-md cursor-pointer"
                 >
-                  {loading ? "Verifying..." : "Verify Code ▷"}
+                  {loading ? "Verifying..." : "Verify Code"}
                 </button>
 
                 <button
@@ -514,9 +514,9 @@ function SignupFormContent() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full btn-journal py-3.5 text-xs font-mono font-bold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
+                    className="w-full btn-journal py-3.5 text-sm font-sans font-semibold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
                   >
-                    <span>{loading ? "Creating space..." : "Create Account ▷"}</span>
+                    <span>{loading ? "Creating space..." : "Create Account"}</span>
                   </button>
                 </div>
               </form>

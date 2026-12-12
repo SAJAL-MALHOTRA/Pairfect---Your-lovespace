@@ -14,6 +14,13 @@ import {
   Loader2,
   Plus,
 } from "lucide-react";
+import { PairfectLogo } from "@/components/ui/pairfect-logo";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowLeftDuoStrokeIcon,
+  BookmarkDuoStrokeIcon,
+  PlusDuoStrokeIcon,
+} from "@pikaicons/core-free";
 import { RetroRadio } from "@/components/whisper/retro-radio";
 import { WhisperRecorderModal } from "@/components/whisper/whisper-recorder-modal";
 import { WhisperArchiveDrawer } from "@/components/whisper/whisper-archive-drawer";
@@ -244,46 +251,50 @@ function WhisperContent() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-36 sm:pb-40 paper-grain">
-      {/* Top Sticky Header */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/80 border-b border-[var(--border)] px-4 py-3 sm:px-8">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+      {/* Clean Sanctuary Sticky Header with PairfectLogo */}
+      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-[#F5CAD6]/80 px-4 py-3 sm:px-8">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/dashboard"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#F5CAD6] hover:border-pink-300 text-[var(--text)] flex items-center justify-center shadow-xs transition-transform active:scale-95"
+              className="w-9 h-9 rounded-full bg-[#FFF4F7] border border-[#F5CAD6] hover:border-[#E8527D]/60 text-[#573846] hover:text-[#24141E] flex items-center justify-center transition-colors shrink-0"
               title="Back to Dashboard"
+              aria-label="Back to Dashboard"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={16} />
             </Link>
-            <span className="font-pixel text-[11px] sm:text-xs tracking-wider bg-[var(--burgundy)] text-white px-2.5 sm:px-3 py-1 rounded-md sm:rounded-lg font-bold shadow-xs select-none">
-              PAIRFECT
-            </span>
-            <h1 className="font-pixel text-sm sm:text-lg tracking-wider text-[var(--text)] uppercase">
-              WHISPER RADIO
-            </h1>
+            <Link href="/dashboard" className="group inline-flex items-center gap-2.5 min-w-0">
+              <PairfectLogo size="sm" />
+              <span className="hidden sm:inline-block h-4 w-px bg-[#F5CAD6]" />
+              <span className="hidden sm:inline text-xs font-semibold text-[#6E495B] tracking-tight truncate">
+                Whisper Radio
+              </span>
+            </Link>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={() => {
                 playRadioClick();
                 setIsArchiveOpen(true);
               }}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50/50 text-xs font-semibold text-[var(--text)] shadow-xs border border-[#F5CAD6] transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#FFF4F7] text-xs font-semibold text-[#24141E] shadow-2xs border border-[#F5CAD6] hover:border-[#E8527D]/60 transition-colors cursor-pointer"
             >
-              <ListMusic className="w-3.5 h-3.5 text-[var(--burgundy)]" />
+              <PikaIcon icon={BookmarkDuoStrokeIcon} size={14} className="text-[#E8527D]" />
               <span>Whispers ({scopedWhispers.length})</span>
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 playRadioClick();
                 openRecorder();
               }}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-xs font-semibold shadow-xs transition-transform active:scale-95 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>Drop Whisper</span>
+              <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
+              <span>Drop whisper</span>
             </button>
           </div>
         </div>
@@ -296,17 +307,13 @@ function WhisperContent() {
       {!pairId && <p role="status" className="text-center mt-4 text-sm"><Link href="/onboarding" className="underline">Connect with your partner</Link> to send and receive whispers.</p>}
       {loading && pairId && <p role="status" className="text-center mt-4 text-sm">Loading whispers…</p>}
       <main className="max-w-3xl mx-auto px-4 pt-6 sm:pt-10 flex flex-col items-center">
-        {/* Intro Subtitle */}
-        <div className="text-center mb-6">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100/80 border border-rose-200 text-xs font-mono font-semibold text-[var(--burgundy)] mb-2">
-            <Radio className="w-3.5 h-3.5" />
-            <span>FM 87.6 - 98.1 PRIVATE BROADCAST</span>
-          </span>
-          <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[var(--text)]">
+        {/* Clean Intro */}
+        <div className="text-center mb-6 space-y-1.5">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl tracking-[-0.03em] text-[#24141E]">
             Tune in to your loved one&apos;s voice
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-soft)] max-w-md mx-auto mt-1">
-            Turn the dial to find a whisper, then press play to hear your partner. You can also choose a recording from Whispers.
+          <p className="text-xs sm:text-sm text-[#573846] max-w-md mx-auto leading-relaxed">
+            Turn the dial to find a whisper, then press play to hear your partner.
           </p>
         </div>
 
@@ -408,21 +415,23 @@ function WhisperContent() {
               </div>
             </div>
           ) : (
-            <div className="p-6 rounded-[28px] bg-white/90 backdrop-blur-md border border-[#F5CAD6] text-center shadow-xs">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-xs font-mono font-bold text-[var(--burgundy)] mb-2">
-                <Radio className="w-3.5 h-3.5" />
-                <span>{(Number(frequency) || 91.7).toFixed(1)} FM: {currentStation ? currentStation.name : "Open Airwave"}</span>
-              </span>
-              <p className="text-xs text-[var(--text-soft)] max-w-sm mx-auto mt-1 font-medium">
-                There are no whispers on this frequency yet. Record a message for your partner or choose another station.
+            <div className="p-6 sm:p-7 rounded-[26px] bg-white border border-[#F5CAD6] text-center shadow-2xs space-y-2.5">
+              <h3 className="font-heading font-bold text-base text-[#24141E] tabular-nums">
+                {(Number(frequency) || 91.7).toFixed(1)} FM · {currentStation ? currentStation.name : "Open Airwave"}
+              </h3>
+              <p className="text-xs sm:text-sm text-[#573846] max-w-sm mx-auto leading-relaxed">
+                No whispers on this frequency yet. Record a voice note for your partner or dial another station.
               </p>
-              <button
-                onClick={openRecorder}
-                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white text-xs font-semibold shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Record on {(Number(frequency) || 91.7).toFixed(1)} FM</span>
-              </button>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={openRecorder}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-xs font-semibold shadow-[0_10px_22px_-8px_rgba(212,59,104,0.48)] transition-transform hover:scale-[1.02] active:scale-95 cursor-pointer"
+                >
+                  <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
+                  <span>Record on {(Number(frequency) || 91.7).toFixed(1)} FM</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -199,9 +199,9 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading || otp.join("").length < 6}
-                className="w-full btn-journal py-3 text-xs font-mono font-bold justify-center shadow-sm cursor-pointer"
+                className="w-full btn-journal py-3 text-sm font-sans font-semibold justify-center shadow-sm cursor-pointer"
               >
-                {loading ? "Verifying..." : "Verify Code ▷"}
+                {loading ? "Verifying..." : "Verify Code"}
               </button>
 
               <button
@@ -265,9 +265,9 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full btn-journal py-3.5 text-xs font-mono font-bold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
+                className="w-full btn-journal py-3.5 text-sm font-sans font-semibold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
               >
-                <span>{loading ? "Signing in..." : "Sign In ▷"}</span>
+                <span>{loading ? "Signing in..." : "Sign In"}</span>
               </button>
             </div>
           </form>

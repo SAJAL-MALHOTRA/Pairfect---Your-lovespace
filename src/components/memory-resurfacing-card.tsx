@@ -37,39 +37,43 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
 
   useEffect(() => {
     if (!pairId) return;
-
+    let cancelled = false;
     const cacheKey = getCacheKey(pairId);
 
-    // Check localStorage date-key cache first
-    try {
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) {
-          setMemories(parsed);
-          setLoaded(true);
-          return;
-        }
-      }
-    } catch {
-      // Ignore cache read errors
-    }
-
-    // Fetch from API
     (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+
+      // Check localStorage date-key cache first
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed)) {
+            if (!cancelled) {
+              setMemories(parsed);
+              setLoaded(true);
+            }
+            return;
+          }
+        }
+      } catch {
+        // Ignore cache read errors
+      }
+
+      // Fetch from API
       try {
         const res = await fetch("/api/on-this-day");
         if (!res.ok) {
-          setLoaded(true);
+          if (!cancelled) setLoaded(true);
           return;
         }
         const data = await res.json();
         const mems = data.memories || [];
-        setMemories(mems);
+        if (!cancelled) setMemories(mems);
 
         // Cache for this day
         try {
-          // Clean old cache keys
           for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
             if (key && key.startsWith("pairfect_otd_") && key !== cacheKey) {
@@ -83,9 +87,13 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
       } catch {
         // Silently fail — this is a bonus feature
       } finally {
-        setLoaded(true);
+        if (!cancelled) setLoaded(true);
       }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [pairId]);
 
   // Don't render anything until loaded, and render nothing if no memories
@@ -153,7 +161,7 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
                     {config.label}
                   </span>
                 </div>
-                <p className="font-quote italic text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
+                <p className="font-sans font-medium text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
                   &ldquo;{topMemory.preview_text || "A special moment between you two"}&rdquo;
                 </p>
               </div>
@@ -193,7 +201,7 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
                             <MIcon className="w-3.5 h-3.5" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-quote italic text-[11px] text-[var(--text)] truncate">
+                            <p className="font-sans font-medium text-[11px] text-[var(--text)] truncate">
                               &ldquo;{mem.preview_text || "A special moment"}&rdquo;
                             </p>
                           </div>

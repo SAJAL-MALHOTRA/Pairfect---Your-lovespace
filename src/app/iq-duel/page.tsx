@@ -4,6 +4,13 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
+import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  ArrowRightDuoStrokeIcon,
+  CrownWinnerKingDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
 import {
   Brain, Loader2, AlertCircle, Zap, Trophy, Clock,
   RefreshCw, CheckCircle2, XCircle, Swords, Sparkles
@@ -504,55 +511,81 @@ export default function IQDuelPage() {
         {/* ── LOBBY ─────────────────────────────────────────────────── */}
         {screen === "lobby" && (
           <div className="space-y-6 animate-fade-in">
-            {/* Header card */}
-            <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] paper-grain shadow-sm p-8 text-center">
-              <div className="absolute top-0 left-0 right-0 h-[3px] accent-line" />
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#f472b6] to-[#60a5fa] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-pink-500/20">
-                <Swords className="w-8 h-8 text-white" />
+            <div className="rounded-[28px] border border-[#F5CAD6] bg-white shadow-[0_18px_44px_-18px_rgba(180,62,99,0.2)] p-7 sm:p-10 text-center space-y-6">
+              <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive />
+
+              <div className="space-y-2">
+                <h1 className="font-heading font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-[#24141E]">
+                  IQ Duel
+                </h1>
+                <p className="text-[#573846] text-sm max-w-md mx-auto leading-relaxed">
+                  A timed pattern, logic &amp; math sprint — you and{" "}
+                  <span className="text-[#E8527D] font-semibold">
+                    {(partner?.display_name || "your partner")
+                      .trim()
+                      .toLowerCase()
+                      .replace(/\b\w/g, (c) => c.toUpperCase())}
+                  </span>{" "}
+                  answer separately, then reveal your scores together.
+                </p>
               </div>
-              <h1 className="font-heading font-bold text-3xl tracking-tight text-[var(--text)]">IQ Duel</h1>
-              <p className="text-[var(--text-soft)] text-sm mt-2 max-w-sm mx-auto leading-relaxed">
-                A private timed logic, pattern &amp; math challenge — you and{" "}
-                <span className="text-[var(--burgundy)] font-bold">{partner?.display_name || "your partner"}</span>{" "}
-                answer separately. Compare your results after!
-              </p>
 
-              <div className="mt-6 flex items-center justify-center gap-6 text-xs text-[var(--text-soft)] font-mono">
-                <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-[var(--burgundy)]" /> 6 questions</span>
-                <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[#60a5fa]" /> 15-20s each</span>
-                <span className="flex items-center gap-1.5"><Trophy className="w-3.5 h-3.5 text-amber-400" /> IQ estimate</span>
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-[#573846]">
+                <span className="inline-flex items-center gap-1.5">
+                  <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#E8527D]" />
+                  6 timed sprints
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#4F86F7]" />
+                  15–20s per round
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={15} className="text-amber-500" />
+                  Playful IQ score
+                </span>
               </div>
 
-              <p className="mt-3 text-[10px] text-[var(--text-soft)]/60 font-mono">
-                ⚠️ For fun only — not a real IQ test
-              </p>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-left">
+                {[
+                  { num: "1", title: "Start the duel", text: "Either partner opens the 6-round sprint." },
+                  { num: "2", title: "Answer privately", text: "Lock each pick before the ring runs out." },
+                  { num: "3", title: "Compare scores", text: "See who took the crown together." },
+                ].map((s) => (
+                  <div
+                    key={s.num}
+                    className="rounded-2xl border border-[#F5CAD6]/80 bg-[#FFF9FB] p-4 space-y-1"
+                  >
+                    <p className="font-heading font-bold text-xs text-[#E8527D]">Step {s.num}</p>
+                    <p className="font-heading font-bold text-sm text-[#24141E]">{s.title}</p>
+                    <p className="text-xs text-[#6E495B] leading-snug">{s.text}</p>
+                  </div>
+                ))}
+              </div>
 
-            {/* How it works */}
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { step: "01", text: "One partner starts the duel", color: "text-[var(--burgundy)]" },
-                { step: "02", text: "Both answer 6 questions privately", color: "text-amber-400" },
-                { step: "03", text: "Reveal scores together!", color: "text-[#60a5fa]" },
-              ].map((s) => (
-                <div key={s.step} className="rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-4 text-center space-y-2">
-                  <span className={`text-2xl font-black font-mono ${s.color}`}>{s.step}</span>
-                  <p className="text-xs text-[var(--text-soft)] leading-snug">{s.text}</p>
-                </div>
-              ))}
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleStartDuel}
+                  disabled={starting}
+                  className="w-full py-3.5 px-6 rounded-full font-sans font-semibold text-white text-sm bg-gradient-to-b from-[#EC5884] to-[#D43B68] shadow-[0_12px_26px_-8px_rgba(212,59,104,0.5)] hover:opacity-95 active:scale-[0.985] transition-all disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  {starting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Starting duel...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Start the duel</span>
+                      <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} />
+                    </>
+                  )}
+                </button>
+                <p className="text-[11px] font-medium text-[#8C6878]">
+                  Just for laughs — not a clinical IQ test
+                </p>
+              </div>
             </div>
-
-            <button
-              onClick={handleStartDuel}
-              disabled={starting}
-              className="w-full py-4 rounded-2xl font-sans font-black text-white text-lg btn-primary hover:opacity-90 active:scale-[0.98] transition-all shadow-lg shadow-pink-500/20 disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
-            >
-              {starting ? (
-                <><Loader2 className="w-5 h-5 animate-spin" /> Starting…</>
-              ) : (
-                <><Swords className="w-5 h-5" /> Start the Duel</>
-              )}
-            </button>
           </div>
         )}
 
@@ -574,7 +607,7 @@ export default function IQDuelPage() {
 
             {/* Question card */}
             <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] paper-grain shadow-sm">
-              <div className="absolute top-0 left-0 right-0 h-[3px] accent-line" />
+              
               <div className="p-6 space-y-5">
                 {/* Type badge + timer row */}
                 <div className="flex items-center justify-between">

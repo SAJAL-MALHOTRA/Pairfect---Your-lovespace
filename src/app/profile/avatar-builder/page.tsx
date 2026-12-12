@@ -101,9 +101,8 @@ export default function AvatarBuilderPage() {
         </div>
 
         <div className="text-center space-y-1">
-          <p className="text-[9px] font-mono tracking-widest uppercase text-[var(--ink-light)]">Customizer</p>
-          <h1 className="font-display italic text-3xl font-black text-[var(--ink-dark)]">Portrait Builder</h1>
-          <p className="font-handwriting text-sm text-[var(--ink-mid)]">Design your signature chibi mascot.</p>
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-[var(--ink-dark)]">Portrait Builder</h1>
+          <p className="font-sans text-sm text-[var(--ink-mid)]">Customize your portrait character.</p>
         </div>
 
         {/* Live Preview Area */}
