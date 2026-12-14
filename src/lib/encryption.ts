@@ -46,9 +46,9 @@ function getCandidateKeys(): Buffer[] {
  * Encrypts a string using authenticated AES-256-GCM.
  * Output format: enc:v2:<iv_hex>:<auth_tag_hex>:<ciphertext_hex>
  */
-export function encrypt(text: string): string {
+export function encrypt(text: string, options: { force?: boolean } = {}): string {
   if (!text) return "";
-  if (text.startsWith("enc:")) return text;
+  if (!options.force && text.startsWith("enc:")) return text;
 
   const iv = crypto.randomBytes(GCM_IV_LENGTH);
   const cipher = crypto.createCipheriv("aes-256-gcm", getActiveKey(), iv);
@@ -63,7 +63,7 @@ export function encrypt(text: string): string {
 /**
  * Decrypts ciphertext, supporting authenticated AES-256-GCM (v2) and legacy AES-256-CBC (v1).
  */
-export function decrypt(encryptedText: string): string {
+export function decrypt(encryptedText: string, options: { strict?: boolean } = {}): string {
   if (!encryptedText) return "";
   if (!encryptedText.startsWith("enc:")) return encryptedText;
 
@@ -109,6 +109,7 @@ export function decrypt(encryptedText: string): string {
     }
   }
 
+  if (options.strict) throw new Error("This keepsake could not be decrypted.");
   console.error("[Encryption] All candidate key decryptions failed for payload.");
   return "A keepsake shared with love ♡";
 }

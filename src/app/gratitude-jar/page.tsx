@@ -18,6 +18,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
+import type { GratitudePaperTint } from "@/lib/gratitude-paper";
 
 const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
@@ -26,11 +27,12 @@ interface GratitudeNote {
   pair_id?: string;
   user_id: string;
   content: string;
+  paper_tint?: GratitudePaperTint | null;
   created_at: string;
 }
 
 interface PaperTint {
-  id: string;
+  id: GratitudePaperTint;
   label: string;
   swatch: string;
   slipBg: string;
@@ -118,8 +120,8 @@ function getFoldedSlipPose(index: number) {
   return { left, bottom, rotate };
 }
 
-function getTintForIndex(index: number): PaperTint {
-  return PAPER_TINTS[index % PAPER_TINTS.length];
+function getNoteTint(note: GratitudeNote): PaperTint {
+  return PAPER_TINTS.find(tint => tint.id === note.paper_tint) || PAPER_TINTS[0];
 }
 
 function formatName(raw?: string | null): string {
@@ -330,7 +332,7 @@ function ApothecaryGlassJar({
         >
           {notes.slice(0, 28).map((note, idx) => {
             const pose = getFoldedSlipPose(idx);
-            const tint = getTintForIndex(idx);
+            const tint = getNoteTint(note);
             return (
               <motion.div
                 key={note.id}
@@ -472,8 +474,12 @@ function ApothecaryGlassJar({
   );
 }
 
-export default function GratitudeJarPage() {
-  const { user, pair, partner, loading } = useAuth();
+function GratitudeJarContent() {
+  const { user, pair: authPair, partner, loading } = useAuth();
+  const pair = user && authPair?.status === "active" &&
+    (authPair.user_a_id === user.id || authPair.user_b_id === user.id)
+    ? authPair
+    : null;
   const supabase = createClient();
 
   const [notes, setNotes] = useState<GratitudeNote[]>([]);
@@ -482,6 +488,7 @@ export default function GratitudeJarPage() {
   const [selectedTintId, setSelectedTintId] = useState<string>(PAPER_TINTS[0].id);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   // Archive Drawer & Filters state
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -504,8 +511,11 @@ export default function GratitudeJarPage() {
       const res = await fetch(`/api/gratitude?pairId=${pair.id}`);
       if (!res.ok) throw new Error("Failed to load gratitude notes");
       const data = (await res.json()) as GratitudeNote[];
-      setNotes(Array.isArray(data) ? data : []);
+      if (!Array.isArray(data)) throw new Error("Invalid gratitude response");
+      setNotes(data);
+      setLoadError(false);
     } catch (e) {
+      setLoadError(true);
       console.error(e);
     } finally {
       setFetching(false);
@@ -552,6 +562,7 @@ export default function GratitudeJarPage() {
         body: JSON.stringify({
           pairId: pair.id,
           content: message.trim(),
+          paperTint: tintAtDrop.id,
         }),
       });
 
@@ -559,7 +570,7 @@ export default function GratitudeJarPage() {
         note?: GratitudeNote;
         error?: string;
       };
-      if (!res.ok || result.error) {
+      if (!res.ok || result.error || !result.note) {
         throw new Error(result.error || "Failed to drop note");
       }
 
@@ -613,6 +624,7 @@ export default function GratitudeJarPage() {
     .reverse();
 
   const recentPreviewNotes = notes.slice(0, 2);
+  const activeTint = activeNote ? getNoteTint(activeNote) : null;
 
   if (loading || (pair && fetching)) {
     return (
@@ -644,6 +656,12 @@ export default function GratitudeJarPage() {
       <Navigation />
 
       <main className="max-w-5xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-8">
+        {loadError && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-white p-3 text-sm text-rose-900">
+            Could not load your notes.
+            <button type="button" onClick={fetchNotes} className="ml-2 underline">Try again</button>
+          </div>
+        )}
         {/* Clean Editorial Header with Pairfect Bean IP (Zero slop kicker or clipart box) */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)]/70 pb-5">
           <div className="flex items-center gap-4">
@@ -704,7 +722,7 @@ export default function GratitudeJarPage() {
           <div className="lg:col-span-6 flex flex-col gap-5 justify-between">
             {/* Drawn Active Note (Unfolded Cotton Paper Slip) */}
             <AnimatePresence mode="wait">
-              {activeNote && (
+              {activeNote && activeTint && (
                 <motion.div
                   key={activeNote.id}
                   initial={{ scale: 0.95, opacity: 0, y: 14 }}
@@ -713,7 +731,8 @@ export default function GratitudeJarPage() {
                   transition={{ duration: 0.35, ease: EASE_OUT }}
                   className="relative rounded-[26px] border border-[#E5D5BC] p-6 shadow-[0_18px_40px_-14px_rgba(92,56,34,0.18)] overflow-hidden"
                   style={{
-                    background: "linear-gradient(180deg, #FFFDF9 0%, #FBF5E9 100%)",
+                    background: activeTint.paperSurface,
+                    borderColor: activeTint.slipBorder,
                   }}
                 >
                   {/* Subtle center fold crease line */}
@@ -883,8 +902,8 @@ export default function GratitudeJarPage() {
                 </div>
 
                 <div className="space-y-2.5">
-                  {recentPreviewNotes.map((note, idx) => {
-                    const tint = getTintForIndex(idx);
+                  {recentPreviewNotes.map(note => {
+                    const tint = getNoteTint(note);
                     const isMine = note.user_id === user?.id;
                     return (
                       <button
@@ -1008,9 +1027,9 @@ export default function GratitudeJarPage() {
                     <p className="text-sm font-medium">No notes match this filter yet.</p>
                   </div>
                 ) : (
-                  filteredNotes.map((note, idx) => {
+                  filteredNotes.map(note => {
                     const isMine = note.user_id === user?.id;
-                    const tint = getTintForIndex(idx);
+                    const tint = getNoteTint(note);
                     return (
                       <div
                         key={note.id}
@@ -1040,4 +1059,10 @@ export default function GratitudeJarPage() {
       </AnimatePresence>
     </div>
   );
+}
+
+export default function GratitudeJarPage() {
+  const { user, pair } = useAuth();
+  const pairId = pair?.status === "active" ? pair.id : "unpaired";
+  return <GratitudeJarContent key={`${user?.id || "guest"}:${pairId}`} />;
 }

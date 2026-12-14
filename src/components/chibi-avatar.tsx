@@ -143,15 +143,7 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
       case "bun":
         return <path d="M 88 110 C 88 55, 192 55, 192 110 C 192 100, 175 85, 140 92 C 105 85, 88 100, 88 110 Z" fill={hairColor} />;
       case "afro":
-        return (
-          <g fill={hairColor}>
-            <circle cx="140" cy="100" r="50" />
-            <circle cx="105" cy="85" r="22" />
-            <circle cx="175" cy="85" r="22" />
-            <circle cx="100" cy="115" r="22" />
-            <circle cx="180" cy="115" r="22" />
-          </g>
-        );
+        return <path d="M95 116C79 113 75 99 84 90C78 77 87 66 99 66C100 54 112 48 123 53C130 43 145 43 154 51C168 46 180 53 182 64C196 64 203 77 197 89C205 99 198 113 185 116L182 91C169 95 159 90 153 85C146 92 132 92 125 87C118 93 105 95 98 92Z" fill={hairColor} />;
       case "bald":
       default:
         return null;
@@ -163,18 +155,11 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
     switch (eyeStyle) {
       case "chibi":
         return (
-          <g>
-            {/* Left Eye */}
-            <circle cx="118" cy="110" r="10" fill="#FFF" />
-            <circle cx="118" cy="110" r="7" fill="#4A3B32" />
-            <circle cx="116" cy="108" r="2.5" fill="#FFF" />
-            <circle cx="120" cy="112" r="1" fill="#FFF" />
-            
-            {/* Right Eye */}
-            <circle cx="162" cy="110" r="10" fill="#FFF" />
-            <circle cx="162" cy="110" r="7" fill="#4A3B32" />
-            <circle cx="160" cy="108" r="2.5" fill="#FFF" />
-            <circle cx="164" cy="112" r="1" fill="#FFF" />
+          <g fill="#382A24">
+            <ellipse cx="118" cy="110" rx="4.5" ry="5.8" />
+            <ellipse cx="162" cy="110" rx="4.5" ry="5.8" />
+            <circle cx="117" cy="108" r="1.3" fill="#FFF9F6" />
+            <circle cx="161" cy="108" r="1.3" fill="#FFF9F6" />
           </g>
         );
       case "wink":
@@ -208,19 +193,19 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
   const renderGlasses = () => {
     if (glasses === "round") {
       return (
-        <g stroke="#3A3E45" strokeWidth="2.5" fill="none">
+        <g stroke="#463532" strokeWidth="2.3" fill="none" strokeLinecap="round">
           <circle cx="118" cy="110" r="14" />
           <circle cx="162" cy="110" r="14" />
-          <line x1="132" y1="110" x2="148" y2="110" />
+          <path d="M132 110 Q140 105 148 110 M104 108L97 105 M176 108L183 105" />
         </g>
       );
     }
     if (glasses === "square") {
       return (
-        <g stroke="#3A3E45" strokeWidth="2.5" fill="none">
-          <rect x="103" y="96" width="30" height="26" rx="3" />
-          <rect x="147" y="96" width="30" height="26" rx="3" />
-          <line x1="133" y1="109" x2="147" y2="109" />
+        <g stroke="#463532" strokeWidth="2.3" fill="none" strokeLinecap="round">
+          <rect x="103" y="99" width="30" height="22" rx="5" />
+          <rect x="147" y="99" width="30" height="22" rx="5" />
+          <path d="M133 109 Q140 105 147 109 M103 107L97 105 M177 107L183 105" />
         </g>
       );
     }
@@ -268,17 +253,19 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
     return null;
   };
 
-  // Render the body based on poses
+  const sweaterBody = (
+    <g>
+      <path d="M80 213C82 179 96 162 120 153H160C184 162 198 179 200 213Q201 226 188 226H92Q79 226 80 213Z" fill={sweater} />
+      <path d="M124 146H156V157Q140 171 124 157Z" fill={skin} />
+      <path d="M119 157Q140 176 161 157" fill="none" stroke={shirt} strokeWidth="5" strokeLinecap="round" />
+      <path d="M99 184Q93 200 94 215M181 184Q187 200 186 215" fill="none" stroke="#382A24" strokeOpacity=".22" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  );
+
   const renderBody = () => {
     switch (pose) {
       case "profile":
-        // Zoomed in version, shoulders barely visible at bottom
-        return (
-          <g>
-            <path d="M 85 220 Q 140 200 195 220" stroke={sweater} strokeWidth="32" fill="none" strokeLinecap="round" />
-            <path d="M 115 210 Q 140 216 165 210" stroke={shirt} strokeWidth="6" fill="none" />
-          </g>
-        );
+        return sweaterBody;
       case "writing":
         // Bent down writing sweater shoulders
         return (
@@ -294,8 +281,7 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
         // Standard shoulders + hand holding coffee mug
         return (
           <g>
-            <rect x="105" y="150" width="70" height="90" rx="20" fill={sweater} />
-            <path d="M 125 150 Q 140 156 155 150" stroke={shirt} strokeWidth="6" fill="none" />
+            {sweaterBody}
             {/* Coffee mug */}
             <rect x="125" y="180" width="22" height="26" rx="3.5" fill="#FAF6EE" stroke="#A88B73" strokeWidth="1.5" />
             <path d="M 147 186 Q 153 186 153 193 Q 153 200 147 200" stroke="#A88B73" strokeWidth="1.5" fill="none" />
@@ -306,8 +292,7 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
         // Tilted shoulders, arm overlay wrapping
         return (
           <g>
-            <rect x="105" y="150" width="70" height="90" rx="20" fill={sweater} />
-            <path d="M 125 150 Q 140 156 155 150" stroke={shirt} strokeWidth="6" fill="none" />
+            {sweaterBody}
             {/* Wrapping arm shape */}
             <path d="M 98 175 Q 120 200 145 190" stroke={sweater} strokeWidth="14" fill="none" strokeLinecap="round" />
             <circle cx="145" cy="190" r="7" fill={skin} />
@@ -315,13 +300,7 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
         );
       case "standing":
       default:
-        // Standard cozy sweater capsule shape
-        return (
-          <g>
-            <rect x="105" y="150" width="70" height="90" rx="20" fill={sweater} />
-            <path d="M 125 150 Q 140 156 155 150" stroke={shirt} strokeWidth="6" fill="none" />
-          </g>
-        );
+        return sweaterBody;
     }
   };
 
@@ -339,11 +318,13 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
       {renderBody()}
 
       {/* Head base */}
-      <circle cx="140" cy="112" r="44" fill={skin} />
+      <circle cx="97" cy="117" r="9" fill={skin} />
+      <circle cx="183" cy="117" r="9" fill={skin} />
+      <path d="M98 112C98 83 113 68 140 68C167 68 182 83 182 112C182 141 163 158 140 158C117 158 98 141 98 112Z" fill={skin} />
 
       {/* Cheeks blush */}
-      <circle cx="110" cy="120" r="7.5" fill="#F49EA8" opacity="0.45" />
-      <circle cx="170" cy="120" r="7.5" fill="#F49EA8" opacity="0.45" />
+      <ellipse cx="109" cy="123" rx="6" ry="3.4" fill="#D5777D" opacity=".36" />
+      <ellipse cx="171" cy="123" rx="6" ry="3.4" fill="#D5777D" opacity=".36" />
 
       {/* Eyes layer */}
       {renderEyes()}
@@ -352,10 +333,10 @@ export function ChibiAvatar({ config, pose = "standing", className = "w-24 h-24"
       {renderBeard()}
 
       {/* Nose */}
-      <circle cx="140" cy="116" r="2.5" fill="#F49EA8" opacity="0.75" />
+      <path d="M140 114L138 119Q140 120 142 119" fill="none" stroke="#9D6554" strokeWidth="1.5" strokeLinecap="round" opacity=".72" />
 
       {/* Smile */}
-      <path d="M 134 122 Q 140 126 146 122" stroke="#3D3028" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <path d="M134 128Q140 133 146 128" stroke="#3D3028" strokeWidth="2" fill="none" strokeLinecap="round" />
 
       {/* Glasses layer */}
       {renderGlasses()}

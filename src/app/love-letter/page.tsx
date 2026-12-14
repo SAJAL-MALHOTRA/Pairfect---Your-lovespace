@@ -43,6 +43,7 @@ import {
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { useSubscription } from "@/hooks/use-subscription";
 import PlusPaywallModal from "@/components/plus-paywall-modal";
+import { normalizeLetterBlocks } from "@/lib/love-letter/content";
 import { exportLetterToPNG } from "@/lib/love-letter/export-letter";
 import { decryptText, encryptText, getPairKey } from "@/lib/crypto/e2ee";
 
@@ -51,11 +52,13 @@ function GiphyRenderer({ giphyId }: { giphyId: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    fetch(`/api/giphy/resolve?id=${encodeURIComponent(giphyId)}`)
-      .then((r) => r.json())
-      .then((d) => setUrl(d.url || null))
-      .catch(() => setUrl(null))
-      .finally(() => setLoading(false));
+    const controller = new AbortController();
+    fetch(`/api/giphy/resolve?id=${encodeURIComponent(giphyId)}`, { signal: controller.signal })
+      .then(async (response) => { if (!response.ok) throw new Error("Sticker unavailable"); return response.json(); })
+      .then((data) => { if (!controller.signal.aborted) setUrl(data.url || null); })
+      .catch(() => { if (!controller.signal.aborted) setUrl(null); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [giphyId]);
   if (loading)
     return (
@@ -711,15 +714,31 @@ function MiniEnvelopeEmblem({
 }
 
 // Main Component
-export default function LoveLetterPage() {
-  const { user, profile, pair, partner, loading } = useAuth();
+function LoveLetterContent() {
+  const { user, profile, pair: authPair, partner, loading } = useAuth();
+  const pair = user && authPair?.status === "active" && (authPair.user_a_id === user.id || authPair.user_b_id === user.id) ? authPair : null;
   const { isPlus } = useSubscription();
   const supabase = createClient();
 
   const [lettersList, setLettersList] = useState<any[]>([]);
   const [activeLetter, setActiveLetter] = useState<any>(null);
   const [fetching, setFetching] = useState(true);
+  const [inboxLoaded, setInboxLoaded] = useState(false);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const [legacyDraftAvailable, setLegacyDraftAvailable] = useState(false);
+  const sendLock = useRef(false);
+  const requestId = useRef<string | null>(null);
+  const requestPayload = useRef<string | null>(null);
+  const sessionAlive = useRef(true);
+  useEffect(() => { sessionAlive.current = true; return () => { sessionAlive.current = false; }; }, []);
+  const draftRevision = useRef(0);
+  const readRun = useRef(0);
+  const openRun = useRef(0);
+  const fetchController = useRef<AbortController | null>(null);
+  const draftKey = user && pair ? `pairfect-letter-draft-${user.id}-${pair.id}` : null;
+
   const [inboxFilter, setInboxFilter] = useState<"all" | "received" | "sent">("all");
 
   // Compose state
@@ -736,8 +755,14 @@ export default function LoveLetterPage() {
   const [searchQ, setSearchQ] = useState("");
   const [stickers, setStickers] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
+  const [stickerError, setStickerError] = useState<string | null>(null);
+  const stickerController = useRef<AbortController | null>(null);
   const [scheduleUnseal, setScheduleUnseal] = useState(false);
   const [unsealDate, setUnsealDate] = useState<string>("");
+  const [scheduleBounds] = useState(() => ({
+    min: format(new Date(Date.now() + 86400000), "yyyy-MM-dd"),
+    max: format(new Date(Date.now() + 10 * 365 * 86400000), "yyyy-MM-dd"),
+  }));
 
   // Read state
   const [readPhase, setReadPhase] = useState<
@@ -753,93 +778,78 @@ export default function LoveLetterPage() {
     if (isWriting || activeLetter)
       window.dispatchEvent(new CustomEvent("navigation-hide"));
     else window.dispatchEvent(new CustomEvent("navigation-show"));
+    return () => { window.dispatchEvent(new CustomEvent("navigation-show")); };
   }, [isWriting, activeLetter]);
+  useEffect(() => () => { readRun.current += 1; }, [activeLetter?.id]);
 
   // URL query params: unlisted link decoding & writing mode
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (loading) return;
+    const readAddress = () => {
     const params = new URLSearchParams(window.location.search);
     const writeParam = params.get("write");
     if (writeParam === "true") {
       setIsWriting(true);
     }
 
-    const shareData = params.get("share");
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const shareData = fragment.get("share") || params.get("share");
     if (shareData) {
       try {
-        const decoded = JSON.parse(decodeURIComponent(escape(atob(shareData))));
-        if (decoded && (decoded.blocks || decoded.content)) {
-          setActiveLetter({
-            id: "shared-" + Date.now(),
-            recipient_name:
-              decoded.toName || decoded.recipient_name || "My Love",
-            sender_name:
-              decoded.fromName || decoded.sender_name || "Always Yours",
-            content:
-              decoded.blocks || decoded.content || [{ type: "text", value: "" }],
-            envelope_style:
-              decoded.style ||
-              decoded.envelopeStyle ||
-              decoded.envelope_style ||
-              "classic",
-            sent_at: decoded.sent_at || new Date().toISOString(),
-            is_opened: false,
-            isShared: true,
-          });
-          setReadPhase("sealed");
-          setRevealCount(0);
-        }
-      } catch (e) {
-        console.error("Failed to decode shared love letter:", e);
-      }
+        if (shareData.length > 150000) throw new Error("This shared letter is too large.");
+        const decoded = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(shareData), character => character.charCodeAt(0))));
+        if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) throw new Error("This shared letter has an invalid format.");
+        const content = normalizeLetterBlocks(decoded.blocks || decoded.content);
+        if (!content.length) throw new Error("This shared letter is empty.");
+        readRun.current += 1;
+        setActiveLetter({
+          id: "shared-letter", recipient_name: String(decoded.toName || decoded.recipient_name || "My Love").slice(0, 100),
+          sender_name: String(decoded.fromName || decoded.sender_name || "Always Yours").slice(0, 100), content,
+          envelope_style: Object.hasOwn(STYLES, decoded.style || decoded.envelope_style) ? decoded.style || decoded.envelope_style : "classic",
+          sent_at: Number.isFinite(Date.parse(decoded.sent_at)) ? decoded.sent_at : new Date().toISOString(), is_opened: false, isShared: true,
+        });
+        setIsWriting(false);
+        setReadPhase("sealed"); setRevealCount(0);
+      } catch (error) { setPageError(error instanceof Error ? error.message : "This shared letter could not be read."); }
+      // Remove letter text from the address after decoding legacy query links as well.
+      params.delete("share");
+      window.history.replaceState(window.history.state, "", window.location.pathname + (params.size ? `?${params}` : ""));
     }
-  }, []);
+    };
+    readAddress();
+    window.addEventListener("hashchange", readAddress);
+    window.addEventListener("popstate", readAddress);
+    return () => { window.removeEventListener("hashchange", readAddress); window.removeEventListener("popstate", readAddress); };
+  }, [loading]);
 
   const fetchLetters = useCallback(async () => {
     if (!pair) return;
+    fetchController.current?.abort();
+    const controller = new AbortController(); fetchController.current = controller;
     try {
-      const r = await fetch(`/api/love-letters?pairId=${pair.id}`);
-      const d = await r.json();
-      if (r.ok) setLettersList(d || []);
-    } catch {
-    } finally {
-      setFetching(false);
-    }
+      const response = await fetch(`/api/love-letters?pairId=${pair.id}`, { cache: "no-store", signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data)) throw new Error(data.error || "Could not load your letters.");
+      if (!controller.signal.aborted) { setLettersList(data); setInboxLoaded(true); }
+    } catch (error) {
+      if (!controller.signal.aborted) setPageError(error instanceof Error ? error.message : "Could not load your letters.");
+    } finally { if (!controller.signal.aborted) setFetching(false); }
   }, [pair]);
 
   useEffect(() => {
-    if (!loading && pair) {
-      fetchLetters();
-      const ch = supabase
-        .channel(`letters-${pair.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "love_letters",
-            filter: `pair_id=eq.${pair.id}`,
-          },
-          fetchLetters
-        )
-        .subscribe();
-      return () => {
-        supabase.removeChannel(ch);
-      };
-    } else if (!loading && !pair) {
-      setFetching(false);
-    }
-  }, [loading, pair, fetchLetters]);
-
-  // Deep-link letter ID loading
-  useEffect(() => {
-    if (typeof window === "undefined" || !lettersList.length) return;
-    const letterId = new URLSearchParams(window.location.search).get("id");
-    if (letterId && !activeLetter) {
-      const found = lettersList.find((l) => l.id === letterId);
-      if (found) handleUnseal(found);
-    }
-  }, [lettersList]);
+    if (loading || !pair) return;
+    const initial = window.setTimeout(() => { void fetchLetters(); }, 0);
+    const refresh = () => { if (document.visibilityState === "visible") void fetchLetters(); };
+    const timer = window.setInterval(refresh, 15000);
+    const channel = supabase.channel(`letters-${pair.id}`).on("postgres_changes", {
+      event: "*", schema: "public", table: "love_letters", filter: `pair_id=eq.${pair.id}`,
+    }, refresh).subscribe();
+    window.addEventListener("focus", refresh);
+    return () => {
+      fetchController.current?.abort(); window.clearTimeout(initial); window.clearInterval(timer);
+      window.removeEventListener("focus", refresh); void supabase.removeChannel(channel);
+    };
+  }, [loading, pair, fetchLetters, supabase]);
 
   // Auto-fill names with clean Title Case
   useEffect(() => {
@@ -856,51 +866,92 @@ export default function LoveLetterPage() {
     }
   }, [user, profile, partner, toName, fromName]);
 
-  // Draft persistence
+  // Drafts belong to this account and pair. Browser storage contains ciphertext only.
   useEffect(() => {
-    if (!pair) return;
-    const saved = localStorage.getItem(`pairfect-letter-draft-${pair.id}`);
-    if (saved) {
+    let cancelled = false;
+    const restore = async () => {
       try {
-        const p = JSON.parse(saved);
-        if (p.blocks) setBlocks(p.blocks);
-        if (p.style) setStyle(p.style);
-        if (p.toName) setToName(p.toName);
-        if (p.fromName) setFromName(p.fromName);
-      } catch {}
-    }
-  }, [pair]);
+        if (!draftKey || !pair) return;
+        const saved = localStorage.getItem(draftKey);
+        if (!saved) { setLegacyDraftAvailable(Boolean(localStorage.getItem(`pairfect-letter-draft-${pair.id}`))); return; }
+        const key = await getPairKey(pair.id);
+        if (!key) throw new Error("Restore your vault key in Settings to recover the draft on this device.");
+        const draft = JSON.parse(await decryptText(saved, key));
+        if (cancelled) return;
+        setBlocks(normalizeLetterBlocks(draft.blocks));
+        setStyle(Object.hasOwn(STYLES, draft.style) ? draft.style : "classic");
+        setToName(String(draft.toName || "").slice(0, 100)); setFromName(String(draft.fromName || "").slice(0, 100));
+        setScheduleUnseal(Boolean(draft.scheduleUnseal)); setUnsealDate(String(draft.unsealDate || ""));
+        requestId.current = typeof draft.requestId === "string" ? draft.requestId : null;
+        requestPayload.current = typeof draft.requestPayload === "string" ? draft.requestPayload : null;
+      } catch (error) { if (!cancelled) setPageError(error instanceof Error ? error.message : "Could not restore this draft."); }
+      finally { if (!cancelled) setDraftReady(true); }
+    };
+    void restore();
+    return () => { cancelled = true; };
+  }, [draftKey, pair]);
 
   useEffect(() => {
-    if (!pair || !isWriting) return;
-    const hasContent = blocks.some((b) => b.type === "cat" || b.value.trim());
-    if (hasContent || toName.trim() || fromName.trim()) {
-      localStorage.setItem(
-        `pairfect-letter-draft-${pair.id}`,
-        JSON.stringify({ blocks, style, toName, fromName })
-      );
-    }
-  }, [blocks, style, toName, fromName, pair, isWriting]);
+    if (!draftKey || !pair || !isWriting || !draftReady || sending) return;
+    const revision = ++draftRevision.current;
+    const timer = window.setTimeout(async () => {
+      try {
+        const key = await getPairKey(pair.id);
+        if (!key) throw new Error("Your draft is kept on this screen. Restore your vault key to save it on this device.");
+        const encrypted = await encryptText(JSON.stringify({ blocks, style, toName, fromName, scheduleUnseal, unsealDate, requestId: requestId.current, requestPayload: requestPayload.current }), key);
+        if (revision === draftRevision.current) localStorage.setItem(draftKey, encrypted);
+      } catch (error) { if (revision === draftRevision.current) setPageError(error instanceof Error ? error.message : "Your browser could not save this draft."); }
+    }, 400);
+    return () => { window.clearTimeout(timer); draftRevision.current += 1; };
+  }, [blocks, style, toName, fromName, scheduleUnseal, unsealDate, draftKey, pair, isWriting, draftReady, sending]);
 
-  const searchStickers = async (q: string) => {
+  const restoreOlderDraft = async () => {
+    if (!pair || !draftKey) return;
+    try {
+      const saved = localStorage.getItem(`pairfect-letter-draft-${pair.id}`);
+      if (!saved) throw new Error("The older draft is no longer available.");
+      const draft = JSON.parse(saved);
+      const content = normalizeLetterBlocks(draft.blocks);
+      const recovered = { blocks: content, style: Object.hasOwn(STYLES, draft.style) ? draft.style : "classic", toName: String(draft.toName || "").slice(0, 100), fromName: String(draft.fromName || "").slice(0, 100) };
+      const key = await getPairKey(pair.id);
+      if (!key) throw new Error("Restore your vault key in Settings before recovering this draft.");
+      const encrypted = await encryptText(JSON.stringify(recovered), key);
+      if (!sessionAlive.current) return;
+      localStorage.setItem(draftKey, encrypted);
+      setBlocks(content.length ? content : [{ type: "text", value: "" }]); setStyle(recovered.style);
+      setToName(recovered.toName); setFromName(recovered.fromName);
+      setLegacyDraftAvailable(false); setIsWriting(true); setStep(1);
+      // The encrypted account-specific copy is saved before removing the old plaintext copy.
+      try { localStorage.removeItem(`pairfect-letter-draft-${pair.id}`); } catch { /* Recovery is already saved. */ }
+    } catch (error) { setPageError(error instanceof Error ? error.message : "Could not recover the older draft."); }
+  };
+
+  const searchStickers = useCallback(async (q: string) => {
+    stickerController.current?.abort();
+    const controller = new AbortController(); stickerController.current = controller;
     setSearching(true);
+    setStickerError(null);
     try {
       const r = await fetch(
         `/api/giphy/search?q=${encodeURIComponent(
           q.trim() ? `cat ${q}` : "cat happy"
-        )}`
+        )}`, { signal: controller.signal }
       );
       const d = await r.json();
-      setStickers(d.data || []);
-    } catch {
+      if (!r.ok || !Array.isArray(d.data)) throw new Error("Could not load stickers. Try another search.");
+      if (!controller.signal.aborted) setStickers(d.data);
+    } catch (error) {
+      if (!controller.signal.aborted) setStickerError(error instanceof Error ? error.message : "Could not load stickers.");
     } finally {
-      setSearching(false);
+      if (!controller.signal.aborted) setSearching(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (galleryOpen) searchStickers(searchQ);
-  }, [galleryOpen]);
+    if (!galleryOpen) return;
+    const timer = window.setTimeout(() => { void searchStickers(searchQ); }, 200);
+    return () => { window.clearTimeout(timer); stickerController.current?.abort(); };
+  }, [galleryOpen, searchQ, searchStickers]);
 
   // Apply occasion starter prompt
   const handleApplyOccasion = (promptText: string) => {
@@ -913,11 +964,12 @@ export default function LoveLetterPage() {
 
   // Generate unlisted base64 shareable link
   const getShareUrl = () => {
-    const clean = blocks.filter((b) => b.type === "cat" || b.value.trim());
+    const clean = normalizeLetterBlocks(blocks);
+    if (!clean.length) throw new Error("Write something before sharing your letter.");
     const payload = {
       toName: toName.trim() || "My Love",
       fromName: fromName.trim() || "Always Yours",
-      blocks: clean.length > 0 ? clean : [{ type: "text", value: "" }],
+      blocks: clean,
       style,
       sent_at: new Date().toISOString(),
     };
@@ -926,7 +978,7 @@ export default function LoveLetterPage() {
       typeof window !== "undefined"
         ? window.location.origin
         : "https://www.pairfect.site";
-    return `${origin}/love-letter?share=${b64}`;
+    return `${origin}/love-letter#share=${encodeURIComponent(b64)}`;
   };
 
   const handleCopyShareLink = async () => {
@@ -935,8 +987,8 @@ export default function LoveLetterPage() {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 3000);
-    } catch {
-      alert("Please copy URL from the browser address bar.");
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : "Could not copy the letter link. Check clipboard permission and try again.");
     }
   };
 
@@ -967,54 +1019,73 @@ export default function LoveLetterPage() {
       }
     } catch (e: any) {
       console.error("Export error:", e);
-      alert("Failed to export letter image.");
+      setPageError(e instanceof Error ? e.message : "Could not export the letter image.");
     } finally {
       setIsExporting(false);
     }
   };
 
   const handleSend = async () => {
-    if (!pair || !user || sending) return;
-    const clean = blocks.filter((b) => b.type === "cat" || b.value.trim());
+    if (!pair || !user || sendLock.current) return;
+    let clean;
+    try { clean = normalizeLetterBlocks(blocks); } catch (error) { setPageError(error instanceof Error ? error.message : "Check your letter."); return; }
     if (!clean.length || !toName.trim()) return;
+    const openingDate = new Date(`${unsealDate}T00:00:00`);
+    const payload = JSON.stringify({ blocks: clean, style, toName, fromName, scheduleUnseal, unsealDate });
+    const retrying = requestId.current && requestPayload.current === payload;
+    if (scheduleUnseal && (!unsealDate || !Number.isFinite(openingDate.getTime()) ||
+      (openingDate.getTime() <= Date.now() && !retrying))) {
+      setPageError("Choose a future opening date before sending.");
+      return;
+    }
+    sendLock.current = true;
+    if (!retrying) requestId.current = null;
+    requestPayload.current = payload;
+    requestId.current ||= crypto.randomUUID();
+    draftRevision.current += 1;
+    setPageError(null);
     setSending(true);
     try {
       const vaultKey = await getPairKey(pair.id);
       if (!vaultKey) throw new Error("Your private key is unavailable on this device. Restore your vault key before sending.");
       const encryptedContent = `enc:v1:${await encryptText(JSON.stringify(clean), vaultKey)}`;
+      // Save the retry ID with the draft before sending, including when a response is lost.
+      if (draftKey) {
+        try { localStorage.setItem(draftKey, await encryptText(JSON.stringify({ blocks: clean, style, toName, fromName, scheduleUnseal, unsealDate, requestId: requestId.current, requestPayload: requestPayload.current }), vaultKey)); }
+        catch { /* Sending can still succeed when browser storage is unavailable. */ }
+      }
+      if (!sessionAlive.current) return;
       const r = await fetch("/api/love-letters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           pairId: pair.id,
+          requestId: requestId.current,
+          expectedSenderId: user.id,
           recipientName: toName.trim(),
           senderName: fromName.trim() || "Me",
           content: encryptedContent,
           envelopeStyle: style,
           unseal_at:
             scheduleUnseal && unsealDate
-              ? new Date(unsealDate).toISOString()
+              ? openingDate.toISOString()
               : null,
         }),
       });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
+      if (!sessionAlive.current) return;
+      if (!r.ok || !d.success || !d.letter?.id) throw new Error(d.error || "This letter was not saved. Try sending again.");
 
-      // Trigger partner notification & soft streak activity record
-      const partnerId =
-        pair.user_a_id === user.id ? pair.user_b_id : pair.user_a_id;
-      if (partnerId) {
-        await supabase.from("notifications").insert({
-          pair_id: pair.id,
-          recipient_id: partnerId,
-          sender_id: user.id,
-          type: "letter_sent",
-          title: `${fromName.trim() || "Your partner"} sent you a love letter 💌`,
-          body: "Unseal it to read their handwritten words.",
-        });
-      }
-      await supabase.rpc("record_pair_activity", { p_pair_id: pair.id });
-
+      // A notification failure must not turn a saved letter into a failed send.
+      const partnerId = pair.user_a_id === user.id ? pair.user_b_id : pair.user_a_id;
+      void Promise.allSettled([
+        ...(partnerId ? [Promise.resolve().then(() => supabase.from("notifications").insert({
+          pair_id: pair.id, recipient_id: partnerId, sender_id: user.id, type: "letter_sent",
+          title: `${fromName.trim() || "Your partner"} sent you a love letter`,
+          body: scheduleUnseal ? "A letter is sealed for a future date." : "A letter is ready for you to open.",
+        }))] : []),
+        Promise.resolve().then(() => supabase.rpc("record_pair_activity", { p_pair_id: pair.id })),
+      ]);
       setBlocks([{ type: "text", value: "" }]);
       setToName("");
       setFromName("");
@@ -1024,15 +1095,20 @@ export default function LoveLetterPage() {
       setIsWriting(false);
       setStep(1);
       fetchLetters();
-      if (pair) localStorage.removeItem(`pairfect-letter-draft-${pair.id}`);
-    } catch (e: any) {
-      alert(e.message || "Failed to send.");
+      requestId.current = null; requestPayload.current = null;
+      try { if (draftKey) localStorage.removeItem(draftKey); } catch { /* The letter is already saved. */ }
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : "Could not send this letter. Your draft is ready to retry.");
     } finally {
+      sendLock.current = false;
       setSending(false);
     }
   };
 
-  const handleUnseal = async (letter: any) => {
+  const handleUnseal = useCallback(async (letter: any) => {
+    const run = ++openRun.current;
+    if (letter.locked) { setPageError("This letter is sealed until its opening date."); return; }
+    if (letter.content_error) { setPageError(letter.content_error); return; }
     let readableLetter = letter;
     if (typeof letter.content === "string" && letter.content.startsWith("enc:v1:")) {
       try {
@@ -1040,12 +1116,15 @@ export default function LoveLetterPage() {
         const key = await getPairKey(pair.id);
         if (!key) throw new Error("Your private key is unavailable on this device. Restore your vault key to read this letter.");
         const plaintext = await decryptText(letter.content.slice("enc:v1:".length), key);
-        readableLetter = { ...letter, content: JSON.parse(plaintext) };
+        readableLetter = { ...letter, content: normalizeLetterBlocks(JSON.parse(plaintext)) };
       } catch (error) {
-        alert(error instanceof Error ? error.message : "Could not decrypt this letter.");
+        if (sessionAlive.current && run === openRun.current) setPageError(error instanceof Error ? error.message : "Could not decrypt this letter.");
         return;
       }
     }
+    try { readableLetter = { ...readableLetter, content: normalizeLetterBlocks(readableLetter.content) }; }
+    catch (error) { setPageError(error instanceof Error ? error.message : "Could not read this letter."); return; }
+    if (!sessionAlive.current || run !== openRun.current) return;
     setActiveLetter(readableLetter);
     if (readableLetter.is_opened) {
       setReadPhase("open");
@@ -1054,37 +1133,66 @@ export default function LoveLetterPage() {
     }
     setReadPhase("sealed");
     setRevealCount(0);
-  };
+  }, [pair]);
+
+  // Consume a deep link once, so background inbox refreshes cannot reopen a closed letter.
+  useEffect(() => {
+    if (!lettersList.length || activeLetter) return;
+    const params = new URLSearchParams(window.location.search);
+    const found = lettersList.find(letter => letter.id === params.get("id"));
+    if (!found) return;
+    const timer = window.setTimeout(() => {
+      params.delete("id");
+      window.history.replaceState(window.history.state, "", window.location.pathname + (params.size ? `?${params}` : "") + window.location.hash);
+      void handleUnseal(found);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [lettersList, activeLetter, handleUnseal]);
 
   const breakSeal = async () => {
-    if (!activeLetter) return;
+    if (!activeLetter || readPhase !== "sealed") return;
+    const run = ++readRun.current;
     setReadPhase("shattering");
     await new Promise((r) => setTimeout(r, 650));
+    if (run !== readRun.current) return;
     setReadPhase("unsealing");
     await new Promise((r) => setTimeout(r, 1100));
+    if (run !== readRun.current) return;
     setReadPhase("open");
-    // Reveal blocks one at a time
-    const count = activeLetter.content?.length || 0;
-    for (let i = 0; i <= count; i++) {
-      await new Promise((r) => setTimeout(r, 500));
-      setRevealCount(i + 1);
-    }
     // Mark as opened in Supabase only if it is a paired DB letter
     if (
       !activeLetter.isShared &&
       user?.id &&
       user.id !== activeLetter.sender_id
     ) {
-      await supabase
-        .from("love_letters")
-        .update({ is_opened: true, opened_at: new Date().toISOString() })
-        .eq("id", activeLetter.id);
+      void (async () => { try {
+        const response = await fetch("/api/love-letters", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pairId: pair?.id, id: activeLetter.id }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not save the opening receipt.");
+        if (sessionAlive.current) setLettersList(previous => previous.map(letter => letter.id === activeLetter.id ? { ...letter, ...result.letter } : letter));
+      } catch (error) { if (sessionAlive.current) setPageError(error instanceof Error ? error.message : "Could not save the opening receipt."); } })();
+
+    }
+    // Reveal content independently of receipt delivery.
+    const count = activeLetter.content?.length || 0;
+    for (let i = 0; i <= count; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      if (run !== readRun.current) return;
+      setRevealCount(i + 1);
     }
   };
 
-  if (loading || (pair && fetching)) {
+  const errorNotice = pageError ? <div role="alert" className="fixed bottom-4 left-4 right-4 z-[100] max-w-xl mx-auto rounded-xl border border-rose-300 bg-white p-4 text-sm text-rose-900 shadow-lg">
+    {pageError} <button type="button" className="ml-2 underline" onClick={() => { setPageError(null); if (!isWriting && !activeLetter) void fetchLetters(); }}>{isWriting || activeLetter ? "Dismiss" : "Try again"}</button>
+  </div> : null;
+  const olderDraftNotice = legacyDraftAvailable && !blocks.some(block => block.type === "cat" || block.value?.trim()) ? <aside className="max-w-lg mx-auto my-4 rounded-xl border border-[var(--border-warm)] bg-white/80 p-4 text-xs text-[var(--ink-mid)]">
+    <p>This device has a draft from an older version. It has no account label, so restore it only if it belongs to you.</p>
+    <button type="button" onClick={restoreOlderDraft} className="mt-2 underline font-medium">Restore older draft</button>
+  </aside> : null;
+  if (loading || (pair && (fetching || !draftReady))) {
     return (
       <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center sanctuary-page-pane">
+        {errorNotice}
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--seal-red)] animate-spin" />
       </div>
@@ -1096,7 +1204,7 @@ export default function LoveLetterPage() {
     const cfg = STYLES[style] || STYLES.classic;
     const styleSubtitles: Record<string, string> = {
       classic: "Warm ivory cotton",
-      blush: "Soft petal linen",
+      velvet: "Soft petal linen",
       midnight: "Deep evening navy",
       kraft: "Artisan kraft paper",
     };
@@ -1212,12 +1320,15 @@ export default function LoveLetterPage() {
                     <div className="space-y-4">
                       {blocks.map((block, idx) => (
                         <div key={idx} className="relative group">
-                          {blocks.length > 1 && (
+                          {(blocks.length > 1 || block.type === "cat") && (
                             <button
                               type="button"
                               aria-label="Remove block"
-                              onClick={() => setBlocks(blocks.filter((_, j) => j !== idx))}
-                              className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 p-1 text-[#8C6D56] hover:text-rose-600 rounded-full cursor-pointer transition-opacity z-10"
+                              onClick={() => setBlocks(current => {
+                                const remaining = current.filter((_, index) => index !== idx);
+                                return remaining.length ? remaining : [{ type: "text", value: "" }];
+                              })}
+                              className="absolute right-0 top-0 bg-white rounded-full p-2 text-[#8C6D56] hover:text-rose-600 cursor-pointer z-10"
                             >
                               <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={14} />
                             </button>
@@ -1236,11 +1347,11 @@ export default function LoveLetterPage() {
                                   : "Add another paragraph..."
                               }
                               rows={6}
-                              className="w-full bg-transparent border-0 p-0 resize-none font-sans text-[16px] leading-[1.85] text-[#2A1D17] placeholder:text-[#9A7E68]/75 focus:outline-none"
+                              className={`w-full bg-transparent border-0 p-0 resize-none font-sans text-[16px] leading-[1.85] text-[#2A1D17] placeholder:text-[#9A7E68]/75 focus:outline-none ${blocks.length > 1 ? "pr-9" : ""}`}
                             />
                           ) : (
                             <div className="rounded-2xl overflow-hidden border border-[#E5D5BC] max-w-xs p-2 bg-white/75">
-                              <GiphyRenderer giphyId={block.giphy_id} />
+                              {block.giphy_id ? <GiphyRenderer key={block.giphy_id} giphyId={block.giphy_id} /> : <img src={block.media_url} alt="Letter sticker" className="max-h-44 object-contain" />}
                             </div>
                           )}
                         </div>
@@ -1494,6 +1605,8 @@ export default function LoveLetterPage() {
                         </label>
                         <input
                           type="text"
+                          aria-label={f.label}
+                          maxLength={100}
                           value={f.val}
                           onChange={(e) => f.set(e.target.value)}
                           placeholder={f.placeholder}
@@ -1523,7 +1636,7 @@ export default function LoveLetterPage() {
                           aria-checked={scheduleUnseal}
                           aria-label="Schedule future unseal date"
                           onClick={() => {
-                            if (!isPlus) {
+                            if (!scheduleUnseal && !isPlus) {
                               setIsPaywallOpen(true);
                               return;
                             }
@@ -1547,14 +1660,9 @@ export default function LoveLetterPage() {
                             type="date"
                             value={unsealDate}
                             onChange={(e) => setUnsealDate(e.target.value)}
-                            min={format(
-                              new Date(Date.now() + 86400000),
-                              "yyyy-MM-dd"
-                            )}
-                            max={format(
-                              new Date(Date.now() + 10 * 365 * 86400000),
-                              "yyyy-MM-dd"
-                            )}
+                            aria-label="Opening date"
+                            min={scheduleBounds.min}
+                            max={scheduleBounds.max}
                             className="w-full rounded-xl border border-[#F2C9D6] bg-[#FFF9FB] px-3.5 py-2.5 text-sm font-medium text-[#24141E] focus:outline-none focus:border-[#E8527D]"
                           />
                         </div>
@@ -1579,12 +1687,20 @@ export default function LoveLetterPage() {
                         {isExporting ? "Rendering keepsake..." : "Download keepsake image"}
                       </p>
                       <p className="text-xs text-[#6E495B]">
-                        Save a print-ready high-resolution copy of this letter.
+                        Save a 1200 px wide image with the full letter and stickers.
                       </p>
                     </div>
                   </div>
                   <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} className="text-[#8C6878] shrink-0" />
                 </button>
+                {!scheduleUnseal && (
+                  <div className="rounded-2xl border border-[#F5CAD6] bg-white p-4">
+                    <button type="button" onClick={handleCopyShareLink} className="font-semibold text-[#24141E] underline underline-offset-4">
+                      {copiedLink ? "Link copied" : "Copy letter link"}
+                    </button>
+                    <p className="mt-1 text-xs text-[#6E495B]">Anyone with the link can read this letter.</p>
+                  </div>
+                )}
 
                 {/* Bottom Actions */}
                 <div className="flex items-center justify-between pt-2 gap-3">
@@ -1633,6 +1749,8 @@ export default function LoveLetterPage() {
           </AnimatePresence>
         </main>
 
+        {errorNotice}
+        {olderDraftNotice}
         {/* Giphy sticker modal */}
         <AnimatePresence>
           {galleryOpen && (
@@ -1668,7 +1786,6 @@ export default function LoveLetterPage() {
                       value={searchQ}
                       onChange={(e) => {
                         setSearchQ(e.target.value);
-                        searchStickers(e.target.value);
                       }}
                       placeholder="Search..."
                       className="w-full pl-8 pr-4 py-2 border border-[var(--border-mid)] bg-[var(--muted)] rounded-xl text-xs focus:outline-none"
@@ -1677,7 +1794,9 @@ export default function LoveLetterPage() {
                   </div>
                 </div>
                 <div className="p-4 overflow-y-auto flex-1">
-                  {searching ? (
+                  {stickerError ? (
+                    <p role="alert" className="p-4 text-sm text-rose-800">{stickerError}</p>
+                  ) : searching ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="w-5 h-5 animate-spin text-[var(--ink-light)]" />
                     </div>
@@ -1741,6 +1860,7 @@ export default function LoveLetterPage() {
 
     return (
       <div className="relative min-h-screen" style={{ background: bg }}>
+        {errorNotice}
         {/* Back navigation */}
         <motion.button
           initial={{ opacity: 0 }}
@@ -2111,9 +2231,7 @@ export default function LoveLetterPage() {
                                     </p>
                                   ) : (
                                     <div className="rounded-xl overflow-hidden border border-[var(--border-warm)] max-w-xs p-2 bg-white/60">
-                                      <GiphyRenderer
-                                        giphyId={block.giphy_id}
-                                      />
+                                      {block.giphy_id ? <GiphyRenderer key={block.giphy_id} giphyId={block.giphy_id} /> : <img src={block.media_url} alt="Letter sticker" className="max-h-44 object-contain" />}
                                     </div>
                                   )}
                                 </motion.div>
@@ -2208,17 +2326,16 @@ export default function LoveLetterPage() {
     return true;
   });
 
-  const unread = filteredLetters.filter(
-    (l) => l.sender_id !== user?.id && !l.is_opened
-  );
-  const read = filteredLetters.filter(
-    (l) => !(l.sender_id !== user?.id && !l.is_opened)
-  );
+  const isUnopened = (letter: { sender_id: string; is_opened: boolean; locked?: boolean }) =>
+    letter.sender_id !== user?.id && (letter.locked || !letter.is_opened);
+  const unread = filteredLetters.filter(isUnopened);
+  const read = filteredLetters.filter(letter => !isUnopened(letter));
   const receivedCount = lettersList.filter((l) => l.sender_id !== user?.id).length;
   const sentCount = lettersList.filter((l) => l.sender_id === user?.id).length;
 
   return (
     <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--bg)" }}>
+      {errorNotice}
       <Navigation />
       <main className="max-w-2xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20 space-y-8">
         {/* Clean Mode Switcher: Love Letters & Digital Bouquets (Pikaicons + Roobert, zero emojis) */}
@@ -2272,6 +2389,7 @@ export default function LoveLetterPage() {
           </motion.button>
         </motion.header>
 
+        {olderDraftNotice}
         {/* Unpaired Prompt */}
         {!pair ? (
           <motion.div
@@ -2285,7 +2403,7 @@ export default function LoveLetterPage() {
                 Wax-Sealed Love Letters
               </h2>
               <p className="text-sm text-[#573846] leading-relaxed">
-                Write heartfelt letters on cotton stationery, seal them with digital wax, and share secret links. Connect your partner to keep every letter in your shared inbox.
+                Write a letter on cotton stationery, seal it with wax, and download it or share a link. Connect with your partner to send letters to your shared inbox.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-3 pt-1">
@@ -2308,6 +2426,8 @@ export default function LoveLetterPage() {
               </Link>
             </div>
           </motion.div>
+        ) : !inboxLoaded ? (
+          <p className="py-10 text-center text-sm text-[#573846]">Your letters could not be loaded. Use Try again to reconnect.</p>
         ) : lettersList.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -2374,15 +2494,14 @@ export default function LoveLetterPage() {
               <div className="space-y-3.5">
                 {/* Unopened / Sealed Heirloom Envelopes */}
                 {unread.map((l, i) => {
-                  const isLocked = Boolean(
-                    l.unseal_at && new Date(l.unseal_at) > new Date()
-                  );
+                  const isLocked = Boolean(l.locked);
                   const senderDisplay = formatLetterName(l.sender_name, "Your Partner");
 
                   return (
                     <motion.button
                       key={l.id}
                       type="button"
+                      disabled={isLocked}
                       onClick={() => !isLocked && handleUnseal(l)}
                       className={`w-full text-left group ${
                         isLocked ? "cursor-default opacity-85" : "cursor-pointer"
@@ -2445,9 +2564,7 @@ export default function LoveLetterPage() {
                   const titleName = isMine
                     ? `To ${formatLetterName(l.recipient_name, formatLetterName(partner?.display_name, "Your Partner"))}`
                     : `From ${formatLetterName(l.sender_name, "Your Partner")}`;
-                  const isFutureLocked = Boolean(
-                    l.unseal_at && new Date(l.unseal_at) > new Date()
-                  );
+                  const isFutureLocked = Boolean(l.locked || l.scheduled);
 
                   return (
                     <motion.button
@@ -2507,4 +2624,10 @@ export default function LoveLetterPage() {
       </main>
     </div>
   );
+}
+
+export default function LoveLetterPage() {
+  const { user, pair } = useAuth();
+  const pairId = pair?.status === "active" ? pair.id : "unpaired";
+  return <LoveLetterContent key={`${user?.id || "guest"}:${pairId}`} />;
 }

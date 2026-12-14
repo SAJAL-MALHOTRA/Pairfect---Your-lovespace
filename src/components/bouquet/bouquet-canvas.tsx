@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState, useMemo, useRef, useSyncExternalStore } from "react";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import {
   getFlowerById,
   getWrappingStyle,
@@ -72,6 +72,15 @@ function OrganicPetal({ tint = "#FDA4AF" }: { tint?: string }) {
   );
 }
 
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+const getReducedMotion = () => window.matchMedia(reducedMotionQuery).matches;
+const subscribeReducedMotion = (onChange: () => void) => {
+  const preference = window.matchMedia(reducedMotionQuery);
+  preference.addEventListener("change", onChange);
+  return () => preference.removeEventListener("change", onChange);
+};
+const getServerReducedMotion = () => true;
+
 export default function BouquetCanvas({
   flowers,
   wrappingId = "classic",
@@ -94,6 +103,10 @@ export default function BouquetCanvas({
   const [isUntying, setIsUntying] = useState(false);
   const [cardFocused, setCardFocused] = useState(false);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
+  const [motionPaused, setMotionPaused] = useState(false);
+  const prefersReducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, getServerReducedMotion);
+  const showMotionControl = atmosphereId !== "none" && !prefersReducedMotion;
+  const showDecorativeMotion = showMotionControl && !motionPaused;
   const containerRef = useRef<HTMLDivElement>(null);
 
   const wrap = getWrappingStyle(wrappingId);
@@ -119,14 +132,22 @@ export default function BouquetCanvas({
   const displayFrom = formatRecipient(fromName, "Always Yours");
 
   const handleOpenClick = () => {
-    setIsUntying(true);
-    playChimeSound();
-    setTimeout(() => {
+    const finishOpening = () => {
       setIsOpened(true);
       setCardFocused(true);
       setIsUntying(false);
-      celebrateBouquet();
       onUntie?.();
+    };
+
+    playChimeSound();
+    if (!showDecorativeMotion) {
+      finishOpening();
+      return;
+    }
+    setIsUntying(true);
+    setTimeout(() => {
+      finishOpening();
+      if (!getReducedMotion()) celebrateBouquet();
     }, 600);
   };
 
@@ -135,6 +156,7 @@ export default function BouquetCanvas({
     : ["#FDA4AF", "#FBCFE8", "#FB7185", "#FECDD3"];
 
   return (
+    <MotionConfig reducedMotion={showDecorativeMotion ? "user" : "always"}>
     <div
       ref={containerRef}
       className={`relative w-full max-w-[460px] aspect-[4/5] mx-auto select-none overflow-hidden rounded-3xl shadow-2xl transition-all duration-500 ${className}`}
@@ -144,8 +166,17 @@ export default function BouquetCanvas({
           : "linear-gradient(155deg, #FBF8F3 0%, #F6EDE2 58%, #EFE2D2 100%)",
       }}
     >
+      {showMotionControl && !isUntying && (
+        <button
+          type="button"
+          onClick={() => setMotionPaused(paused => !paused)}
+          className="absolute left-2 top-2 z-[55] rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-rose-900 shadow-sm focus-visible:outline-2 focus-visible:outline-rose-700"
+        >
+          {motionPaused ? "Resume motion" : "Pause motion"}
+        </button>
+      )}
       {/* Untying Golden Sparkle Burst */}
-      {isUntying && (
+      {isUntying && showDecorativeMotion && (
         <div className="absolute inset-0 z-40 pointer-events-none flex items-center justify-center">
           {Array.from({ length: 18 }).map((_, i) => (
             <motion.div
@@ -165,7 +196,7 @@ export default function BouquetCanvas({
       )}
 
       {/* Atmosphere Particles: Organic Fluttering Rose Petals (3D aerodynamic sway) */}
-      {atmosphereId === "petals" && (
+      {showDecorativeMotion && atmosphereId === "petals" && (
         <div
           className="absolute inset-0 pointer-events-none z-30 overflow-hidden"
           style={{ perspective: "600px" }}
@@ -204,7 +235,7 @@ export default function BouquetCanvas({
       )}
 
       {/* Atmosphere Particles: Golden Stardust */}
-      {atmosphereId === "sparkles" && (
+      {showDecorativeMotion && atmosphereId === "sparkles" && (
         <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
           {Array.from({ length: 10 }).map((_, i) => (
             <motion.div
@@ -232,7 +263,7 @@ export default function BouquetCanvas({
       )}
 
       {/* Atmosphere Particles: Tender Hearts */}
-      {atmosphereId === "hearts" && (
+      {showDecorativeMotion && atmosphereId === "hearts" && (
         <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
           {Array.from({ length: 7 }).map((_, i) => (
             <motion.div
@@ -398,18 +429,18 @@ export default function BouquetCanvas({
                   onPositionsChange(updated);
                 }
               }}
-              initial={{ scale: 0.45, opacity: 0, rotate: Number((baseRotate - 8).toFixed(2)) }}
+              initial={false}
               animate={
                 isBeingDragged
                   ? { scale: p.scale * 1.1, opacity: 1 }
                   : {
                       scale: p.scale,
                       opacity: 1,
-                      rotate: [
+                      rotate: showDecorativeMotion ? [
                         Number((baseRotate - swayAmp).toFixed(2)),
                         Number((baseRotate + swayAmp).toFixed(2)),
                         Number((baseRotate - swayAmp).toFixed(2)),
-                      ],
+                      ] : baseRotate,
                     }
               }
               whileHover={{
@@ -417,14 +448,14 @@ export default function BouquetCanvas({
                 transition: { type: "spring", stiffness: 360, damping: 22 },
               }}
               transition={{
-                scale: { type: "spring", stiffness: 280, damping: 22, delay: idx * 0.045 },
-                opacity: { duration: 0.35, delay: idx * 0.045 },
-                rotate: {
+                scale: showDecorativeMotion ? { type: "spring", stiffness: 280, damping: 22, delay: idx * 0.045 } : { duration: 0 },
+                opacity: { duration: showDecorativeMotion ? 0.35 : 0 },
+                rotate: showDecorativeMotion ? {
                   duration: 4.4 + (idx % 4) * 0.65,
                   repeat: Infinity,
                   ease: "easeInOut",
                   delay: idx * 0.25,
-                },
+                } : { duration: 0 },
               }}
             >
               <img
@@ -650,5 +681,6 @@ export default function BouquetCanvas({
         )}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

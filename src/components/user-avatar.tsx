@@ -151,7 +151,8 @@ export function UserAvatar({
             config={{ ...DEFAULT_AVATAR_CONFIG, ...resolved.config }}
             pose="profile"
             noBackground
-            className="w-full h-full scale-[1.28] origin-center"
+            viewBox="39 21 202 214"
+            className="w-full h-full"
             aria-hidden="true"
           />
         </span>

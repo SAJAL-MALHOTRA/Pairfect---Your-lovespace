@@ -4,13 +4,12 @@
  * Renders parchment paper, calligraphy/handwritten typography,
  * botanical sprigs, and wax seal into a downloadable keepsake PNG.
  * 
- * Zero em-dash constraint enforced.
  */
 
 export interface ExportLetterOptions {
   recipientName: string;
   senderName: string;
-  content: Array<{ type: string; value?: string }>;
+  content: Array<{ type: string; value?: string; giphy_id?: string; media_url?: string }>;
   envelopeStyle?: string;
   dateStr?: string;
 }
@@ -29,12 +28,60 @@ export async function exportLetterToPNG(
 
   const canvas = document.createElement("canvas");
   const width = 1200;
-  const height = 1600;
+  let height = 1600;
   canvas.width = width;
   canvas.height = height;
 
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) throw new Error("Your browser could not create the letter image.");
+  await document.fonts.ready;
+  type LayoutItem = { type: "text"; value: string; y: number } | { type: "image"; image: HTMLImageElement; width: number; height: number; y: number };
+  const layout: LayoutItem[] = [];
+  let currentY = 310;
+  ctx.font = "30px Georgia, serif";
+  for (const block of content) {
+    if (block.type === "text" && block.value?.trim()) {
+      for (const paragraph of block.value.split("\n")) {
+        let line = "";
+        for (const character of Array.from(paragraph)) {
+          if (line && ctx.measureText(line + character).width > width - 220) {
+            layout.push({ type: "text", value: line, y: currentY }); currentY += 42; line = "";
+          }
+          line += character;
+        }
+        layout.push({ type: "text", value: line, y: currentY }); currentY += 42;
+      }
+      currentY += 16;
+    } else if (block.type === "cat") {
+      let url = block.media_url;
+      if (block.giphy_id) {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch(`/api/giphy/resolve?id=${encodeURIComponent(block.giphy_id)}`, { signal: controller.signal });
+          const data = await response.json();
+          if (!response.ok || !data.url) throw new Error("Sticker unavailable");
+          url = data.url;
+        } catch { throw new Error("A sticker could not be loaded. Try exporting again."); }
+        finally { window.clearTimeout(timer); }
+      }
+      if (!url || !url.startsWith("https://")) throw new Error("This letter contains an unavailable attachment.");
+      const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image(); image.crossOrigin = "anonymous";
+        const timer = window.setTimeout(() => { image.src = ""; reject(new Error("A sticker took too long to load. Please try exporting again.")); }, 15000);
+        image.onload = () => { window.clearTimeout(timer); resolve(image); };
+        image.onerror = () => { window.clearTimeout(timer); reject(new Error("A sticker could not be included in the image. Please try again.")); };
+        image.src = url;
+      });
+      const scale = Math.min(420 / image.naturalWidth, 300 / image.naturalHeight, 1);
+      layout.push({ type: "image", image, width: image.naturalWidth * scale, height: image.naturalHeight * scale, y: currentY });
+      currentY += image.naturalHeight * scale + 28;
+    }
+  }
+  if (!layout.length) throw new Error("Write a letter or add a sticker before downloading.");
+  height = Math.max(1600, Math.ceil(currentY + 430));
+  if (height > 30000) throw new Error("This letter is too long to export as one image. Download a shorter version.");
+  canvas.height = height;
 
   // Color schemes based on envelope style
   let bgColors = ["#FFFDF5", "#FAF4E8", "#F5ECE0"];
@@ -111,51 +158,14 @@ export async function exportLetterToPNG(
   ctx.fillStyle = textColor;
   ctx.textAlign = "left";
   ctx.font = "italic bold 44px Georgia, serif";
-  ctx.fillText(`Dearest ${recipientName || "My Love"},`, 110, 220);
+  ctx.fillText(`Dearest ${recipientName || "My Love"},`, 110, 220, width - 220);
 
-  // 5. Letter Text Content
-  const textBlocks = content
-    .filter((b) => b.type === "text" && b.value && b.value.trim())
-    .map((b) => b.value || "");
-
-  const fullText = textBlocks.length > 0 ? textBlocks.join("\n\n") : "You hold a special place in my heart.";
-
+  // Render the complete measured content, including a still frame of each sticker.
   ctx.font = "30px Georgia, serif";
   ctx.fillStyle = textColor;
-
-  // Text wrapper
-  const maxWidth = width - 220;
-  const lineHeight = 42;
-  let currentY = 310;
-
-  const paragraphs = fullText.split("\n");
-  for (const paragraph of paragraphs) {
-    if (paragraph.trim() === "") {
-      currentY += lineHeight * 0.7;
-      continue;
-    }
-
-    const words = paragraph.split(" ");
-    let line = "";
-
-    for (let n = 0; n < words.length; n++) {
-      const testLine = line + words[n] + " ";
-      const metrics = ctx.measureText(testLine);
-      const testWidth = metrics.width;
-      if (testWidth > maxWidth && n > 0) {
-        ctx.fillText(line, 110, currentY);
-        line = words[n] + " ";
-        currentY += lineHeight;
-        if (currentY > height - 320) break;
-      } else {
-        line = testLine;
-      }
-    }
-    if (line && currentY <= height - 320) {
-      ctx.fillText(line, 110, currentY);
-      currentY += lineHeight * 1.3;
-    }
-    if (currentY > height - 320) break;
+  for (const item of layout) {
+    if (item.type === "text") ctx.fillText(item.value, 110, item.y);
+    else ctx.drawImage(item.image, (width - item.width) / 2, item.y, item.width, item.height);
   }
 
   // 6. Signature
@@ -167,7 +177,7 @@ export async function exportLetterToPNG(
 
   ctx.font = "italic bold 46px Georgia, serif";
   ctx.fillStyle = textColor;
-  ctx.fillText(senderName || "Always Yours", width - 110, signY + 60);
+  ctx.fillText(senderName || "Always Yours", width - 110, signY + 60, width - 220);
 
   // 7. Wax Seal Emblem (Bottom Left)
   const sealX = 180;
@@ -202,13 +212,13 @@ export async function exportLetterToPNG(
   ctx.fillStyle = inkMid;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("pairfect.site · Forever sealed in your heart", width / 2, height - 60);
+  ctx.fillText("Pairfect.site · Forever sealed in your heart", width / 2, height - 60);
 
   // 9. Export image download
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png")
   );
-  if (!blob) return;
+  if (!blob) throw new Error("Your browser could not export this letter.");
 
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -220,5 +230,5 @@ export async function exportLetterToPNG(
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

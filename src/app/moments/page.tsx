@@ -108,7 +108,7 @@ export default function MomentsPage() {
 
         if (lettersRes.data) {
           lettersRes.data.forEach((l: any) => {
-            const date = new Date(l.created_at).getTime();
+            const date = new Date(l.sent_at).getTime();
             unified.push({
               id: `l_${l.id}`,
               type: "letter",

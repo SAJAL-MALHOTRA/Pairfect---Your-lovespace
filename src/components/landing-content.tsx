@@ -538,6 +538,7 @@ function HeroLoveOrbitGraphic() {
    ════════════════════════════════════════════════════════════════════════ */
 interface ActivityCardData {
   id: string;
+  href: string;
   badge?: string;
   badgeColor?: string;
   title: string;
@@ -564,6 +565,7 @@ function ActivitiesCarousel() {
     // 1. How Well Do You Know Me? (Love Match)
     {
       id: "love-match",
+      href: "/play/love-match",
       badge: "HOW WELL DO YOU KNOW ME?",
       badgeColor: "bg-pink-100 text-pink-700 border-pink-200",
       title: "How Well Do You Know Me?",
@@ -650,16 +652,18 @@ function ActivitiesCarousel() {
     // 2. Virtual Studio Photobooth (Actual 35mm Strip Preview)
     {
       id: "virtual-photobooth",
+      href: "/photo-booth",
       badge: "SYNCHRONIZED PHOTOBOOTH",
       badgeColor: "bg-rose-100 text-rose-700 border-rose-200",
       title: "Virtual Studio Photobooth",
-      description: "One countdown takes the photo on both your phones, framing your shots in authentic 35mm 4-cut filmstrips.",
+      description: "Take three photos with one camera or capture a shared strip from two devices.",
       screenContent: <PhotoboothStripPreview />,
     },
 
     // 3. IQ Duel (Matches real /iq-duel UI)
     {
       id: "iq-duel",
+      href: "/iq-duel",
       badge: "LIVE QUIZ DUEL",
       badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
       title: "IQ Duel",
@@ -670,6 +674,7 @@ function ActivitiesCarousel() {
     // 4. Botanical Floral Studio (Actual BouquetCanvas)
     {
       id: "botanical-studio",
+      href: "/bouquet",
       badge: "BOTANICAL FLORAL STUDIO",
       badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
       title: "Botanical Floral Studio",
@@ -680,6 +685,7 @@ function ActivitiesCarousel() {
     // 5. Wax-Sealed Love Letters (Actual Envelope-to-Letter Transition)
     {
       id: "love-letters",
+      href: "/love-letter",
       badge: "TIMELESS ROMANCE",
       badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
       title: "Wax-Sealed Love Letters",
@@ -690,6 +696,7 @@ function ActivitiesCarousel() {
     // 6. Mixtape Studio & Cassette Player (Actual CassetteShell + J-Card)
     {
       id: "spotify-mixtape",
+      href: "/mixtape",
       badge: "ANALOG MIXTAPE",
       badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
       title: "Mixtape Studio",
@@ -700,6 +707,7 @@ function ActivitiesCarousel() {
     // 7. Between the Lines (Futuristic AI Vibe Judge Arbiter)
     {
       id: "between-the-lines",
+      href: "/vibe-judge",
       badge: "AI ARBITER",
       badgeColor: "bg-stone-900 text-rose-200 border-stone-700",
       title: "Between the Lines",
@@ -710,6 +718,7 @@ function ActivitiesCarousel() {
     // 8. Gratitude Jar
     {
       id: "gratitude-jar",
+      href: "/gratitude-jar",
       badge: "DAILY RITUAL",
       badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
       title: "Gratitude Jar",
@@ -720,6 +729,7 @@ function ActivitiesCarousel() {
     // 9. Daily Mood Sanctuary & Distance Compass
     {
       id: "daily-sanctuary",
+      href: "/checkin",
       badge: "DISTANCE COMPASS",
       badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
       title: "Daily Mood Sanctuary",
@@ -740,7 +750,7 @@ function ActivitiesCarousel() {
             </span>
           </h2>
           <p className="text-sm sm:text-base font-sans text-stone-600 leading-relaxed">
-            Real screens from our games and studios. Open a private room, send your partner the 4-digit code, and experience your dates in real-time.
+            Try a preview, then open the activity. Link with your partner to use your shared space.
           </p>
         </div>
 
@@ -795,6 +805,9 @@ function ActivitiesCarousel() {
               <p className="text-xs font-sans text-stone-600 leading-relaxed">
                 {act.description}
               </p>
+              <Link href={act.href} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-rose-800 underline-offset-4 hover:underline" aria-label={`Open ${act.title}`}>
+                Open activity <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
+              </Link>
             </div>
           </div>
         ))}
@@ -1032,7 +1045,7 @@ function FreshOutOfTheBoothClothesline() {
           <h2 className="text-3xl sm:text-5xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
             Capture your moments in{" "}
             <span className="bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] bg-clip-text text-transparent">
-              four-cut filmstrips
+              keepsake filmstrips
             </span>
             .
           </h2>
@@ -1180,7 +1193,7 @@ function PrivateSanctuarySection() {
             </Link>
             <p className="text-[11px] font-mono text-stone-500 flex items-center gap-1.5">
               <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className="text-rose-500" />
-              Private 4-digit room code
+              Private partner invitation
             </p>
           </div>
         </div>
@@ -1198,15 +1211,15 @@ function FaqSection() {
   const faqs = [
     {
       q: "What games and activities can we experience on Pairfect?",
-      a: "Pairfect features a rich suite of live shared activities: the synchronized 4-cut online photobooth, Botanical Floral Studio, Wax-Sealed Love Letters, IQ Duel, Between the Lines courtroom, Gratitude Jar, Mixtape Studio, Daily Mood Sanctuary, Love Roulette, Collaborative Canvas, Love Match, Riddle Night, and more. All activities run live in your private room at the exact same moment, so you are playing together in real-time, not texting back and forth.",
+      a: "Take pictures together in the photobooth, play games like Love Match and IQ Duel, or leave your partner a letter, voice note, or digital bouquet to open later.",
     },
     {
       q: "Is Pairfect free to play together?",
-      a: "Yes, core activities, live games, and the online photobooth are free to enjoy together. We offer a Plus membership for couples who want unlimited high-definition photo downloads, custom sticker packs, and exclusive date themes.",
+      a: "The photobooth and photo strip downloads are free. Some other activities have free limits. A Plus pass covers both partners and includes scheduled love letters.",
     },
     {
       q: "How does a real-time online date work?",
-      a: "One partner creates a room and receives a private 4-digit code. Share the code or invite link with your partner. The instant they join, both your screens connect in real-time: you can see each other's live poses, drawing strokes, answers, and quiz choices as they happen.",
+      a: "Create your shared space and send your partner the full invitation link. Once linked, choose an activity together. The photobooth and some games have their own room invitations.",
     },
     {
       q: "Do we need to install an app from an app store?",
@@ -1307,15 +1320,15 @@ export default function LandingContent() {
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="hidden sm:inline-flex items-center text-xs font-mono font-bold text-stone-600 hover:text-stone-900 px-3 py-1.5 transition-colors"
+              className="inline-flex shrink-0 items-center whitespace-nowrap text-xs font-semibold text-stone-700 hover:text-stone-900 py-2 transition-colors"
             >
               Sign In
             </Link>
             <Link
               href="/play"
-              className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <span>Browse activities</span>
+              <span><span className="hidden sm:inline">Browse </span>Activities</span>
               <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
             </Link>
           </div>
@@ -1351,7 +1364,7 @@ export default function LandingContent() {
                 {/* Live Partner Cursor 1: "You" (Rose/Pink) with Expanding Heart Ripples */}
                 <HeroLiveCursor
                   name="You"
-                  label="Online ♡"
+                  label="Preview"
                   color="#FF5E8E"
                   textColor="text-rose-700"
                   bgColor="bg-white/95"
@@ -1391,7 +1404,7 @@ export default function LandingContent() {
                 {/* Live Partner Cursor 2: "Partner" (Sky Blue) with Expanding Heart Ripples */}
                 <HeroLiveCursor
                   name="Partner"
-                  label="Connected ♡"
+                  label="Preview"
                   color="#4F86F7"
                   textColor="text-sky-700"
                   bgColor="bg-white/95"

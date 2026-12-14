@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:whisper": "node --test src/scripts/test-whisper-api.mjs",
+    "test:letters": "node --test src/scripts/test-love-letters-api.mjs",
     "validate-seo": "npx tsx scripts/validate-seo.mjs"
   },
   "dependencies": {
