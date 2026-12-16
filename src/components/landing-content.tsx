@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { PikaIcon } from "@pikaicons/react";
@@ -23,6 +23,7 @@ import { BorderBeam } from "border-beam";
 import {
   motion,
   AnimatePresence,
+  MotionConfig,
   useMotionValue,
   useSpring,
   useTransform,
@@ -40,7 +41,9 @@ import {
   RealMixtapePreview,
 } from "@/components/landing/activity-previews";
 
-/* Audio Sound Effects Engine */
+/* Audio Sound Effects Engine (lazy singleton prevents AudioContext exhaustion) */
+let sharedAudioCtx: AudioContext | null = null;
+
 function playTactileSound(
   type: "tap" | "paper" | "click" | "pop" | "shutter" | "spin" | "chime" = "tap",
   enabled: boolean = true
@@ -48,7 +51,14 @@ function playTactileSound(
   if (!enabled || typeof window === "undefined") return;
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new AudioCtx();
+    if (!AudioCtx) return;
+    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+      sharedAudioCtx = new AudioCtx();
+    }
+    const ctx = sharedAudioCtx;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -220,6 +230,13 @@ function HeroLiveCursor({
 function HeroPhotoboothDispenser() {
   const [ejectKey, setEjectKey] = useState(0);
   const [isFlashing, setIsFlashing] = useState(false);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
 
   const photos = [
     { src: "/booth/couple-heart.jpg", alt: "Heart hands photobooth pose" },
@@ -231,7 +248,8 @@ function HeroPhotoboothDispenser() {
   const triggerEject = () => {
     setIsFlashing(true);
     playTactileSound("shutter");
-    setTimeout(() => {
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = setTimeout(() => {
       setIsFlashing(false);
       playTactileSound("paper");
     }, 240);
@@ -241,9 +259,11 @@ function HeroPhotoboothDispenser() {
   return (
     <div className="relative flex flex-col items-center">
       {/* 3D Vintage Camera Kiosk Dispenser */}
-      <div
+      <button
+        type="button"
         onClick={triggerEject}
-        className="w-48 sm:w-52 bg-[#FFFDF9] rounded-3xl border-2 border-stone-200 shadow-xl p-3 relative z-20 flex flex-col items-center cursor-pointer transition-transform duration-200 hover:scale-102 active:scale-98"
+        aria-label="Snap and print a sample photo strip"
+        className="w-48 sm:w-52 bg-[#FFFDF9] rounded-3xl border-2 border-stone-200 shadow-xl p-3 relative z-20 flex flex-col items-center cursor-pointer transition-transform duration-200 hover:scale-102 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5E8E] focus-visible:ring-offset-2"
         title="Click camera to snap and re-print strip!"
       >
         {/* Top ambient lights */}
@@ -293,7 +313,7 @@ function HeroPhotoboothDispenser() {
             <div className="w-28 h-0.5 bg-black rounded-full" />
           </div>
         </div>
-      </div>
+      </button>
 
       {/* Emerging 4-Cut Vertical Photo Strip with Mechanical Spring Physics */}
       <motion.div
@@ -423,9 +443,35 @@ function HeroLoveOrbitGraphic() {
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full max-w-[500px] min-h-[460px] mx-auto flex items-center justify-center py-6 select-none"
+      className="relative w-full max-w-[500px] sm:min-h-[460px] mx-auto flex flex-col items-center justify-center py-4 sm:py-6 select-none"
       style={{ perspective: 1200 }}
     >
+      {/* Mobile (< sm): Compact non-overlapping partner pills above the camera */}
+      <div className="grid grid-cols-2 gap-2.5 w-full max-w-[340px] mb-5 sm:hidden">
+        <div className="flex items-center gap-2 p-2 rounded-2xl bg-white/95 border border-stone-200 shadow-sm">
+          <div className="relative w-9 h-9 rounded-full border-2 border-white shadow-xs overflow-hidden bg-rose-100 ring-2 ring-emerald-400/60 shrink-0">
+            <Image src="/booth/couple-peace.jpg" alt="You" fill className="object-cover" sizes="36px" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-mono font-bold text-stone-900 truncate">Jakarta</p>
+            <p className="text-[10px] font-mono text-stone-500 inline-flex items-center gap-1 tabular-nums">
+              11:24 PM <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 p-2 rounded-2xl bg-white/95 border border-stone-200 shadow-sm">
+          <div className="relative w-9 h-9 rounded-full border-2 border-white shadow-xs overflow-hidden bg-sky-100 ring-2 ring-rose-400/60 shrink-0">
+            <Image src="/booth/couple-heart.jpg" alt="Partner" fill className="object-cover" sizes="36px" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-mono font-bold text-stone-900 truncate">Calgary</p>
+            <p className="text-[10px] font-mono text-stone-500 inline-flex items-center gap-1 tabular-nums">
+              9:24 AM <PikaIcon icon={SunDuoStrokeIcon} size={10} className="text-amber-500" />
+            </p>
+          </div>
+        </div>
+      </div>
+
       <motion.div
         style={{
           rotateX,
@@ -439,7 +485,8 @@ function HeroLoveOrbitGraphic() {
 
         {/* Delicate Connecting Love Arc across timezones */}
         <svg
-          className="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"
+          aria-hidden="true"
+          className="hidden sm:block absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"
           viewBox="0 0 460 380"
         >
           <defs>
@@ -465,7 +512,7 @@ function HeroLoveOrbitGraphic() {
           style={{ transform: "translateZ(45px)" }}
           className="absolute -top-10 sm:-top-12 z-25 pointer-events-none hidden sm:block"
         >
-          <HeartBeansAirplaneMascot className="w-24 h-16 drop-shadow-md" />
+          <HeartBeansAirplaneMascot className="w-24 h-16 drop-shadow-md" interactive={false} />
         </div>
 
         {/* Avatar Pod 1: Jakarta Partner (Bottom Left) */}
@@ -474,7 +521,7 @@ function HeroLoveOrbitGraphic() {
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.3, duration: 0.5 }}
           style={{ transform: "translateZ(55px)" }}
-          className="absolute bottom-2 left-1 sm:left-2 z-30 flex flex-col items-center group cursor-pointer"
+          className="hidden sm:flex absolute bottom-2 left-2 z-30 flex-col items-center"
         >
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full border-3 border-white shadow-xl overflow-hidden bg-rose-100 ring-2 ring-emerald-400/60">
             <Image
@@ -502,7 +549,7 @@ function HeroLoveOrbitGraphic() {
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.4, duration: 0.5 }}
           style={{ transform: "translateZ(55px)" }}
-          className="absolute top-2 right-1 sm:right-2 z-30 flex flex-col items-center group cursor-pointer"
+          className="hidden sm:flex absolute top-2 right-2 z-30 flex-col items-center"
         >
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full border-3 border-white shadow-xl overflow-hidden bg-sky-100 ring-2 ring-rose-400/60">
             <Image
@@ -536,6 +583,127 @@ function HeroLoveOrbitGraphic() {
 /* ════════════════════════════════════════════════════════════════════════
    3. CURATED ACTIVITIES CAROUSEL SECTION (10 GENUINE PAIRFECT FEATURES)
    ════════════════════════════════════════════════════════════════════════ */
+const LOVE_MATCH_DEMO_ROUNDS = [
+  {
+    round: "ROUND 1 OF 3",
+    question: "What's something small of yours they wish they had with them?",
+    realAnswer: "your grey hoodie",
+    partnerGuess: "my grey hoodie (they stole it anyway)",
+    points: "1 point of 1 so far",
+  },
+  {
+    round: "ROUND 2 OF 3",
+    question: "Who falls asleep first during late-night movie calls?",
+    realAnswer: "me, before the opening credits end",
+    partnerGuess: "definitely you within 10 minutes",
+    points: "2 points of 2 so far",
+  },
+  {
+    round: "ROUND 3 OF 3",
+    question: "First thing you want to do next time you meet?",
+    realAnswer: "midnight iced coffee & a long drive",
+    partnerGuess: "late-night coffee run together",
+    points: "3 of 3 synced!",
+  },
+];
+
+function LoveMatchCardScreen() {
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [reaction, setReaction] = useState<{ emoji: string; count: number } | null>(null);
+  const current = LOVE_MATCH_DEMO_ROUNDS[roundIdx];
+
+  return (
+    <div className="h-full flex flex-col justify-between p-3.5 bg-white text-stone-900 font-sans text-xs select-none relative overflow-hidden">
+      {/* Top Score Bar */}
+      <div className="flex items-center justify-between text-[10px] font-mono">
+        <span className="px-2.5 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-bold flex items-center gap-1.5 shadow-2xs">
+          <span>You</span>
+          <span className="w-3.5 h-3.5 rounded-full bg-[#FF5E8E] text-white flex items-center justify-center text-[8px] font-black tabular-nums">
+            {roundIdx + 1}
+          </span>
+        </span>
+        <span className="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 font-bold flex items-center gap-1.5 shadow-2xs">
+          <span className="w-3.5 h-3.5 rounded-full bg-[#4F86F7] text-white flex items-center justify-center text-[8px] font-black tabular-nums">
+            {roundIdx + 1}
+          </span>
+          <span>Partner</span>
+        </span>
+      </div>
+
+      <div className="my-auto space-y-2 text-center">
+        <p className="text-[9px] font-mono font-bold text-stone-500 uppercase tracking-widest">
+          {current.round}
+        </p>
+        <p className="font-heading font-black text-xs text-stone-900 leading-snug px-1">
+          {current.question}
+        </p>
+
+        <div className="pt-0.5">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white font-mono text-[10px] font-black shadow-xs">
+            <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={12} />
+            Matched!
+          </span>
+        </div>
+
+        {/* Answer Cards */}
+        <div className="space-y-2 pt-1 text-left">
+          <div className="p-2.5 rounded-xl border-2 border-pink-300 bg-white shadow-2xs relative">
+            <span className="text-[8px] font-mono font-bold text-stone-500 uppercase tracking-wider block">
+              THEIR REAL ANSWER
+            </span>
+            <p className="font-heading font-black text-xs text-stone-900">
+              {current.realAnswer}
+            </p>
+            <CuteCursor name="You" color="pink" className="absolute -bottom-2.5 left-6 z-10" />
+          </div>
+
+          <div className="p-2.5 rounded-xl border-2 border-sky-300 bg-white shadow-2xs relative">
+            <span className="text-[8px] font-mono font-bold text-stone-500 uppercase tracking-wider block">
+              PARTNER&apos;S GUESS
+            </span>
+            <p className="font-sans font-medium text-xs text-stone-800">
+              {current.partnerGuess}
+            </p>
+            <CuteCursor name="Partner" color="blue" className="absolute -bottom-2.5 right-6 z-10" />
+          </div>
+        </div>
+
+        <div className="pt-1.5 flex items-center justify-between text-[9px] font-mono text-stone-500 px-1">
+          <span>{reaction ? `${reaction.emoji} ×${reaction.count} reacted` : `💕 ${current.points}`}</span>
+          <button
+            type="button"
+            onClick={() => setRoundIdx((prev) => (prev + 1) % LOVE_MATCH_DEMO_ROUNDS.length)}
+            className="px-3 py-1 rounded-lg bg-stone-900 text-white font-mono font-bold text-[9px] shadow-xs hover:bg-stone-800 active:scale-95 transition-transform cursor-pointer"
+          >
+            next ▷
+          </button>
+        </div>
+      </div>
+
+      {/* Interactive Emoji Reaction Bar */}
+      <div className="pt-2 border-t border-stone-100 flex items-center justify-around text-base">
+        {["😂", "😍", "🥺", "😡", "😭", "🔥"].map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            aria-label={`React ${emoji}`}
+            onClick={() =>
+              setReaction((prev) =>
+                prev && prev.emoji === emoji
+                  ? { emoji, count: prev.count + 1 }
+                  : { emoji, count: 1 }
+              )
+            }
+            className="hover:scale-125 active:scale-95 transition-transform cursor-pointer p-0.5"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface ActivityCardData {
   id: string;
   href: string;
@@ -570,83 +738,7 @@ function ActivitiesCarousel() {
       badgeColor: "bg-pink-100 text-pink-700 border-pink-200",
       title: "How Well Do You Know Me?",
       description: "Answer intimate couple prompts simultaneously. Compare your real thoughts with your partner's guess and celebrate every match.",
-      screenContent: (
-        <div className="h-full flex flex-col justify-between p-3.5 bg-white text-stone-900 font-sans text-xs select-none relative overflow-hidden">
-          {/* Top Score Bar */}
-          <div className="flex items-center justify-between text-[10px] font-mono">
-            <span className="px-2.5 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-bold flex items-center gap-1.5 shadow-2xs">
-              <span>You</span>
-              <span className="w-3.5 h-3.5 rounded-full bg-[#FF5E8E] text-white flex items-center justify-center text-[8px] font-black">
-                0
-              </span>
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 font-bold flex items-center gap-1.5 shadow-2xs">
-              <span className="w-3.5 h-3.5 rounded-full bg-[#4F86F7] text-white flex items-center justify-center text-[8px] font-black">
-                1
-              </span>
-              <span>Partner</span>
-            </span>
-          </div>
-
-          <div className="my-auto space-y-2 text-center">
-            <p className="text-[9px] font-mono font-bold text-stone-400 uppercase tracking-widest">
-              ROUND 1 OF 6
-            </p>
-            <h4 className="font-heading font-black text-xs text-stone-900 leading-snug px-1">
-              What&apos;s something small of yours she wishes she had with her?
-            </h4>
-
-            <div className="pt-0.5">
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white font-mono text-[10px] font-black shadow-xs">
-                <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={12} />
-                Matched!
-              </span>
-            </div>
-
-            {/* Answer Cards */}
-            <div className="space-y-2 pt-1 text-left">
-              <div className="p-2.5 rounded-xl border-2 border-pink-300 bg-white shadow-2xs relative">
-                <span className="text-[8px] font-mono font-bold text-stone-400 uppercase tracking-wider block">
-                  HER REAL ANSWER
-                </span>
-                <p className="font-heading font-black text-xs text-stone-900">
-                  your grey hoodie
-                </p>
-                <CuteCursor name="You" color="pink" className="absolute -bottom-2.5 left-6 z-10" />
-              </div>
-
-              <div className="p-2.5 rounded-xl border-2 border-sky-300 bg-white shadow-2xs relative">
-                <span className="text-[8px] font-mono font-bold text-stone-400 uppercase tracking-wider block">
-                  PARTNER&apos;S GUESS
-                </span>
-                <p className="font-sans font-medium text-xs text-stone-800">
-                  my grey hoodie (she stole it anyway)
-                </p>
-                <CuteCursor name="Partner" color="blue" className="absolute -bottom-2.5 right-6 z-10" />
-              </div>
-            </div>
-
-            <div className="pt-1.5 flex items-center justify-between text-[9px] font-mono text-stone-500 px-1">
-              <span>💕 1 point of 1 so far</span>
-              <button
-                type="button"
-                className="px-3 py-1 rounded-lg bg-stone-900 text-white font-mono font-bold text-[9px] shadow-xs hover:bg-stone-800"
-              >
-                next ▷
-              </button>
-            </div>
-          </div>
-
-          {/* Emoji Reaction Bar */}
-          <div className="pt-2 border-t border-stone-100 flex items-center justify-around text-base">
-            {["😂", "😍", "🥺", "😡", "😭", "🔥"].map((emoji, i) => (
-              <span key={i} className="hover:scale-125 transition-transform cursor-pointer">
-                {emoji}
-              </span>
-            ))}
-          </div>
-        </div>
-      ),
+      screenContent: <LoveMatchCardScreen />,
     },
 
     // 2. Virtual Studio Photobooth (Actual 35mm Strip Preview)
@@ -739,7 +831,7 @@ function ActivitiesCarousel() {
   ];
 
   return (
-    <section id="activities" className="py-20 px-4 sm:px-6 max-w-[1360px] mx-auto select-none space-y-10 relative">
+    <section id="activities" className="w-full min-w-0 py-20 px-4 sm:px-6 max-w-[1360px] mx-auto space-y-10 relative">
       {/* Section Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
         <div className="space-y-3 max-w-2xl">
@@ -1083,7 +1175,7 @@ function FreshOutOfTheBoothClothesline() {
               <button
                 type="button"
                 onClick={() => scrollMobileRail(-1)}
-                className="w-9 h-9 rounded-full border border-stone-300 bg-white active:scale-95 flex items-center justify-center text-stone-700 shadow-2xs"
+                className="w-11 h-11 rounded-full border border-stone-300 bg-white active:scale-95 flex items-center justify-center text-stone-700 shadow-2xs"
                 aria-label="Previous photostrip"
               >
                 <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={16} />
@@ -1091,7 +1183,7 @@ function FreshOutOfTheBoothClothesline() {
               <button
                 type="button"
                 onClick={() => scrollMobileRail(1)}
-                className="w-9 h-9 rounded-full border border-stone-300 bg-white active:scale-95 flex items-center justify-center text-stone-700 shadow-2xs"
+                className="w-11 h-11 rounded-full border border-stone-300 bg-white active:scale-95 flex items-center justify-center text-stone-700 shadow-2xs"
                 aria-label="Next photostrip"
               >
                 <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} />
@@ -1153,7 +1245,7 @@ function FreshOutOfTheBoothClothesline() {
    ════════════════════════════════════════════════════════════════════════ */
 function PrivateSanctuarySection() {
   return (
-    <section className="py-14 px-4 sm:px-6 max-w-[1100px] mx-auto select-none">
+    <section className="w-full min-w-0 py-14 px-4 sm:px-6 max-w-[1100px] mx-auto">
       <BorderBeam
         size="md"
         colorVariant="candy"
@@ -1170,13 +1262,13 @@ function PrivateSanctuarySection() {
               interactive
             />
             <div className="space-y-2.5">
-              <h3 className="text-2xl sm:text-4xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
+              <h2 className="text-2xl sm:text-4xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
                 Just the two of you,{" "}
                 <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
                   no third wheels
                 </span>
                 .
-              </h3>
+              </h2>
               <p className="text-xs sm:text-sm font-sans text-stone-600 leading-relaxed">
                 Invite-only rooms, end-to-end encrypted letters and whispers, zero public feeds, and zero ads. Your relationship belongs to you, not an algorithm.
               </p>
@@ -1228,7 +1320,7 @@ function FaqSection() {
   ];
 
   return (
-    <section id="faq" className="py-20 px-4 sm:px-6 max-w-[880px] mx-auto select-none space-y-10">
+    <section id="faq" className="w-full min-w-0 py-20 px-4 sm:px-6 max-w-[880px] mx-auto space-y-10">
       <h2 className="text-3xl sm:text-5xl font-heading font-black text-stone-900 tracking-tight">
         Questions couples ask.
       </h2>
@@ -1240,8 +1332,10 @@ function FaqSection() {
             <div key={idx} className="py-5">
               <button
                 type="button"
+                aria-expanded={isOpen}
+                aria-controls={`faq-panel-${idx}`}
                 onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="w-full flex items-center justify-between text-left group cursor-pointer"
+                className="w-full min-h-[44px] flex items-center justify-between text-left group cursor-pointer"
               >
                 <span className="font-heading font-bold text-base sm:text-lg text-stone-900 group-hover:text-rose-600 transition-colors">
                   {faq.q}
@@ -1256,6 +1350,7 @@ function FaqSection() {
               <AnimatePresence>
                 {isOpen && (
                   <motion.div
+                    id={`faq-panel-${idx}`}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
@@ -1280,7 +1375,10 @@ function FaqSection() {
    8. MAIN EXPORT: LANDING CONTENT COMPONENT
    ════════════════════════════════════════════════════════════════════════ */
 export default function LandingContent() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative min-h-screen flex flex-col overflow-x-hidden bg-white text-stone-900 font-sans selection:bg-rose-100 selection:text-rose-900">
 
       {/* Clean White Sticky Navbar */}
@@ -1331,10 +1429,50 @@ export default function LandingContent() {
               <span><span className="hidden sm:inline">Browse </span>Activities</span>
               <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="lg:hidden w-10 h-10 rounded-xl border border-stone-200 bg-white text-stone-800 flex items-center justify-center cursor-pointer shrink-0"
+            >
+              {mobileMenuOpen ? (
+                <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={18} />
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H15.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Mobile & Tablet Navigation Drawer */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.nav
+              id="mobile-nav-drawer"
+              aria-label="Mobile navigation"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="lg:hidden overflow-hidden border-t border-stone-200 bg-white"
+            >
+              <div className="px-4 py-3 flex flex-col gap-1 text-xs font-mono font-bold uppercase tracking-wider text-stone-700">
+                <a href="#activities" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Activities</a>
+                <Link href="/photo-booth" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Photobooth</Link>
+                <Link href="/bouquet" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Bouquets</Link>
+                <Link href="/love-letter" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Letters</Link>
+                <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">FAQ</a>
+              </div>
+            </motion.nav>
+          )}
+        </AnimatePresence>
       </header>
 
+      <main id="main-content" className="flex-1 w-full min-w-0">
       {/* Hero Section with Clean Warm Blush Wash (Zero Grid) */}
       <section className="relative overflow-hidden pt-12 sm:pt-16 pb-16">
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -1463,9 +1601,10 @@ export default function LandingContent() {
 
       {/* FAQ Accordion */}
       <FaqSection />
+      </main>
 
       {/* Clean, Honest Footer Aligned with Pairfect Policies */}
-      <footer className="border-t border-stone-200 py-12 px-4 sm:px-8 bg-white select-none">
+      <footer className="w-full min-w-0 border-t border-stone-200 py-12 px-4 sm:px-8 bg-white">
         <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           {/* Brand Logo */}
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
@@ -1513,5 +1652,6 @@ export default function LandingContent() {
       </footer>
 
     </div>
+    </MotionConfig>
   );
 }

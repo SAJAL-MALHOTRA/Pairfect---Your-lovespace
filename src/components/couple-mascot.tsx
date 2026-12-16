@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 export interface CoupleBeansMascotProps {
   className?: string;
@@ -16,28 +16,40 @@ export function CoupleBeansMascot({
 }: CoupleBeansMascotProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [tapCount, setTapCount] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
 
   const handleTap = () => {
+    if (!interactive) return;
     setTapCount((prev) => prev + 1);
     if (onClick) onClick();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!interactive) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleTap();
+    }
   };
 
   return (
     <motion.div
       className={`relative flex items-center justify-center select-none ${className}`}
-      whileHover={interactive ? { scale: 1.06, y: -4 } : undefined}
-      whileTap={interactive ? { scale: 0.95, y: 1 } : undefined}
+      whileHover={interactive && !prefersReducedMotion ? { scale: 1.06, y: -4 } : undefined}
+      whileTap={interactive && !prefersReducedMotion ? { scale: 0.95, y: 1 } : undefined}
       transition={{
         type: "spring",
         stiffness: 360,
         damping: 26,
       }}
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
-      onClick={handleTap}
+      onHoverStart={() => interactive && setIsHovered(true)}
+      onHoverEnd={() => interactive && setIsHovered(false)}
+      onClick={interactive ? handleTap : undefined}
+      onKeyDown={interactive ? handleKeyDown : undefined}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
-      aria-label="Pairfect Couple Beans Mascot"
+      aria-hidden={!interactive || undefined}
+      aria-label={interactive ? "Pairfect Couple Beans Mascot" : undefined}
       style={{ cursor: interactive ? "pointer" : "default" }}
     >
       <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-md overflow-visible">
@@ -337,23 +349,34 @@ export function HeartBeansAirplaneMascot({
   onClick,
 }: HeartBeansAirplaneMascotProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!interactive || !onClick) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick();
+    }
+  };
 
   return (
     <motion.div
       className={`relative mx-auto flex items-center justify-center select-none ${className}`}
-      whileHover={interactive ? { scale: 1.06, y: -3 } : undefined}
-      whileTap={interactive ? { scale: 0.95, y: 1 } : undefined}
+      whileHover={interactive && !prefersReducedMotion ? { scale: 1.06, y: -3 } : undefined}
+      whileTap={interactive && !prefersReducedMotion ? { scale: 0.95, y: 1 } : undefined}
       transition={{
         type: "spring",
         stiffness: 360,
         damping: 26,
       }}
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
-      onClick={onClick}
+      onHoverStart={() => interactive && setIsHovered(true)}
+      onHoverEnd={() => interactive && setIsHovered(false)}
+      onClick={interactive ? onClick : undefined}
+      onKeyDown={interactive ? handleKeyDown : undefined}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
-      aria-label="Pairfect Heart Beans Airplane Mascot"
+      aria-hidden={!interactive || undefined}
+      aria-label={interactive ? "Pairfect Heart Beans Airplane Mascot" : undefined}
       style={{ cursor: interactive ? "pointer" : "default" }}
     >
       <svg viewBox="0 0 160 110" className="w-full h-full overflow-visible drop-shadow-xs">
