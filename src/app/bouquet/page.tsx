@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import Navigation from "@/components/navigation";
+import { usePartnerPresence } from "@/components/providers/partner-presence";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import BouquetCanvas from "@/components/bouquet/bouquet-canvas";
@@ -63,6 +64,7 @@ interface ReceivedBouquet {
 }
 
 export default function BouquetPage() {
+  const { shareMoment } = usePartnerPresence();
   const { user, profile, pair, partner } = useAuth();
   const supabase = createClient();
 
@@ -589,6 +591,7 @@ export default function BouquetPage() {
             fromName={fromName}
             message={message}
             isRevealMode={true}
+            onUntie={activeBouquetId ? () => shareMoment("bouquet", activeBouquetId) : undefined}
           />
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

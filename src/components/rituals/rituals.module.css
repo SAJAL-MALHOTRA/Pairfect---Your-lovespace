@@ -1,0 +1,707 @@
+.letterStage {
+  --panel: clamp(132px, 38vw, 174px);
+  --envelope-top: clamp(136px, 36vw, 182px);
+  --mail: #f5ead7;
+  --mail-light: #fff7e8;
+  --mail-shadow: #e4d2b6;
+  --wax-light: #ff8aa5;
+  --wax-mid: #ed547c;
+  --wax-dark: #ac254d;
+  position: relative;
+  width: 100%;
+  min-height: calc(var(--envelope-top) + clamp(210px, 59vw, 320px) + 30px);
+  perspective: 1000px;
+  isolation: isolate;
+  user-select: none;
+}
+
+.letterStage[data-envelope="velvet"] {
+  --mail: #f8e1e6;
+  --mail-light: #fff2f5;
+  --mail-shadow: #e9c2cf;
+}
+
+.letterStage[data-envelope="midnight"] {
+  --mail: #e2edf7;
+  --mail-light: #f3f9ff;
+  --mail-shadow: #c4d8eb;
+  --wax-light: #9ccef6;
+  --wax-mid: #569cdd;
+  --wax-dark: #2f6098;
+}
+
+.letterStage[data-envelope="kraft"] {
+  --mail: #ebdcc2;
+  --mail-light: #f8edd7;
+  --mail-shadow: #d6c0a0;
+}
+
+.envelopeBounds,
+.envelopeBack,
+.envelopeHinge,
+.envelopePocket,
+.envelopeFront {
+  position: absolute;
+  inset-inline: 0;
+  aspect-ratio: 1.63;
+}
+
+.envelopeBounds { top: var(--envelope-top); touch-action: pan-y; }
+
+.envelopeBack,
+.envelopeHinge,
+.envelopePocket,
+.envelopeFront {
+  top: 0;
+  transform-style: preserve-3d;
+}
+
+.envelopeBack {
+  z-index: 1;
+  border-radius: 5px;
+  background: url("/cotton-fibers.png"), linear-gradient(153deg, var(--mail-light), var(--mail) 66%, var(--mail-shadow));
+  box-shadow: 0 27px 42px -31px #4e342a80, 0 7px 15px -8px #73533148, inset 0 0 0 1px #6c53321e;
+}
+
+.envelopeHinge { pointer-events: none; }
+
+.flap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 65%;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+
+.flapFront,
+.flapBack {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 53% 93%, 50% 96%, 47% 93%);
+  border-radius: 5px 5px 0 0;
+  backface-visibility: hidden;
+}
+
+.flapFront {
+  background: url("/cotton-fibers.png"), linear-gradient(166deg, var(--mail-light) 7%, var(--mail) 87%, var(--mail-shadow) 98%);
+}
+
+.flapBack {
+  transform: rotateY(180deg);
+  background: url("/cotton-fibers.png"), linear-gradient(172deg, var(--mail-shadow), var(--mail) 29%, var(--mail-light) 85%);
+}
+
+.envelopePocket { z-index: 3; pointer-events: none; }
+.envelopeFront { z-index: 5; pointer-events: none; }
+
+.pocket {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  clip-path: polygon(0 1%, 28% 21%, 44% 24%, 56% 24%, 72% 21%, 100% 1%, 100% 100%, 0 100%);
+  background: url("/cotton-fibers.png"), linear-gradient(150deg, var(--mail-shadow), var(--mail-light) 88%);
+}
+
+.pocket::before,
+.pocket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pocket::before {
+  background: url("/cotton-fibers.png"), linear-gradient(30deg, var(--mail-light) 13%, var(--mail));
+  clip-path: polygon(0 3%, 98% 100%, 0 100%);
+}
+
+.pocket::after {
+  clip-path: polygon(0 100%, 43% 52%, 50% 48%, 57% 52%, 100% 100%);
+  background: url("/cotton-fibers.png"), linear-gradient(170deg, var(--mail-shadow) 48%, var(--mail-light) 56%, var(--mail) 100%);
+}
+
+.envelopeAddress {
+  position: absolute;
+  inset: auto 6% 11%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: #654b44;
+  font-size: clamp(11px, 2.7vw, 13px);
+  overflow-wrap: anywhere;
+}
+
+.envelopeAddress strong { font-weight: 600; }
+
+.paperLight,
+.waxLight {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 35%, #fff9 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.paperLight {
+  inset: 2% 16% 4%;
+  border-radius: 8px;
+}
+
+.wax,
+.waxDebris {
+  position: absolute;
+  z-index: 1;
+  width: clamp(63px, 17vw, 82px);
+  aspect-ratio: 1;
+  top: 43%;
+  left: calc(50% - clamp(31.5px, 8.5vw, 41px));
+}
+
+.wax,
+.waxFragment {
+  background: radial-gradient(circle at 30% 22%, var(--wax-light), var(--wax-mid) 53%, var(--wax-dark));
+}
+
+.wax {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 46% 51% 42% 52% / 51% 48% 51% 43%;
+  overflow: hidden;
+  box-shadow: inset 0 2px 2px #ffe1ec8c, inset 0 -3px 5px #7a325198, 0 6px 10px #8e3b5460;
+  outline-offset: 5px;
+}
+
+.waxLight { border-radius: inherit; }
+.wax svg { position: relative; display: block; width: 100%; height: 100%; }
+.waxRing { fill: none; stroke: var(--wax-dark); stroke-width: 1; opacity: 0.62; }
+.waxStamp { fill: none; stroke: #fff0f2; stroke-width: 1.3; opacity: 0.82; filter: drop-shadow(0 1px 0 var(--wax-dark)); }
+.waxCracks { fill: none; stroke: #77273e; stroke-width: 0.85; opacity: 0; stroke-dasharray: 95; stroke-dashoffset: 95; }
+.wax[data-pressing="true"] .waxCracks { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 190ms ease-out; }
+.waxDebris { pointer-events: none; }
+.waxFragment { position: absolute; inset: 0; border-radius: 46% 51% 42% 52%; }
+
+.letterSheet {
+  position: absolute;
+  inset-inline: 4%;
+  top: calc(17px + var(--panel));
+  height: var(--panel);
+  transform-style: preserve-3d;
+}
+
+.letterStage[data-letter-stage="sealed"] .letterSheet { visibility: hidden; }
+
+.letterCenter,
+.letterUpper,
+.letterLower {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.letterCenter, .letterUpper, .letterLower { pointer-events: none; }
+.letterUpper { top: -100%; bottom: 100%; transform-origin: center bottom; }
+.letterLower { top: 100%; bottom: -100%; transform-origin: center top; }
+
+.letterCenter,
+.sheetFace,
+.sheetReverse,
+.readLetter {
+  background-color: #fffaf0;
+  background-image: url("/cotton-fibers.png"), linear-gradient(115deg, #fff9, transparent 76%);
+  border: 1px solid #a581542c;
+}
+
+.letterCenter { border-block-width: 0; box-shadow: 0 12px 22px -14px #684b3a62; }
+
+.sheetFace,
+.sheetReverse {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.sheetReverse {
+  transform: rotateX(180deg);
+  background-color: #f9f0df;
+  box-shadow: inset 0 0 12px #b3936638;
+}
+
+.letterUpper .sheetFace { border-radius: 3px 3px 0 0; border-bottom-color: #ad895847; }
+.letterLower .sheetFace { border-radius: 0 0 3px 3px; border-top-color: #ad895847; }
+
+.paperGrip {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 44px;
+  transform: translateZ(17px);
+  outline-offset: -6px;
+  border-radius: 4px 4px 0 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.paperGrip[data-pulling="true"] { cursor: grabbing; }
+.paperGrip::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 5px;
+  border-block: 1px solid #ad89585e;
+  border-radius: 2px;
+  opacity: 0.8;
+}
+
+.letterHint {
+  position: absolute;
+  z-index: 7;
+  bottom: 0;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--ink-mid);
+  pointer-events: none;
+}
+
+.readLetter {
+  position: relative;
+  width: 92%;
+  margin: 17px auto 0;
+  min-height: calc(3 * clamp(132px, 38vw, 174px));
+  border-radius: 3px;
+  box-shadow: 0 24px 42px -25px #63493265;
+  color: #362a2c;
+  isolation: isolate;
+  overflow-wrap: anywhere;
+  outline-offset: 5px;
+}
+
+.readLetter::before,
+.readLetter::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  height: 4px;
+  background: linear-gradient(transparent, #96795223 55%, #fff9 60%, transparent);
+  pointer-events: none;
+}
+
+.readLetter::before { top: 33.333%; }
+.readLetter::after { top: 66.666%; }
+
+.inkMask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.upperInk, .centerInk, .lowerInk { position: absolute; inset-inline: 0; }
+.upperInk { top: 0; }
+.centerInk { top: calc(-1 * var(--panel)); }
+.lowerInk { top: calc(-2 * var(--panel)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wax[data-pressing="true"] .waxCracks { transition: none; }
+  .letterStage[data-letter-stage="peek"] .letterSheet {
+    top: calc(var(--envelope-top) - 44px);
+    transform: none !important;
+  }
+}
+
+.jarScene {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(22px, 6vw, 65px);
+  perspective: 1000px;
+  isolation: isolate;
+}
+
+.jarStation,
+.jarComposer {
+  min-width: 0;
+}
+
+.jarStation { display: grid; justify-items: center; }
+
+.jarView {
+  --glass-width: 174px;
+  position: relative;
+  width: 242px;
+  height: 274px;
+  isolation: auto;
+  scroll-margin: 55px;
+}
+
+.jarView::before {
+  content: "";
+  position: absolute;
+  inset: auto 19px 14px;
+  height: 20px;
+  background: radial-gradient(ellipse, #6e7e8f30 0%, transparent 70%);
+}
+
+.jarShell,
+.jarGlass,
+.jarHitbox {
+  position: absolute;
+  inset: 42px auto 25px 50%;
+  width: var(--glass-width);
+  margin-left: calc(var(--glass-width) / -2);
+  transform-origin: 50% 93%;
+}
+
+.jarShell { z-index: 1; pointer-events: none; }
+.jarGlass { z-index: 4; pointer-events: none; }
+
+.jarHitbox {
+  z-index: 5;
+  border-radius: 41% 41% 18% 18% / 18% 18% 12% 12%;
+  outline-offset: 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.jarHitbox:disabled { cursor: default; }
+.jarHitbox:not(:disabled):focus-visible { outline: 2px solid #b34e76; }
+
+.jarBody,
+.jarFront {
+  position: absolute;
+  inset: 21px 0 0;
+  border-radius: 30% 30% 15% 15% / 21% 21% 13% 13%;
+}
+
+.jarBody {
+  border: 1px solid #91b5cc8a;
+  background:
+    radial-gradient(ellipse at 20% 12%, #fff 0%, #fff0 46%),
+    linear-gradient(93deg, #9acbe93b, #eef7fd51 20%, #fff0 51%, #c1e3f776 87%, #75abcca1);
+  box-shadow: 0 19px 31px -23px #52667882, inset 0 -6px 8px #6790aa43;
+}
+
+.jarFront {
+  border: 1px solid #b4cee1aa;
+  background:
+    linear-gradient(108deg, #fff0 11%, #fff8 17%, #fff0 25%),
+    linear-gradient(87deg, #a4cce648, #fff0 16%, #fff0 66%, #fff6 90%, #82b8d740),
+    linear-gradient(0deg, #99c6df77, #fff0 14%);
+  box-shadow: inset 0 -4px 0 #8db3cb56, inset 0 -7px 0 #fff8;
+}
+
+.jarBackNeck,
+.jarRim {
+  position: absolute;
+  inset: 0 28% auto;
+  height: 39px;
+  border-radius: 11px 11px 7px 7px / 9px 9px 5px 5px;
+  border: 1px solid #9bbbd1a6;
+}
+
+.jarBackNeck {
+  background:
+    radial-gradient(ellipse at 50% 10%, #6c8caa6b 0 39%, #f6fbff 44% 54%, transparent 57%),
+    linear-gradient(90deg, #a8cbdfac, #eaf6fa 30%, #f6fbff 54%, #99bedaa0);
+  box-shadow: inset 0 2px 2px #fff, inset 0 -3px 3px #638caa56;
+}
+
+.jarRim {
+  background:
+    linear-gradient(0deg, #8cb3c937 1%, #f4fbff98 14%, transparent 22%, transparent 58%, #b1d0e7b0 68%, #fff9 79%, transparent 92%);
+  border-top-color: #fafcffb0;
+}
+
+.jarCork {
+  position: absolute;
+  top: -17px;
+  left: 27%;
+  width: 46%;
+  height: 27px;
+  border-radius: 12px 12px 10px 10px / 5px 5px 4px 4px;
+  background:
+    radial-gradient(ellipse at 35% 26%, #c08b53 0 1px, transparent 2px),
+    radial-gradient(ellipse at 65% 56%, #85522588 0 1px, transparent 2px),
+    radial-gradient(ellipse at 80% 35%, #ad7543 0 1px, transparent 2px),
+    radial-gradient(ellipse at 21% 74%, #925e3477 0 1px, transparent 2px),
+    linear-gradient(180deg, #e6bf89 0 19%, #cf9e67 32%, #b5804f 98%);
+  border: 1px solid #95633769;
+  box-shadow: inset 0 3px 1px #f7d7a274, 0 3px 4px #63482b41;
+}
+
+.neckPoint,
+.floorPoint {
+  position: absolute;
+  left: 50%;
+  top: 52px;
+  width: 0;
+  height: 0;
+}
+
+.floorPoint { top: auto; bottom: 41px; }
+
+.jarPile {
+  position: absolute;
+  inset: 43px 7px 5px;
+  overflow: hidden;
+  border-radius: 0 0 17% 17%;
+}
+.jarParcel {
+  position: absolute;
+  width: 33px;
+  margin-left: -16.5px;
+  height: 19px;
+  border: 1px solid var(--slip-edge);
+  border-radius: 2px;
+  background: linear-gradient(150deg, #fff5, transparent 55%), var(--slip);
+  box-shadow: inset 0 -3px 0 #9e82632b, 1px 2px 3px #664b2e27;
+}
+
+.jarEmpty {
+  position: absolute;
+  inset: auto 19px 28px;
+  color: #36556d;
+  font-size: 12px;
+  text-align: center;
+}
+
+.jarControls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.jarControls button, .jarComposer > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 7px;
+  padding: 7px 13px;
+  font-size: 13px;
+}
+
+.jarControls button:disabled, .jarComposer > button:disabled { opacity: 0.5; cursor: default; }
+.jarComposer { display: grid; gap: 11px; }
+
+.paperTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  font-weight: 600;
+}
+
+.tints { display: inline-flex; gap: 3px; }
+.tints button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 31px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.tints button::before {
+  content: "";
+  width: 19px;
+  height: 19px;
+  border-radius: 3px;
+  border: 1px solid var(--slip-edge);
+  background: var(--slip);
+}
+.tints button[aria-pressed="true"]::before { outline: 1px solid #87596b; outline-offset: 3px; }
+.tints button:focus-visible { outline: 2px solid #b34e76; }
+
+.composerPaper {
+  position: relative;
+  height: 168px;
+}
+.composerText,
+.memory,
+.foldingSlip {
+  color: #3d3037;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.composerText,
+.memory {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  height: 100%;
+  width: 100%;
+  border: 1px solid var(--slip-edge);
+  border-radius: 3px;
+  background: url("/cotton-fibers.png"), linear-gradient(153deg, #fff8, transparent 66%), var(--slip);
+  box-shadow: 0 10px 18px -14px #62485878;
+}
+.composerText {
+  resize: none;
+  padding: 15px 17px;
+}
+.composerText::placeholder { color: #68525e; opacity: 1; }
+.composerText:focus-visible, .memory:focus-visible { outline: 2px solid #b34e76; outline-offset: 3px; }
+
+.slipFlight {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.foldingSlip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.slipHalf, .slipHinge {
+  position: absolute;
+  inset: 0 0 50%;
+  transform-style: preserve-3d;
+}
+.slipHinge {
+  inset: 50% 0 0;
+  transform-origin: center top;
+}
+.slipFace, .slipReverse {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid var(--slip-edge);
+  border-radius: 3px;
+  background: url("/cotton-fibers.png"), linear-gradient(153deg, #fff8, transparent 66%), var(--slip);
+  backface-visibility: hidden;
+}
+.slipFace p {
+  padding: 15px 17px;
+  white-space: pre-wrap;
+}
+.slipHalf .slipFace, .slipHalf .slipReverse { border-bottom-color: transparent; border-radius: 3px 3px 0 0; }
+.slipHinge .slipFace, .slipHinge .slipReverse { border-radius: 0 0 3px 3px; }
+.slipHinge .slipFace p { transform: translateY(calc(var(--slip-height) / -2)); }
+.slipReverse {
+  transform: rotateX(180deg);
+  background: linear-gradient(164deg, #fff3, #76445a11 93%, #fff3), var(--slip);
+  box-shadow: inset 0 -3px 0 #76583e31;
+}
+.memory {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 8px 17px 10px;
+  background:
+    url("/cotton-fibers.png"),
+    linear-gradient(transparent calc(50% - 1px), #70574637 50%, #fff7 calc(50% + 2px), transparent calc(50% + 3px)),
+    linear-gradient(153deg, #fff8, transparent 66%), var(--slip);
+}
+.memory header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+.memory header button { width: 40px; height: 40px; display: grid; place-items: center; margin-right: -9px; cursor: pointer; }
+.memory p { overflow: auto; padding-block: 5px; white-space: pre-wrap; }
+.memory time { font-size: 12px; color: #624c52; }
+.ritualError { font-size: 13px; color: var(--seal-red); }
+
+.presence {
+  position: fixed;
+  z-index: 44;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  max-width: min(285px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.roomLabel, .squeeze, .momentLive > span {
+  color: var(--ink-dark);
+  background: var(--card);
+  border: 1px solid var(--border-mid);
+  box-shadow: 0 3px 9px #5c465312;
+}
+.roomLabel { padding: 5px 10px; border-radius: 14px; }
+.roomDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #5294ba;
+}
+.squeeze {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px 11px;
+  border-radius: 24px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  pointer-events: auto;
+}
+.squeeze svg { color: var(--seal-red); }
+.squeeze[aria-pressed="true"], .squeeze[data-partner-holding="true"] { background: #ffeff4; color: #762a4c; }
+.squeeze[aria-pressed="true"] { transform: scale(0.98); }
+.momentLive {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  right: 0;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+.momentLive > span { display: block; border-radius: 12px; padding: 7px 10px; }
+.heartbeat {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 clamp(24px, 6vw, 62px) #fc699478;
+  animation: heartbeat 1.55s ease-in-out infinite;
+}
+@keyframes heartbeat {
+  0%, 50%, 100% { opacity: 0.48; }
+  13% { opacity: 0.92; }
+  23% { opacity: 0.56; }
+  33% { opacity: 0.77; }
+}
+@media (max-width: 767px) {
+  .presence {
+    bottom: max(90px, calc(81px + env(safe-area-inset-bottom)));
+    flex-direction: row;
+    align-items: center;
+  }
+  .presence .roomLabel {
+    display: grid;
+    grid-template-columns: 6px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 6px;
+    min-width: 0;
+    line-height: 14px;
+  }
+  .roomDot { grid-row: span 2; margin: 0; }
+  .presenceName { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .presenceRoom { grid-column: 2; }
+  .presence .squeeze { flex: none; }
+  .composerPaper, .memory, .jarComposer > button { scroll-margin-bottom: 145px; }
+}
+@media (max-width: 639px) {
+  .jarScene { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .jarView { --glass-width: 148px; width: 206px; height: 196px; }
+  .jarShell, .jarGlass, .jarHitbox { inset-block: 32px 16px; }
+  .neckPoint { top: 40px; }
+  .floorPoint { bottom: 31px; }
+  .composerPaper { height: 126px; }
+  .composerPaper:has(.memory) { height: 156px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heartbeat { animation: none; opacity: 0.56; }
+}

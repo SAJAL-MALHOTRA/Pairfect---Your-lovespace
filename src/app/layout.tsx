@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { PARTNER_INVITE_GUARD_SCRIPT } from "@/lib/partner-invite";
 import { Plus_Jakarta_Sans, Silkscreen } from "next/font/google";
+import { PartnerPresenceProvider } from "@/components/providers/partner-presence";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { NotificationProvider } from "@/components/providers/notification-provider";
@@ -60,10 +61,12 @@ export default function RootLayout({
         <ThemeProvider>
           <AmbientHearts />
           <AuthProvider>
-            <NotificationProvider>
-              {children}
-              <DevAgentation />
-            </NotificationProvider>
+            <PartnerPresenceProvider>
+              <NotificationProvider>
+                {children}
+                <DevAgentation />
+              </NotificationProvider>
+            </PartnerPresenceProvider>
           </AuthProvider>
         </ThemeProvider>
         <GoogleAnalytics gaId="G-NPQ65ZKZ0T" />

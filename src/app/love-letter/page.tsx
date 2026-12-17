@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
+import { usePartnerPresence } from "@/components/providers/partner-presence";
+import { LetterEnvelope } from "@/components/rituals/letter-envelope";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
@@ -22,9 +24,12 @@ import {
   Sparkles,
   Heart,
   Send,
+  Flame,
+  Keyboard,
+  Volume2,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { PikaIcon } from "@pikaicons/react";
 import {
   ArrowLeftDuoStrokeIcon,
@@ -43,7 +48,7 @@ import {
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { useSubscription } from "@/hooks/use-subscription";
 import PlusPaywallModal from "@/components/plus-paywall-modal";
-import { normalizeLetterBlocks } from "@/lib/love-letter/content";
+import { normalizeLetterBlocks, type LetterBlock } from "@/lib/love-letter/content";
 import { exportLetterToPNG } from "@/lib/love-letter/export-letter";
 import { decryptText, encryptText, getPairKey } from "@/lib/crypto/e2ee";
 
@@ -205,87 +210,6 @@ function TypewriterText({
 }
 
 // Envelope SVG fold diagram
-function EnvelopeFolds({ dark = false }: { dark?: boolean }) {
-  const stroke = dark ? "rgba(255,255,255,0.06)" : "rgba(160,130,90,0.28)";
-  const fill = dark ? "rgba(255,255,255,0.03)" : "rgba(200,175,135,0.14)";
-  return (
-    <svg
-      viewBox="0 0 400 260"
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      preserveAspectRatio="none"
-      fill="none"
-    >
-      <path
-        d="M0,0 L200,120 L400,0"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth="1.4"
-      />
-      <path d="M0,260 L140,145" stroke={stroke} strokeWidth="1" />
-      <path d="M400,260 L260,145" stroke={stroke} strokeWidth="1" />
-    </svg>
-  );
-}
-
-// Physical envelope pocket (sides and bottom)
-function EnvelopePocketFolds({ dark = false }: { dark?: boolean }) {
-  const stroke = dark ? "rgba(255,255,255,0.12)" : "rgba(160,130,90,0.35)";
-  const fillSide = dark ? "rgba(22,32,46,0.92)" : "rgba(240,226,204,0.92)";
-  const fillBottom = dark ? "rgba(18,26,38,0.97)" : "rgba(235,218,192,0.97)";
-  return (
-    <svg
-      viewBox="0 0 400 260"
-      className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-sm"
-      preserveAspectRatio="none"
-      fill="none"
-    >
-      {/* Left pocket flap */}
-      <path
-        d="M0,0 L180,140 L0,260 Z"
-        fill={fillSide}
-        stroke={stroke}
-        strokeWidth="1.2"
-      />
-      {/* Right pocket flap */}
-      <path
-        d="M400,0 L220,140 L400,260 Z"
-        fill={fillSide}
-        stroke={stroke}
-        strokeWidth="1.2"
-      />
-      {/* Bottom pocket fold */}
-      <path
-        d="M0,260 L200,125 L400,260 Z"
-        fill={fillBottom}
-        stroke={stroke}
-        strokeWidth="1.4"
-      />
-    </svg>
-  );
-}
-
-// Physical envelope top triangular flap with smooth curved corners matching container
-function EnvelopeTopFlap({ dark = false }: { dark?: boolean }) {
-  const stroke = dark ? "rgba(255,255,255,0.16)" : "rgba(160,130,90,0.4)";
-  const fill = dark ? "#1E2B3D" : "#EFE4CD";
-  return (
-    <svg
-      viewBox="0 0 400 130"
-      className="w-full h-full pointer-events-none drop-shadow-md"
-      preserveAspectRatio="none"
-      fill="none"
-    >
-      <path
-        d="M24,0 L376,0 Q400,0 398,18 L204,126 Q200,128 196,126 L2,18 Q0,0 24,0 Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth="1.4"
-      />
-    </svg>
-  );
-}
-
-// Botanical corner sprig
 function Sprig({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 70 120" className={className} fill="none" aria-hidden>
@@ -329,251 +253,6 @@ function Sprig({ className = "" }: { className?: string }) {
 }
 
 // WaxSeal button: 3D realistic wax seal with debossed crest & physical shatter
-function WaxSealButton({
-  onPress,
-  shattering,
-}: {
-  onPress: () => void;
-  shattering: boolean;
-}) {
-  return (
-    <div className="relative flex items-center justify-center">
-      {/* Golden & ruby wax particle burst */}
-      {shattering && (
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-40">
-          {Array.from({ length: 18 }).map((_, i) => {
-            const angle = (i / 18) * Math.PI * 2;
-            const dist = 60 + (i % 3) * 25;
-            const isGold = i % 2 === 0;
-            return (
-              <motion.div
-                key={`sparkle-${i}`}
-                className={`absolute rounded-full ${
-                  isGold ? "w-2 h-2 bg-amber-300" : "w-1.5 h-1.5 bg-rose-400"
-                } shadow-xs`}
-                initial={{ scale: 0, x: 0, y: 0, opacity: 1 }}
-                animate={{
-                  scale: [0, 1.4, 0],
-                  x: Math.cos(angle) * dist,
-                  y: Math.sin(angle) * dist,
-                  opacity: [1, 0.9, 0],
-                }}
-                transition={{ duration: 0.65, ease: "easeOut" }}
-              />
-            );
-          })}
-        </div>
-      )}
-
-      {/* Wax seal body: Fractures into 6 distinct flying shards */}
-      {shattering ? (
-        <div className="relative w-20 h-20 pointer-events-none">
-          {/* Shard 1: Top-Left */}
-          <motion.div
-            className="absolute top-0 left-0 w-10 h-10 overflow-hidden"
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-            animate={{ x: -36, y: -36, rotate: -35, opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          >
-            <div className="w-20 h-20 rounded-full bg-[#781121] shadow-lg border border-[#A61C32]" />
-          </motion.div>
-          {/* Shard 2: Top-Right */}
-          <motion.div
-            className="absolute top-0 right-0 w-10 h-10 overflow-hidden"
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-            animate={{ x: 36, y: -32, rotate: 30, opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          >
-            <div className="w-20 h-20 rounded-full bg-[#871325] -ml-10 shadow-lg border border-[#A61C32]" />
-          </motion.div>
-          {/* Shard 3: Middle-Left */}
-          <motion.div
-            className="absolute top-3 left-0 w-8 h-8 overflow-hidden"
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-            animate={{ x: -44, y: 4, rotate: -25, opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          >
-            <div className="w-20 h-20 rounded-full bg-[#5E0B19] shadow-lg" />
-          </motion.div>
-          {/* Shard 4: Middle-Right */}
-          <motion.div
-            className="absolute top-3 right-0 w-8 h-8 overflow-hidden"
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-            animate={{ x: 44, y: 6, rotate: 25, opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          >
-            <div className="w-20 h-20 rounded-full bg-[#5E0B19] -ml-12 shadow-lg" />
-          </motion.div>
-          {/* Shard 5: Bottom-Left */}
-          <motion.div
-            className="absolute bottom-0 left-0 w-10 h-10 overflow-hidden"
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-            animate={{ x: -32, y: 36, rotate: -40, opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          >
-            <div className="w-20 h-20 rounded-full bg-[#871325] -mt-10 shadow-lg border border-[#A61C32]" />
-          </motion.div>
-          {/* Shard 6: Bottom-Right */}
-          <motion.div
-            className="absolute bottom-0 right-0 w-10 h-10 overflow-hidden"
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-            animate={{ x: 34, y: 36, rotate: 40, opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          >
-            <div className="w-20 h-20 rounded-full bg-[#781121] -ml-10 -mt-10 shadow-lg border border-[#A61C32]" />
-          </motion.div>
-        </div>
-      ) : (
-        <motion.button
-          key="seal"
-          aria-label="Break the seal to read the letter"
-          onClick={onPress}
-          whileHover={{ scale: 1.07 }}
-          whileTap={{ scale: 0.93 }}
-          transition={{ type: "spring", stiffness: 450, damping: 26 }}
-          className="relative cursor-pointer group select-none focus:outline-none"
-          style={{
-            filter:
-              "drop-shadow(0 14px 28px rgba(90, 12, 28, 0.45)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.22))",
-          }}
-        >
-          {/* Ambient Warm Candle Aura */}
-          <div className="absolute -inset-3 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-radial from-amber-400/30 via-rose-500/10 to-transparent blur-md" />
-
-          {/* Realistic 3D Wax Seal SVG */}
-          <svg
-            width="82"
-            height="82"
-            viewBox="0 0 84 84"
-            className="w-[82px] h-[82px] block"
-            fill="none"
-          >
-            <defs>
-              {/* Outer wax body radial gradient */}
-              <radialGradient id="waxBase" cx="36%" cy="30%" r="68%">
-                <stop offset="0%" stopColor="#C22941" />
-                <stop offset="35%" stopColor="#96172B" />
-                <stop offset="75%" stopColor="#660C1B" />
-                <stop offset="100%" stopColor="#400510" />
-              </radialGradient>
-
-              {/* Inner stamped well gradient */}
-              <radialGradient id="waxDish" cx="42%" cy="36%" r="58%">
-                <stop offset="0%" stopColor="#801222" />
-                <stop offset="65%" stopColor="#5C0A17" />
-                <stop offset="100%" stopColor="#3E040E" />
-              </radialGradient>
-
-              {/* Specular gloss highlight */}
-              <linearGradient id="waxGloss" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.5" />
-                <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-              </linearGradient>
-
-              {/* Rim bevel light */}
-              <linearGradient id="rimLight" x1="20%" y1="0%" x2="80%" y2="100%">
-                <stop offset="0%" stopColor="#E65870" stopOpacity="0.85" />
-                <stop offset="50%" stopColor="#A31C32" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#250308" stopOpacity="0.9" />
-              </linearGradient>
-            </defs>
-
-            {/* Organic pressed wax rim (realistic melt contours) */}
-            <path
-              d="M42 4.5 C54 4, 64 8.5, 72 16.5 C80 24.5, 82 35.5, 80 47.5 C78 60.5, 71 71, 59 77 C48 82, 34 81, 23 76 C12 71, 4 61, 3 49 C2 36, 6 24, 14 15 C23 6, 31 5, 42 4.5 Z"
-              fill="url(#waxBase)"
-            />
-
-            {/* Bevel rim highlight & shadow stroke */}
-            <path
-              d="M42 5.5 C53.5 5, 63 9.5, 70.5 17.5 C78 25, 80 35.5, 78 47 C76 59, 69.5 69.5, 58 75 C47.5 80, 34.5 79, 24 74 C13.5 69, 6 60, 5 48 C4 36, 8 24.5, 15.5 16 C24 7.5, 32 5.8, 42 5.5 Z"
-              fill="none"
-              stroke="url(#rimLight)"
-              strokeWidth="2.2"
-            />
-
-            {/* Inner stamped well / dish (recessed circle) */}
-            <circle cx="42" cy="42" r="27" fill="url(#waxDish)" />
-            {/* Inner shadow rim (carved depth) */}
-            <circle
-              cx="42"
-              cy="42"
-              r="27"
-              fill="none"
-              stroke="#280309"
-              strokeWidth="2.4"
-              strokeOpacity="0.9"
-            />
-            <circle
-              cx="42"
-              cy="42"
-              r="25.5"
-              fill="none"
-              stroke="#E2546D"
-              strokeWidth="0.8"
-              strokeOpacity="0.35"
-            />
-
-            {/* Specular gloss arc across upper rim */}
-            <path
-              d="M19 21 C25 14, 34 10, 46 10 C54 10, 62 13, 67 18"
-              stroke="url(#waxGloss)"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-
-            {/* Debossed Heart Crest: shadow pass */}
-            <path
-              d="M42 54.5 C42 54.5, 28 45, 28 35.5 C28 30, 32 26.5, 36.5 26.5 C39.5 26.5, 41.5 28.5, 42 30 C42.5 28.5, 44.5 26.5, 47.5 26.5 C52 26.5, 56 30, 56 35.5 C56 45, 42 54.5, 42 54.5 Z"
-              fill="none"
-              stroke="#200307"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {/* Debossed Heart Crest: highlight pass */}
-            <path
-              d="M42 53.6 C42 53.6, 28.5 44.2, 28.5 35 C28.5 29.8, 32.2 26.6, 36.5 26.6 C39.3 26.6, 41.2 28.3, 41.8 29.8"
-              fill="none"
-              stroke="#EA6B82"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              strokeOpacity="0.75"
-            />
-
-            {/* Central stamped heart fill */}
-            <path
-              d="M42 52.5 C42 52.5, 30 44, 30 35.5 C30 31, 33.2 28, 37 28 C39.6 28, 41.3 29.6, 42 31 C42.7 29.6, 44.4 28, 47 28 C50.8 28, 54 31, 54 35.5 C54 44, 42 52.5, 42 52.5 Z"
-              fill="#6A0D1B"
-              fillOpacity="0.85"
-            />
-
-            {/* Decorative flanking laurel dots */}
-            <circle cx="23" cy="42" r="1.4" fill="#E2546D" fillOpacity="0.8" />
-            <circle cx="61" cy="42" r="1.4" fill="#E2546D" fillOpacity="0.8" />
-            <circle cx="42" cy="20.5" r="1.5" fill="#E2546D" fillOpacity="0.85" />
-
-            {/* Gentle pulse ring */}
-            <motion.circle
-              cx="42"
-              cy="42"
-              r="38"
-              fill="none"
-              stroke="rgba(255,255,255,0.18)"
-              strokeWidth="1.5"
-              animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0, 0.45] }}
-              transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-            />
-          </svg>
-        </motion.button>
-      )}
-    </div>
-  );
-}
-
-// Envelope Styles
 const STYLES: Record<
   string,
   { name: string; bg: string; foldDark: boolean; sealColor: string }
@@ -715,6 +394,8 @@ function MiniEnvelopeEmblem({
 
 // Main Component
 function LoveLetterContent() {
+  const { shareMoment } = usePartnerPresence();
+  const reduceReadingMotion = useReducedMotion();
   const { user, profile, pair: authPair, partner, loading } = useAuth();
   const pair = user && authPair?.status === "active" && (authPair.user_a_id === user.id || authPair.user_b_id === user.id) ? authPair : null;
   const { isPlus } = useSubscription();
@@ -765,10 +446,6 @@ function LoveLetterContent() {
   }));
 
   // Read state
-  const [readPhase, setReadPhase] = useState<
-    "sealed" | "shattering" | "unsealing" | "open"
-  >("sealed");
-  const [revealCount, setRevealCount] = useState(0);
   const [typewriter, setTypewriter] = useState(false);
   const [typeSound, setTypeSound] = useState(false);
   const [candle, setCandle] = useState(false);
@@ -780,7 +457,6 @@ function LoveLetterContent() {
     else window.dispatchEvent(new CustomEvent("navigation-show"));
     return () => { window.dispatchEvent(new CustomEvent("navigation-show")); };
   }, [isWriting, activeLetter]);
-  useEffect(() => () => { readRun.current += 1; }, [activeLetter?.id]);
 
   // URL query params: unlisted link decoding & writing mode
   useEffect(() => {
@@ -801,15 +477,13 @@ function LoveLetterContent() {
         if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) throw new Error("This shared letter has an invalid format.");
         const content = normalizeLetterBlocks(decoded.blocks || decoded.content);
         if (!content.length) throw new Error("This shared letter is empty.");
-        readRun.current += 1;
         setActiveLetter({
-          id: "shared-letter", recipient_name: String(decoded.toName || decoded.recipient_name || "My Love").slice(0, 100),
+          id: `shared-letter-${++readRun.current}`, recipient_name: String(decoded.toName || decoded.recipient_name || "My Love").slice(0, 100),
           sender_name: String(decoded.fromName || decoded.sender_name || "Always Yours").slice(0, 100), content,
           envelope_style: Object.hasOwn(STYLES, decoded.style || decoded.envelope_style) ? decoded.style || decoded.envelope_style : "classic",
           sent_at: Number.isFinite(Date.parse(decoded.sent_at)) ? decoded.sent_at : new Date().toISOString(), is_opened: false, isShared: true,
         });
         setIsWriting(false);
-        setReadPhase("sealed"); setRevealCount(0);
       } catch (error) { setPageError(error instanceof Error ? error.message : "This shared letter could not be read."); }
       // Remove letter text from the address after decoding legacy query links as well.
       params.delete("share");
@@ -1126,13 +800,6 @@ function LoveLetterContent() {
     catch (error) { setPageError(error instanceof Error ? error.message : "Could not read this letter."); return; }
     if (!sessionAlive.current || run !== openRun.current) return;
     setActiveLetter(readableLetter);
-    if (readableLetter.is_opened) {
-      setReadPhase("open");
-      setRevealCount((readableLetter.content?.length || 0) + 1);
-      return;
-    }
-    setReadPhase("sealed");
-    setRevealCount(0);
   }, [pair]);
 
   // Consume a deep link once, so background inbox refreshes cannot reopen a closed letter.
@@ -1148,39 +815,6 @@ function LoveLetterContent() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [lettersList, activeLetter, handleUnseal]);
-
-  const breakSeal = async () => {
-    if (!activeLetter || readPhase !== "sealed") return;
-    const run = ++readRun.current;
-    setReadPhase("shattering");
-    await new Promise((r) => setTimeout(r, 650));
-    if (run !== readRun.current) return;
-    setReadPhase("unsealing");
-    await new Promise((r) => setTimeout(r, 1100));
-    if (run !== readRun.current) return;
-    setReadPhase("open");
-    // Mark as opened in Supabase only if it is a paired DB letter
-    if (
-      !activeLetter.isShared &&
-      user?.id &&
-      user.id !== activeLetter.sender_id
-    ) {
-      void (async () => { try {
-        const response = await fetch("/api/love-letters", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pairId: pair?.id, id: activeLetter.id }) });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not save the opening receipt.");
-        if (sessionAlive.current) setLettersList(previous => previous.map(letter => letter.id === activeLetter.id ? { ...letter, ...result.letter } : letter));
-      } catch (error) { if (sessionAlive.current) setPageError(error instanceof Error ? error.message : "Could not save the opening receipt."); } })();
-
-    }
-    // Reveal content independently of receipt delivery.
-    const count = activeLetter.content?.length || 0;
-    for (let i = 0; i <= count; i++) {
-      await new Promise((r) => setTimeout(r, 500));
-      if (run !== readRun.current) return;
-      setRevealCount(i + 1);
-    }
-  };
 
   const errorNotice = pageError ? <div role="alert" className="fixed bottom-4 left-4 right-4 z-[100] max-w-xl mx-auto rounded-xl border border-rose-300 bg-white p-4 text-sm text-rose-900 shadow-lg">
     {pageError} <button type="button" className="ml-2 underline" onClick={() => { setPageError(null); if (!isWriting && !activeLetter) void fetchLetters(); }}>{isWriting || activeLetter ? "Dismiss" : "Try again"}</button>
@@ -1851,473 +1485,144 @@ function LoveLetterContent() {
     );
   }
 
-  // READ: The paper & interactive unsealing
+  // READ: the delivery and private reading surface
   if (activeLetter) {
-    const cfg = STYLES[activeLetter.envelope_style] || STYLES.classic;
-    const bg = candle
-      ? "linear-gradient(160deg,#110C06,#1A1208)"
-      : "var(--bg)";
+    const content = activeLetter.content as LetterBlock[];
+    const to = formatLetterName(activeLetter.recipient_name, "My Love");
+    const from = formatLetterName(activeLetter.sender_name, "Always Yours");
+    const letterHeader = (
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-[#a5815438] pb-4">
+        <h1 className="text-xl font-semibold">To {to}</h1>
+        <time className="text-sm text-[#745958]" dateTime={activeLetter.sent_at}>
+          {format(parseISO(activeLetter.sent_at), "MMMM d, yyyy")}
+        </time>
+      </header>
+    );
+    const signature = <p className="text-right font-medium text-lg">With love, {from}</p>;
+    const firstMedia = content.findIndex((block) => block.type !== "text");
+    const preview = content.slice(0, firstMedia < 0 ? 12 : Math.min(firstMedia, 12));
+    const unfoldInk = (
+      <div className="px-6 py-7 sm:px-10 sm:py-9 text-[#362a2c]">
+        <div className="mb-4 h-11" />
+        {letterHeader}
+        <div className="space-y-5 py-6">
+          {preview.map((block, index) => (
+            <p className="text-base leading-7 whitespace-pre-wrap" key={index}>{block.type === "text" ? block.value.slice(0, 2500) : null}</p>
+          ))}
+        </div>
+        {preview.length === content.length && signature}
+      </div>
+    );
+    const readToggles = [
+      { icon: Flame, label: "Warm light", active: candle, toggle: () => setCandle(!candle) },
+      { icon: Keyboard, label: "Typewriter", active: typewriter, toggle: () => setTypewriter(!typewriter) },
+      ...(typewriter ? [{
+        icon: Volume2, label: "Typewriter sound", active: typeSound, toggle: () => {
+          if (!typeSound) void getAudioContext()?.resume().catch(() => {});
+          setTypeSound(!typeSound);
+        },
+      }] : []),
+    ];
 
     return (
-      <div className="relative min-h-screen" style={{ background: bg }}>
+      <div className="relative min-h-screen bg-[var(--card)] font-sans">
         {errorNotice}
-        {/* Back navigation */}
-        <motion.button
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          onClick={() => {
-            setActiveLetter(null);
-            setReadPhase("sealed");
-            setRevealCount(0);
-            fetchLetters();
-          }}
-          className="fixed top-5 left-5 z-50 inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest cursor-pointer transition-colors px-3 py-2 rounded-full backdrop-blur-sm"
-          style={{
-            color: candle
-              ? "rgba(245,210,150,0.6)"
-              : "var(--ink-light)",
-            background: candle
-              ? "rgba(30,18,8,0.6)"
-              : "rgba(250,246,238,0.8)",
-          }}
-        >
-          <ArrowLeft className="w-3 h-3" /> Inbox
-        </motion.button>
-
-        {/* Toggles: only visible when unsealed */}
-        {readPhase === "open" && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="fixed top-5 right-5 z-50 flex items-center gap-2 px-3 py-2 rounded-full backdrop-blur-sm"
-            style={{
-              background: candle
-                ? "rgba(30,18,8,0.6)"
-                : "rgba(250,246,238,0.8)",
+        <main className="mx-auto w-full max-w-[560px] px-5 pt-6 pb-28">
+          <button
+            onClick={() => {
+              setActiveLetter(null);
+              setPageError(null);
+              fetchLetters();
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-[var(--ink-mid)] hover:bg-[var(--paper-warm)] cursor-pointer"
+          >
+            <ArrowLeft className="size-4" /> Inbox
+          </button>
+          <LetterEnvelope
+            key={activeLetter.id}
+            to={to}
+            from={from}
+            variant={activeLetter.envelope_style}
+            alreadyOpen={Boolean(activeLetter.is_opened)}
+            ink={unfoldInk}
+            onUnseal={() => {
+              if (!activeLetter.isShared && user?.id && user.id !== activeLetter.sender_id) {
+                shareMoment("letter", activeLetter.id);
+              }
+            }}
+            onRead={async () => {
+              if (activeLetter.isShared || !user?.id || user.id === activeLetter.sender_id) return;
+              try {
+                const response = await fetch("/api/love-letters", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ pairId: pair?.id, id: activeLetter.id }),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || "Could not save the opening receipt.");
+                if (sessionAlive.current) {
+                  setLettersList(previous => previous.map(letter =>
+                    letter.id === activeLetter.id ? { ...letter, ...result.letter } : letter));
+                }
+              } catch (error) {
+                if (sessionAlive.current) setPageError(error instanceof Error ? error.message : "Could not save the opening receipt.");
+              }
             }}
           >
-            {[
-              {
-                emoji: "🕯️",
-                active: candle,
-                toggle: () => setCandle((p) => !p),
-                title: "Candlelight",
-              },
-              {
-                emoji: "⌨️",
-                active: typewriter,
-                toggle: () => setTypewriter((p) => !p),
-                title: "Typewriter",
-              },
-            ].map((t, i) => (
-              <button
-                key={i}
-                onClick={t.toggle}
-                title={t.title}
-                className={`text-sm cursor-pointer transition-opacity ${
-                  t.active ? "opacity-100" : "opacity-35 hover:opacity-60"
-                }`}
-              >
-                {t.emoji}
-              </button>
-            ))}
-            {typewriter && (
-              <button
-                onClick={() => setTypeSound((p) => !p)}
-                title="Typewriter sound"
-                className={`text-sm cursor-pointer transition-opacity ${
-                  typeSound ? "opacity-100" : "opacity-35 hover:opacity-60"
-                }`}
-              >
-                🔊
-              </button>
-            )}
-          </motion.div>
-        )}
-
-        <main className="flex items-start justify-center min-h-screen pt-14 px-5 pb-24">
-          <div className="w-full max-w-lg">
-            <AnimatePresence mode="wait">
-              {/* SEALED, SHATTERING & UNSEALING: Physical Envelope Flap & Paper Rise */}
-              {(readPhase === "sealed" ||
-                readPhase === "shattering" ||
-                readPhase === "unsealing") && (
-                <motion.div
-                  key="sealed-stage"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: -16 }}
-                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex flex-col items-center justify-center min-h-[75vh] gap-8"
-                >
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2 }}
-                    className="text-[9px] font-mono uppercase tracking-widest text-[var(--ink-light)]"
-                  >
-                    A handwritten letter awaits you
-                  </motion.p>
-
-                  {/* 3D Envelope Container with Perspective */}
-                  <div className="relative w-full" style={{ perspective: 1200 }}>
-                    <motion.div
-                      className="relative w-full rounded-3xl paper-grain"
-                      style={{
-                        background: cfg.bg,
-                        aspectRatio: "1.42 / 1",
-                        boxShadow:
-                          "0 24px 64px -8px rgba(60,38,18,0.24),0 4px 12px rgba(60,38,18,0.1)",
-                        border: "1px solid rgba(196,168,130,0.3)",
-                      }}
-                      initial={{ y: 20, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      transition={{
-                        delay: 0.15,
-                        duration: 0.6,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                    >
-                      {/* 1. Folded Parchment Letter Sheet rising out of the envelope */}
-                      <motion.div
-                        className="absolute inset-x-6 top-6 bottom-6 rounded-2xl paper-grain p-5 shadow-md border border-[rgba(196,168,130,0.4)] flex flex-col justify-between overflow-hidden"
-                        style={{
-                          background:
-                            "linear-gradient(180deg, #FFFDF7 0%, #F8F2E4 100%)",
-                          zIndex: 12,
-                        }}
-                        initial={{ y: 8, opacity: 0.95 }}
-                        animate={
-                          readPhase === "unsealing"
-                            ? {
-                                y: -130,
-                                scale: 1.03,
-                                opacity: 1,
-                                boxShadow:
-                                  "0 24px 48px -6px rgba(60,38,18,0.32)",
-                              }
-                            : { y: 8, opacity: 0.95 }
-                        }
-                        transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between border-b border-[rgba(196,168,130,0.3)] pb-1.5">
-                            <span className="text-[8px] font-mono uppercase tracking-widest text-[#9A876A]">
-                              Personal & Confidential
-                            </span>
-                            <span className="text-xs">💌</span>
-                          </div>
-                          <p className="font-heading text-base font-bold text-[#4A3A28]">
-                            Dearest {formatLetterName(activeLetter.recipient_name, "My Love")},
-                          </p>
-                          <div className="space-y-2 pt-1">
-                            <div className="h-1.5 w-3/4 rounded-full bg-[rgba(196,168,130,0.35)]" />
-                            <div className="h-1.5 w-5/6 rounded-full bg-[rgba(196,168,130,0.25)]" />
-                            <div className="h-1.5 w-2/3 rounded-full bg-[rgba(196,168,130,0.2)]" />
-                          </div>
-                        </div>
-                        <div className="text-right pt-2 border-t border-[rgba(196,168,130,0.2)]">
-                          <span className="font-sans font-medium text-xs text-[#6B573E]">
-                            With love, {formatLetterName(activeLetter.sender_name, "Always Yours")}
-                          </span>
-                        </div>
-                      </motion.div>
-
-                      {/* 2. Physical Envelope Pocket Folds (sides and bottom) */}
-                      <div
-                        className="absolute inset-0 pointer-events-none"
-                        style={{ zIndex: 18 }}
-                      >
-                        <EnvelopePocketFolds dark={cfg.foldDark} />
-                      </div>
-
-                      {/* 3. Vintage Airmail Stamp & Postmark (Top Right) */}
-                      <div
-                        className="absolute top-4 right-5 pointer-events-none flex items-center gap-2 select-none"
-                        style={{ zIndex: 22 }}
-                      >
-                        <div className="w-11 h-13 rounded-xs border border-dashed border-[#A88B60]/50 bg-[#FDF9F0]/85 p-1 flex flex-col items-center justify-between shadow-2xs rotate-2">
-                          <div className="flex items-center justify-between w-full text-[6px] font-mono text-[#8C6D45] uppercase font-bold">
-                            <span>PAIR</span>
-                            <span>2026</span>
-                          </div>
-                          <span className="text-sm leading-none">💌</span>
-                          <span className="text-[6px] font-mono tracking-widest text-[#8C6D45] uppercase">
-                            AIR MAIL
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 4. Elegant Centered Calligraphy Recipient Nameplate */}
-                      <div
-                        className="absolute inset-x-8 bottom-6 flex flex-col items-center justify-center text-center pointer-events-none select-none"
-                        style={{ zIndex: 22 }}
-                      >
-                        <span
-                          className="text-[8px] font-mono uppercase tracking-[0.25em]"
-                          style={{
-                            color: cfg.foldDark
-                              ? "rgba(255,255,255,0.45)"
-                              : "rgba(130,105,75,0.75)",
-                          }}
-                        >
-                          For
-                        </span>
-                        <p
-                          className="font-heading text-xl font-bold tracking-tight mt-0.5"
-                          style={{
-                            color: cfg.foldDark ? "rgba(255,255,255,0.92)" : "#3D2B1B",
-                            textShadow: cfg.foldDark
-                              ? "0 1px 2px rgba(0,0,0,0.5)"
-                              : "0 1px 1px rgba(255,255,255,0.6)",
-                          }}
-                        >
-                          {formatLetterName(activeLetter.recipient_name, "My Love")}
-                        </p>
-                        <div
-                          className="w-16 h-px mt-1.5"
-                          style={{
-                            background: cfg.foldDark
-                              ? "linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)"
-                              : "linear-gradient(90deg, transparent, rgba(160,130,90,0.5), transparent)",
-                          }}
-                        />
-                      </div>
-
-                      {/* 5. 3D Top Triangular Flap */}
-                      <motion.div
-                        className="absolute inset-x-0 top-0 h-[50%] pointer-events-none"
-                        style={{
-                          transformOrigin: "top center",
-                          transformStyle: "preserve-3d",
-                          zIndex: readPhase === "unsealing" ? 8 : 26,
-                        }}
-                        initial={{ rotateX: 0 }}
-                        animate={
-                          readPhase === "unsealing"
-                            ? { rotateX: 180 }
-                            : { rotateX: 0 }
-                        }
-                        transition={{
-                          duration: 0.8,
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                      >
-                        <EnvelopeTopFlap dark={cfg.foldDark} />
-                      </motion.div>
-
-                      {/* 6. Wax Seal Button */}
-                      {readPhase !== "unsealing" && (
-                        <div
-                          className="absolute inset-0 flex items-center justify-center"
-                          style={{ zIndex: 30 }}
-                        >
-                          <WaxSealButton
-                            onPress={breakSeal}
-                            shattering={readPhase === "shattering"}
-                          />
-                        </div>
-                      )}
-                    </motion.div>
-                  </div>
-
-                  <motion.p
-                    key={readPhase}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="text-[9px] font-mono uppercase tracking-widest text-[var(--ink-light)]"
-                  >
-                    {readPhase === "sealed" && "Tap the seal to break and open"}
-                    {readPhase === "shattering" && "Breaking wax seal..."}
-                    {readPhase === "unsealing" && "Unfolding letter..."}
-                  </motion.p>
-                </motion.div>
-              )}
-
-              {/* OPEN: The unfolded letter */}
-              {readPhase === "open" && (
-                <motion.div
-                  key="open"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <div
-                    className={`relative rounded-3xl overflow-hidden ${
-                      candle ? "animate-candle-flicker" : ""
-                    }`}
-                    style={{
-                      background: candle
-                        ? "linear-gradient(160deg,#1C1208,#221608)"
-                        : "linear-gradient(180deg,#FFFDF5 0%,#FAF4E8 100%)",
-                      border: candle
-                        ? "1px solid #3A2810"
-                        : "1px solid var(--border-warm)",
-                      boxShadow: candle
-                        ? "0 0 80px 20px rgba(200,120,30,0.06)"
-                        : "0 12px 48px rgba(60,40,20,0.1),0 2px 8px rgba(60,40,20,0.06)",
-                      backgroundImage: candle
-                        ? undefined
-                        : "linear-gradient(180deg,#FFFDF5 0%,#FAF4E8 100%),linear-gradient(transparent calc(32px - 1px),rgba(196,168,130,0.2) calc(32px - 1px),rgba(196,168,130,0.2) 32px,transparent 32px)",
-                      backgroundSize: candle ? undefined : "100%,100% 32px",
-                    }}
-                  >
-                    {!candle && (
-                      <>
-                        <div
-                          className="absolute top-3 right-5 w-12 h-4 pointer-events-none"
-                          style={{
-                            background: "var(--washi-warm)",
-                            transform: "rotate(-2deg)",
-                          }}
-                        />
-                        <Sprig className="absolute bottom-4 right-4 w-10 h-16 opacity-35 pointer-events-none" />
-                      </>
-                    )}
-
-                    <div className="p-8 md:p-12 space-y-6">
-                      <div
-                        className="flex justify-between text-xs font-semibold border-b pb-3"
-                        style={{
-                          color: candle
-                            ? "rgba(245,210,150,0.65)"
-                            : "#7C5A46",
-                          borderColor: candle
-                            ? "rgba(255,255,255,0.08)"
-                            : "rgba(196,168,130,0.3)",
-                        }}
-                      >
-                        <span>To: {formatLetterName(activeLetter.recipient_name, "My Love")}</span>
-                        <span>
-                          {format(
-                            parseISO(activeLetter.sent_at),
-                            "MMMM d, yyyy"
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="space-y-5">
-                        {Array.isArray(activeLetter.content) ? (
-                          activeLetter.content.map(
-                            (block: any, idx: number) => {
-                              if (revealCount <= idx) return null;
-                              return (
-                                <motion.div
-                                  key={idx}
-                                  initial={{ opacity: 0, y: 8 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  transition={{ duration: 0.5 }}
-                                >
-                                  {block.type === "text" ? (
-                                    <p
-                                      className="font-sans text-[16px] leading-[1.85] whitespace-pre-wrap"
-                                      style={{
-                                        color: candle
-                                          ? "rgba(245,210,150,0.9)"
-                                          : "var(--ink-dark)",
-                                      }}
-                                    >
-                                      {typewriter ? (
-                                        <TypewriterText
-                                          text={block.value || ""}
-                                          sound={typeSound}
-                                        />
-                                      ) : (
-                                        block.value || ""
-                                      )}
-                                    </p>
-                                  ) : (
-                                    <div className="rounded-xl overflow-hidden border border-[var(--border-warm)] max-w-xs p-2 bg-white/60">
-                                      {block.giphy_id ? <GiphyRenderer key={block.giphy_id} giphyId={block.giphy_id} /> : <img src={block.media_url} alt="Letter sticker" className="max-h-44 object-contain" />}
-                                    </div>
-                                  )}
-                                </motion.div>
-                              );
-                            }
-                          )
-                        ) : (
-                          <p
-                            className="text-base leading-8 whitespace-pre-wrap font-sans"
-                            style={{
-                              color: candle
-                                ? "rgba(245,210,150,0.88)"
-                                : "var(--ink-dark)",
-                            }}
-                          >
-                            {typeof activeLetter.content === "string"
-                              ? activeLetter.content
-                              : "A handwritten letter for you ♡"}
-                          </p>
-                        )}
-                      </div>
-
-                      {revealCount > (activeLetter.content?.length || 0) && (
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ delay: 0.3 }}
-                          className="border-t pt-6 space-y-5"
-                          style={{
-                            borderColor: candle
-                              ? "rgba(255,255,255,0.06)"
-                              : "rgba(196,168,130,0.3)",
-                          }}
-                        >
-                          <p
-                            className="text-right font-heading font-bold text-lg tracking-tight"
-                            style={{
-                              color: candle
-                                ? "rgba(245,210,150,0.92)"
-                                : "#2A1D17",
-                            }}
-                          >
-                            With love, {formatLetterName(activeLetter.sender_name, "Always Yours")}
-                          </p>
-
-                          {/* Action Bar */}
-                          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-                            <button
-                              type="button"
-                              onClick={handleExportPNG}
-                              disabled={isExporting}
-                              className="inline-flex items-center gap-2 py-2.5 px-4 rounded-full text-xs font-semibold border border-[#E5D5BC] bg-white hover:bg-[#FFFDF9] text-[#24141E] cursor-pointer transition-all shadow-2xs"
-                            >
-                              <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={15} className="text-[#8A1C2D]" />
-                              <span>
-                                {isExporting ? "Saving..." : "Download keepsake"}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setIsWriting(true);
-                                setStep(1);
-                                setToName(formatLetterName(activeLetter.sender_name, ""));
-                                setBlocks([{ type: "text", value: "" }]);
-                                setActiveLetter(null);
-                              }}
-                              className="inline-flex items-center gap-2 py-2.5 px-5 rounded-full text-xs font-semibold text-white cursor-pointer transition-all shadow-[0_8px_20px_-6px_rgba(212,59,104,0.45)] bg-gradient-to-b from-[#EC5884] to-[#D43B68]"
-                            >
-                              <PikaIcon icon={HeartDuoStrokeIcon} size={15} />
-                              <span>Write a reply</span>
-                            </button>
-                          </div>
-                        </motion.div>
+            <article className="relative px-6 py-7 sm:px-10 sm:py-9"
+              style={candle ? { background: "radial-gradient(ellipse at 96% 4%, #ffe4a981, transparent 64%)" } : undefined}>
+              <div className="flex items-center justify-end gap-1 mb-4">
+                {readToggles.map(({ icon: Icon, label, active, toggle }) => (
+                  <button key={label} type="button" onClick={toggle} aria-label={label} aria-pressed={active} title={label}
+                    className={`grid size-11 place-items-center rounded-full cursor-pointer ${active ? "bg-rose-100 text-rose-800" : "text-[#745958] hover:bg-[#f5e9dc]"}`}>
+                    <Icon className="size-4" />
+                  </button>
+                ))}
+              </div>
+              {letterHeader}
+              <div className="space-y-5 py-6">
+                {content.map((block, index: number) => (
+                  block.type === "text" ? (
+                    <p className="text-base leading-7 whitespace-pre-wrap" key={index}>
+                      {typewriter && !reduceReadingMotion
+                        ? <TypewriterText text={block.value || ""} sound={typeSound} />
+                        : block.value}
+                    </p>
+                  ) : (
+                    <div key={index} className="max-w-xs rounded-xl overflow-hidden border border-[#a5815444]">
+                      {block.giphy_id ? <GiphyRenderer giphyId={block.giphy_id} /> : block.media_url && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={block.media_url} alt="Letter attachment" className="max-w-full" />
                       )}
                     </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                  )
+                ))}
+              </div>
+              {signature}
+              <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#a5815438] mt-7 pt-5">
+                <button onClick={handleExportPNG} disabled={isExporting}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#a5815455] bg-white/85 px-4 text-sm font-medium hover:bg-white cursor-pointer">
+                  <Download className="size-4" />
+                  {isExporting ? "Saving…" : "Download keepsake"}
+                </button>
+                <button onClick={() => {
+                    setIsWriting(true);
+                    setStep(1);
+                    setToName(formatLetterName(activeLetter.sender_name, ""));
+                    setBlocks([{ type: "text", value: "" }]);
+                    setActiveLetter(null);
+                  }}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--seal-red)] px-4 text-sm font-medium text-white cursor-pointer">
+                  <Heart className="size-4" /> Write a reply
+                </button>
+              </div>
+            </article>
+          </LetterEnvelope>
         </main>
       </div>
     );
   }
+
 
   // INBOX: Sentimental Wax-Sealed Correspondence Desk
   const filteredLetters = lettersList.filter((l) => {

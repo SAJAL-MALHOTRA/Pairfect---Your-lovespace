@@ -23,6 +23,7 @@ import {
   deriveProfilePresenceUI,
   extractPartnerOnline,
   getPairPresenceChannelName,
+  MAX_PRESENCE_AGE_MS,
 } from "@/lib/presence/pair-presence";
 
 /** Verified public.users row shape matching supabase/schema.sql and migrations v21, v30. */
@@ -105,6 +106,22 @@ const AuthContext = createContext<AuthContextType>({
   signOut: async () => {},
 });
 
+export type PresenceMomentType = "letter" | "bouquet" | "jar";
+
+type RitualPresence = { room: string | null; holding: boolean; activeAt: number };
+type RitualPeer = { channelKey: string; room: string | null; holding: boolean };
+type RitualMoment = { channelKey: string; type: PresenceMomentType; sequence: number };
+
+const PresenceRitualContext = createContext<{
+  connected: boolean;
+  peer: RitualPeer | null;
+  moment: RitualMoment | null;
+  publish: (presence: RitualPresence) => void;
+  sendMoment: (type: PresenceMomentType) => boolean;
+}>({ connected: false, peer: null, moment: null, publish: () => {}, sendMoment: () => false });
+
+export const usePresenceRitualTransport = () => useContext(PresenceRitualContext);
+
 const PRESENCE_CONNECT_TIMEOUT_MS = 6000;
 const PRESENCE_RETRY_DELAY_MS = 3000;
 const PRESENCE_HEARTBEAT_TRACK_MS = 45000;
@@ -127,6 +144,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     partnerOnline: false,
   });
   const [presenceReconnectNonce, setPresenceReconnectNonce] = useState(0);
+
+  const [ritualPeer, setRitualPeer] = useState<RitualPeer | null>(null);
+  const [ritualMoment, setRitualMoment] = useState<RitualMoment | null>(null);
+  const localRitual = useRef<RitualPresence>({ room: null, holding: false, activeAt: 0 });
+  const ritualTransport = useRef<{ publish: () => void; sendMoment: (type: PresenceMomentType) => boolean } | null>(null);
+  const publishRitual = useCallback((presence: RitualPresence) => {
+    localRitual.current = presence;
+    ritualTransport.current?.publish();
+  }, []);
+  const sendRitualMoment = useCallback((type: PresenceMomentType) =>
+    ritualTransport.current?.sendMoment(type) ?? false, []);
 
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -433,6 +461,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let isSubscribed = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let connectWatchdog: ReturnType<typeof setTimeout> | null = null;
+    let momentTimer: ReturnType<typeof setTimeout> | undefined;
+    let momentSequence = 0;
     let heartbeatTrackTimer: ReturnType<typeof setInterval> | null = null;
 
     const scheduleRetry = () => {
@@ -506,13 +536,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const channel = supabase.channel(channelName, {
-      config: { presence: { key: user.id } },
+      config: { private: true, presence: { key: user.id }, broadcast: { self: false } },
     });
+
+    const trackPresence = () => channel.track({
+      user_id: user.id,
+      online_at: new Date().toISOString(),
+      room: document.hidden ? null : localRitual.current.room,
+      holding: !document.hidden && localRitual.current.holding,
+      activeAt: localRitual.current.activeAt,
+    });
+
+    const transport = {
+      publish: () => {
+        if (!disposed && isSubscribed) void trackPresence().catch(() => {});
+      },
+      sendMoment: (type: PresenceMomentType) => {
+        if (disposed || !isSubscribed || document.hidden) return false;
+        void channel.send({ type: "broadcast", event: "ritual", payload: { userId: user.id, type } });
+        return true;
+      },
+    };
+    ritualTransport.current = transport;
 
     const syncFromPresenceState = () => {
       if (disposed) return;
       const state = channel.presenceState() as Record<string, PresenceRecord[]>;
       const online = extractPartnerOnline(state, user.id, partner.id);
+      const activeTabs = (state[partner.id] ?? []).filter(tab =>
+        tab.user_id === partner.id && typeof tab.room === "string" &&
+        typeof tab.activeAt === "number" && Number.isFinite(tab.activeAt) &&
+        typeof tab.online_at === "string" &&
+        Date.now() - Date.parse(tab.online_at) <= MAX_PRESENCE_AGE_MS,
+      );
+      const latestRoom = activeTabs.reduce<PresenceRecord | undefined>(
+        (latest, tab) => !latest || Number(tab.activeAt) > Number(latest.activeAt) ? tab : latest, undefined,
+      );
+      const room = typeof latestRoom?.room === "string" ? latestRoom.room : null;
+      const holding = activeTabs.some(tab => tab.holding === true);
+      setRitualPeer(previous => previous?.channelKey === channelName && previous.room === room && previous.holding === holding
+        ? previous : { channelKey: channelName, room, holding });
       setPresenceState({
         channelKey: channelName,
         status: isSubscribed ? "subscribed" : "connecting",
@@ -524,11 +587,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (disposed) return;
       if (document.visibilityState === "visible") {
         if (isSubscribed) {
-          channel
-            .track({
-              user_id: user.id,
-              online_at: new Date().toISOString(),
-            })
+          trackPresence()
             .then(() => syncFromPresenceState())
             .catch(() => {});
         } else if (
@@ -575,6 +634,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .on("presence", { event: "sync" }, syncFromPresenceState)
       .on("presence", { event: "join" }, syncFromPresenceState)
       .on("presence", { event: "leave" }, syncFromPresenceState)
+      .on("broadcast", { event: "ritual" }, ({ payload }: { payload?: { userId?: string; type?: unknown } }) => {
+        if (disposed || document.hidden || payload?.userId !== partner.id) return;
+        const type = payload.type;
+        if (type !== "letter" && type !== "bouquet" && type !== "jar") return;
+        setRitualMoment({ channelKey: channelName, type, sequence: ++momentSequence });
+        clearTimeout(momentTimer);
+        momentTimer = setTimeout(() => setRitualMoment(null), 5400);
+      })
       .subscribe(async (status: string) => {
         if (disposed) return;
 
@@ -596,10 +663,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               prev.channelKey === channelName ? prev.partnerOnline : false,
           }));
           try {
-            await channel.track({
-              user_id: user.id,
-              online_at: new Date().toISOString(),
-            });
+            await trackPresence();
           } catch {
             // Presence tracking error keeps subscribed listener active without throwing
           }
@@ -631,17 +695,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ) {
         return;
       }
-      channel
-        .track({
-          user_id: user.id,
-          online_at: new Date().toISOString(),
-        })
+      trackPresence()
         .then(() => syncFromPresenceState())
         .catch(() => {});
     }, PRESENCE_HEARTBEAT_TRACK_MS);
 
     return () => {
       disposed = true;
+      if (ritualTransport.current === transport) ritualTransport.current = null;
+      clearTimeout(momentTimer);
+      setRitualPeer(previous => previous?.channelKey === channelName ? null : previous);
+      setRitualMoment(previous => previous?.channelKey === channelName ? null : previous);
       if (connectWatchdog) clearTimeout(connectWatchdog);
       if (retryTimer) clearTimeout(retryTimer);
       if (heartbeatTrackTimer) clearInterval(heartbeatTrackTimer);
@@ -747,6 +811,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ? user.user_metadata.avatar_url
       : null);
 
+  const ritualValue = useMemo(() => ({
+    connected: presenceStatus === "subscribed",
+    peer: ritualPeer?.channelKey === activeChannelKey ? ritualPeer : null,
+    moment: ritualMoment?.channelKey === activeChannelKey ? ritualMoment : null,
+    publish: publishRitual,
+    sendMoment: sendRitualMoment,
+  }), [activeChannelKey, presenceStatus, ritualPeer, ritualMoment, publishRitual, sendRitualMoment]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -765,7 +837,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signOut,
       }}
     >
-      {children}
+      <PresenceRitualContext.Provider value={ritualValue}>{children}</PresenceRitualContext.Provider>
     </AuthContext.Provider>
   );
 }
