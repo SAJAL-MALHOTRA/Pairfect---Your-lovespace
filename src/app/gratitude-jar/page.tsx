@@ -138,7 +138,7 @@ function GratitudeJarContent() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex justify-end"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] flex justify-end"
           >
             <motion.div
               initial={reduced ? false : { x: "100%" }}
