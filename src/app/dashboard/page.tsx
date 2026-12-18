@@ -30,7 +30,8 @@ import {
   SparkleAi01DuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { BorderBeam } from "border-beam";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import { EnvelopePreview, GratitudeJarPreview } from "@/components/rituals/keepsake-previews";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import PushOptInBanner from "@/components/push-opt-in-banner";
 import MeanwhileCard from "@/components/meanwhile-card";
@@ -170,50 +171,17 @@ function LiveCountdownTimer({ targetDateISO }: { targetDateISO?: string | null }
       ].map((seg) => (
         <div
           key={seg.label}
-          className="bg-[var(--bg)] border border-[var(--border)] rounded-xl py-2 px-1.5 flex flex-col items-center justify-center shadow-xs"
+          className="bg-[var(--bg)] rounded-xl py-2 px-1.5 flex flex-col items-center justify-center"
         >
-          <span className="font-heading font-bold text-xl md:text-2xl text-[var(--text)] tabular-nums leading-none">
+          <span className="font-heading font-bold text-xl text-[var(--text)] tabular-nums leading-none">
             {String(seg.val).padStart(2, "0")}
           </span>
-          <span className="text-[8px] font-sans font-semibold uppercase tracking-wider text-[var(--text-soft)] mt-1">
+          <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-[var(--text-soft)] mt-1">
             {seg.label}
           </span>
         </div>
       ))}
     </div>
-  );
-}
-
-function BotanicalFlower({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 120 180" className={className} fill="none" aria-hidden="true">
-      <path d="M30 170 Q48 135 55 90 T70 20" stroke="#C4A882" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M42 120 Q30 110 24 102" stroke="#C4A882" strokeWidth="1.0" strokeLinecap="round" />
-      <path d="M50 95 Q65 85 70 78" stroke="#C4A882" strokeWidth="1.0" strokeLinecap="round" />
-      <path d="M58 65 Q45 55 38 48" stroke="#C4A882" strokeWidth="1.0" strokeLinecap="round" />
-      <ellipse cx="24" cy="102" rx="4.5" ry="3" transform="rotate(-30 24 102)" fill="#D4B892" opacity="0.75" />
-      <ellipse cx="70" cy="78" rx="4.5" ry="3" transform="rotate(30 70 78)" fill="#D4B892" opacity="0.75" />
-      <ellipse cx="38" cy="48" rx="4" ry="2.5" transform="rotate(-20 38 48)" fill="#D4B892" opacity="0.75" />
-      <ellipse cx="70" cy="20" rx="5" ry="3.5" transform="rotate(15 70 20)" fill="#D4B892" opacity="0.75" />
-      <path d="M34 145 Q20 135 12 128" stroke="#C4A882" strokeWidth="0.8" strokeLinecap="round" />
-      <ellipse cx="12" cy="128" rx="3.5" ry="2" fill="#D4B892" opacity="0.7" />
-    </svg>
-  );
-}
-
-function Sparkle({ className = "", delay = 0 }: { className?: string; delay?: number }) {
-  return (
-    <motion.svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="var(--rose)"
-      strokeWidth="1.8"
-      animate={{ opacity: [0.15, 0.95, 0.15] }}
-      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay }}
-    >
-      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" strokeLinecap="round" />
-    </motion.svg>
   );
 }
 
@@ -246,275 +214,6 @@ function getExcerpt(text: unknown, maxLen = 75): string {
     return "A handwritten letter for you ♡";
   }
   return raw.slice(0, maxLen);
-}
-
-type HomeLetterPhase = "sealed" | "shattering" | "open" | "closing";
-
-const ENVELOPE_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
-
-function HomeWaxSeal({
-  letter = "P",
-  shattering = false,
-}: {
-  letter?: string;
-  shattering?: boolean;
-}) {
-  if (shattering) {
-    return (
-      <div className="relative w-16 h-16 pointer-events-none">
-        {[
-          { x: -30, y: -26, r: -35, bg: "#781121" },
-          { x: 30, y: -24, r: 30, bg: "#96172B" },
-          { x: -34, y: 12, r: -25, bg: "#5E0B19" },
-          { x: 32, y: 14, r: 28, bg: "#781121" },
-          { x: 0, y: -32, r: 15, bg: "#C22941" },
-          { x: 2, y: 30, r: -18, bg: "#5E0B19" },
-        ].map((shard, idx) => (
-          <motion.div
-            key={idx}
-            className="absolute left-1/2 top-1/2 w-4 h-4 rounded-full shadow-sm"
-            style={{ background: shard.bg }}
-            initial={{ x: -8, y: -8, scale: 1, opacity: 1, rotate: 0 }}
-            animate={{
-              x: shard.x,
-              y: shard.y,
-              scale: 0.2,
-              opacity: 0,
-              rotate: shard.r,
-            }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
-          />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <motion.div
-      initial={{ scale: 0.85, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      exit={{ scale: 0.7, opacity: 0 }}
-      transition={{ duration: 0.28, ease: ENVELOPE_EASE }}
-      className="relative w-[68px] h-[68px] flex items-center justify-center select-none"
-      style={{
-        filter:
-          "drop-shadow(0 10px 20px rgba(90, 12, 28, 0.4)) drop-shadow(0 3px 6px rgba(0,0,0,0.16))",
-      }}
-    >
-      <svg viewBox="0 0 84 84" className="w-full h-full block" fill="none">
-        <defs>
-          <radialGradient id="homeWaxBase" cx="34%" cy="28%" r="70%">
-            <stop offset="0%" stopColor="#D63653" />
-            <stop offset="42%" stopColor="#A61C34" />
-            <stop offset="85%" stopColor="#6D0E1E" />
-            <stop offset="100%" stopColor="#4A0713" />
-          </radialGradient>
-          <radialGradient id="homeWaxWell" cx="44%" cy="38%" r="58%">
-            <stop offset="0%" stopColor="#8E1529" />
-            <stop offset="100%" stopColor="#4A0713" />
-          </radialGradient>
-        </defs>
-        <path
-          d="M42 4.5 C54 4, 64 8.5, 72 16.5 C80 24.5, 82 35.5, 80 47.5 C78 60.5, 71 71, 59 77 C48 82, 34 81, 23 76 C12 71, 4 61, 3 49 C2 36, 6 24, 14 15 C23 6, 31 5, 42 4.5 Z"
-          fill="url(#homeWaxBase)"
-        />
-        <circle
-          cx="42"
-          cy="42"
-          r="27"
-          fill="url(#homeWaxWell)"
-          stroke="#2E040B"
-          strokeWidth="2"
-        />
-        <circle
-          cx="42"
-          cy="42"
-          r="25"
-          fill="none"
-          stroke="#F07B90"
-          strokeWidth="0.9"
-          strokeOpacity="0.4"
-        />
-        <path
-          d="M20 21 C26 14, 35 10, 47 10 C55 10, 62 13, 67 18"
-          stroke="rgba(255,255,255,0.42)"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-heading text-2xl text-rose-100/95 font-bold tracking-tight drop-shadow-xs">
-        {letter}
-      </span>
-    </motion.div>
-  );
-}
-
-function HomeEnvelope({
-  partnerName,
-  reducedMotion = false,
-}: {
-  partnerName: string;
-  reducedMotion?: boolean;
-}) {
-  const [phase, setPhase] = useState<HomeLetterPhase>("sealed");
-  const monogram = partnerName.trim().charAt(0).toUpperCase() || "P";
-
-  // Same clean 3-stage transition as LoveLetterTransitionPreview on dashboard load:
-  // sealed -> wax shatter -> flap opens & cotton letter rises -> settles open cleanly
-  useEffect(() => {
-    if (reducedMotion) {
-      const t = setTimeout(() => setPhase("sealed"), 0);
-      return () => clearTimeout(t);
-    }
-
-    const t1 = setTimeout(() => setPhase("shattering"), 550);
-    const t2 = setTimeout(() => setPhase("open"), 1020);
-    const t3 = setTimeout(() => setPhase("closing"), 3800);
-    const t4 = setTimeout(() => setPhase("sealed"), 4320);
-
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-    };
-  }, [reducedMotion]);
-
-  const isFlapOpen = phase === "open";
-
-  return (
-    <motion.div
-      initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.45, ease: ENVELOPE_EASE }}
-      className="relative select-none w-full max-w-[380px] pt-12 pb-2"
-    >
-      <div
-        className="relative w-full h-[228px] sm:h-[238px]"
-        style={{ perspective: "950px" }}
-      >
-        <BotanicalFlower className="hidden sm:block absolute -bottom-10 -left-12 w-28 h-40 opacity-75 z-0 pointer-events-none" />
-        <Sparkle className="absolute -top-6 left-12 w-5 h-5 z-10" delay={0} />
-        <Sparkle className="hidden sm:block absolute bottom-10 -right-6 w-4 h-4 z-10" delay={1.2} />
-        <Sparkle className="absolute -bottom-6 left-28 w-4 h-4 z-10" delay={2.4} />
-
-        {/* Envelope Back Wall */}
-        <div
-          className="relative w-full h-full rounded-2xl border z-10"
-          style={{
-            background: "linear-gradient(180deg, #F6EBDC 0%, #ECDAC2 100%)",
-            borderColor: "#DFC9AA",
-            boxShadow: "0 18px 40px -12px rgba(102, 58, 36, 0.24)",
-          }}
-        >
-          {/* Rising Cotton Letter — mounted ONLY while open so nothing ever bleeds behind pocket */}
-          <AnimatePresence>
-            {phase === "open" && (
-              <motion.div
-                key="home-cotton-letter"
-                initial={{ y: 46, opacity: 0, scale: 0.94 }}
-                animate={{ y: -56, opacity: 1, scale: 1 }}
-                exit={{ y: 38, opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.55, ease: ENVELOPE_EASE }}
-                className="absolute inset-x-4 top-2 z-20 rounded-xl bg-[#FFFDF9] border border-[#E5D5BC] shadow-[0_14px_28px_-8px_rgba(74,48,28,0.22)] px-4 py-3.5 text-left space-y-1.5 pointer-events-none"
-              >
-                <div className="flex items-center justify-between text-[9px] font-mono text-[#8C705B] border-b border-[#F2E6D6] pb-1">
-                  <span>PAR AVION · FOR {partnerName.toUpperCase()}</span>
-                  <span className="text-[#8A1C2D] font-bold">AES-256</span>
-                </div>
-                <p className="font-sans font-medium text-[13.5px] leading-relaxed text-[#2A1B16]">
-                  &ldquo;I saw the crescent moon tonight and wondered if you are looking at the same sky...&rdquo;
-                </p>
-                <p className="text-right font-sans font-semibold text-[11px] text-[#8A1C2D]">
-                  — Tap to open your letters
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* 100% Opaque Front Envelope Pocket Folds (zero bleed-through) */}
-          <svg
-            viewBox="0 0 400 260"
-            className="absolute inset-0 w-full h-full pointer-events-none z-30 rounded-2xl overflow-hidden"
-            preserveAspectRatio="none"
-            fill="none"
-          >
-            <path
-              d="M0,0 L180,140 L0,260 Z"
-              fill="#F2E4CE"
-              stroke="rgba(160,130,90,0.36)"
-              strokeWidth="1.4"
-            />
-            <path
-              d="M400,0 L220,140 L400,260 Z"
-              fill="#F2E4CE"
-              stroke="rgba(160,130,90,0.36)"
-              strokeWidth="1.4"
-            />
-            <path
-              d="M0,260 L200,124 L400,260 Z"
-              fill="#ECDAC0"
-              stroke="rgba(160,130,90,0.42)"
-              strokeWidth="1.5"
-            />
-          </svg>
-
-          {/* 3D Hinged Top Triangular Flap (exact -175deg open flip from LoveLetterTransitionPreview) */}
-          <motion.div
-            className="absolute top-0 left-0 right-0 h-[55%] origin-top pointer-events-none"
-            style={{
-              transformStyle: "preserve-3d",
-              zIndex: isFlapOpen ? 10 : 35,
-            }}
-            animate={{
-              rotateX: isFlapOpen ? -175 : 0,
-            }}
-            transition={{ duration: 0.52, ease: ENVELOPE_EASE }}
-          >
-            <svg
-              viewBox="0 0 400 130"
-              className="w-full h-full drop-shadow-sm"
-              preserveAspectRatio="none"
-              fill="none"
-            >
-              <path
-                d="M16,0 L384,0 Q400,0 398,16 L204,125 Q200,127 196,125 L2,16 Q0,0 16,0 Z"
-                fill="#EFE2CB"
-                stroke="rgba(160,130,90,0.42)"
-                strokeWidth="1.5"
-              />
-            </svg>
-          </motion.div>
-
-          {/* Embossed 3D Crimson Wax Seal + Shatter Shards */}
-          <div className="absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none">
-            <AnimatePresence mode="wait">
-              {phase === "sealed" && (
-                <HomeWaxSeal key="wax-intact" letter={monogram} shattering={false} />
-              )}
-              {phase === "shattering" && (
-                <HomeWaxSeal key="wax-shatter" letter={monogram} shattering={true} />
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-function GlassJarSketch() {
-  return (
-    <svg viewBox="0 0 100 120" className="w-16 h-20" fill="none" aria-hidden="true">
-      <path d="M 30 20 Q 20 20 20 30 L 20 90 Q 20 100 30 100 H 70 Q 80 100 80 90 L 80 30 Q 80 20 70 20 Z" fill="rgba(255, 255, 255, 0.2)" stroke="var(--text-soft)" strokeWidth="1.5" />
-      <rect x="35" y="12" width="30" height="8" rx="2" fill="var(--text-soft)" stroke="var(--text-soft)" strokeWidth="1.2" />
-      <rect x="32" y="75" width="10" height="10" rx="2" fill="#E0B8B8" transform="rotate(15 32 75)" />
-      <rect x="48" y="80" width="10" height="10" rx="2" fill="#A8BDB2" transform="rotate(-10 48 80)" />
-      <rect x="58" y="72" width="10" height="10" rx="2" fill="#D2C4D8" transform="rotate(25 58 72)" />
-      <rect x="38" y="45" width="24" height="20" rx="3" fill="var(--card)" stroke="var(--text-soft)" strokeWidth="1" />
-      <path d="M 50 51 C 48 47, 44 49, 50 57 C 56 49, 52 47, 50 51 Z" fill="var(--rose)" />
-    </svg>
-  );
 }
 
 interface RecentActivityItem {
@@ -756,8 +455,6 @@ export default function DashboardPage() {
   const glassHearts = [
     { size: 68, left: "82%", top: "11%", color: "#FFD3E2", glow: 0.26, duration: 32, delay: 0, dx: [-16, 16, -16], dy: [-10, 10, -10], rot: [0, 8, 0] },
     { size: 54, left: "12%", top: "70%", color: "#FFE8E2", glow: 0.24, duration: 38, delay: 2, dx: [-14, 14, -14], dy: [-16, 16, -16], rot: [0, -10, 0] },
-    { size: 38, left: "90%", top: "45%", color: "#EEDAF5", glow: 0.2, duration: 28, delay: 1, dx: [-10, 10, -10], dy: [-10, 10, -10], rot: [0, 12, 0] },
-    { size: 24, left: "22%", top: "14%", color: "#FFD6E8", glow: 0.16, duration: 30, delay: 1.5, dx: [-12, 12, -12], dy: [-12, 12, -12], rot: [0, 10, 0] },
   ];
 
   return (
@@ -835,7 +532,7 @@ export default function DashboardPage() {
         {/* TOP GREETING + PARTNER PRESENCE HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)]/70 pb-5">
           <div className="space-y-1.5 text-left">
-            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-[var(--burgundy)] font-bold">
+            <p className="text-xs font-mono uppercase tracking-[0.1em] text-[var(--burgundy)] font-bold">
               {getGreeting()}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl text-[var(--text)] tracking-tight leading-tight">
@@ -903,8 +600,8 @@ export default function DashboardPage() {
         {/* MAIN HERO & WIDGETS GRID (OG 108cf5c Layout) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* LEFT COLUMN: WAX-SEAL ENVELOPE HERO */}
-          <div className="lg:col-span-7 flex flex-col items-center text-center lg:items-start lg:text-left space-y-6">
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+          <div className="lg:col-span-7 flex flex-col items-center text-center gap-3 sm:gap-6 lg:gap-7 lg:pt-3">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               {isPairedActive && (
                 <AvatarStack size={30}>
                   <UserAvatar avatarUrl={selfAvatarUrl} displayName={selfName} portraitIdentity={user?.id} size="sm" />
@@ -925,23 +622,23 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="flex justify-center w-full lg:justify-start">
+            <div className="flex justify-center w-full py-1.5 sm:py-7">
               <Link
                 href="/love-letter"
-                className="block w-full max-w-[380px] transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                title="Open Love Letters"
+                className="block w-full max-w-[315px] sm:max-w-[435px] cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[var(--burgundy)]"
+                aria-label="Open Love Letters"
               >
-                <HomeEnvelope partnerName={partnerName} reducedMotion={reducedMotion} />
+                <EnvelopePreview monogram={partnerName.trim().charAt(0).toUpperCase() || "P"} reducedMotion={reducedMotion} />
               </Link>
             </div>
 
-            <div className="space-y-4 flex flex-col items-center lg:items-start w-full">
-              <p className="font-heading text-2xl text-[var(--text)] leading-tight">
+            <div className="space-y-3 sm:space-y-4 flex flex-col items-center w-full max-w-[435px]">
+              <p className="font-heading text-2xl sm:text-[28px] text-[var(--text)] leading-tight tracking-tight">
                 {lettersCount === 0 ? "Leave a little love note." : "Your letters to each other."}
               </p>
               <Link
                 href="/love-letter"
-                className="py-3 px-8 text-xs font-mono uppercase tracking-widest text-white rounded-full shadow-sm cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                className="py-3 px-8 text-xs font-mono uppercase tracking-widest text-white rounded-full shadow-sm cursor-pointer motion-safe:transition-transform motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.98]"
                 style={{
                   backgroundColor: "var(--burgundy)",
                   boxShadow: "0 4px 14px rgba(232, 82, 125, 0.25)",
@@ -956,11 +653,11 @@ export default function DashboardPage() {
           <div className="lg:col-span-5 flex flex-col space-y-5">
             <Link
               href="/bouquet"
-              className="p-5 rounded-[20px] border flex items-center justify-between gap-4 cursor-pointer transition-all hover:translate-y-[-2px] hover:shadow-md group"
+              className="p-5 sm:p-6 rounded-[20px] border flex items-center justify-between gap-4 cursor-pointer motion-safe:transition-all motion-safe:hover:translate-y-[-2px] hover:shadow-md group"
               style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderColor: "var(--border)",
-                boxShadow: "0 4px 16px var(--shadow)",
+                backgroundColor: "var(--card)",
+                borderColor: "var(--border-mid)",
+                boxShadow: "0 6px 18px var(--shadow)",
               }}
             >
               <div className="flex items-center gap-3.5 min-w-0">
@@ -994,84 +691,14 @@ export default function DashboardPage() {
               </div>
             </Link>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Link
-                href="/gratitude-jar"
-                className="p-5 rounded-[20px] border flex flex-col items-center text-center justify-between space-y-3 cursor-pointer transition-all hover:translate-y-[-2px] hover:shadow-md"
-                style={{
-                  backgroundColor: "var(--bg-secondary)",
-                  borderColor: "var(--border)",
-                  boxShadow: "0 4px 16px var(--shadow)",
-                }}
-              >
-                <div className="w-full flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-soft)] font-semibold">
-                    Gratitude Jar
-                  </span>
-                  <span className="text-[10px] font-mono font-bold text-[var(--burgundy)]">
-                    {gratitudeCount === undefined ? "—" : `${gratitudeCount} notes`}
-                  </span>
-                </div>
-                <GlassJarSketch />
-                <span className="text-[11px] font-mono font-bold text-[var(--burgundy)]">
-                  Drop a note -&gt;
-                </span>
-              </Link>
-
-              <div
-                className="p-5 rounded-[20px] border flex flex-col justify-between space-y-3"
-                style={{
-                  backgroundColor: "var(--bg-secondary)",
-                  borderColor: "var(--border)",
-                  boxShadow: "0 4px 16px var(--shadow)",
-                }}
-              >
-                <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-soft)] font-semibold">
-                  Recent Activity
-                </p>
-                <div className="space-y-2.5 flex-1 flex flex-col justify-center">
-                  {summary.status === "error" && (
-                    <div role="status" className="text-xs text-[var(--text-soft)]">
-                      Shared updates couldn’t load.
-                      <button type="button" className="block underline min-h-11" onClick={handleRetrySummary}>Try again</button>
-                    </div>
-                  )}
-                  {recentActivities.length > 0 ? (
-                    recentActivities.slice(0, 3).map((act) => (
-                      <Link
-                        key={`${act.type}:${act.id}`}
-                        href={
-                          act.type === "letter"
-                            ? "/love-letter"
-                            : act.type === "moment"
-                            ? "/moments"
-                            : "/gratitude-jar"
-                        }
-                        className="text-[11px] text-[var(--text-soft)] flex items-start gap-1.5 leading-snug hover:text-[var(--burgundy)] transition-colors"
-                      >
-                        <span className="text-[var(--burgundy)]">*</span>
-                        <span className="text-[var(--text)] font-medium line-clamp-2">{act.text}</span>
-                      </Link>
-                    ))
-                  ) : (
-                    summary.status !== "error" && (
-                      <p role={summaryLoading ? "status" : undefined} className="text-[11px] font-mono text-[var(--text-soft)]">
-                        {summaryLoading ? "Loading shared updates…" : "No recent activity yet"}
-                      </p>
-                    )
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-secondary)] flex flex-col gap-4 shadow-sm">
+            <div className="px-5 py-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card)] flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-[var(--rose)]/20 text-[var(--burgundy)] flex items-center justify-center shrink-0">
                     <PikaIcon icon={HeartDuoStrokeIcon} size={20} />
                   </div>
                   <div>
-                    <p className="text-[10px] font-mono uppercase text-[var(--text-soft)] tracking-wider">
+                    <p className="text-[11px] font-mono uppercase text-[var(--text-soft)] tracking-[0.07em]">
                       Upcoming Anniversary
                     </p>
                     <h2 className="font-heading text-base font-bold text-[var(--text)] leading-tight">
@@ -1103,6 +730,74 @@ export default function DashboardPage() {
                     </p>
                   </>
                 )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Link
+                href="/gratitude-jar"
+                className="p-4 rounded-[20px] border flex flex-col items-center text-center justify-between gap-2 cursor-pointer motion-safe:transition-all motion-safe:hover:translate-y-[-2px] hover:shadow-sm"
+                style={{
+                  backgroundColor: "var(--card)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                <div className="w-full flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.07em] text-[var(--text-soft)] font-semibold">
+                    Gratitude Jar
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-[var(--burgundy)]">
+                    {gratitudeCount === undefined ? "—" : `${gratitudeCount} notes`}
+                  </span>
+                </div>
+                <GratitudeJarPreview count={gratitudeCount} />
+                <span className="text-[11px] font-mono font-bold text-[var(--burgundy)]">
+                  Drop a note -&gt;
+                </span>
+              </Link>
+
+              <div
+                className="p-4 rounded-[20px] border flex flex-col justify-between space-y-3"
+                style={{
+                  backgroundColor: "var(--card)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[var(--text-soft)] font-semibold">
+                  Recent Activity
+                </p>
+                <div className="space-y-2.5 flex-1 flex flex-col justify-center">
+                  {summary.status === "error" && (
+                    <div role="status" className="text-xs text-[var(--text-soft)]">
+                      Shared updates couldn’t load.
+                      <button type="button" className="block underline min-h-11" onClick={handleRetrySummary}>Try again</button>
+                    </div>
+                  )}
+                  {recentActivities.length > 0 ? (
+                    recentActivities.slice(0, 3).map((act) => (
+                      <Link
+                        key={`${act.type}:${act.id}`}
+                        href={
+                          act.type === "letter"
+                            ? "/love-letter"
+                            : act.type === "moment"
+                            ? "/moments"
+                            : "/gratitude-jar"
+                        }
+                        className="text-xs text-[var(--text-soft)] flex items-start gap-1.5 leading-snug hover:text-[var(--burgundy)] transition-colors"
+                      >
+                        <span className="text-[var(--burgundy)]">*</span>
+                        <span className="text-[var(--text)] font-medium line-clamp-2">{act.text}</span>
+                      </Link>
+                    ))
+                  ) : (
+                    summary.status !== "error" && (
+                      <p role={summaryLoading ? "status" : undefined} className="text-[11px] font-mono text-[var(--text-soft)]">
+                        {summaryLoading ? "Loading shared updates…" : "No recent activity yet"}
+                      </p>
+                    )
+                  )}
+                </div>
               </div>
             </div>
           </div>

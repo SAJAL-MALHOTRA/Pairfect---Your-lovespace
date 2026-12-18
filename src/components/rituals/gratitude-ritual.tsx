@@ -7,15 +7,23 @@ import { format } from "date-fns";
 import { noteTint, paperTints, tintNames, type GratitudeNote, type PaperTint } from "@/lib/gratitude-paper";
 import { beginMaterialSound } from "./ritual-audio";
 import { paperSpring, useRitualMotion } from "./ritual-motion";
+import { JarAdornment } from "./keepsake-previews";
+import { parcelLayout, parcelSlot, visibleJarPile } from "./jar-layout";
 import styles from "./rituals.module.css";
 
 type Phase = "idle" | "folding" | "jostling" | "cork" | "over-neck" | "through-neck" | "landing" | "rising" | "unfolding";
-type Flight = { text: string; tint: PaperTint; width: number; height: number };
+type Flight = { text: string; tint: PaperTint; width: number; height: number; memory?: { author: string; date: string } };
 type Point = { x: number; y: number };
-type Scene = { paper: Point; neck: Point; floor: Point; width: number; height: number };
+type Scene = {
+  paper: Point;
+  neck: Point;
+  width: number;
+  height: number;
+  pile: { left: number; bottom: number; width: number; parcelWidth: number; parcelHeight: number };
+};
 
 const corkSpring = { type: "spring", stiffness: 320, damping: 27, mass: 0.7 } as const;
-const folded = 177;
+const folded = -177;
 
 function tintStyle(tint: PaperTint) {
   const paper = paperTints[tint];
@@ -23,14 +31,26 @@ function tintStyle(tint: PaperTint) {
 }
 
 function FoldingSlip({ flight, hinge }: { flight: Flight; hinge: MotionValue<number> }) {
+  const ink = flight.memory ? (
+    <div className={styles.slipMemoryInk}>
+      <header>From {flight.memory.author}</header>
+      <p>{flight.text}</p>
+      <time>{flight.memory.date}</time>
+    </div>
+  ) : <p className={styles.slipTextInk}>{flight.text}</p>;
+
   return (
-    <div className={styles.foldingSlip} style={{ ...tintStyle(flight.tint), "--slip-height": `${flight.height}px` } as CSSProperties} aria-hidden="true">
+    <div className={styles.foldingSlip} style={{
+      ...tintStyle(flight.tint),
+      "--slip-width": `${flight.width}px`,
+      "--slip-height": `${flight.height}px`,
+    } as CSSProperties} aria-hidden="true">
       <div className={styles.slipHalf}>
-        <div className={styles.slipFace}><p>{flight.text}</p></div>
+        <div className={styles.slipFace}>{ink}</div>
         <div className={styles.slipReverse} />
       </div>
-      <motion.div className={styles.slipHinge} style={{ rotateX: hinge }}>
-        <div className={styles.slipFace}><p>{flight.text}</p></div>
+      <motion.div className={styles.slipHinge} style={{ rotateY: hinge }}>
+        <div className={styles.slipFace}>{ink}</div>
         <div className={styles.slipReverse} />
       </motion.div>
     </div>
@@ -46,16 +66,16 @@ function PileSlip({ note, index, hidden, horizontal, vertical }: {
 }) {
   const tint = noteTint(note);
   const side = index % 2 === 0 ? 1 : -1;
-  const restingAngle = (index * 41) % 68 - 34;
+  const position = parcelLayout(index);
   const transform = useTransform(() => {
     const drift = horizontal.get() * side * (1 + index % 3 * 0.24);
     const hop = vertical.get() * (1 + index % 4 * 0.26);
-    const rotation = restingAngle + drift * 1.6;
+    const rotation = position.angle + drift * 1.6;
     return `translate3d(${drift}px, ${hop}px, 0) rotate(${rotation}deg)`;
   });
-  return <motion.span className={styles.jarParcel} data-tint={tint}
-    style={{ ...tintStyle(tint), left: `${[31, 51, 66, 41, 73, 24][index % 6]}%`,
-      bottom: `${15 + Math.floor(index / 6) * 14 + (index * 5) % 7}px`,
+  return <motion.span className={styles.jarParcel} data-tint={tint} data-note-id={note.id}
+    style={{ ...tintStyle(tint), left: `${position.left}%`,
+      bottom: position.bottom,
       transform, visibility: hidden ? "hidden" : "visible" }} />;
 }
 
@@ -74,12 +94,13 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
   const [pileSnapshot, setPileSnapshot] = useState<GratitudeNote[] | null>(null);
   const [liftedId, setLiftedId] = useState<string | null>(null);
   const [openNote, setOpenNote] = useState<GratitudeNote | null>(null);
+  const [drawing, setDrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const busy = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const neck = useRef<HTMLDivElement>(null);
-  const floor = useRef<HTMLDivElement>(null);
+  const pile = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
   const jarHitbox = useRef<HTMLButtonElement>(null);
   const memory = useRef<HTMLElement>(null);
@@ -87,9 +108,11 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
   const focusMemory = useRef(false);
   const { move, reduced } = useRitualMotion();
   const hinge = useMotionValue(0);
+  const flightOrigin = useTransform(hinge, angle => `${50 - 25 * Math.min(1, Math.abs(angle) / Math.abs(folded))}% 50%`);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const scale = useMotionValue(1);
+  const scaleX = useMotionValue(1);
+  const scaleY = useMotionValue(1);
   const roll = useMotionValue(0);
   const tumble = useMotionValue(0);
   const corkX = useMotionValue(0);
@@ -112,31 +135,58 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
   }, [error, phase]);
 
   function measure(): Scene | undefined {
-    if (!stage.current || !neck.current || !floor.current || !paper.current) return;
+    if (!stage.current || !neck.current || !pile.current || !paper.current) return;
     const anchor = stage.current.getBoundingClientRect();
     const paperRect = paper.current.getBoundingClientRect();
+    const pileRect = pile.current.getBoundingClientRect();
+    const pileStyle = getComputedStyle(pile.current);
     const point = (rect: DOMRect): Point => ({
       x: rect.left + rect.width / 2 - anchor.left,
       y: rect.top + rect.height / 2 - anchor.top,
     });
-    return { paper: point(paperRect), neck: point(neck.current.getBoundingClientRect()),
-      floor: point(floor.current.getBoundingClientRect()), width: paperRect.width, height: paperRect.height };
+    return {
+      paper: point(paperRect),
+      neck: point(neck.current.getBoundingClientRect()),
+      width: paperRect.width,
+      height: paperRect.height,
+      pile: {
+        left: pileRect.left - anchor.left,
+        bottom: pileRect.bottom - anchor.top,
+        width: pileRect.width,
+        parcelWidth: parseFloat(pileStyle.getPropertyValue("--parcel-width")),
+        parcelHeight: parseFloat(pileStyle.getPropertyValue("--parcel-height")),
+      },
+    };
   }
 
-  function pose(scene: Scene, center: Point, size: number, spin = 0) {
-    x.jump(center.x - scene.width / 2);
-    y.jump(center.y - scene.height / 2 + (size < 1 ? scene.height * size / 4 : 0));
-    scale.jump(size);
+  function parcelTarget(scene: Scene, slot: number) {
+    const layout = parcelLayout(slot);
+    return {
+      center: {
+        x: scene.pile.left + scene.pile.width * layout.left / 100,
+        y: scene.pile.bottom - layout.bottom - scene.pile.parcelHeight / 2,
+      },
+      size: { x: scene.pile.parcelWidth * 2 / scene.width, y: scene.pile.parcelHeight / scene.height },
+      angle: layout.angle,
+    };
+  }
+
+  function pose(scene: Scene, center: Point, size: Point, spin = 0, isFolded = false) {
+    x.jump(center.x - scene.width * (isFolded ? .25 : .5));
+    y.jump(center.y - scene.height / 2);
+    scaleX.jump(size.x);
+    scaleY.jump(size.y);
     roll.jump(spin);
     tumble.jump(0);
   }
 
-  async function travel(scene: Scene, center: Point, size: number, spin: number, pitch: number, falling = false) {
-    const transition = falling ? { duration: 0.27, ease: [0.45, 0, 0.8, 0.65] as const } : paperSpring;
+  async function travel(scene: Scene, center: Point, size: Point, spin: number, pitch: number, falling = false) {
+    const transition = falling ? { duration: 0.25, ease: [0.45, 0, 0.8, 0.65] as const } : paperSpring;
     return (await Promise.all([
-      move(x, center.x - scene.width / 2, transition),
-      move(y, center.y - scene.height / 2 + (size < 1 ? scene.height * size / 4 : 0), transition),
-      move(scale, size, transition),
+      move(x, center.x - scene.width / 4, transition),
+      move(y, center.y - scene.height / 2, transition),
+      move(scaleX, size.x, transition),
+      move(scaleY, size.y, transition),
       move(roll, spin, transition),
       move(tumble, pitch, transition),
     ])).every(Boolean);
@@ -157,10 +207,23 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     });
   }
 
-  function jostle(velocity: number) {
-    wobble.jump(velocity > 0 ? 5 : -5);
-    pileX.jump(velocity > 0 ? -3 : 3);
-    pileY.jump(-3);
+  async function jostle(velocity: number, afterLanding = false) {
+    const direction = velocity > 0 ? 1 : -1;
+    if (afterLanding) {
+      // Start the impact from rest so the settled slip remains continuous
+      // when its animated paper is replaced by the parcel in the jar.
+      const impact = { duration: .09, ease: "easeOut" } as const;
+      const arrived = await Promise.all([
+        move(wobble, direction * 3, impact),
+        move(pileX, direction * -2, impact),
+        move(pileY, -2, impact),
+      ]);
+      if (!arrived.every(Boolean)) return false;
+    } else {
+      wobble.jump(direction * 5);
+      pileX.jump(direction * -3);
+      pileY.jump(-3);
+    }
     return Promise.all([
       move(wobble, 0, { type: "spring", stiffness: 392, damping: 16, velocity }),
       move(pileX, 0, { type: "spring", stiffness: 290, damping: 15, velocity: velocity * 0.6 }),
@@ -173,6 +236,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     setFlight(null);
     setPileSnapshot(null);
     setLiftedId(null);
+    setDrawing(false);
     setPhase("idle");
   }
 
@@ -188,10 +252,10 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     setPileSnapshot(notes);
     const sound = beginMaterialSound();
     const text = message;
-    const save = onSave(text.trim(), tint).then(() => ({ ok: true as const }), (reason: unknown) => ({ ok: false as const, reason }));
+    const save = onSave(text.trim(), tint).then(note => ({ ok: true as const, note }), (reason: unknown) => ({ ok: false as const, reason }));
     setPhase("folding");
     if (!reduced) {
-      pose(scene, scene.paper, 1);
+      pose(scene, scene.paper, { x: 1, y: 1 });
       hinge.jump(0);
       setFlight({ text, tint, width: scene.width, height: scene.height });
     }
@@ -205,20 +269,24 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     }
 
     if (!reduced) {
-      scene = measure() ?? scene;
+      const updated = measure();
+      if (updated) scene = { ...updated, width: scene.width, height: scene.height };
+      const nextNotes = [result.note, ...notes.filter(note => note.id !== result.note.id)];
+      const target = parcelTarget(scene, parcelSlot(nextNotes, result.note.id));
       jarHitbox.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       if (!await uncork(sound)) return;
-      const small = Math.min(0.22, 54 / scene.width);
       setPhase("over-neck");
-      if (!await travel(scene, { x: scene.neck.x, y: scene.neck.y - 37 }, small, -9, 16)) return;
+      if (!await travel(scene, { x: scene.neck.x, y: scene.neck.y - 36 }, target.size, -10, 16)) return;
       setPhase("through-neck");
-      if (!await travel(scene, { x: scene.neck.x, y: scene.neck.y + 18 }, small, 13, 28, true)) return;
+      if (!await travel(scene, { x: scene.neck.x, y: scene.neck.y + 18 }, target.size, 12, 28, true)) return;
       setPhase("landing");
-      if (!await travel(scene, scene.floor, small * 0.86, 119, 168, true)) return;
+      if (!await travel(scene, { x: target.center.x, y: target.center.y - 8 }, target.size, target.angle + 80, 108, true)) return;
       sound("glass");
+      if (!await travel(scene, target.center, target.size, target.angle, 0)) return;
+      // The flying parcel and the same persisted parcel occupy the same slot.
       setFlight(null);
-      setPileSnapshot(null);
-      if (!(await Promise.all([recork(sound), jostle(50)])).every(Boolean)) return;
+      setPileSnapshot(nextNotes);
+      if (!(await Promise.all([recork(sound), jostle(50, true)])).every(Boolean)) return;
     } else {
       sound("glass");
     }
@@ -229,12 +297,13 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
 
   async function draw(keyboard: boolean) {
     if (!notes.length || busy.current) return;
-    const scene = measure();
+    let scene = measure();
     if (!scene) return;
     busy.current = true;
     setError(null);
     setAnnouncement("");
     setOpenNote(null);
+    setDrawing(true);
     setPileSnapshot(notes);
     const partners = notes.filter((note) => note.user_id !== userId);
     const candidates = partners.length ? partners : notes;
@@ -246,21 +315,31 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
       sound("paper");
       if (!await jostle(-85)) return;
       if (!await uncork(sound)) return;
+      scene = measure() ?? scene;
+      const target = parcelTarget(scene, parcelSlot(notes, note.id));
       setLiftedId(note.id);
-      const small = Math.min(0.22, 54 / scene.width);
-      pose(scene, scene.floor, small, -23);
       hinge.jump(folded);
-      setFlight({ text: note.content, tint: noteTint(note), width: scene.width, height: scene.height });
+      pose(scene, target.center, target.size, target.angle, true);
+      setFlight({
+        text: note.content,
+        tint: noteTint(note),
+        width: scene.width,
+        height: scene.height,
+        memory: {
+          author: note.user_id === userId ? "you" : partnerName,
+          date: format(new Date(note.created_at), "MMMM d, yyyy"),
+        },
+      });
       setPhase("rising");
-      if (!await travel(scene, { x: scene.neck.x, y: scene.neck.y - 29 }, small, 6, -12)) return;
+      if (!await travel(scene, { x: scene.neck.x, y: scene.neck.y + 17 }, target.size, -8, 22)) return;
+      if (!await travel(scene, { x: scene.neck.x, y: scene.neck.y - 32 }, target.size, 6, -12)) return;
       paper.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       const close = recork(sound);
-      if (!await travel(scene, { x: scene.paper.x, y: scene.paper.y + scene.height / 4 }, 1, 0, 0)) return;
-      // Raise the folded parcel into the top-half position as the lower half swings down.
+      if (!await travel(scene, { x: scene.paper.x - scene.width / 4, y: scene.paper.y }, { x: 1, y: 1 }, 0, 0)) return;
+      // The left panel is already aligned with the composer as the right unfolds.
       setPhase("unfolding");
       sound("paper");
-      if (!(await Promise.all([move(hinge, 0, { ...paperSpring, stiffness: 190 }),
-        move(y, scene.paper.y - scene.height / 2), close])).every(Boolean)) return;
+      if (!(await Promise.all([move(hinge, 0, { ...paperSpring, stiffness: 190 }), close])).every(Boolean)) return;
     } else {
       sound("paper");
     }
@@ -276,14 +355,12 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
       <section className={styles.jarStation} aria-label="Your shared jar">
         <div className={styles.jarView}>
           <div ref={neck} className={styles.neckPoint} />
-          <div ref={floor} className={styles.floorPoint} />
           <motion.div aria-hidden="true" className={styles.jarShell} style={{ rotate: wobble, scale: jarScale }}>
-            <div className={styles.jarBackNeck} />
             <div className={styles.jarBody} />
-            <div className={styles.jarPile}>
-              {(pileSnapshot ?? notes).slice(0, 24).reverse().map((note, index, visibleNotes) => (
-                <PileSlip key={note.id} note={note} index={visibleNotes.length - 1 - index}
-                  hidden={note.id === liftedId} horizontal={pileX} vertical={pileY} />
+            <div className={styles.jarPile} ref={pile}>
+              {visibleJarPile(pileSnapshot ?? notes).map(({ note, slot }) => (
+                <PileSlip key={note.id} note={note} index={slot}
+                  hidden={note.id === liftedId || note.id === openNote?.id} horizontal={pileX} vertical={pileY} />
               ))}
             </div>
             {!notes.length && !flight && <span className={styles.jarEmpty}>Ready for your first note</span>}
@@ -291,6 +368,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
           <motion.div aria-hidden="true" className={styles.jarGlass} style={{ rotate: wobble, scale: jarScale }}>
             <div className={styles.jarFront} />
             <div className={styles.jarRim} />
+            <JarAdornment />
             <motion.div className={styles.jarCork} style={{ x: corkX, y: corkY, rotate: corkAngle }} />
           </motion.div>
           <button ref={jarHitbox} className={styles.jarHitbox} type="button"
@@ -323,7 +401,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
             ))}
           </div>
         </div>
-        <div ref={paper} className={styles.composerPaper}>
+        <div ref={paper} className={styles.composerPaper} data-reading-layout={drawing || Boolean(openNote)}>
           {openNote && (
             <article ref={memory} tabIndex={-1} className={styles.memory} style={tintStyle(noteTint(openNote))}>
               <header>
@@ -350,7 +428,8 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
 
       {flight && (
         <motion.div className={styles.slipFlight} data-slip-in-flight data-tint={flight.tint}
-          style={{ x, y, scale, rotate: roll, rotateX: tumble, width: flight.width, height: flight.height }}>
+          style={{ x, y, scaleX, scaleY, rotate: roll, rotateX: tumble,
+            transformOrigin: flightOrigin, width: flight.width, height: flight.height }}>
           <FoldingSlip flight={flight} hinge={hinge} />
         </motion.div>
       )}

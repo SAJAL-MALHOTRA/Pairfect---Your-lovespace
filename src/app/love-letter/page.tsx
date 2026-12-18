@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePartnerPresence } from "@/components/providers/partner-presence";
 import { LetterEnvelope } from "@/components/rituals/letter-envelope";
+import { EnvelopePreview } from "@/components/rituals/keepsake-previews";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
@@ -209,80 +210,16 @@ function TypewriterText({
   return <>{shown}</>;
 }
 
-// Envelope SVG fold diagram
 function Sprig({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 70 120" className={className} fill="none" aria-hidden>
-      <path
-        d="M35 118 C35 92 33 68 36 48 C38 33 35 18 33 4"
-        stroke="#C4A882"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M35 98 C27 90 18 87 11 78"
-        stroke="#C4A882"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M35 78 C26 70 18 66 10 57"
-        stroke="#C4A882"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M35 88 C43 80 52 77 59 68"
-        stroke="#C4A882"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M35 68 C44 60 52 56 60 47"
-        stroke="#C4A882"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-      <circle cx="11" cy="78" r="2.1" fill="#C4A882" opacity="0.7" />
-      <circle cx="10" cy="57" r="1.8" fill="#C4A882" opacity="0.64" />
-      <circle cx="59" cy="68" r="2.1" fill="#C4A882" opacity="0.7" />
-      <circle cx="60" cy="47" r="1.8" fill="#C4A882" opacity="0.64" />
-      <circle cx="33" cy="4" r="2.5" fill="#C4A882" opacity="0.76" />
-    </svg>
-  );
+  return <span aria-hidden="true" className={className} style={{ background: 'url("/rituals/dried-sprig.webp") center / contain no-repeat' }} />;
 }
 
-// WaxSeal button: 3D realistic wax seal with debossed crest & physical shatter
-const STYLES: Record<
-  string,
-  { name: string; bg: string; foldDark: boolean; sealColor: string }
-> = {
-  classic: {
-    name: "Parchment",
-    bg: "linear-gradient(160deg,#F8EED8,#EDE0C4)",
-    foldDark: false,
-    sealColor: "var(--burgundy)",
-  },
-  velvet: {
-    name: "Velvet Rose",
-    bg: "linear-gradient(160deg,#FDF0F2,#F5D8DC)",
-    foldDark: false,
-    sealColor: "#9B2E4B",
-  },
-  midnight: {
-    name: "Midnight",
-    bg: "linear-gradient(160deg,#16202E,#0E1520)",
-    foldDark: true,
-    sealColor: "#4F46E5",
-  },
-  kraft: {
-    name: "Kraft",
-    bg: "linear-gradient(160deg,#EDE4D0,#DDD0B8)",
-    foldDark: false,
-    sealColor: "#6B4F2C",
-  },
+const STYLES: Record<string, { name: string }> = {
+  classic: { name: "Parchment" },
+  velvet: { name: "Velvet Rose" },
+  midnight: { name: "Midnight" },
+  kraft: { name: "Kraft" },
 };
-
 // Heartfelt Occasion Starters
 const OCCASIONS = [
   {
@@ -343,11 +280,11 @@ function MiniEnvelopeEmblem({
       className="relative w-14 h-10 rounded-xl border shrink-0 overflow-hidden shadow-[0_4px_12px_-4px_rgba(92,56,34,0.2)] flex items-center justify-center"
       style={{
         background: isSealed
-          ? "linear-gradient(180deg, #FBF2E3 0%, #EEDDC2 100%)"
+          ? 'url("/cotton-fibers.png"), linear-gradient(160deg, #FFFEFA, #EFE9DE)'
           : isMine
           ? "linear-gradient(180deg, #FFF7F9 0%, #FFE8EF 100%)"
           : "linear-gradient(180deg, #FFFDF9 0%, #F7ECDC 100%)",
-        borderColor: isSealed ? "#DEC49F" : isMine ? "#F5C2D1" : "#E5D3B8",
+        borderColor: isSealed ? "#DBD2C1" : isMine ? "#F5C2D1" : "#E5D3B8",
       }}
       aria-hidden="true"
     >
@@ -356,7 +293,7 @@ function MiniEnvelopeEmblem({
           d="M 1 1 L 28 22 L 55 1"
           stroke={isMine && !isSealed ? "rgba(232,82,125,0.28)" : "rgba(154,118,82,0.34)"}
           strokeWidth="1.3"
-          fill={isSealed ? "rgba(238,221,194,0.65)" : "rgba(255,255,255,0.45)"}
+          fill={isSealed ? "#F6F2E9" : "rgba(255,255,255,0.45)"}
         />
         <path
           d="M 1 39 L 20 21 M 55 39 L 36 21"
@@ -370,8 +307,8 @@ function MiniEnvelopeEmblem({
           <PikaIcon icon={LockCloseDuoStrokeIcon} size={11} />
         </span>
       ) : isSealed ? (
-        <span className="relative z-10 w-5 h-5 rounded-full bg-gradient-to-br from-[#D63653] to-[#7D1224] border border-rose-200/50 shadow-sm flex items-center justify-center">
-          <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 fill-rose-100">
+        <span className="relative z-10 w-5 h-5 bg-[url(/rituals/rose-wax.webp)] bg-contain bg-center bg-no-repeat drop-shadow-xs flex items-center justify-center">
+          <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 fill-[#A72C50]/65 drop-shadow-[0_0.5px_0_#ff9ab0]">
             <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
           </svg>
         </span>
@@ -839,7 +776,7 @@ function LoveLetterContent() {
     const styleSubtitles: Record<string, string> = {
       classic: "Warm ivory cotton",
       velvet: "Soft petal linen",
-      midnight: "Deep evening navy",
+      midnight: "Cool sky cotton",
       kraft: "Artisan kraft paper",
     };
 
@@ -1055,17 +992,12 @@ function LoveLetterContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {Object.entries(STYLES).map(([key, itemCfg]) => {
                     const sel = style === key;
-                    const foldStroke = itemCfg.foldDark
-                      ? "rgba(255,255,255,0.16)"
-                      : "rgba(138,106,74,0.28)";
-                    const flapFill = itemCfg.foldDark
-                      ? "rgba(255,255,255,0.06)"
-                      : "rgba(255,255,255,0.34)";
                     return (
                       <motion.button
                         key={key}
                         type="button"
                         onClick={() => setStyle(key)}
+                        aria-pressed={sel}
                         whileHover={{ y: -3 }}
                         whileTap={{ scale: 0.98 }}
                         className={`relative rounded-[22px] p-4 text-left cursor-pointer transition-all border bg-white ${
@@ -1074,43 +1006,9 @@ function LoveLetterContent() {
                             : "border-[#F5CAD6] hover:border-[#E8527D]/50 shadow-2xs"
                         }`}
                       >
-                        {/* Real miniature folded envelope preview */}
-                        <div
-                          className="relative w-full aspect-[1.65/1] rounded-2xl overflow-hidden border shadow-inner mb-3 flex items-center justify-center"
-                          style={{
-                            background: itemCfg.bg,
-                            borderColor: itemCfg.foldDark
-                              ? "rgba(255,255,255,0.12)"
-                              : "rgba(160,130,90,0.28)",
-                          }}
-                        >
-                          <svg
-                            viewBox="0 0 240 144"
-                            className="absolute inset-0 w-full h-full pointer-events-none"
-                            preserveAspectRatio="none"
-                            fill="none"
-                          >
-                            <path
-                              d="M 0 0 L 120 76 L 240 0 Z"
-                              fill={flapFill}
-                              stroke={foldStroke}
-                              strokeWidth="1.5"
-                            />
-                            <path
-                              d="M 0 144 L 86 72 M 240 144 L 154 72"
-                              stroke={foldStroke}
-                              strokeWidth="1.2"
-                            />
-                          </svg>
-
-                          {/* Miniature 3D crimson wax seal */}
-                          <div className="relative z-10 w-8 h-8 rounded-full bg-gradient-to-br from-[#D63653] via-[#A61C34] to-[#5E0B19] border border-rose-200/40 shadow-[0_6px_12px_rgba(74,7,19,0.4)] flex items-center justify-center mt-1">
-                            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-rose-100/95">
-                              <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
-                            </svg>
-                          </div>
+                        <div className="mb-3 px-1 py-2">
+                          <EnvelopePreview variant={key} compact reducedMotion={true} />
                         </div>
-
                         <div className="flex items-center justify-between gap-2 px-0.5">
                           <div>
                             <p className="font-heading font-bold text-sm text-[#24141E]">
@@ -1175,47 +1073,16 @@ function LoveLetterContent() {
                   </p>
                 </div>
 
-                {/* Live Mini Sealed Envelope Preview */}
-                <div
-                  className="relative rounded-[24px] p-5 border overflow-hidden shadow-[0_14px_34px_-14px_rgba(74,48,28,0.22)] flex items-center justify-between gap-4"
-                  style={{
-                    background: cfg.bg,
-                    borderColor: cfg.foldDark
-                      ? "rgba(255,255,255,0.14)"
-                      : "rgba(176,144,104,0.34)",
-                  }}
-                >
-                  <div className="space-y-0.5 min-w-0">
-                    <p
-                      className="text-xs font-medium"
-                      style={{
-                        color: cfg.foldDark ? "rgba(255,255,255,0.65)" : "#7C5A46",
-                      }}
-                    >
-                      {cfg.name} envelope
-                    </p>
-                    <p
-                      className="font-heading font-bold text-lg truncate"
-                      style={{ color: cfg.foldDark ? "#FFFFFF" : "#2A1D17" }}
-                    >
-                      For {formatLetterName(toName, "My Love")}
-                    </p>
-                    <p
-                      className="text-xs font-medium truncate"
-                      style={{
-                        color: cfg.foldDark ? "rgba(255,255,255,0.72)" : "#6E5240",
-                      }}
-                    >
-                      From {formatLetterName(fromName, "Always Yours")}
-                    </p>
+                <div className="rounded-[24px] border border-[#E9DDCD] bg-white p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5 sm:gap-7">
+                  <div className="w-full max-w-[260px] flex-[1.1]">
+                    <EnvelopePreview variant={style} reducedMotion={Boolean(reduceReadingMotion)} />
                   </div>
-                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#D63653] via-[#A61C34] to-[#5E0B19] border border-rose-200/40 shadow-[0_8px_18px_rgba(74,7,19,0.42)] flex items-center justify-center shrink-0">
-                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-rose-100">
-                      <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
-                    </svg>
+                  <div className="flex-1 min-w-0 space-y-1 self-stretch flex flex-col justify-center">
+                    <p className="text-xs font-medium text-[#7C5A46]">{cfg.name} envelope</p>
+                    <p className="font-heading font-bold text-lg text-[#24141E] break-words">For {formatLetterName(toName, "My Love")}</p>
+                    <p className="text-xs font-medium text-[#6E5240] break-words">From {formatLetterName(fromName, "Always Yours")}</p>
                   </div>
                 </div>
-
                 {/* Address Form + Clean Time-Capsule Toggle */}
                 <div className="bg-white border border-[#F5CAD6] rounded-[26px] p-6 space-y-4 shadow-2xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

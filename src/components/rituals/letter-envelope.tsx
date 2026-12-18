@@ -239,6 +239,14 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
             <span>From {from}</span>
             <strong>To {to}</strong>
           </div>
+          <motion.span
+            aria-hidden="true"
+            className={styles.envelopeBotanical}
+            initial={false}
+            animate={waxVisible ? { y: 0, x: 0, rotate: 0, opacity: 1 }
+              : reduced ? { opacity: 0 } : { y: 19, x: -10, rotate: -11, opacity: 0 }}
+            transition={{ duration: reduced ? 0 : .32 }}
+          />
           {waxVisible && (
             <motion.button type="button" className={styles.wax} style={{ scale: waxDepth }}
               aria-label="Break the wax seal" data-pressing={pressing} onPointerDown={pressSeal}
@@ -259,7 +267,6 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
               onClick={(event) => { if (event.detail === 0) void breakSeal(true); }}>
               <motion.span style={{ x: lightX, opacity: glare }} className={styles.waxLight} aria-hidden="true" />
               <svg viewBox="0 0 64 64" aria-hidden="true">
-                <circle cx="32" cy="32" r="23.5" className={styles.waxRing} />
                 <path className={styles.waxStamp} d="M32 43 C29 40 19 34 19 27.5 C19 20 28 19 32 25 C36 19 45 20 45 27.5 C45 34 35 40 32 43Z" />
                 <path className={styles.waxCracks} d="M31 3 30 17 35 26 29 35 34 45 30 61 M35 26 43 25 54 16 M29 35 21 38 8 35 M34 45 44 48 48 56" />
               </svg>

@@ -115,8 +115,8 @@ function GratitudeJarContent() {
     <div className="relative min-h-screen bg-[var(--card)] font-sans sanctuary-page-pane">
       <Navigation />
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-30 h-20 bg-[var(--card)] md:hidden" />
-      <main className="mx-auto max-w-[860px] px-5 pt-21 sm:pt-23 pb-36">
-        <header className="mb-3 sm:mb-6 text-center">
+      <main className="mx-auto max-w-[860px] px-5 pt-20 sm:pt-23 pb-36">
+        <header className="mb-2 sm:mb-6 text-center">
           <h1 className="text-3xl sm:text-4xl font-semibold text-[var(--ink-dark)]">The Gratitude Jar</h1>
         </header>
         {loadError && (
