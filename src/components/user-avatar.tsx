@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChibiAvatar, DEFAULT_AVATAR_CONFIG } from "@/components/chibi-avatar";
+import { applySavedPortrait, defaultPortraitFor, PortraitAvatar } from "@/components/chibi-avatar";
 import {
   PresenceDotTone,
   resolveAvatarSource,
@@ -22,7 +22,7 @@ interface UserAvatarProps {
   alt?: string;
   size?: UserAvatarSize;
   isLoading?: boolean;
-  fallbackInitial?: string;
+  portraitIdentity?: string | null;
   className?: string;
 }
 
@@ -53,52 +53,38 @@ function AvatarImage({ src, alt, onStatusChange }: AvatarImageProps) {
   }
 
   return (
-    <>
-      {imageState === "loading" && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 bg-[#FFE4EA] animate-pulse"
-        />
-      )}
-      <img
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        onLoad={() => {
-          setImageState("loaded");
-          onStatusChange("loaded");
-        }}
-        onError={() => {
-          setImageState("error");
-          onStatusChange("error");
-        }}
-        className={`w-full h-full object-cover object-center transition-opacity duration-200 ${
-          imageState === "loaded" ? "opacity-100" : "opacity-0"
-        }`}
-      />
-    </>
+    <img
+      ref={imgRef}
+      src={src}
+      alt={alt}
+      onLoad={() => {
+        setImageState("loaded");
+        onStatusChange("loaded");
+      }}
+      onError={() => {
+        setImageState("error");
+        onStatusChange("error");
+      }}
+      className={`absolute inset-0 w-full h-full object-cover object-center motion-safe:transition-opacity duration-200 ${
+        imageState === "loaded" ? "opacity-100" : "opacity-0"
+      }`}
+    />
   );
 }
 
-/**
- * Reusable warm-styled avatar for desktop sidebar, mobile header, mobile drawer,
- * dashboard partner presence indicator, and profile header.
- * Supports Chibi JSON configs, external/local image URLs, loading skeletons,
- * initial-letter fallbacks, and broken-image recovery.
- */
 export function UserAvatar({
   avatarUrl,
   displayName,
   alt,
   size = "md",
   isLoading = false,
-  fallbackInitial = "P",
+  portraitIdentity,
   className = "",
 }: UserAvatarProps) {
   const sizeCls = SIZE_CLASSES[size];
   const resolved = useMemo(
-    () => resolveAvatarSource(avatarUrl, displayName, fallbackInitial),
-    [avatarUrl, displayName, fallbackInitial]
+    () => resolveAvatarSource(avatarUrl),
+    [avatarUrl]
   );
 
   const accessibleAlt = alt || (displayName?.trim() ? `${displayName.trim()} avatar` : "Profile avatar");
@@ -127,36 +113,29 @@ export function UserAvatar({
     );
   }
 
-  const initialChar =
-    resolved.kind === "initial"
-      ? resolved.initial
-      : displayName?.trim()?.charAt(0).toUpperCase() || fallbackInitial;
-
-  const showInitialFallback =
-    resolved.kind === "initial" || (imageSrc !== null && imageState === "error");
+  const showPhoto = imageSrc !== null && imageState !== "error";
+  const config = resolved.kind === "chibi"
+    ? applySavedPortrait(resolved.config)
+    : defaultPortraitFor(portraitIdentity || displayName);
 
   return (
     <span
       className={`relative inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden bg-[#FFF1F5] border border-[#F5CAD6] font-heading font-bold text-[#C83E67] shadow-2xs select-none ${sizeCls} ${className}`}
-      data-avatar-kind={resolved.kind}
+      data-avatar-kind={showPhoto ? "image" : resolved.kind === "chibi" ? "chibi" : "portrait"}
       data-avatar-img-state={imageState}
     >
-      {resolved.kind === "chibi" ? (
-        <span
-          role="img"
-          aria-label={accessibleAlt}
-          className="w-full h-full flex items-center justify-center bg-[#FAF6EE]"
-        >
-          <ChibiAvatar
-            config={{ ...DEFAULT_AVATAR_CONFIG, ...resolved.config }}
-            pose="profile"
-            noBackground
-            viewBox="39 21 202 214"
-            className="w-full h-full"
-            aria-hidden="true"
-          />
-        </span>
-      ) : !showInitialFallback && imageSrc ? (
+      {imageState !== "loaded" && (
+        <PortraitAvatar
+          config={config}
+          pose="profile"
+          viewBox="54 12 172 172"
+          className="w-full h-full"
+          role={showPhoto ? undefined : "img"}
+          aria-label={showPhoto ? undefined : accessibleAlt}
+          aria-hidden={showPhoto || undefined}
+        />
+      )}
+      {showPhoto && (
         <AvatarImage
           key={imageSrc}
           src={imageSrc}
@@ -165,15 +144,6 @@ export function UserAvatar({
             setImgStateTracker({ src: imageSrc, status })
           }
         />
-      ) : (
-        <span
-          role="img"
-          aria-label={accessibleAlt}
-          data-testid="user-avatar-initial"
-          className="leading-none tracking-tight"
-        >
-          {initialChar}
-        </span>
       )}
     </span>
   );

@@ -263,7 +263,7 @@ export default function Navigation() {
           <UserAvatar
             avatarUrl={isSignedOut ? null : selfAvatarUrl}
             displayName={profileTitleName}
-            fallbackInitial={isSignedOut ? "G" : profileTitleName.charAt(0).toUpperCase()}
+            portraitIdentity={user?.id}
             size="md"
           />
           <div className="min-w-0">
@@ -449,7 +449,7 @@ export default function Navigation() {
                 <UserAvatar
                   avatarUrl={selfAvatarUrl}
                   displayName={profileTitleName}
-                  fallbackInitial={profileTitleName.charAt(0).toUpperCase()}
+                  portraitIdentity={user?.id}
                   size="sm"
                 />
               </motion.button>
@@ -473,7 +473,7 @@ export default function Navigation() {
                       <UserAvatar
                         avatarUrl={selfAvatarUrl}
                         displayName={profileTitleName}
-                        fallbackInitial={profileTitleName.charAt(0).toUpperCase()}
+                        portraitIdentity={user?.id}
                         size="sm"
                       />
                       <div className="min-w-0">
@@ -599,7 +599,7 @@ export default function Navigation() {
               <UserAvatar
                 avatarUrl={isSignedOut ? null : selfAvatarUrl}
                 displayName={profileTitleName}
-                fallbackInitial={isSignedOut ? "G" : profileTitleName.charAt(0).toUpperCase()}
+                portraitIdentity={user?.id}
                 size="sm"
               />
               {!isSignedOut && (

@@ -277,15 +277,15 @@ export default function ProfilePage() {
           <div className="flex flex-col items-center gap-3">
             {isPairedActive ? (
               <AvatarStack size={54}>
-                <UserAvatar avatarUrl={selfAvatarUrl} displayName={selfName} size="xl" />
-                <UserAvatar avatarUrl={partner?.avatar_url} displayName={partnerName} size="xl" />
+                <UserAvatar avatarUrl={selfAvatarUrl} displayName={selfName} portraitIdentity={user?.id} size="xl" />
+                <UserAvatar avatarUrl={partner?.avatar_url} displayName={partnerName} portraitIdentity={partner?.id} size="xl" />
               </AvatarStack>
             ) : (
               <div className="flex items-center justify-center gap-3">
                 <UserAvatar
                   avatarUrl={isSignedOut ? null : selfAvatarUrl}
                   displayName={selfName}
-                  fallbackInitial={isSignedOut ? "G" : selfName.charAt(0).toUpperCase()}
+                  portraitIdentity={user?.id}
                   size="xl"
                 />
                 <PairfectPortrait className="w-14 h-14 rounded-2xl border border-[var(--border)]" />
@@ -412,7 +412,7 @@ export default function ProfilePage() {
                 <UserAvatar
                   avatarUrl={person.avatarUrl}
                   displayName={person.displayName}
-                  fallbackInitial={person.displayName.charAt(0).toUpperCase()}
+                  portraitIdentity={person.isMe ? user?.id : partner?.id}
                   size="xl"
                   className="w-24 h-24 text-2xl"
                 />

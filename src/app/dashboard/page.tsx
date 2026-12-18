@@ -4,6 +4,7 @@ import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useNotifications } from "@/components/providers/notification-provider";
 import Navigation from "@/components/navigation";
+import { useDashboardData } from "./dashboard-data";
 import Link from "next/link";
 import {
   Loader2,
@@ -219,37 +220,6 @@ function Sparkle({ className = "", delay = 0 }: { className?: string; delay?: nu
 interface TextBlock {
   type?: string;
   value?: unknown;
-}
-
-interface LetterSummary {
-  id: string;
-  sender_id?: string;
-  sent_at?: string;
-  content?: unknown;
-}
-
-interface MomentSummary {
-  id: string;
-  title?: string;
-  created_at?: string;
-}
-
-interface GratitudeSummary {
-  id: string;
-  user_id?: string;
-  created_at?: string;
-  content?: unknown;
-}
-
-interface MixtapeSummary {
-  id?: string;
-  title?: string;
-}
-
-interface WhisperSummary {
-  id?: string;
-  frequency?: number;
-  title?: string;
 }
 
 function getExcerpt(text: unknown, maxLen = 75): string {
@@ -648,6 +618,7 @@ export default function DashboardPage() {
     partner,
     loading,
     authStatus,
+    sessionFailed,
     pairingStatus,
     profilePresence,
     selfAvatarUrl,
@@ -658,20 +629,6 @@ export default function DashboardPage() {
 
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [mountNow] = useState(() => Date.now());
-  const [lettersCount, setLettersCount] = useState(0);
-  const [gratitudeCount, setGratitudeCount] = useState(0);
-  const [recentActivities, setRecentActivities] = useState<RecentActivityItem[]>([]);
-  const [anniversaryDateFormatted, setAnniversaryDateFormatted] = useState("");
-  const [anniversaryNotSet, setAnniversaryNotSet] = useState(false);
-  const [latestLetter, setLatestLetter] = useState<LetterSummary | null>(null);
-  const [latestGratitude, setLatestGratitude] = useState<GratitudeSummary | null>(null);
-  const [mixtapeCount, setMixtapeCount] = useState(0);
-  const [latestMixtape, setLatestMixtape] = useState<MixtapeSummary | null>(null);
-  const [whisperCount, setWhisperCount] = useState(0);
-  const [latestWhisper, setLatestWhisper] = useState<WhisperSummary | null>(null);
-  const [summaryFailed, setSummaryFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
-  const [fetchedPairId, setFetchedPairId] = useState<string | null>(null);
   const [isCityModalOpen, setIsCityModalOpen] = useState(false);
 
   const reducedMotion = useSyncExternalStore(
@@ -690,115 +647,57 @@ export default function DashboardPage() {
     () => false
   );
 
-  useEffect(() => {
-    if (!pair?.id || loading) return;
-    let cancelled = false;
-    const activePairId = pair.id;
 
-    (async () => {
-      try {
-        const res = await fetch("/api/dashboard-summary");
-        if (!res.ok) throw new Error("Failed to fetch dashboard summary");
-        const data = await res.json();
-        if (cancelled) return;
+  const activePairId = pair?.status === "active" ? pair.id : undefined;
+  const { summary, whispers, retrySummary } = useDashboardData(user?.id, activePairId);
+  const summaryData = summary.data;
+  const lettersCount = summaryData?.counts.letters;
+  const gratitudeCount = summaryData?.counts.gratitude;
+  const mixtapeCount = summaryData?.counts.mixtapes;
+  const latestLetter = summaryData?.recentLetters[0];
+  const latestGratitude = summaryData?.recentGratitude[0];
+  const latestMixtape = summaryData?.latestMixtape;
+  const latestWhisper = whispers.data?.latest;
+  const whisperCount = whispers.data?.count ?? 0;
+  const showInitialLoading = loading && (!user || !pair);
+  const accessFailed = sessionFailed || (pairingStatus === "unavailable" && !pair);
+  const summaryLoading = Boolean(activePairId && !summaryData && summary.status !== "error");
+  const handleRetrySummary = async () => {
+    if (summary.connectionChanged) await refreshSession();
+    retrySummary();
+  };
 
-        setSummaryFailed(false);
-        if (data.counts) {
-          setLettersCount(data.counts.letters || 0);
-          setGratitudeCount(data.counts.gratitude || 0);
-          setMixtapeCount(data.counts.mixtapes || 0);
-        }
-        if (data.recentLetters?.length > 0) setLatestLetter(data.recentLetters[0]);
-        if (data.recentGratitude?.length > 0) setLatestGratitude(data.recentGratitude[0]);
-        if (data.latestMixtape) setLatestMixtape(data.latestMixtape);
-
-        fetch(`/api/whisper?pairId=${activePairId}`)
-          .then((r) => r.json())
-          .then((whisperList) => {
-            if (cancelled) return;
-            if (Array.isArray(whisperList) && whisperList.length > 0) {
-              setLatestWhisper(whisperList[0]);
-              setWhisperCount(whisperList.length);
-            }
-          })
-          .catch(() => {});
-
-        const activities: RecentActivityItem[] = [];
-        const partnerName = partner?.display_name || "Partner";
-
-        ((data.recentLetters || []) as LetterSummary[]).forEach((l) => {
-          const isMe = l.sender_id === user?.id;
-          const t = l.sent_at ? new Date(l.sent_at).getTime() : 0;
-          activities.push({
-            id: l.id,
-            type: "letter",
-            text: isMe ? "You wrote a letter" : `${partnerName} sent you a letter`,
-            timestamp: Number.isNaN(t) ? 0 : t,
-          });
-        });
-
-        ((data.recentMoments || []) as MomentSummary[]).forEach((m) => {
-          const t = m.created_at ? new Date(m.created_at).getTime() : 0;
-          activities.push({
-            id: m.id,
-            type: "moment",
-            text: `Added memory: "${m.title || "Memory"}"`,
-            timestamp: Number.isNaN(t) ? 0 : t,
-          });
-        });
-
-        ((data.recentGratitude || []) as GratitudeSummary[]).forEach((g) => {
-          const isMe = g.user_id === user?.id;
-          const t = g.created_at ? new Date(g.created_at).getTime() : 0;
-          activities.push({
-            id: g.id,
-            type: "gratitude",
-            text: isMe ? "You added a gratitude note" : `${partnerName} added a gratitude note`,
-            timestamp: Number.isNaN(t) ? 0 : t,
-          });
-        });
-
-        activities.sort((a, b) => b.timestamp - a.timestamp);
-        setRecentActivities(activities.slice(0, 3));
-
-        const anniversaryDateISO = pair.started_dating_date || pair.created_at;
-        if (anniversaryDateISO) {
-          const startDate = new Date(anniversaryDateISO);
-          if (!Number.isNaN(startDate.getTime())) {
-            setAnniversaryDateFormatted(
-              startDate.toLocaleDateString("en-US", {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              })
-            );
-            setAnniversaryNotSet(false);
-          } else {
-            setAnniversaryNotSet(true);
-          }
-        } else {
-          setAnniversaryNotSet(true);
-        }
-      } catch (e) {
-        if (!cancelled) setSummaryFailed(true);
-        console.error("Dashboard summary fetch failed:", e);
-      } finally {
-        if (!cancelled) setFetchedPairId(activePairId);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pair?.id, pair?.started_dating_date, pair?.created_at, partner?.display_name, user?.id, loading, retry]);
-
-  const fetchingSummary = Boolean(pair?.id && fetchedPairId !== pair.id);
-  const showInitialLoading = (loading && !user) || (fetchingSummary && !anniversaryDateFormatted && lettersCount === 0);
+  const activityPartnerName = partner?.display_name || "Partner";
+  const recentActivities: RecentActivityItem[] = [];
+  const addActivity = (id: string, type: RecentActivityItem["type"], text: string, date?: string) => {
+    recentActivities.push({ id, type, text, timestamp: date ? Date.parse(date) || 0 : 0 });
+  };
+  for (const letter of summaryData?.recentLetters ?? []) {
+    addActivity(letter.id, "letter", letter.sender_id === user?.id
+      ? "You wrote a letter"
+      : `${activityPartnerName} sent you a letter`, letter.sent_at);
+  }
+  for (const moment of summaryData?.recentMoments ?? []) {
+    addActivity(moment.id, "moment", `Added memory: "${moment.title || "Memory"}"`, moment.created_at);
+  }
+  for (const note of summaryData?.recentGratitude ?? []) {
+    addActivity(note.id, "gratitude", note.user_id === user?.id
+      ? "You added a gratitude note"
+      : `${activityPartnerName} added a gratitude note`, note.created_at);
+  }
+  recentActivities.sort((a, b) => b.timestamp - a.timestamp);
 
   const anniversaryStart = pair?.started_dating_date || pair?.created_at;
-  const daysTogether = anniversaryStart
-    ? Math.max(1, Math.floor((mountNow - new Date(anniversaryStart).getTime()) / 86400000) + 1)
-    : 1;
+  const anniversaryTime = anniversaryStart ? Date.parse(anniversaryStart) : NaN;
+  const anniversaryNotSet = Number.isNaN(anniversaryTime);
+  const anniversaryDateFormatted = anniversaryNotSet ? "" : new Date(anniversaryTime).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  const daysTogether = anniversaryNotSet
+    ? 1
+    : Math.max(1, Math.floor((mountNow - anniversaryTime) / 86400000) + 1);
 
   const getGreeting = () => {
     const hours = new Date().getHours();
@@ -901,9 +800,30 @@ export default function DashboardPage() {
       <Navigation />
 
       {showInitialLoading ? (
-        <div className="flex-1 flex items-center justify-center pt-20 relative z-10">
-          <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
-        </div>
+        <main role="status" aria-label="Loading your space" className="flex-1 flex items-center justify-center pt-20 relative z-10">
+          <Loader2 aria-hidden="true" className="w-5 h-5 text-[var(--burgundy)] motion-safe:animate-spin" />
+          <span className="sr-only">Loading your space…</span>
+        </main>
+      ) : accessFailed || !user ? (
+        <main className="relative z-10 max-w-6xl mx-auto w-full px-5 sm:px-8 pt-20 pb-28">
+          <div className="max-w-md rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-5 sm:p-7 shadow-sm">
+            <h1 className="font-display text-2xl text-[var(--text)]">
+              {accessFailed ? "Your space couldn’t load" : "Sign in to open your space"}
+            </h1>
+            {accessFailed ? (
+              <>
+                <p role="status" className="mt-2 text-sm text-[var(--text-soft)]">We couldn’t connect to your account. You can try again here.</p>
+                <button type="button" className="btn-journal mt-4 min-h-11 px-5" onClick={() => void refreshSession(true)}>
+                  Try again
+                </button>
+              </>
+            ) : (
+              <Link href="/login?redirect=%2Fdashboard" className="btn-journal mt-4 inline-flex min-h-11 items-center px-5">
+                Sign in
+              </Link>
+            )}
+          </div>
+        </main>
       ) : (
         <motion.main
           initial={{ opacity: 0 }}
@@ -939,7 +859,7 @@ export default function DashboardPage() {
               <UserAvatar
                 avatarUrl={isPairedActive ? partner?.avatar_url : selfAvatarUrl}
                 displayName={isPairedActive ? partnerName : selfName}
-                fallbackInitial={(isPairedActive ? partnerName : selfName).charAt(0).toUpperCase()}
+                portraitIdentity={isPairedActive ? partner?.id : user?.id}
                 size="sm"
               />
               <div className="leading-tight text-left">
@@ -987,8 +907,8 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
               {isPairedActive && (
                 <AvatarStack size={30}>
-                  <UserAvatar avatarUrl={selfAvatarUrl} displayName={selfName} size="sm" />
-                  <UserAvatar avatarUrl={partner?.avatar_url} displayName={partnerName} size="sm" />
+                  <UserAvatar avatarUrl={selfAvatarUrl} displayName={selfName} portraitIdentity={user?.id} size="sm" />
+                  <UserAvatar avatarUrl={partner?.avatar_url} displayName={partnerName} portraitIdentity={partner?.id} size="sm" />
                 </AvatarStack>
               )}
               <div
@@ -1017,7 +937,7 @@ export default function DashboardPage() {
 
             <div className="space-y-4 flex flex-col items-center lg:items-start w-full">
               <p className="font-heading text-2xl text-[var(--text)] leading-tight">
-                {lettersCount > 0 ? "Your letters to each other." : "Leave a little love note."}
+                {lettersCount === 0 ? "Leave a little love note." : "Your letters to each other."}
               </p>
               <Link
                 href="/love-letter"
@@ -1027,7 +947,7 @@ export default function DashboardPage() {
                   boxShadow: "0 4px 14px rgba(232, 82, 125, 0.25)",
                 }}
               >
-                {lettersCount > 0 ? "Open letters" : "Write a letter"} &rarr;
+                {lettersCount === 0 ? "Write a letter" : "Open letters"} &rarr;
               </Link>
             </div>
           </div>
@@ -1089,7 +1009,7 @@ export default function DashboardPage() {
                     Gratitude Jar
                   </span>
                   <span className="text-[10px] font-mono font-bold text-[var(--burgundy)]">
-                    {gratitudeCount} notes
+                    {gratitudeCount === undefined ? "—" : `${gratitudeCount} notes`}
                   </span>
                 </div>
                 <GlassJarSketch />
@@ -1110,12 +1030,16 @@ export default function DashboardPage() {
                   Recent Activity
                 </p>
                 <div className="space-y-2.5 flex-1 flex flex-col justify-center">
-                  {summaryFailed ? (
-                    <div role="status" className="text-xs text-[var(--text-soft)]">Activity couldn’t load. <button className="underline min-h-11" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
-                  ) : recentActivities.length > 0 ? (
-                    recentActivities.map((act) => (
+                  {summary.status === "error" && (
+                    <div role="status" className="text-xs text-[var(--text-soft)]">
+                      Shared updates couldn’t load.
+                      <button type="button" className="block underline min-h-11" onClick={handleRetrySummary}>Try again</button>
+                    </div>
+                  )}
+                  {recentActivities.length > 0 ? (
+                    recentActivities.slice(0, 3).map((act) => (
                       <Link
-                        key={act.id}
+                        key={`${act.type}:${act.id}`}
                         href={
                           act.type === "letter"
                             ? "/love-letter"
@@ -1130,9 +1054,11 @@ export default function DashboardPage() {
                       </Link>
                     ))
                   ) : (
-                    <p className="text-[11px] font-mono text-[var(--text-soft)]">
-                      No recent activity yet
-                    </p>
+                    summary.status !== "error" && (
+                      <p role={summaryLoading ? "status" : undefined} className="text-[11px] font-mono text-[var(--text-soft)]">
+                        {summaryLoading ? "Loading shared updates…" : "No recent activity yet"}
+                      </p>
+                    )
                   )}
                 </div>
               </div>
@@ -1171,7 +1097,7 @@ export default function DashboardPage() {
                   </Link>
                 ) : (
                   <>
-                    <LiveCountdownTimer targetDateISO={pair?.started_dating_date || pair?.created_at} />
+                    <LiveCountdownTimer targetDateISO={anniversaryStart} />
                     <p className="text-[10px] font-mono text-[var(--text-soft)] text-right font-medium hidden sm:block">
                       {anniversaryDateFormatted}
                     </p>
@@ -1580,7 +1506,7 @@ export default function DashboardPage() {
             <div className="space-y-1.5">
               <p className="typo-chapter">Love Letters</p>
               <h3 className="typo-display text-2xl">
-                {lettersCount}{" "}
+                {lettersCount ?? "—"}{" "}
                 <span className="text-lg">{lettersCount === 1 ? "letter" : "letters"}</span>
               </h3>
             </div>
@@ -1601,7 +1527,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
               ) : (
-                <p className="typo-supporting text-sm">Write your first letter -&gt;</p>
+                <p className="typo-supporting text-sm">{lettersCount === 0 ? "Write your first letter →" : "Open your letters →"}</p>
               )}
             </div>
           </Link>
@@ -1614,7 +1540,7 @@ export default function DashboardPage() {
             <div className="space-y-1.5">
               <p className="typo-chapter">Gratitude</p>
               <h3 className="typo-display text-2xl">
-                {gratitudeCount} <span className="text-lg">notes</span>
+                {gratitudeCount ?? "—"} <span className="text-lg">notes</span>
               </h3>
             </div>
             <div className="pt-3 border-t border-[rgba(196,168,130,0.2)] space-y-2">
@@ -1657,7 +1583,7 @@ export default function DashboardPage() {
                 </h3>
               </div>
               <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] text-[var(--burgundy)] shrink-0">
-                {mixtapeCount} Tapes
+                {mixtapeCount === undefined ? "Mixtapes" : `${mixtapeCount} Tapes`}
               </span>
             </div>
           </Link>

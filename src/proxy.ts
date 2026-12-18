@@ -1,6 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { normalizePartnerInviteCode, safeAuthDestination } from "@/lib/partner-invite";
+import { fetchWithSignal, waitForSignal } from "@/lib/request-signal";
+
+const DASHBOARD_AUTH_TIMEOUT_MS = 4_000;
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -14,10 +18,17 @@ export async function proxy(request: NextRequest) {
     return supabaseResponse;
   }
 
+  const path = request.nextUrl.pathname;
+  const isDashboard = path === "/dashboard" || path === "/dashboard/";
+  const dashboardAuthSignal = isDashboard
+    ? AbortSignal.any([request.signal, AbortSignal.timeout(DASHBOARD_AUTH_TIMEOUT_MS)])
+    : undefined;
+
   const supabase = createServerClient(
     url,
     anonKey,
     {
+      ...(dashboardAuthSignal ? { global: { fetch: fetchWithSignal(dashboardAuthSignal) } } : {}),
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -35,7 +46,6 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  const path = request.nextUrl.pathname;
   const isSharedLetter = path.startsWith("/love-letter") && (request.nextUrl.searchParams.has("id") || request.nextUrl.searchParams.has("share"));
   const isSharedJar = path.startsWith("/gratitude-jar") && (request.nextUrl.searchParams.has("drop") || request.nextUrl.searchParams.has("room") || request.nextUrl.searchParams.has("demo"));
   const isSharedMoments = path.startsWith("/moments") && (request.nextUrl.searchParams.has("share") || request.nextUrl.searchParams.has("pair"));
@@ -68,7 +78,8 @@ export async function proxy(request: NextRequest) {
 
   // Only check auth if there's a Supabase session cookie present (avoid unnecessary roundtrips)
   const hasSessionCookie = request.cookies.getAll().some(
-    (c) => c.name.startsWith("sb-") && c.name.endsWith("-auth-token")
+    (c) => c.name.startsWith("sb-") && (c.name.endsWith("-auth-token") ||
+      (isDashboard && /-auth-token\.\d+$/.test(c.name)))
   );
 
   // Landing page: if no session cookie, fast-exit (serve static page from CDN)
@@ -81,9 +92,21 @@ export async function proxy(request: NextRequest) {
     return supabaseResponse;
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const auth = supabase.auth.getUser();
+  const authResult = dashboardAuthSignal ? await waitForSignal(auth, dashboardAuthSignal).catch(error => {
+    if (dashboardAuthSignal.aborted) return null;
+    throw error;
+  }) : await auth;
+  const user = authResult?.data.user;
+  const authError = authResult?.error;
+
+  if (isDashboard && hasSessionCookie && !user && (
+    authResult === null || isAuthRetryableFetchError(authError) || authError?.status === 429 || (authError?.status ?? 0) >= 500
+  )) {
+    // The Dashboard shell contains no private data. The browser can retry auth,
+    // and shared data still requires a verified session and an active pair.
+    return supabaseResponse;
+  }
 
   // Landing page: logged-in users get redirected to dashboard
   if (isLandingPage && user) {

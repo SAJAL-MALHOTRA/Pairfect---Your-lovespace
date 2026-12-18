@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Navigation from "@/components/navigation";
 import {
-  ChibiAvatar,
+  PortraitAvatar,
   parseAvatarConfig,
   stringifyAvatarConfig,
   SKIN_TONES,
@@ -51,7 +51,7 @@ function PortraitEditor({ userId, avatarUrl, refreshSession }: {
   const supabase = createClient();
   const router = useRouter();
 
-  const [config, setConfig] = useState(() => parseAvatarConfig(avatarUrl));
+  const [config, setConfig] = useState(() => parseAvatarConfig(avatarUrl, userId));
   const [selectedTab, setSelectedTab] = useState<"face" | "hair" | "style" | "clothes">("face");
   const [previewPose, setPreviewPose] = useState<"standing" | "writing" | "drinking-coffee" | "hugging">("standing");
   const [saving, setSaving] = useState(false);
@@ -88,7 +88,7 @@ function PortraitEditor({ userId, avatarUrl, refreshSession }: {
     <div className="relative min-h-[100dvh] sanctuary-page-pane" style={{ background: "var(--background)" }}>
       <Navigation />
 
-      <main className="max-w-4xl mx-auto px-5 pt-20 pb-32 sm:px-8 lg:pt-8 space-y-5">
+      <main className="max-w-4xl mx-auto px-5 pt-20 pb-32 sm:px-8 space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between">
           <Link
@@ -113,7 +113,7 @@ function PortraitEditor({ userId, avatarUrl, refreshSession }: {
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] lg:items-start">
           <section aria-label="Portrait preview" className="rounded-2xl border border-[#E9D8CB] bg-[#FCF5EC] p-3 sm:p-4">
-            <ChibiAvatar config={config} pose={previewPose} noBackground viewBox="52 20 176 223" className="mx-auto block h-40 w-36 sm:h-48 sm:w-44" role="img" aria-label="Your portrait preview" />
+            <PortraitAvatar config={config} pose={previewPose} noBackground viewBox="43 10 194 226" className="mx-auto mb-3 block h-52 w-44 sm:h-64 sm:w-56" role="img" aria-label="Your portrait preview" />
             <div role="group" aria-label="Preview pose" className="grid grid-cols-2 gap-1.5">
               {([
                 ["standing", "Portrait"],
@@ -153,7 +153,6 @@ function PortraitEditor({ userId, avatarUrl, refreshSession }: {
                       ? "border-[#A52C51] text-[#8E2444] font-semibold"
                       : "border-transparent text-[var(--ink-mid)] hover:bg-[var(--background)]"
                   }`}
-                  style={{ borderColor: "var(--border-mid)" }}
                 >
                   {tab}
                 </button>

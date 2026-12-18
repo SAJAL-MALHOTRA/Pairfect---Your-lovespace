@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
-import { parseAvatarConfig, ChibiAvatar } from "@/components/chibi-avatar";
+import { parseAvatarConfig, PortraitAvatar } from "@/components/chibi-avatar";
 
 export type CozyIllustrationProps = React.SVGProps<SVGSVGElement> & {
   title?: string;
@@ -87,8 +87,8 @@ export function PairfectPortrait({ className = "h-48 w-48", ...props }: CozyIllu
 export function DashboardWelcoming({ className = "h-48 w-48", ...props }: CozyIllustrationProps) {
   const id = useId();
   const { profile, partner } = useAuth();
-  const configA = parseAvatarConfig(profile?.avatar_url);
-  const configB = parseAvatarConfig(partner?.avatar_url);
+  const configA = parseAvatarConfig(profile?.avatar_url, profile?.id);
+  const configB = parseAvatarConfig(partner?.avatar_url, partner?.id);
 
   return (
     <svg viewBox="0 0 280 280" className={className} {...a11y("Welcome to Pairfect")} {...props}>
@@ -110,8 +110,8 @@ export function DashboardWelcoming({ className = "h-48 w-48", ...props }: CozyIl
       </g>
 
       {/* Custom characters sitting together */}
-      <ChibiAvatar config={configA} pose="drinking-coffee" x="25" y="75" width="115" height="115" noBackground={true} />
-      <ChibiAvatar config={configB} pose="drinking-coffee" x="130" y="75" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configA} pose="drinking-coffee" x="25" y="75" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configB} pose="drinking-coffee" x="130" y="75" width="115" height="115" noBackground={true} />
     </svg>
   );
 }
@@ -120,8 +120,8 @@ export function DashboardWelcoming({ className = "h-48 w-48", ...props }: CozyIl
 export function WritingLetters({ className = "h-48 w-48", ...props }: CozyIllustrationProps) {
   const id = useId();
   const { profile, partner } = useAuth();
-  const configA = parseAvatarConfig(profile?.avatar_url);
-  const configB = parseAvatarConfig(partner?.avatar_url);
+  const configA = parseAvatarConfig(profile?.avatar_url, profile?.id);
+  const configB = parseAvatarConfig(partner?.avatar_url, partner?.id);
 
   return (
     <svg viewBox="0 0 280 280" className={className} {...a11y("Writing Letters")} {...props}>
@@ -132,8 +132,8 @@ export function WritingLetters({ className = "h-48 w-48", ...props }: CozyIllust
       <path d="M 40 215 C 80 210, 200 210, 240 215" stroke="#E6DFD3" strokeWidth="2" fill="none" strokeLinecap="round" />
 
       {/* Nested custom characters */}
-      <ChibiAvatar config={configA} pose="writing" x="20" y="85" width="110" height="110" noBackground={true} />
-      <ChibiAvatar config={configB} pose="standing" x="135" y="85" width="110" height="110" noBackground={true} />
+      <PortraitAvatar config={configA} pose="writing" x="20" y="85" width="110" height="110" noBackground={true} />
+      <PortraitAvatar config={configB} pose="standing" x="135" y="85" width="110" height="110" noBackground={true} />
       
       {/* Envelope in lap A */}
       <path d="M 72 165 H 92 V 177 H 72 Z" fill="#FAF6EE" stroke="#CD8D8D" strokeWidth="1" />
@@ -147,8 +147,8 @@ export function WritingLetters({ className = "h-48 w-48", ...props }: CozyIllust
 export function JournalingTogether({ className = "h-48 w-48", ...props }: CozyIllustrationProps) {
   const id = useId();
   const { profile, partner } = useAuth();
-  const configA = parseAvatarConfig(profile?.avatar_url);
-  const configB = parseAvatarConfig(partner?.avatar_url);
+  const configA = parseAvatarConfig(profile?.avatar_url, profile?.id);
+  const configB = parseAvatarConfig(partner?.avatar_url, partner?.id);
 
   return (
     <svg viewBox="0 0 280 280" className={className} {...a11y("Journaling Together")} {...props}>
@@ -159,8 +159,8 @@ export function JournalingTogether({ className = "h-48 w-48", ...props }: CozyIl
       <ellipse cx="140" cy="210" rx="90" ry="10" fill="#E2D4C3" opacity="0.4" />
 
       {/* Nested custom characters */}
-      <ChibiAvatar config={configA} pose="standing" x="25" y="80" width="115" height="115" noBackground={true} />
-      <ChibiAvatar config={configB} pose="writing" x="125" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configA} pose="standing" x="25" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configB} pose="writing" x="125" y="80" width="115" height="115" noBackground={true} />
       
       {/* Open journal in lap B */}
       <path d="M 172 172 C 178 168, 184 168, 190 172 L 190 190 C 184 186, 178 186, 172 190 Z" fill="#FAF6EE" stroke="#A88B73" strokeWidth="1" />
@@ -172,8 +172,8 @@ export function JournalingTogether({ className = "h-48 w-48", ...props }: CozyIl
 export function LookingAtPhotos({ className = "h-48 w-48", ...props }: CozyIllustrationProps) {
   const id = useId();
   const { profile, partner } = useAuth();
-  const configA = parseAvatarConfig(profile?.avatar_url);
-  const configB = parseAvatarConfig(partner?.avatar_url);
+  const configA = parseAvatarConfig(profile?.avatar_url, profile?.id);
+  const configB = parseAvatarConfig(partner?.avatar_url, partner?.id);
 
   return (
     <svg viewBox="0 0 280 280" className={className} {...a11y("Looking at Photos")} {...props}>
@@ -181,8 +181,8 @@ export function LookingAtPhotos({ className = "h-48 w-48", ...props }: CozyIllus
       <rect x="15" y="15" width="250" height="250" rx="36" fill="#FAF6EE" stroke="#E6DFD3" strokeWidth="2" filter={`url(#${id}-paper)`} />
 
       {/* Nested custom characters */}
-      <ChibiAvatar config={configA} pose="standing" x="20" y="80" width="115" height="115" noBackground={true} />
-      <ChibiAvatar config={configB} pose="standing" x="130" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configA} pose="standing" x="20" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configB} pose="standing" x="130" y="80" width="115" height="115" noBackground={true} />
 
       {/* Polaroid held in center */}
       <g transform="translate(112, 160) rotate(-4)">
@@ -198,8 +198,8 @@ export function LookingAtPhotos({ className = "h-48 w-48", ...props }: CozyIllus
 export function TimelineStory({ className = "h-48 w-48", ...props }: CozyIllustrationProps) {
   const id = useId();
   const { profile, partner } = useAuth();
-  const configA = parseAvatarConfig(profile?.avatar_url);
-  const configB = parseAvatarConfig(partner?.avatar_url);
+  const configA = parseAvatarConfig(profile?.avatar_url, profile?.id);
+  const configB = parseAvatarConfig(partner?.avatar_url, partner?.id);
 
   return (
     <svg viewBox="0 0 280 280" className={className} {...a11y("Timeline Journey")} {...props}>
@@ -210,8 +210,8 @@ export function TimelineStory({ className = "h-48 w-48", ...props }: CozyIllustr
       <path d="M 30 220 Q 140 200 250 220" stroke="#E2D4C3" strokeWidth="4" fill="none" strokeLinecap="round" />
 
       {/* Nested custom characters walking path */}
-      <ChibiAvatar config={configA} pose="standing" x="35" y="75" width="115" height="115" noBackground={true} />
-      <ChibiAvatar config={configB} pose="hugging" x="110" y="75" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configA} pose="standing" x="35" y="75" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configB} pose="hugging" x="110" y="75" width="115" height="115" noBackground={true} />
     </svg>
   );
 }
@@ -220,8 +220,8 @@ export function TimelineStory({ className = "h-48 w-48", ...props }: CozyIllustr
 export function PlayfulMoments({ className = "h-48 w-48", ...props }: CozyIllustrationProps) {
   const id = useId();
   const { profile, partner } = useAuth();
-  const configA = parseAvatarConfig(profile?.avatar_url);
-  const configB = parseAvatarConfig(partner?.avatar_url);
+  const configA = parseAvatarConfig(profile?.avatar_url, profile?.id);
+  const configB = parseAvatarConfig(partner?.avatar_url, partner?.id);
 
   return (
     <svg viewBox="0 0 280 280" className={className} {...a11y("Playroom Moments")} {...props}>
@@ -229,8 +229,8 @@ export function PlayfulMoments({ className = "h-48 w-48", ...props }: CozyIllust
       <rect x="15" y="15" width="250" height="250" rx="36" fill="#FAF6EE" stroke="#E6DFD3" strokeWidth="2" filter={`url(#${id}-paper)`} />
 
       {/* Nested custom characters */}
-      <ChibiAvatar config={configA} pose="standing" x="20" y="80" width="115" height="115" noBackground={true} />
-      <ChibiAvatar config={configB} pose="standing" x="130" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configA} pose="standing" x="20" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configB} pose="standing" x="130" y="80" width="115" height="115" noBackground={true} />
 
       {/* Headphone band connecting them */}
       <path d="M 98 126 C 100 110, 175 110, 177 126" fill="none" stroke="#5C4D3C" strokeWidth="2.5" />
@@ -244,8 +244,8 @@ export function PlayfulMoments({ className = "h-48 w-48", ...props }: CozyIllust
 export function GratitudeJarRitual({ className = "h-48 w-48", ...props }: CozyIllustrationProps) {
   const id = useId();
   const { profile, partner } = useAuth();
-  const configA = parseAvatarConfig(profile?.avatar_url);
-  const configB = parseAvatarConfig(partner?.avatar_url);
+  const configA = parseAvatarConfig(profile?.avatar_url, profile?.id);
+  const configB = parseAvatarConfig(partner?.avatar_url, partner?.id);
 
   return (
     <svg viewBox="0 0 280 280" className={className} {...a11y("Gratitude Jar Ritual")} {...props}>
@@ -263,8 +263,8 @@ export function GratitudeJarRitual({ className = "h-48 w-48", ...props }: CozyIl
       </g>
 
       {/* Nested custom characters */}
-      <ChibiAvatar config={configA} pose="writing" x="10" y="80" width="115" height="115" noBackground={true} />
-      <ChibiAvatar config={configB} pose="standing" x="145" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configA} pose="writing" x="10" y="80" width="115" height="115" noBackground={true} />
+      <PortraitAvatar config={configB} pose="standing" x="145" y="80" width="115" height="115" noBackground={true} />
       
       {/* Paper slip flying from hand A */}
       <rect x="94" y="145" width="10" height="10" rx="2" fill="#D2C4D8" stroke="#8A6EA8" strokeWidth="1" transform="rotate(-15 94 145)" />

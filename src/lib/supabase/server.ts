@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { fetchWithSignal } from "@/lib/request-signal";
 
 const createDummyClient = () => {
   const handler: any = () => new Proxy({}, {
@@ -42,7 +43,7 @@ const createDummyClient = () => {
   }) as any;
 };
 
-export async function createClient() {
+export async function createClient(signal?: AbortSignal) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -53,6 +54,7 @@ export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(url, anonKey, {
+    ...(signal ? { global: { fetch: fetchWithSignal(signal) } } : {}),
     cookies: {
       getAll() {
         return cookieStore.getAll();

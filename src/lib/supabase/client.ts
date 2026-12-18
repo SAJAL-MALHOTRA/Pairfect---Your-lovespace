@@ -1,4 +1,19 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { fetchWithSignal } from "@/lib/request-signal";
+
+const AUTH_REQUEST_TIMEOUT_MS = 8_000;
+
+const fetchSupabase: typeof fetch = (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+  const checkingUser = method === "GET" && url.pathname.endsWith("/auth/v1/user");
+  const refreshingToken = url.pathname.endsWith("/auth/v1/token") && url.searchParams.get("grant_type") === "refresh_token";
+
+  if (checkingUser || refreshingToken) {
+    return fetchWithSignal(AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS))(input, init);
+  }
+  return fetch(input, init);
+};
 
 // ES6 Proxy to intercept database queries and auth operations during compile-time pre-rendering
 const createDummyClient = () => {
@@ -50,5 +65,5 @@ export function createClient() {
     return createDummyClient();
   }
 
-  return createBrowserClient(url, anonKey);
+  return createBrowserClient(url, anonKey, { global: { fetch: fetchSupabase } });
 }

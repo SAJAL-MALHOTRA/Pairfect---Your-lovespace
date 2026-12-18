@@ -243,11 +243,11 @@ async function run() {
       0
     );
     assert.equal(
-      await alicePage.locator('[data-testid="desktop-profile-card"] [data-testid="user-avatar-initial"]').innerText(),
-      "A",
-      "Missing avatar_url must fall back to uppercase initial 'A'"
+      await alicePage.locator('[data-testid="desktop-profile-card"] [data-avatar-kind="portrait"] svg[role="img"]').count(),
+      1,
+      "Missing avatar_url must render an editorial portrait"
     );
-    logPass("3. Unpaired state shows 'Not paired', initial fallback 'A', and zero green pulse");
+    logPass("3. Unpaired state shows 'Not paired', an illustrated fallback, and zero green pulse");
 
     // -------------------------------------------------------------------------
     // 4. USER WITH PENDING INVITATION
@@ -477,15 +477,16 @@ async function run() {
       .getAttribute("data-avatar-kind");
     assert.equal(aliceAvatarKind, "chibi", "Configured Chibi JSON must render Chibi avatar");
 
-    // Wait for broken partner image to trigger onError -> fallback initial 'B'
+    // A broken image should recover to the same illustrated portrait system
     await alicePage.waitForSelector(
       '[data-testid="dashboard-partner-presence"] [data-avatar-img-state="error"]',
       { timeout: 10000 }
     );
-    const brokenFallbackInitial = await alicePage
-      .locator('[data-testid="dashboard-partner-presence"] [data-testid="user-avatar-initial"]')
-      .innerText();
-    assert.equal(brokenFallbackInitial, "B", "Broken partner image must fall back to initial 'B'");
+    assert.equal(
+      await alicePage.locator('[data-testid="dashboard-partner-presence"] [data-avatar-kind="portrait"] svg[role="img"]').count(),
+      1,
+      "Broken partner image must recover to an editorial portrait"
+    );
 
     // Navigate to /profile and verify paired partner card reflects Partner offline truthfully
     await alicePage.locator('[data-testid="desktop-profile-card"]').click();

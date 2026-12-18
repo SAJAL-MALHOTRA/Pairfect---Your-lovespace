@@ -10,10 +10,11 @@ import {
   useState,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Session, User } from "@supabase/supabase-js";
+import { isAuthSessionMissingError, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { useRouter, usePathname } from "next/navigation";
 import { autoRecoverVaultKeyIfMissing } from "@/lib/crypto/e2ee";
 import { normalizePartnerInviteCode, safeAuthDestination } from "@/lib/partner-invite";
+import { waitForSignal } from "@/lib/request-signal";
 import {
   AuthStatus,
   PairingStatus,
@@ -72,6 +73,7 @@ interface AuthContextType {
   pair: Pair | null;
   partner: UserProfile | null;
   loading: boolean;
+  sessionFailed: boolean;
   authStatus: AuthStatus;
   pairingStatus: PairingStatus;
   presenceStatus: RealtimePresenceStatus;
@@ -96,6 +98,7 @@ const AuthContext = createContext<AuthContextType>({
   pair: null,
   partner: null,
   loading: true,
+  sessionFailed: false,
   authStatus: "loading",
   pairingStatus: "loading",
   presenceStatus: "idle",
@@ -122,6 +125,7 @@ const PresenceRitualContext = createContext<{
 
 export const usePresenceRitualTransport = () => useContext(PresenceRitualContext);
 
+const SESSION_LOAD_TIMEOUT_MS = 12_000;
 const PRESENCE_CONNECT_TIMEOUT_MS = 6000;
 const PRESENCE_RETRY_DELAY_MS = 3000;
 const PRESENCE_HEARTBEAT_TRACK_MS = 45000;
@@ -132,6 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pair, setPair] = useState<Pair | null>(null);
   const [partner, setPartner] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionFailed, setSessionFailed] = useState(false);
 
   const [pairingStatus, setPairingStatus] = useState<PairingStatus>("loading");
   const [presenceState, setPresenceState] = useState<{
@@ -156,270 +161,237 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const sendRitualMoment = useCallback((type: PresenceMomentType) =>
     ritualTransport.current?.sendMoment(type) ?? false, []);
 
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useMemo<SupabaseClient>(() => createClient(), []);
   const router = useRouter();
   const pathname = usePathname();
 
-  const inFlightPromiseRef = useRef<Promise<void> | null>(null);
-  const loadedUserRef = useRef<string | null>(null);
-  const mountedRef = useRef(true);
+  const sessionFlight = useRef<{ controller: AbortController; promise: Promise<void> } | null>(null);
+  const sessionUserId = useRef<string | null>(null);
+  const loadedUserId = useRef<string | null>(null);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
+  const authStatus: AuthStatus = loading ? "loading" : user ? "authenticated" : "signed_out";
+
+  const stopSessionLoad = useCallback(() => {
+    const previous = sessionFlight.current;
+    sessionFlight.current = null;
+    previous?.controller.abort();
   }, []);
 
-  const authStatus: AuthStatus = loading
-    ? "loading"
-    : user
-    ? "authenticated"
-    : "signed_out";
+  const clearAccount = useCallback(() => {
+    sessionUserId.current = null;
+    loadedUserId.current = null;
+    setUser(null);
+    setProfile(null);
+    setPair(null);
+    setPartner(null);
+    setPairingStatus("none");
+    setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
+  }, []);
 
-  const fetchUserData = useCallback(
-    async (currentUser: User) => {
-      if (inFlightPromiseRef.current) {
-        return inFlightPromiseRef.current;
-      }
+  const fetchUserData = useCallback(async (currentUser: User, signal: AbortSignal) => {
+    const [{ data: initialProfile, error: profileError }, { data: userPairs, error: pairError }] =
+      await waitForSignal(Promise.all([
+        supabase.from("users").select("*").eq("id", currentUser.id).abortSignal(signal).maybeSingle(),
+        supabase.from("pairs").select("*")
+          .or(`user_a_id.eq.${currentUser.id},user_b_id.eq.${currentUser.id}`)
+          .order("created_at", { ascending: false }).limit(10).abortSignal(signal),
+      ]), signal);
 
-      const fetchPromise = (async () => {
-        try {
-          // 1. Fetch user profile
-          const { data: initialProfileData } = await supabase
-            .from("users")
-            .select("*")
-            .eq("id", currentUser.id)
-            .maybeSingle();
+    if (profileError) throw profileError;
+    if (pairError) throw pairError;
 
-          let profileData = initialProfileData as UserProfile | null;
+    let profileData = initialProfile as UserProfile | null;
+    if (!profileData) {
+      const fallbackName = currentUser.user_metadata?.display_name
+        || currentUser.user_metadata?.full_name
+        || currentUser.email?.split("@")[0]
+        || "Partner";
+      const metaAvatar = typeof currentUser.user_metadata?.avatar_url === "string"
+        ? currentUser.user_metadata.avatar_url
+        : null;
 
-          if (!profileData) {
-            const fallbackName =
-              currentUser.user_metadata?.display_name ||
-              currentUser.user_metadata?.full_name ||
-              currentUser.email?.split("@")[0] ||
-              "Partner";
-            const metaAvatar =
-              typeof currentUser.user_metadata?.avatar_url === "string"
-                ? currentUser.user_metadata.avatar_url
-                : null;
+      const { data, error } = await waitForSignal(
+        supabase.from("users")
+          .upsert({ id: currentUser.id, display_name: fallbackName, avatar_url: metaAvatar })
+          .select("*").abortSignal(signal).single(),
+        signal,
+      );
+      if (error) throw error;
+      profileData = data as UserProfile | null;
+    }
 
-            const { data: createdProfile } = await supabase
-              .from("users")
-              .upsert({
-                id: currentUser.id,
-                display_name: fallbackName,
-                avatar_url: metaAvatar,
-              })
-              .select("*")
-              .single();
-            profileData = (createdProfile as UserProfile | null) || null;
-          }
+    const rows = (userPairs as Pair[] | null) ?? [];
+    const active = rows.find(row => row.status === "active");
+    const pending = rows.find(row => row.status === "pending");
+    const pairData = active ?? pending ?? null;
+    let partnerData: UserProfile | null = null;
+    let status: PairingStatus = pending ? "pending" : rows.length > 0 ? "inactive" : "none";
 
-          // 2. Fetch all pair rows visible to this user in a single query without assuming non-existent enum values
-          const { data: userPairs, error: pairQueryErr } = await supabase
-            .from("pairs")
-            .select("*")
-            .or(`user_a_id.eq.${currentUser.id},user_b_id.eq.${currentUser.id}`)
-            .order("created_at", { ascending: false })
-            .limit(10);
-
-          if (pairQueryErr) {
-            if (!mountedRef.current) return;
-            setProfile(profileData);
-            setPair(null);
-            setPartner(null);
-            setPairingStatus("unavailable");
-            loadedUserRef.current = currentUser.id;
-            return;
-          }
-
-          const rows = (userPairs as Pair[] | null) || [];
-          const activeRow = rows.find((p) => p.status === "active") || null;
-          const pendingRow = rows.find((p) => p.status === "pending") || null;
-
-          let pairData: Pair | null = activeRow || pendingRow || null;
-          let nextPairingStatus: PairingStatus = "none";
-          let partnerData: UserProfile | null = null;
-
-          if (activeRow) {
-            const partnerId =
-              activeRow.user_a_id === currentUser.id
-                ? activeRow.user_b_id
-                : activeRow.user_a_id;
-
-            if (!partnerId) {
-              nextPairingStatus = "unavailable";
-            } else {
-              const { data: pData, error: partnerErr } = await supabase
-                .from("users")
-                .select("*")
-                .eq("id", partnerId)
-                .maybeSingle();
-
-              if (partnerErr || !pData) {
-                nextPairingStatus = "unavailable";
-                partnerData = null;
-              } else {
-                nextPairingStatus = "active";
-                partnerData = pData as UserProfile;
-              }
-            }
-          } else if (pendingRow) {
-            pairData = pendingRow;
-            nextPairingStatus = "pending";
-          } else if (rows.length > 0) {
-            // Historical pairs exist (e.g., status = 'archived'), none currently active or pending
-            nextPairingStatus = "inactive";
-          } else {
-            nextPairingStatus = "none";
-          }
-
-          if (!mountedRef.current) return;
-
-          setProfile(profileData);
-          setPair(pairData);
-          setPartner(partnerData);
-          setPairingStatus(nextPairingStatus);
-          loadedUserRef.current = currentUser.id;
-
-          if (
-            nextPairingStatus === "active" &&
-            pairData?.id &&
-            pairData.invite_code
-          ) {
-            autoRecoverVaultKeyIfMissing(pairData.id, pairData.invite_code).catch(
-              () => {}
-            );
-          }
-        } catch (err) {
-          console.error("Error loading user profile or pair details:", err);
-          if (!mountedRef.current) return;
-          setPair(null);
-          setPartner(null);
-          setPairingStatus("unavailable");
-        } finally {
-          inFlightPromiseRef.current = null;
+    if (active) {
+      const partnerId = active.user_a_id === currentUser.id ? active.user_b_id : active.user_a_id;
+      status = "unavailable";
+      if (partnerId) {
+        const { data, error } = await waitForSignal(
+          supabase.from("users").select("*").eq("id", partnerId).abortSignal(signal).maybeSingle(),
+          signal,
+        );
+        if (error) throw error;
+        if (data) {
+          partnerData = data as UserProfile;
+          status = "active";
         }
-      })();
-
-      inFlightPromiseRef.current = fetchPromise;
-      return fetchPromise;
-    },
-    [supabase]
-  );
-
-  const refreshSession = useCallback(
-    async (showLoadingSpinner = false) => {
-      if (showLoadingSpinner) {
-        setLoading(true);
-        setPairingStatus("loading");
       }
+    }
+
+    return { profileData, pairData, partnerData, status };
+  }, [supabase]);
+
+  const refreshSession = useCallback((showLoadingSpinner = false) => {
+    if (showLoadingSpinner) {
+      setLoading(true);
+      setSessionFailed(false);
+      if (!loadedUserId.current) setPairingStatus("loading");
+    }
+    if (sessionFlight.current) return sessionFlight.current.promise;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timeout = setTimeout(() => {
+      controller.abort(new DOMException("Session load timed out", "TimeoutError"));
+    }, SESSION_LOAD_TIMEOUT_MS);
+    const isCurrent = () => sessionFlight.current?.controller === controller;
+
+    const promise = (async () => {
+      let verifiedUser = false;
       try {
-        const {
-          data: { user: currentUser },
-          error: userErr,
-        } = await supabase.auth.getUser();
-
-        if (!mountedRef.current) return;
-
-        if (userErr || !currentUser) {
-          setUser(null);
-          setProfile(null);
-          setPair(null);
-          setPartner(null);
-          setPairingStatus("none");
-          setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
-          loadedUserRef.current = null;
-        } else {
-          setUser(currentUser);
-          await fetchUserData(currentUser);
+        const { data: { user: currentUser }, error } = await waitForSignal(supabase.auth.getUser(), signal);
+        if (!isCurrent()) return;
+        if (error && !isAuthSessionMissingError(error) && error.status !== 401 && error.status !== 403) {
+          throw error;
         }
-      } catch {
-        if (!mountedRef.current) return;
-        setUser(null);
-        setProfile(null);
-        setPair(null);
-        setPartner(null);
-        setPairingStatus("none");
-        setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
-        loadedUserRef.current = null;
+        if (error || !currentUser) {
+          clearAccount();
+          setSessionFailed(false);
+          return;
+        }
+
+        verifiedUser = true;
+        if (sessionUserId.current !== currentUser.id) {
+          clearAccount();
+          setLoading(true);
+          setPairingStatus("loading");
+        }
+        sessionUserId.current = currentUser.id;
+        setUser(currentUser);
+        setSessionFailed(false);
+
+        const { profileData, pairData, partnerData, status } = await fetchUserData(currentUser, signal);
+        if (!isCurrent()) return;
+        setProfile(profileData);
+        setPair(pairData);
+        setPartner(partnerData);
+        setPairingStatus(status);
+        loadedUserId.current = status === "unavailable" ? null : currentUser.id;
+
+        if (status === "active" && pairData?.invite_code) {
+          void autoRecoverVaultKeyIfMissing(pairData.id, pairData.invite_code).catch(() => {});
+        }
+      } catch (error) {
+        if (!isCurrent()) return;
+        console.error(verifiedUser ? "Error loading Pairfect profile or pair:" : "Error checking Pairfect session:", error);
+        if (!loadedUserId.current) {
+          setPairingStatus("unavailable");
+          if (!verifiedUser) setSessionFailed(true);
+        }
       } finally {
-        if (mountedRef.current) {
+        clearTimeout(timeout);
+        if (isCurrent()) {
+          sessionFlight.current = null;
           setLoading(false);
         }
       }
-    },
-    [fetchUserData, supabase]
-  );
+    })();
+
+    sessionFlight.current = { controller, promise };
+    return promise;
+  }, [clearAccount, fetchUserData, supabase]);
 
   useEffect(() => {
-    const cancelInitial = { cancelled: false };
-    queueMicrotask(() => {
-      if (!cancelInitial.cancelled && mountedRef.current) {
-        void refreshSession(false);
+    let scheduledRefresh: ReturnType<typeof setTimeout> | undefined;
+    const scheduleRefresh = (showLoadingSpinner = false) => {
+      clearTimeout(scheduledRefresh);
+      scheduledRefresh = setTimeout(() => {
+        scheduledRefresh = undefined;
+        void refreshSession(showLoadingSpinner);
+      }, 0);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") return;
+
+      if (!session) {
+        clearTimeout(scheduledRefresh);
+        stopSessionLoad();
+        clearAccount();
+        setSessionFailed(false);
+        setLoading(false);
+        return;
       }
+
+      const nextUser = session.user;
+      const previousUserId = sessionUserId.current;
+      if (event === "TOKEN_REFRESHED" && !previousUserId && sessionFlight.current) return;
+
+      if (previousUserId !== nextUser.id) {
+        stopSessionLoad();
+        clearAccount();
+        sessionUserId.current = nextUser.id;
+        setLoading(true);
+        setSessionFailed(false);
+        setPairingStatus("loading");
+      } else {
+        setUser(previous => previous?.id === nextUser.id ? nextUser : previous);
+      }
+
+      // Leave the auth callback before any SDK call that may need to refresh the session.
+      if (loadedUserId.current !== nextUser.id && !sessionFlight.current) scheduleRefresh(true);
     });
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      async (event: string, session: Session | null) => {
-        // Initial mount resolution is handled explicitly by refreshSession() via auth.getUser()
-        if (event === "INITIAL_SESSION") return;
-
-        const currentUser = session?.user || null;
-        if (!mountedRef.current) return;
-
-        if (currentUser) {
-          setUser(currentUser);
-          if (loadedUserRef.current !== currentUser.id && !inFlightPromiseRef.current) {
-            setLoading(true);
-            setPairingStatus("loading");
-            await fetchUserData(currentUser);
-          } else if (inFlightPromiseRef.current) {
-            await inFlightPromiseRef.current;
-          }
-        } else {
-          setUser(null);
-          setProfile(null);
-          setPair(null);
-          setPartner(null);
-          setPairingStatus("none");
-          setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
-          loadedUserRef.current = null;
-        }
-
-        if (mountedRef.current) {
-          setLoading(false);
-        }
-      }
-    );
+    scheduleRefresh();
 
     return () => {
-      cancelInitial.cancelled = true;
+      clearTimeout(scheduledRefresh);
       subscription.unsubscribe();
+      stopSessionLoad();
     };
-  }, [fetchUserData, refreshSession, supabase]);
+  }, [clearAccount, refreshSession, stopSessionLoad, supabase]);
 
   // Listen for real-time Postgres changes to this specific user's pair rows
   useEffect(() => {
     if (!user?.id) return;
+    const userId = user.id;
+    let disposed = false;
+    let refreshQueued = false;
+    const refreshPair = () => {
+      if (disposed || refreshQueued) return;
+      refreshQueued = true;
+      void Promise.resolve(sessionFlight.current?.promise).then(() => {
+        refreshQueued = false;
+        if (!disposed && sessionUserId.current === userId) void refreshSession();
+      });
+    };
 
     const channel = supabase
-      .channel(`auth-user-pairs-${user.id}`)
+      .channel(`auth-user-pairs-${userId}`)
       .on(
         "postgres_changes",
         {
           event: "*",
           schema: "public",
           table: "pairs",
-          filter: `user_a_id=eq.${user.id}`,
+          filter: `user_a_id=eq.${userId}`,
         },
-        () => {
-          refreshSession(false);
-        }
+        refreshPair,
       )
       .on(
         "postgres_changes",
@@ -427,16 +399,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           event: "*",
           schema: "public",
           table: "pairs",
-          filter: `user_b_id=eq.${user.id}`,
+          filter: `user_b_id=eq.${userId}`,
         },
-        () => {
-          refreshSession(false);
-        }
+        refreshPair,
       )
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      disposed = true;
+      void supabase.removeChannel(channel);
     };
   }, [user?.id, refreshSession, supabase]);
 
@@ -730,9 +701,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     supabase,
   ]);
 
-  // Redirect users on authentication and onboarding state checks
+  // Redirect only after pairing is established or the absence of a pair is confirmed.
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && pairingStatus !== "unavailable") {
       const isPendingOnboarding = !pair || pair.status !== "active";
       const isOnboardingRoute = pathname.startsWith("/onboarding");
       const isRootOrAuthRoute =
@@ -762,19 +733,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-  }, [user, pair, loading, pathname, router]);
+  }, [user, pair, loading, pairingStatus, pathname, router]);
 
   const signOut = useCallback(async () => {
+    stopSessionLoad();
     await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setPair(null);
-    setPartner(null);
-    setPairingStatus("none");
-    setPresenceState({ channelKey: null, status: "idle", partnerOnline: false });
-    loadedUserRef.current = null;
+    clearAccount();
+    setSessionFailed(false);
+    setLoading(false);
     router.push("/login");
-  }, [router, supabase]);
+  }, [clearAccount, router, stopSessionLoad, supabase]);
 
   const activeChannelKey =
     hasPresencePrerequisites && pair?.id
@@ -827,6 +795,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         pair,
         partner,
         loading,
+        sessionFailed,
         authStatus,
         pairingStatus,
         presenceStatus,
