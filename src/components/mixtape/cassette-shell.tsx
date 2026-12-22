@@ -1,14 +1,17 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { CASSETTE_PATTERNS, CassettePatternConfig } from "./cassette-patterns";
+
+const DARK_PATTERN_IDS = new Set(["dark-star", "espresso-floral", "forest-stars"]);
 
 interface CassetteShellProps {
   patternId?: string;
   tapeTitle?: string;
   recipientName?: string;
   isPlaying?: boolean;
+  side?: "A" | "B";
   size?: "sm" | "md" | "lg";
   className?: string;
 }
@@ -20,7 +23,6 @@ export function PatternBackground({ patternType }: { patternType: CassettePatter
         <svg className="absolute inset-0 w-full h-full opacity-85" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="pat-clover" width="32" height="32" patternUnits="userSpaceOnUse">
-              {/* 4 leaf clover sprig */}
               <g transform="translate(16, 16) scale(0.65)" fill="#44754E" opacity="0.8">
                 <circle cx="-5" cy="-5" r="4.5" />
                 <circle cx="5" cy="-5" r="4.5" />
@@ -28,7 +30,6 @@ export function PatternBackground({ patternType }: { patternType: CassettePatter
                 <circle cx="5" cy="5" r="4.5" />
                 <path d="M0,0 Q-2,10 6,14" stroke="#44754E" strokeWidth="1.8" fill="none" />
               </g>
-              {/* small petal accents */}
               <circle cx="4" cy="4" r="1.5" fill="#5F8E68" opacity="0.4" />
               <circle cx="28" cy="28" r="1.5" fill="#5F8E68" opacity="0.4" />
             </pattern>
@@ -74,7 +75,6 @@ export function PatternBackground({ patternType }: { patternType: CassettePatter
           <defs>
             <pattern id="pat-blue-floral" width="30" height="30" patternUnits="userSpaceOnUse">
               <rect width="30" height="30" fill="#E8F2FA" />
-              {/* Daisy */}
               <g transform="translate(15, 15)">
                 {[0, 60, 120, 180, 240, 300].map((deg) => (
                   <ellipse key={deg} rx="2" ry="5" transform={`rotate(${deg}) translate(0, -4)`} fill="#FFFFFF" opacity="0.95" />
@@ -94,7 +94,6 @@ export function PatternBackground({ patternType }: { patternType: CassettePatter
           <defs>
             <pattern id="pat-dark-star" width="28" height="28" patternUnits="userSpaceOnUse">
               <rect width="28" height="28" fill="#2E1F18" />
-              {/* 4-point retro star */}
               <path
                 d="M14,6 Q14,14 6,14 Q14,14 14,22 Q14,14 22,14 Q14,14 14,6 Z"
                 fill="#E8BA7B"
@@ -317,24 +316,32 @@ export function CassetteShell({
   tapeTitle = "Mixtape for you",
   recipientName = "for you",
   isPlaying = false,
+  side = "A",
   size = "md",
   className = "",
 }: CassetteShellProps) {
+  const prefersReducedMotion = useReducedMotion();
   const pattern = CASSETTE_PATTERNS.find((p) => p.id === patternId) || CASSETTE_PATTERNS[0];
+  const isDarkLabel = DARK_PATTERN_IDS.has(pattern.id);
+  const spinReels = isPlaying && !prefersReducedMotion;
 
   const scaleMap = {
     sm: "scale-75 sm:scale-85 origin-center",
     md: "scale-90 sm:scale-100 origin-center",
-    lg: "scale-100 sm:scale-110 origin-center",
+    lg: "scale-100 sm:scale-105 origin-center",
   };
 
   return (
-    <div className={`relative flex items-center justify-center select-none ${className}`}>
-      <div className={`transition-transform duration-300 ${scaleMap[size]}`}>
+    <div className={`relative flex items-center justify-center select-none ${className}`} style={{ perspective: 1100 }}>
+      <motion.div
+        key={side}
+        initial={prefersReducedMotion ? false : { rotateY: side === "B" ? -18 : 18, scale: 0.97 }}
+        animate={{ rotateY: 0, scale: 1 }}
+        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        className={`transition-transform duration-300 ${scaleMap[size]}`}
+      >
         {/* ─── AUTHENTIC CASSETTE SHELL ─── */}
-        <div className="relative w-[340px] sm:w-[380px] h-[215px] sm:h-[240px] rounded-2xl bg-gradient-to-b from-[#FAF8F5] via-[#EFECE6] to-[#E3DFD7] border-[3px] border-[#D4CFC6] shadow-[0_16px_36px_rgba(40,30,20,0.22),_0_2px_4px_rgba(0,0,0,0.06),_inset_0_2px_3px_rgba(255,255,255,0.9)] p-3 flex flex-col justify-between overflow-hidden">
-          
-          {/* Subtle Outer Shell Ridge / Bevel */}
+        <div className="relative w-[340px] sm:w-[388px] h-[218px] sm:h-[244px] rounded-2xl bg-gradient-to-b from-[#FAF8F5] via-[#EFECE6] to-[#E3DFD7] border-[3px] border-[#D4CFC6] shadow-[0_18px_38px_rgba(40,30,20,0.22),_0_2px_4px_rgba(0,0,0,0.06),_inset_0_2px_3px_rgba(255,255,255,0.9)] p-3 flex flex-col justify-between overflow-hidden">
           <div className="absolute inset-1 rounded-xl border border-white/60 pointer-events-none" />
 
           {/* 4 Corner Screws */}
@@ -353,113 +360,120 @@ export function CassetteShell({
 
           {/* Top Edge Indicator */}
           <div className="flex items-center justify-between px-6 pt-1 text-[9px] font-mono tracking-widest uppercase text-stone-500 font-bold z-10">
-            <span>A</span>
+            <span>SIDE {side}</span>
             <span className="text-[8px] tracking-widest opacity-70">IEC I / TYPE I · NORMAL BIAS</span>
-            <span>NR [ ]</span>
+            <span>NR [✓]</span>
           </div>
 
           {/* ─── CUSTOMIZABLE PATTERN INLAY LABEL ─── */}
           <div
-            className="relative mx-auto w-[92%] h-[142px] sm:h-[158px] rounded-xl border-2 shadow-inner overflow-hidden flex flex-col justify-between p-2.5 z-10 transition-all duration-300"
+            className="relative mx-auto w-[92%] h-[144px] sm:h-[160px] rounded-xl border-2 shadow-inner overflow-hidden flex flex-col justify-between p-2.5 z-10 transition-colors duration-300"
             style={{
               backgroundColor: pattern.labelBg,
               borderColor: pattern.labelBorder,
             }}
           >
-            {/* SVG Pattern Layer */}
             <PatternBackground patternType={pattern.patternType} />
 
-            {/* Top Label Header: handwritten tape title */}
-            <div className="relative z-10 flex items-center justify-between px-2 pt-0.5 border-b border-black/10 pb-1">
-              <span className="font-script text-base sm:text-lg font-bold truncate max-w-[200px]" style={{ color: pattern.textColor }}>
+            {/* Top Label Header (Crisp Roobert, high contrast on both light & dark patterns) */}
+            <div
+              className="relative z-10 flex items-center justify-between gap-2 px-2 pt-0.5 pb-1 border-b"
+              style={{
+                borderColor: isDarkLabel ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.1)",
+              }}
+            >
+              <span
+                className="font-heading text-sm sm:text-[15px] font-bold tracking-tight truncate max-w-[195px]"
+                style={{ color: pattern.textColor }}
+              >
                 {tapeTitle || "Mixtape for you"}
               </span>
-              <span className="text-[9px] font-mono uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-black/10 text-stone-800">
-                {recipientName ? `To: ${recipientName}` : "SIDE A"}
+              <span
+                className="text-[9px] font-mono uppercase font-bold tracking-wider px-1.5 py-0.5 rounded shrink-0"
+                style={{
+                  backgroundColor: isDarkLabel ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.72)",
+                  color: isDarkLabel ? "#FFF8F0" : "#2D1E26",
+                }}
+              >
+                {recipientName ? `To: ${recipientName}` : `SIDE ${side}`}
               </span>
             </div>
 
             {/* ─── CENTRAL TAPE WINDOW & ROTATING SPOOLS ─── */}
-            <div className="relative mx-auto my-auto w-[82%] h-[56px] sm:h-[64px] rounded-xl bg-gradient-to-b from-[#1C1815] to-[#0D0B0A] border-2 border-stone-800 shadow-[inset_0_4px_10px_rgba(0,0,0,0.8)] flex items-center justify-between px-5 overflow-hidden z-10">
-              
-              {/* Magnetic Tape Ribbon inside window */}
+            <div className="relative mx-auto my-auto w-[84%] h-[56px] sm:h-[64px] rounded-xl bg-gradient-to-b from-[#1C1815] to-[#0D0B0A] border-2 border-stone-800 shadow-[inset_0_4px_10px_rgba(0,0,0,0.8)] flex items-center justify-between px-5 overflow-hidden z-10">
               <div className="absolute inset-x-12 top-1/2 -translate-y-1/2 h-6 bg-[#3B281B] opacity-95 border-y border-[#503724]" />
 
               {/* Left Spool Reel */}
               <div className="relative w-10 sm:w-11 h-10 sm:h-11 rounded-full bg-[#EAE5DC] border-2 border-[#807262] flex items-center justify-center shadow-md">
                 <motion.div
-                  animate={{ rotate: isPlaying ? 360 : 0 }}
-                  transition={{ repeat: Infinity, duration: 1.8, ease: "linear" }}
+                  animate={{ rotate: spinReels ? 360 : 0 }}
+                  transition={spinReels ? { repeat: Infinity, duration: 1.8, ease: "linear" } : { duration: 0.25 }}
                   className="w-full h-full flex items-center justify-center relative"
                 >
                   <div className="w-7 h-7 rounded-full border border-[#9A8B7A] flex items-center justify-center bg-[#E5DFD4]">
                     <div className="w-2.5 h-2.5 rounded-full bg-[#181310] shadow-inner" />
                   </div>
-                  {/* Spool gear teeth */}
                   {[0, 60, 120, 180, 240, 300].map((deg) => (
                     <div
                       key={deg}
                       className="absolute w-1 h-2 bg-[#746656] rounded-xs"
-                      style={{
-                        transform: `rotate(${deg}deg) translateY(-8px)`,
-                      }}
+                      style={{ transform: `rotate(${deg}deg) translateY(-8px)` }}
                     />
                   ))}
                 </motion.div>
               </div>
 
               {/* Central Window Ruler / Tape gauge */}
-              <div className="flex flex-col items-center justify-center opacity-65 text-[7px] font-mono text-stone-400 select-none">
+              <div className="flex flex-col items-center justify-center opacity-75 text-[7px] font-mono text-stone-400 select-none">
                 <div className="flex gap-1 tracking-tighter">
                   <span>|</span><span>|</span><span>|</span><span>|</span><span>|</span>
                 </div>
-                <span className="text-[6px] tracking-wider text-amber-200/80">60 MIN</span>
+                <span className="text-[6.5px] tracking-wider text-amber-200/85">
+                  {isPlaying ? "PLAYING" : "60 MIN"}
+                </span>
               </div>
 
               {/* Right Spool Reel */}
               <div className="relative w-10 sm:w-11 h-10 sm:h-11 rounded-full bg-[#EAE5DC] border-2 border-[#807262] flex items-center justify-center shadow-md">
                 <motion.div
-                  animate={{ rotate: isPlaying ? 360 : 0 }}
-                  transition={{ repeat: Infinity, duration: 1.8, ease: "linear" }}
+                  animate={{ rotate: spinReels ? 360 : 0 }}
+                  transition={spinReels ? { repeat: Infinity, duration: 1.8, ease: "linear" } : { duration: 0.25 }}
                   className="w-full h-full flex items-center justify-center relative"
                 >
                   <div className="w-7 h-7 rounded-full border border-[#9A8B7A] flex items-center justify-center bg-[#E5DFD4]">
                     <div className="w-2.5 h-2.5 rounded-full bg-[#181310] shadow-inner" />
                   </div>
-                  {/* Spool gear teeth */}
                   {[0, 60, 120, 180, 240, 300].map((deg) => (
                     <div
                       key={deg}
                       className="absolute w-1 h-2 bg-[#746656] rounded-xs"
-                      style={{
-                        transform: `rotate(${deg}deg) translateY(-8px)`,
-                      }}
+                      style={{ transform: `rotate(${deg}deg) translateY(-8px)` }}
                     />
                   ))}
                 </motion.div>
               </div>
-
             </div>
 
             {/* Bottom Label Subtitle */}
-            <div className="relative z-10 flex items-center justify-between px-2 text-[8px] font-mono font-medium text-black/50">
-              <span>STEREO CASSETTE</span>
-              <span className="italic">Compact Cassette</span>
+            <div
+              className="relative z-10 flex items-center justify-between px-2 text-[8px] font-mono font-semibold"
+              style={{
+                color: isDarkLabel ? "rgba(255,245,235,0.68)" : "rgba(45,30,38,0.55)",
+              }}
+            >
+              <span>PAIRFECT STEREO</span>
+              <span>SIDE {side} · COMPACT CASSETTE</span>
             </div>
           </div>
 
           {/* ─── BOTTOM CASSETTE TRAPEZOID & ROLLER HEAD ─── */}
           <div className="relative mx-auto w-[65%] h-[24px] rounded-b-xl bg-[#D6D0C5] border-t-2 border-[#BEB7A8] flex items-center justify-around px-4 shadow-inner z-10">
-            {/* Guide Hole Left */}
             <div className="w-3 h-3 rounded-full bg-[#201A16] border border-[#9A9386]" />
-            {/* Pressure Pad / Tape Head Cutout */}
             <div className="w-10 h-2 bg-[#524135] rounded-xs shadow-inner" />
-            {/* Guide Hole Right */}
             <div className="w-3 h-3 rounded-full bg-[#201A16] border border-[#9A9386]" />
           </div>
-
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

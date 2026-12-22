@@ -16,7 +16,7 @@ export function NotebookNoteCard({
   value,
   onChange,
   readOnly = false,
-  placeholder = "write a little note to your favorite person...",
+  placeholder = "Write a liner note for your favorite person...",
   maxLength = 280,
   className = "",
   senderName,
@@ -25,44 +25,44 @@ export function NotebookNoteCard({
 
   return (
     <div
-      className={`relative mx-auto rounded-2xl bg-[#FCFAF2] border-2 border-[#E9DFCE] shadow-[0_12px_32px_rgba(0,0,0,0.08),0_2px_6px_rgba(0,0,0,0.04)] overflow-hidden transition-all ${className}`}
+      className={`relative mx-auto rounded-[24px] bg-[#FFFDF7] border border-[#E6D6BE] shadow-[0_14px_34px_-14px_rgba(92,56,34,0.18)] overflow-hidden transition-all ${className}`}
       style={{
         maxWidth: 460,
         width: "100%",
-        minHeight: 280,
+        minHeight: 268,
       }}
     >
       {/* 4 Binder Punched Holes along left margin */}
-      <div className="absolute top-0 bottom-0 left-3 w-6 flex flex-col justify-around py-6 pointer-events-none z-10">
+      <div className="absolute top-0 bottom-0 left-3 w-5 flex flex-col justify-around py-6 pointer-events-none z-10">
         {[0, 1, 2, 3].map((idx) => (
           <div
             key={idx}
-            className="w-4 h-4 rounded-full bg-[#E3D9C6] border border-[#CFC3AE] shadow-[inset_0_2px_3px_rgba(0,0,0,0.25)]"
+            className="w-3.5 h-3.5 rounded-full bg-[#EFE4D2] border border-[#D8C6AC] shadow-[inset_0_1px_2px_rgba(92,56,34,0.2)]"
           />
         ))}
       </div>
 
-      {/* Red / Salmon Vertical Margin Line */}
-      <div className="absolute top-0 bottom-0 left-12 w-0.5 bg-red-300/80 pointer-events-none z-10" />
+      {/* Warm Rose Vertical Margin Line */}
+      <div className="absolute top-0 bottom-0 left-11 w-px bg-[#E8527D]/30 pointer-events-none z-10" />
 
       {/* Ruled Lines Background */}
       <div
         className="absolute inset-0 pl-14 pr-5 pt-5 pb-12 pointer-events-none"
         style={{
           backgroundImage:
-            "repeating-linear-gradient(transparent, transparent 33px, #F0DCE2 33px, #F0DCE2 34px)",
-          backgroundPositionY: "24px",
+            "repeating-linear-gradient(transparent, transparent 31px, rgba(232, 82, 125, 0.14) 31px, rgba(232, 82, 125, 0.14) 32px)",
+          backgroundPositionY: "22px",
         }}
       />
 
-      {/* Content Area */}
+      {/* Content Area (Clean Roobert, zero cursive) */}
       <div className="relative pl-14 pr-6 pt-5 pb-12 z-20">
         {readOnly ? (
-          <div className="min-h-[200px] whitespace-pre-wrap font-script text-2xl text-zinc-800 leading-[34px] break-words">
-            {value || <span className="text-zinc-300 italic">No note attached...</span>}
+          <div className="min-h-[190px] whitespace-pre-wrap font-sans font-medium text-[16px] text-[#24141E] leading-[32px] break-words">
+            {value || <span className="text-[#9A7E68] italic">No liner note attached.</span>}
             {senderName && (
-              <div className="mt-4 text-right font-script text-xl text-zinc-600">
-                with love, {senderName}
+              <div className="mt-4 text-right font-heading font-bold text-sm text-[#8C5B6E]">
+                With love, {senderName}
               </div>
             )}
           </div>
@@ -77,29 +77,25 @@ export function NotebookNoteCard({
             placeholder={placeholder}
             rows={6}
             maxLength={maxLength}
-            className="w-full bg-transparent resize-none border-none outline-none font-script text-2xl text-zinc-800 placeholder:text-zinc-400 leading-[34px] focus:ring-0 p-0"
-            style={{
-              lineHeight: "34px",
-            }}
+            className="w-full bg-transparent resize-none border-none outline-none font-sans font-medium text-[16px] text-[#24141E] placeholder:text-[#9A7E68]/80 leading-[32px] focus:ring-0 p-0"
+            style={{ lineHeight: "32px" }}
           />
         )}
       </div>
 
-      {/* Card Footer: Character Counter or Tape Accent */}
-      <div className="absolute bottom-2.5 right-4 z-20 flex items-center gap-3">
+      {/* Card Footer */}
+      <div className="absolute bottom-3 right-5 z-20 flex items-center gap-3">
         {!readOnly && (
           <span
-            className={`font-mono text-xs ${
-              currentLength >= maxLength
-                ? "text-red-500 font-bold"
-                : "text-zinc-400"
+            className={`font-mono text-[11px] tabular-nums ${
+              currentLength >= maxLength ? "text-[#C93563] font-bold" : "text-[#8C6D56]"
             }`}
           >
             {currentLength} / {maxLength}
           </span>
         )}
-        <span className="font-mono text-[10px] text-zinc-400 uppercase tracking-widest">
-          PAIRFECT NOTE
+        <span className="font-mono text-[10px] text-[#9A7E68] uppercase tracking-wider">
+          LINER NOTE
         </span>
       </div>
     </div>
