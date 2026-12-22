@@ -6,7 +6,7 @@ import { beginMaterialSound } from "./ritual-audio";
 import { paperSpring, useRitualMotion } from "./ritual-motion";
 import styles from "./rituals.module.css";
 
-type Stage = "sealed" | "fracture" | "flap" | "peek" | "extract" | "upper" | "lower" | "reading";
+type Stage = "sealed" | "fracture" | "flap" | "peek" | "extract" | "wings" | "upper" | "lower" | "reading";
 type Gesture = { id: number; origin: number; lastY: number; time: number; velocity: number; excursion: number };
 
 const waxPieces = [
@@ -19,11 +19,12 @@ const waxPieces = [
   ["polygon(62% 67%, 75% 69%, 98% 57%, 85% 86%, 53% 98%)", 37, 172, 84],
 ] as const;
 
-export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRead, ink, children }: {
+export function LetterEnvelope({ to, from, variant, alreadyOpen, candle = false, onUnseal, onRead, ink, children }: {
   to: string;
   from: string;
   variant: string;
   alreadyOpen: boolean;
+  candle?: boolean;
   onUnseal: () => void;
   onRead: () => void;
   ink: ReactNode;
@@ -50,8 +51,12 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
   const glare = useTransform(tiltY, [-9, 0, 9], [0.34, 0, 0.62]);
   const lightX = useTransform(tiltY, [-9, 9], [-70, 70]);
   const waxDepth = useMotionValue(1);
+  const envelopeCant = useMotionValue(-1.6);
   const flap = useMotionValue(0);
   const y = useMotionValue(0);
+  const sheetRotate = useMotionValue(-9.5);
+  const bookWing = useMotionValue(-148);
+  const quarterCrease = useMotionValue(0.85);
   const upper = useMotionValue(-177);
   const lower = useMotionValue(177);
   const envelopeY = useMotionValue(0);
@@ -60,6 +65,7 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
   const pullSound = useRef<ReturnType<typeof beginMaterialSound> | null>(null);
   const waxVisible = stage === "sealed";
   const revealInk = stage === "upper" || stage === "lower";
+  const showQuarterWings = stage === "flap" || stage === "peek" || stage === "extract" || stage === "wings";
   const envelopeVisible = stage !== "reading" && stage !== "upper" && stage !== "lower";
 
   useEffect(() => {
@@ -130,15 +136,29 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
     sound("wax");
     crackSound.current = null;
     const pocketY = envelope.current.offsetTop - sheet.current.offsetTop;
-    restingY.current = pocketY - 44;
-    y.jump(pocketY + 17);
+    restingY.current = pocketY - 52;
+    y.jump(pocketY + 18);
+    sheetRotate.jump(-12);
+    bookWing.jump(-152);
+    quarterCrease.jump(0.88);
     setStage("fracture");
     onUnseal();
     if (!await move(waxDepth, 0.78, { duration: 0.12 })) return;
     setStage("flap");
     sound("paper");
-    if (!await move(flap, -153, { type: "spring", stiffness: 205, damping: 27 })) return;
-    if (!await move(y, restingY.current)) return;
+    void move(envelopeCant, 0, { type: "spring", stiffness: 210, damping: 25 });
+    if (!await move(flap, -158, { type: "spring", stiffness: 205, damping: 27 })) return;
+    // Frame 2: Quarter-folded sheet rises diagonally out of the real cotton pocket
+    if (
+      !(
+        await Promise.all([
+          move(y, restingY.current, { type: "spring", stiffness: 215, damping: 25 }),
+          move(sheetRotate, -9.5, { type: "spring", stiffness: 205, damping: 25 }),
+        ])
+      ).every(Boolean)
+    ) {
+      return;
+    }
     busy.current = false;
     if (keyboard) focusNext.current = "peek";
     setStage("peek");
@@ -167,6 +187,9 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
     if (!reduced) {
       const travel = distance > 0 ? distance * 0.18 : Math.max(-185, distance);
       y.set(restingY.current + travel);
+      const progress = Math.max(0, Math.min(1, -travel / 120));
+      sheetRotate.set(-9.5 + progress * 6.5);
+      bookWing.set(-152 + progress * 72);
     }
     if (distance < -9 && pullSound.current) {
       pullSound.current("paper");
@@ -181,11 +204,36 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
     const sound = pullSound.current ?? beginMaterialSound();
     pullSound.current = null;
     sound("paper");
-    const clearance = restingY.current + 28 - sheet.current.offsetHeight;
-    if (!await move(y, Math.min(clearance, y.get() - 12), { ...paperSpring, velocity })) return;
+    // Frames 3 & 4: Sheet rises cleanly while right quarter-fold wing swings open revealing the + cross crease
+    const clearance = restingY.current + 22 - sheet.current.offsetHeight * 0.85;
+    if (
+      !(
+        await Promise.all([
+          move(y, Math.min(clearance, y.get() - 16), { ...paperSpring, velocity }),
+          move(sheetRotate, -2.5, { type: "spring", stiffness: 195, damping: 24 }),
+          move(bookWing, -24, { type: "spring", stiffness: 178, damping: 24 }),
+        ])
+      ).every(Boolean)
+    ) {
+      return;
+    }
+    setStage("wings");
+    sound("paper");
+    // Frame 4 -> 5: Wings flatten straight and tall above the open envelope
+    if (
+      !(
+        await Promise.all([
+          move(sheetRotate, 0, { type: "spring", stiffness: 210, damping: 26 }),
+          move(bookWing, 0, { type: "spring", stiffness: 195, damping: 25 }),
+          move(quarterCrease, 0.25, { duration: 0.34 }),
+        ])
+      ).every(Boolean)
+    ) {
+      return;
+    }
     setStage("upper");
     sound("paper");
-    const liftPocket = Promise.all([move(envelopeOpacity, 0, { duration: 0.26 }), move(envelopeY, 46)]);
+    const liftPocket = Promise.all([move(envelopeOpacity, 0, { duration: 0.28 }), move(envelopeY, 48)]);
     if (!(await Promise.all([move(y, 0), move(upper, 0, { ...paperSpring, stiffness: 188 })])).every(Boolean)) return;
     setStage("lower");
     sound("paper");
@@ -208,12 +256,29 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
       void extract(velocity, false);
     } else {
       pullSound.current = null;
-      void move(y, restingY.current, { ...paperSpring, velocity });
+      void Promise.all([
+        move(y, restingY.current, { ...paperSpring, velocity }),
+        move(sheetRotate, -9.5),
+        move(bookWing, -152),
+      ]);
     }
   }
 
   if (stage === "reading") {
-    return <div className={styles.readLetter} data-letter-stage="reading" tabIndex={-1} ref={readHeading}>{children}</div>;
+    return (
+      <motion.div
+        initial={reduced ? false : { opacity: 0.9 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.24 }}
+        className={styles.readLetter}
+        data-letter-stage="reading"
+        data-candle={candle}
+        tabIndex={-1}
+        ref={readHeading}
+      >
+        {children}
+      </motion.div>
+    );
   }
 
   return (
@@ -222,18 +287,18 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
       <div className={styles.envelopeBounds} ref={envelope}
         onPointerMove={aim} onPointerEnter={aim} onPointerLeave={level} onPointerDown={aim}
         onPointerUp={(event) => { if (event.pointerType !== "mouse") level(); }} onPointerCancel={level}>
-        <motion.div className={styles.envelopeBack} style={{ rotateX: tiltX, rotateY: tiltY, y: envelopeY, opacity: envelopeOpacity }} />
-        <motion.div className={styles.envelopeHinge} style={{ rotateX: tiltX, rotateY: tiltY, y: envelopeY,
+        <motion.div className={styles.envelopeBack} style={{ rotate: reduced ? 0 : envelopeCant, rotateX: tiltX, rotateY: tiltY, y: envelopeY, opacity: envelopeOpacity }} />
+        <motion.div className={styles.envelopeHinge} style={{ rotate: reduced ? 0 : envelopeCant, rotateX: tiltX, rotateY: tiltY, y: envelopeY,
           opacity: envelopeOpacity, zIndex: waxVisible || stage === "fracture" ? 4 : 1 }}>
           <motion.div className={styles.flap} style={{ rotateX: flap }} aria-hidden="true">
             <div className={styles.flapFront} />
             <div className={styles.flapBack} />
           </motion.div>
         </motion.div>
-        <motion.div className={styles.envelopePocket} style={{ rotateX: tiltX, rotateY: tiltY, y: envelopeY, opacity: envelopeOpacity }}>
+        <motion.div className={styles.envelopePocket} style={{ rotate: reduced ? 0 : envelopeCant, rotateX: tiltX, rotateY: tiltY, y: envelopeY, opacity: envelopeOpacity }}>
           <div className={styles.pocket} />
         </motion.div>
-        <motion.div className={styles.envelopeFront} style={{ rotateX: tiltX, rotateY: tiltY, y: envelopeY, opacity: envelopeOpacity }}>
+        <motion.div className={styles.envelopeFront} style={{ rotate: reduced ? 0 : envelopeCant, rotateX: tiltX, rotateY: tiltY, y: envelopeY, opacity: envelopeOpacity }}>
           <motion.div aria-hidden="true" className={styles.paperLight} style={{ opacity: glare, x: lightX }} />
           <div className={styles.envelopeAddress}>
             <span>From {from}</span>
@@ -284,23 +349,48 @@ export function LetterEnvelope({ to, from, variant, alreadyOpen, onUnseal, onRea
           )}
         </motion.div>
       </div>
-      <motion.div className={styles.letterSheet} ref={sheet}
-        style={{ y, zIndex: envelopeVisible ? 2 : 6 }}>
-        <div className={styles.letterCenter} aria-hidden="true">
-          {revealInk && <div className={styles.inkMask}><div className={styles.centerInk}>{ink}</div></div>}
-        </div>
-        <motion.div className={styles.letterUpper} style={{ rotateX: upper }} aria-hidden="true">
-          <div className={styles.sheetFace}>
-            {revealInk && <div className={styles.inkMask}><div className={styles.upperInk}>{ink}</div></div>}
+      <motion.div
+        className={styles.letterSheet}
+        ref={sheet}
+        style={{
+          y,
+          rotate: reduced ? 0 : sheetRotate,
+          zIndex: envelopeVisible ? 2 : 6,
+        }}
+      >
+        {showQuarterWings ? (
+          /* Quarter-folded cotton sheet matching Frames 2 -> 3 -> 4 -> 5 inside Pairfect's real envelope */
+          <div className={styles.quarterFoldWrap} aria-hidden="true">
+            <div className={styles.quarterLeft}>
+              <motion.span className={styles.quarterHCrease} style={{ opacity: quarterCrease }} />
+            </div>
+            <motion.div className={styles.quarterRightWing} style={{ rotateY: reduced ? 0 : bookWing }}>
+              <div className={styles.quarterRightFace}>
+                <motion.span className={styles.quarterHCrease} style={{ opacity: quarterCrease }} />
+              </div>
+              <div className={styles.quarterRightBack} />
+            </motion.div>
+            <motion.span className={styles.quarterVCrease} style={{ opacity: quarterCrease }} />
           </div>
-          <div className={styles.sheetReverse} />
-        </motion.div>
-        <motion.div className={styles.letterLower} style={{ rotateX: lower }} aria-hidden="true">
-          <div className={styles.sheetFace}>
-            {revealInk && <div className={styles.inkMask}><div className={styles.lowerInk}>{ink}</div></div>}
-          </div>
-          <div className={styles.sheetReverse} />
-        </motion.div>
+        ) : (
+          <>
+            <div className={styles.letterCenter} aria-hidden="true">
+              {revealInk && <div className={styles.inkMask}><div className={styles.centerInk}>{ink}</div></div>}
+            </div>
+            <motion.div className={styles.letterUpper} style={{ rotateX: upper }} aria-hidden="true">
+              <div className={styles.sheetFace}>
+                {revealInk && <div className={styles.inkMask}><div className={styles.upperInk}>{ink}</div></div>}
+              </div>
+              <div className={styles.sheetReverse} />
+            </motion.div>
+            <motion.div className={styles.letterLower} style={{ rotateX: lower }} aria-hidden="true">
+              <div className={styles.sheetFace}>
+                {revealInk && <div className={styles.inkMask}><div className={styles.lowerInk}>{ink}</div></div>}
+              </div>
+              <div className={styles.sheetReverse} />
+            </motion.div>
+          </>
+        )}
         {stage === "peek" && (
           <button className={styles.paperGrip} type="button" ref={paperButton} data-pulling={pulling} aria-label="Pull out the letter"
             onPointerDown={grip} onPointerMove={dragPaper} onPointerUp={(event) => release(event)}

@@ -33,10 +33,16 @@ export function EnvelopePreview({ monogram, reducedMotion, variant = "classic", 
   return (
     <div aria-hidden="true" className={`${styles.envelopePreview} ${compact ? styles.envelopePreviewCompact : ""}`}
       data-envelope={variant} onPointerMove={aim} onPointerLeave={level}>
-      <motion.div className={styles.previewEnvelopePlane} style={{
-        rotateX: reducedMotion ? 0 : rotateX,
-        rotateY: reducedMotion ? 0 : rotateY,
-      }}>
+      <motion.div
+        className={styles.previewEnvelopePlane}
+        initial={!compact && !reducedMotion ? { opacity: 0, y: 12, scale: 0.97 } : false}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        style={{
+          rotateX: reducedMotion ? 0 : rotateX,
+          rotateY: reducedMotion ? 0 : rotateY,
+        }}
+      >
         <div className={styles.envelopeBack} />
         <div className={styles.envelopePocket}><div className={styles.pocket} /></div>
         <div className={styles.envelopeHinge} style={{ zIndex: 4 }}>

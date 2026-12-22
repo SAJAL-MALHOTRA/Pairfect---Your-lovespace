@@ -2,7 +2,20 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
-import { Archive, ArrowDown, ArrowUp, X } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  BookmarkDuoStrokeIcon,
+  EnvelopeDuoStrokeIcon,
+  MultipleCrossCancelDuoStrokeIcon,
+  RefreshDuoStrokeIcon,
+  SparkleAi01DuoStrokeIcon,
+} from "@pikaicons/core-free";
+
+const WARM_PROMPTS = [
+  "Thank you for…",
+  "You made me smile when…",
+  "I love how you always…",
+];
 import { format } from "date-fns";
 import { noteTint, paperTints, tintNames, type GratitudeNote, type PaperTint } from "@/lib/gratitude-paper";
 import { beginMaterialSound } from "./ritual-audio";
@@ -383,9 +396,11 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
         </div>
         <div className={styles.jarControls}>
           <button type="button" className="btn-secondary" disabled={!notes.length || jarBusy}
-            onClick={(event) => void draw(event.detail === 0)}><ArrowUp size={16} /> Draw a memory</button>
+            onClick={(event) => void draw(event.detail === 0)}>
+            <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#E8527D]" /> Draw a memory
+          </button>
           <button type="button" className="btn-secondary" onClick={onArchive} disabled={jarBusy}>
-            <Archive size={16} /> Archive ({(pileSnapshot ?? notes).length})
+            <PikaIcon icon={BookmarkDuoStrokeIcon} size={15} className="text-[#E8527D]" /> Archive ({(pileSnapshot ?? notes).length})
           </button>
         </div>
       </section>
@@ -407,21 +422,52 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
               <header>
                 <span>From {openNote.user_id === userId ? "you" : partnerName}</span>
                 <button type="button" aria-label="Put the note away" title="Put the note away" onClick={() => setOpenNote(null)}>
-                  <X size={16} />
+                  <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={15} />
                 </button>
               </header>
               <p>{openNote.content}</p>
-              <time dateTime={openNote.created_at}>{format(new Date(openNote.created_at), "MMMM d, yyyy")}</time>
+              <footer>
+                <time dateTime={openNote.created_at}>{format(new Date(openNote.created_at), "MMMM d, yyyy")}</time>
+                {notes.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={jarBusy}
+                    onClick={(event) => void draw(event.detail === 0)}
+                    className={styles.memoryDrawAgain}
+                  >
+                    <PikaIcon icon={RefreshDuoStrokeIcon} size={13} />
+                    <span>Draw another</span>
+                  </button>
+                )}
+              </footer>
             </article>
           )}
           <textarea ref={textInput} id="jar-note" value={message} disabled={jarBusy} hidden={Boolean(openNote)}
             className={styles.composerText} style={{ ...tintStyle(tint), visibility: flight ? "hidden" : "visible" }}
             placeholder="Something they did that stayed with you…" onChange={(event) => setMessage(event.target.value)} />
         </div>
+        {!openNote && !message.trim() && !flight && (
+          <div className={styles.promptChips}>
+            {WARM_PROMPTS.map((starter) => (
+              <button
+                key={starter}
+                type="button"
+                disabled={jarBusy}
+                onClick={() => {
+                  setMessage(`${starter.replace("…", "")} `);
+                  textInput.current?.focus();
+                }}
+                className={styles.promptChip}
+              >
+                {starter}
+              </button>
+            ))}
+          </div>
+        )}
         {error && <p className={styles.ritualError} role="alert">{error}</p>}
         {!openNote && (
           <button className="btn-primary" type="submit" disabled={jarBusy || !message.trim()}>
-            <ArrowDown size={16} /> Fold and drop
+            <PikaIcon icon={EnvelopeDuoStrokeIcon} size={15} /> Fold and drop
           </button>
         )}
       </form>

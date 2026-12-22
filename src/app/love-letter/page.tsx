@@ -44,6 +44,7 @@ import {
   MultipleCrossCancelDuoStrokeIcon,
   PencilEditDuoStrokeIcon,
   PlusDuoStrokeIcon,
+  RefreshDuoStrokeIcon,
   SparkleAi01DuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
@@ -386,6 +387,7 @@ function LoveLetterContent() {
   const [typewriter, setTypewriter] = useState(false);
   const [typeSound, setTypeSound] = useState(false);
   const [candle, setCandle] = useState(false);
+  const [replayNonce, setReplayNonce] = useState(0);
 
   // Nav management
   useEffect(() => {
@@ -776,7 +778,7 @@ function LoveLetterContent() {
     const styleSubtitles: Record<string, string> = {
       classic: "Warm ivory cotton",
       velvet: "Soft petal linen",
-      midnight: "Cool sky cotton",
+      midnight: "Deep evening navy",
       kraft: "Artisan kraft paper",
     };
 
@@ -1358,9 +1360,16 @@ function LoveLetterContent() {
     const to = formatLetterName(activeLetter.recipient_name, "My Love");
     const from = formatLetterName(activeLetter.sender_name, "Always Yours");
     const letterHeader = (
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-[#a5815438] pb-4">
-        <h1 className="text-xl font-semibold">To {to}</h1>
-        <time className="text-sm text-[#745958]" dateTime={activeLetter.sent_at}>
+      <header
+        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-4"
+        style={{ borderColor: candle ? "rgba(245, 210, 150, 0.16)" : "#a5815438" }}
+      >
+        <h1 className="font-heading text-xl font-semibold">To {to}</h1>
+        <time
+          className="text-sm tabular-nums"
+          style={{ color: candle ? "rgba(245, 210, 150, 0.65)" : "#745958" }}
+          dateTime={activeLetter.sent_at}
+        >
           {format(parseISO(activeLetter.sent_at), "MMMM d, yyyy")}
         </time>
       </header>
@@ -1392,25 +1401,37 @@ function LoveLetterContent() {
     ];
 
     return (
-      <div className="relative min-h-screen bg-[var(--card)] font-sans">
+      <div
+        className="relative min-h-screen font-sans transition-colors duration-300"
+        style={{
+          background: candle
+            ? "linear-gradient(160deg, #120C07 0%, #1A120A 100%)"
+            : "var(--card)",
+        }}
+      >
         {errorNotice}
         <main className="mx-auto w-full max-w-[560px] px-5 pt-6 pb-28">
           <button
             onClick={() => {
               setActiveLetter(null);
+              setReplayNonce(0);
               setPageError(null);
               fetchLetters();
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-[var(--ink-mid)] hover:bg-[var(--paper-warm)] cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm cursor-pointer transition-colors"
+            style={{
+              color: candle ? "rgba(245, 210, 150, 0.78)" : "var(--ink-mid)",
+            }}
           >
-            <ArrowLeft className="size-4" /> Inbox
+            <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} /> Inbox
           </button>
           <LetterEnvelope
-            key={activeLetter.id}
+            key={`${activeLetter.id}:${replayNonce}`}
             to={to}
             from={from}
             variant={activeLetter.envelope_style}
-            alreadyOpen={Boolean(activeLetter.is_opened)}
+            alreadyOpen={replayNonce === 0 && Boolean(activeLetter.is_opened)}
+            candle={candle}
             ink={unfoldInk}
             onUnseal={() => {
               if (!activeLetter.isShared && user?.id && user.id !== activeLetter.sender_id) {
@@ -1436,15 +1457,48 @@ function LoveLetterContent() {
               }
             }}
           >
-            <article className="relative px-6 py-7 sm:px-10 sm:py-9"
-              style={candle ? { background: "radial-gradient(ellipse at 96% 4%, #ffe4a981, transparent 64%)" } : undefined}>
+            <article className="relative px-6 py-7 sm:px-10 sm:py-9">
               <div className="flex items-center justify-end gap-1 mb-4">
                 {readToggles.map(({ icon: Icon, label, active, toggle }) => (
-                  <button key={label} type="button" onClick={toggle} aria-label={label} aria-pressed={active} title={label}
-                    className={`grid size-11 place-items-center rounded-full cursor-pointer ${active ? "bg-rose-100 text-rose-800" : "text-[#745958] hover:bg-[#f5e9dc]"}`}>
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={toggle}
+                    aria-label={label}
+                    aria-pressed={active}
+                    title={label}
+                    className="grid size-10 place-items-center rounded-full cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: active
+                        ? candle
+                          ? "rgba(245, 200, 120, 0.2)"
+                          : "#FFEBF0"
+                        : "transparent",
+                      color: active
+                        ? candle
+                          ? "#F7D59C"
+                          : "#C93563"
+                        : candle
+                        ? "rgba(245, 210, 150, 0.65)"
+                        : "#745958",
+                    }}
+                  >
                     <Icon className="size-4" />
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setReplayNonce((n) => n + 1)}
+                  aria-label="Replay opening animation"
+                  title="Re-seal and unfold again"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer transition-colors"
+                  style={{
+                    color: candle ? "rgba(245, 210, 150, 0.75)" : "#745958",
+                  }}
+                >
+                  <PikaIcon icon={RefreshDuoStrokeIcon} size={14} />
+                  <span>Replay</span>
+                </button>
               </div>
               {letterHeader}
               <div className="space-y-5 py-6">
@@ -1466,21 +1520,32 @@ function LoveLetterContent() {
                 ))}
               </div>
               {signature}
-              <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#a5815438] mt-7 pt-5">
-                <button onClick={handleExportPNG} disabled={isExporting}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#a5815455] bg-white/85 px-4 text-sm font-medium hover:bg-white cursor-pointer">
-                  <Download className="size-4" />
-                  {isExporting ? "Saving…" : "Download keepsake"}
+              <div
+                className="flex flex-wrap items-center justify-center gap-2.5 border-t mt-7 pt-5"
+                style={{ borderColor: candle ? "rgba(245, 210, 150, 0.16)" : "#a5815438" }}
+              >
+                <button
+                  type="button"
+                  onClick={handleExportPNG}
+                  disabled={isExporting}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5D5BC] bg-white/90 px-4 text-xs font-semibold text-[#24141E] hover:bg-white cursor-pointer shadow-2xs transition-colors"
+                >
+                  <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={15} className="text-[#8A1C2D]" />
+                  <span>{isExporting ? "Saving…" : "Download keepsake"}</span>
                 </button>
-                <button onClick={() => {
+                <button
+                  type="button"
+                  onClick={() => {
                     setIsWriting(true);
                     setStep(1);
                     setToName(formatLetterName(activeLetter.sender_name, ""));
                     setBlocks([{ type: "text", value: "" }]);
                     setActiveLetter(null);
                   }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--seal-red)] px-4 text-sm font-medium text-white cursor-pointer">
-                  <Heart className="size-4" /> Write a reply
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] px-5 text-xs font-semibold text-white cursor-pointer shadow-[0_8px_20px_-6px_rgba(212,59,104,0.45)]"
+                >
+                  <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
+                  <span>Write a reply</span>
                 </button>
               </div>
             </article>

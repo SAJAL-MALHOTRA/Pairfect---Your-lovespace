@@ -6,11 +6,16 @@ import { usePartnerPresence } from "@/components/providers/partner-presence";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
 import { format } from "date-fns";
-import { Loader2, X, Heart, BookOpen } from "lucide-react";
+import { Loader2, Heart } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import {
+  BookmarkDuoStrokeIcon,
+  MultipleCrossCancelDuoStrokeIcon,
+} from "@pikaicons/core-free";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
 import { GratitudeRitual } from "@/components/rituals/gratitude-ritual";
-import type { GratitudeNote, PaperTint } from "@/lib/gratitude-paper";
+import { noteTint, paperTints, type GratitudeNote, type PaperTint } from "@/lib/gratitude-paper";
 
 function GratitudeJarContent() {
   const { user, pair, partner, loading } = useAuth();
@@ -150,42 +155,44 @@ function GratitudeJarContent() {
               {/* Drawer Header */}
               <div className="p-6 border-b border-[var(--border-mid)] flex items-center justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-[var(--ink-dark)]">Jar Archive</h2>
-                  <p className="text-xs text-[var(--ink-mid)] font-mono">All your saved slips of love</p>
+                  <h2 className="font-heading text-xl font-bold text-[#24141E]">Jar Archive</h2>
+                  <p className="text-xs text-[#6E495B] mt-0.5">Every folded keepsake you two have saved</p>
                 </div>
                 <button
                   onClick={() => setArchiveOpen(false)}
                   aria-label="Close archive"
-                  className="p-2 rounded-xl text-[var(--ink-mid)] hover:bg-black/5 cursor-pointer"
+                  className="p-2 rounded-full text-[#6E495B] hover:bg-black/5 cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={16} />
                 </button>
               </div>
 
               {/* Filters */}
-              <div className="p-4 bg-[var(--muted)] border-b border-[var(--border-mid)] flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-wider text-[var(--ink-light)]">Author</span>
+              <div className="px-6 py-3.5 bg-[#FFF9FB] border-b border-[var(--border-mid)] flex items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-[#6E495B]">From</span>
                   <select
                     value={filterAuthor}
                     onChange={(e) => setFilterAuthor(e.target.value as typeof filterAuthor)}
-                    className="bg-[var(--bg-secondary)] border border-[var(--border-mid)] rounded-lg px-2.5 py-1 text-xs focus:outline-none"
+                    aria-label="Filter by author"
+                    className="bg-white border border-[#F5CAD6] rounded-full px-3 py-1 text-xs font-semibold text-[#24141E] focus:outline-none"
                   >
-                    <option value="all">Everyone</option>
-                    <option value="me">Only Me</option>
-                    <option value="partner">Only Partner</option>
+                    <option value="all">Both of you</option>
+                    <option value="me">Only you</option>
+                    <option value="partner">{partner?.display_name || "Partner"}</option>
                   </select>
                 </div>
 
                 {availableYears.length > 1 && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[9px] uppercase tracking-wider text-[var(--ink-light)]">Year</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-[#6E495B]">Year</span>
                     <select
                       value={filterYear}
                       onChange={(e) => setFilterYear(e.target.value)}
-                      className="bg-[var(--bg-secondary)] border border-[var(--border-mid)] rounded-lg px-2.5 py-1 text-xs focus:outline-none"
+                      aria-label="Filter by year"
+                      className="bg-white border border-[#F5CAD6] rounded-full px-3 py-1 text-xs font-semibold text-[#24141E] focus:outline-none"
                     >
-                      <option value="all">All Time</option>
+                      <option value="all">All years</option>
                       {availableYears.map((y) => (
                         <option key={y} value={y}>{y}</option>
                       ))}
@@ -194,26 +201,31 @@ function GratitudeJarContent() {
                 )}
               </div>
 
-              {/* Note Slips List */}
-              <div className="p-6 overflow-y-auto flex-1 space-y-4">
+              {/* Note Slips List (Preserving each note's chosen paper tint) */}
+              <div className="p-6 overflow-y-auto flex-1 space-y-3.5">
                 {filteredNotes.length === 0 ? (
-                  <div className="text-center py-12 text-[var(--ink-light)] space-y-2">
-                    <BookOpen className="w-8 h-8 mx-auto opacity-50" />
-                    <p className="text-xs font-mono">No notes match your filters.</p>
+                  <div className="text-center py-14 text-[#6E495B] space-y-2">
+                    <PikaIcon icon={BookmarkDuoStrokeIcon} size={28} className="mx-auto text-[#E8527D]/55" />
+                    <p className="text-sm font-medium">No notes match this filter yet.</p>
                   </div>
                 ) : (
                   filteredNotes.map((note) => {
                     const isMine = note.user_id === user?.id;
+                    const tint = paperTints[noteTint(note)];
                     return (
                       <div
                         key={note.id}
-                        className="paper-grain material-note p-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-secondary)] space-y-2 relative"
+                        className="paper-grain p-4 rounded-2xl border space-y-2 shadow-2xs"
+                        style={{
+                          backgroundColor: tint.color,
+                          borderColor: tint.edge,
+                        }}
                       >
-                        <div className="flex items-center justify-between text-[8px] text-[var(--ink-light)] uppercase tracking-wider">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#6E495B]">
                           <span>{isMine ? "You" : (partner?.display_name || "Partner")}</span>
-                          <span>{format(new Date(note.created_at), "MMM d, yyyy")}</span>
+                          <span className="font-normal tabular-nums">{format(new Date(note.created_at), "MMM d, yyyy")}</span>
                         </div>
-                        <p className="text-base text-[var(--ink-dark)] leading-relaxed">
+                        <p className="font-sans text-[15px] text-[#24141E] leading-relaxed whitespace-pre-wrap">
                           {note.content}
                         </p>
                       </div>

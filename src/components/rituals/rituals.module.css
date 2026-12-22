@@ -27,12 +27,16 @@
 }
 
 :is(.letterStage, .envelopePreview)[data-envelope="midnight"] {
-  --mail: #e2edf7;
-  --mail-light: #f3f9ff;
-  --mail-shadow: #c4d8eb;
-  --wax-light: #9ccef6;
-  --wax-dark: #2f6098;
-  --wax-hue: 208deg;
+  --mail: #1f2b42;
+  --mail-light: #2b3a57;
+  --mail-shadow: #141d2e;
+  --wax-light: #ffd5a8;
+  --wax-dark: #7a2135;
+  --wax-hue: 0deg;
+}
+
+:is(.letterStage, .envelopePreview)[data-envelope="midnight"] .envelopeAddress {
+  color: rgba(255, 248, 238, 0.88);
 }
 
 :is(.letterStage, .envelopePreview)[data-envelope="kraft"] {
@@ -345,12 +349,26 @@
   width: 92%;
   margin: 17px auto 0;
   min-height: calc(3 * clamp(132px, 38vw, 174px));
-  border-radius: 3px;
-  box-shadow: 0 24px 42px -25px #63493265;
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -24px #63493258;
   color: #362a2c;
   isolation: isolate;
   overflow-wrap: anywhere;
   outline-offset: 5px;
+  transition: background-color 280ms ease, color 280ms ease, border-color 280ms ease;
+}
+
+.readLetter[data-candle="true"] {
+  background-color: #1e160d;
+  background-image: radial-gradient(ellipse at 85% 6%, rgba(255, 210, 128, 0.14), transparent 58%);
+  border-color: rgba(245, 210, 150, 0.18);
+  box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.65), 0 0 60px rgba(235, 165, 72, 0.08);
+  color: #f4dfc0;
+}
+
+.readLetter[data-candle="true"]::before,
+.readLetter[data-candle="true"]::after {
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.36) 52%, rgba(245, 210, 150, 0.06) 58%, transparent);
 }
 
 .readLetter::before,
@@ -746,9 +764,34 @@
     linear-gradient(153deg, #fff8, transparent 66%), var(--slip);
 }
 .memory header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
-.memory header button { width: 40px; height: 40px; display: grid; place-items: center; margin-right: -9px; cursor: pointer; }
+.memory header button { width: 38px; height: 38px; display: grid; place-items: center; margin-right: -8px; border-radius: 999px; cursor: pointer; }
+.memory header button:hover { background: rgba(0, 0, 0, 0.05); }
 .memory p { overflow: auto; padding-block: 5px; white-space: pre-wrap; }
+.memory footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(112, 87, 70, 0.14); }
 .memory time { font-size: 12px; color: #624c52; }
+.memoryDrawAgain {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b7325c;
+  cursor: pointer;
+}
+.memoryDrawAgain:hover { color: #8f1d42; }
+.promptChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.promptChip {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #6e495b;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #f2cad6;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.promptChip:hover { border-color: #e8527d; color: #c93563; }
 .ritualError { font-size: 13px; color: var(--seal-red); }
 
 .presence {
@@ -756,53 +799,86 @@
   z-index: 44;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
-  max-width: min(285px, calc(100vw - 32px));
+  max-width: min(340px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 5px;
+  gap: 6px;
   pointer-events: none;
   font-family: var(--font-sans);
   font-size: 12px;
 }
-.roomLabel, .squeeze, .momentLive > span {
-  color: var(--ink-dark);
-  background: var(--card);
-  border: 1px solid var(--border-mid);
-  box-shadow: 0 3px 9px #5c465312;
+.presencePill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid #f5cad6;
+  box-shadow: 0 10px 28px -12px rgba(48, 22, 36, 0.2);
 }
-.roomLabel { padding: 5px 10px; border-radius: 14px; }
+.roomLabel {
+  color: #24141e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 175px;
+}
 .roomDot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   margin-right: 6px;
   border-radius: 50%;
-  background: #5294ba;
+  background: #10b981;
+  vertical-align: middle;
 }
+.roomDot[data-active="true"] { background: #e8527d; }
 .squeeze {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 7px 11px;
-  border-radius: 24px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  color: #24141e;
+  background: #fff5f8;
+  border: 1px solid #f5cad6;
+  font-weight: 600;
+  font-size: 12px;
   cursor: pointer;
   user-select: none;
   touch-action: none;
-  pointer-events: auto;
+  transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease;
 }
-.squeeze svg { color: var(--seal-red); }
-.squeeze[aria-pressed="true"], .squeeze[data-partner-holding="true"] { background: #ffeff4; color: #762a4c; }
-.squeeze[aria-pressed="true"] { transform: scale(0.98); }
+.squeeze:hover { background: #ffeaf0; border-color: #ef9cb4; }
+.squeeze[aria-pressed="true"], .squeeze[data-partner-holding="true"] {
+  background: #ffe4ec;
+  border-color: #e8527d;
+  color: #9f1f48;
+}
+.squeeze[aria-pressed="true"] { transform: scale(0.96); }
 .momentLive {
   position: absolute;
-  bottom: calc(100% + 5px);
+  bottom: calc(100% + 6px);
   right: 0;
   width: max-content;
   max-width: calc(100vw - 32px);
 }
-.momentLive > span { display: block; border-radius: 12px; padding: 7px 10px; }
+.momentLive > span {
+  display: block;
+  border-radius: 9999px;
+  padding: 6px 13px;
+  color: #24141e;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid #f5cad6;
+  box-shadow: 0 10px 26px -12px rgba(232, 82, 125, 0.28);
+  font-weight: 500;
+}
 .heartbeat {
   position: fixed;
   z-index: 90;
@@ -818,22 +894,8 @@
   33% { opacity: 0.77; }
 }
 @media (max-width: 767px) {
-  .presence {
-    bottom: max(90px, calc(81px + env(safe-area-inset-bottom)));
-    flex-direction: row;
-    align-items: center;
-  }
-  .presence .roomLabel {
-    display: grid;
-    grid-template-columns: 6px minmax(0, 1fr);
-    align-items: center;
-    gap: 0 6px;
-    min-width: 0;
-    line-height: 14px;
-  }
-  .roomDot { grid-row: span 2; margin: 0; }
-  .presenceName { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .presenceRoom { grid-column: 2; }
+  .presence { bottom: max(90px, calc(81px + env(safe-area-inset-bottom))); }
+  .presence .roomLabel { max-width: 140px; }
   .presence .squeeze { flex: none; }
   .composerPaper, .memory, .jarComposer > button { scroll-margin-bottom: 145px; }
 }
@@ -847,4 +909,91 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .heartbeat { animation: none; opacity: 0.56; }
+}
+
+
+/* Quarter-fold cotton letter sheet rising & unfolding out of Pairfect's real envelope */
+.quarterFoldWrap {
+  position: absolute;
+  inset: -18% 0 -22% 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.quarterLeft {
+  position: absolute;
+  inset: 0 50% 0 0;
+  background-color: #fffdf8;
+  background-image: url("/cotton-fibers.png"), linear-gradient(125deg, #fff 0%, #faf4e8 100%);
+  border: 1px solid #c9b99f;
+  border-right: 0;
+  border-radius: 5px 0 0 5px;
+  box-shadow: -6px 14px 24px -14px rgba(84, 62, 42, 0.28);
+  overflow: hidden;
+}
+
+.quarterRightWing {
+  position: absolute;
+  inset: 0 0 0 50%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+
+.quarterRightFace,
+.quarterRightBack {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #c9b99f;
+  border-left: 0;
+  border-radius: 0 5px 5px 0;
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.quarterRightFace {
+  background-color: #fffdf8;
+  background-image: url("/cotton-fibers.png"), linear-gradient(115deg, #fff 0%, #faf4e8 100%);
+  box-shadow: 6px 14px 24px -14px rgba(84, 62, 42, 0.28);
+}
+
+.quarterRightBack {
+  transform: rotateY(180deg);
+  background-color: #f6ede0;
+  background-image: url("/cotton-fibers.png"), linear-gradient(155deg, #faf3e6 0%, #ede1ce 100%);
+  border-left: 1px solid #c9b99f;
+  border-radius: 5px 0 0 5px;
+  box-shadow: inset -10px 0 20px rgba(105, 84, 60, 0.14);
+}
+
+.quarterHCrease {
+  position: absolute;
+  inset-inline: 7%;
+  top: 52%;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(138, 114, 86, 0.32) 22%,
+    rgba(138, 114, 86, 0.42) 50%,
+    rgba(138, 114, 86, 0.32) 78%,
+    transparent
+  );
+}
+
+.quarterVCrease {
+  position: absolute;
+  top: 6%;
+  bottom: 8%;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(138, 114, 86, 0.34) 22%,
+    rgba(138, 114, 86, 0.44) 54%,
+    rgba(138, 114, 86, 0.26) 86%,
+    transparent
+  );
 }
