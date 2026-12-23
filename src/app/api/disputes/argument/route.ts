@@ -1,24 +1,37 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { encrypt } from "@/lib/encryption";
+import { isValidUuid } from "@/lib/server/auth";
 
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
 
     if (authErr || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { disputeId, argumentText } = await request.json();
+    const body = await request.json().catch(() => null);
+    const disputeId = body?.disputeId;
+    const argumentText =
+      typeof body?.argumentText === "string" ? body.argumentText.trim() : "";
 
-    if (!disputeId || !argumentText) {
+    if (!isValidUuid(disputeId) || !argumentText) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // Encrypt the argument text
-    const encryptedText = encrypt(argumentText.trim());
+    if (argumentText.length > 2000) {
+      return NextResponse.json(
+        { error: "Argument must be 2000 characters or fewer" },
+        { status: 400 }
+      );
+    }
+
+    const encryptedText = encrypt(argumentText, { force: true });
 
     const { data, error: insertErr } = await supabase
       .from("dispute_arguments")
@@ -33,8 +46,11 @@ export async function POST(request: Request) {
     if (insertErr) throw insertErr;
 
     return NextResponse.json(data);
-  } catch (err: any) {
+  } catch (err) {
     console.error("Submit argument error:", err);
-    return NextResponse.json({ error: err.message || "Failed to submit argument" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to submit argument" },
+      { status: 500 }
+    );
   }
 }

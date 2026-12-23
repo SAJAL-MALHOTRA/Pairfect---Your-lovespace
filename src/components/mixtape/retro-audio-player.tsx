@@ -136,11 +136,31 @@ export function RetroAudioPlayer({
 
   // Initialize YT.Player once and destroy cleanly on unmount (prevents ghost audio!)
   useEffect(() => {
-    if (!isApiLoaded || !videoId || !mountNodeRef.current) return;
+    if (!videoId) {
+      // Switched to a manual track without a YouTube URL — stop previous audio immediately
+      shouldAutoPlayNextRef.current = false;
+      loadedVideoIdRef.current = null;
+      if (playerRef.current && playerReady) {
+        try {
+          playerRef.current.pauseVideo();
+        } catch {
+          // ignore
+        }
+      }
+      queueMicrotask(() => {
+        updatePlayState(false);
+        setEmbedError(null);
+        setCurrentTime(0);
+        setDuration(0);
+      });
+      return;
+    }
+
+    if (!isApiLoaded || !mountNodeRef.current) return;
 
     if (playerRef.current) {
+      if (!playerReady) return;
       if (loadedVideoIdRef.current !== videoId) {
-        loadedVideoIdRef.current = videoId;
         queueMicrotask(() => {
           setEmbedError(null);
           setCurrentTime(0);
@@ -153,8 +173,9 @@ export function RetroAudioPlayer({
             playerRef.current.cueVideoById(videoId);
             queueMicrotask(() => updatePlayState(false));
           }
+          loadedVideoIdRef.current = videoId;
         } catch {
-          // Ignore transient YT API state
+          // Retry on next ready/state cycle instead of falsely marking loaded
         }
       }
       return;
@@ -211,9 +232,10 @@ export function RetroAudioPlayer({
         },
       });
     } catch {
+      loadedVideoIdRef.current = null;
       queueMicrotask(() => setEmbedError("Could not load the YouTube player."));
     }
-  }, [isApiLoaded, videoId, updatePlayState]);
+  }, [isApiLoaded, playerReady, videoId, updatePlayState]);
 
   // Guaranteed unmount teardown — never leave ghost YouTube audio playing
   useEffect(() => {

@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "Fun Online Games for Couples to Play Together",
     metaDescription: "Explore the best online games for couples, from trivia to brain teasers. Discover how Pairfect's IQ Duel and Riddle Night can add fun to your relationship.",
-    canonicalUrl: "https://www.pairfect.site/online-games-for-couples",
+    canonicalUrl: "https://pairfect.site/online-games-for-couples",
     primaryKeyword: "online games for couples",
     secondaryKeywords: ["couple games online", "multiplayer games for couples", "games to play with partner"],
     searchIntent: "Informational",

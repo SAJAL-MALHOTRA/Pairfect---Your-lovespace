@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, MapPin, X, Loader2, ShieldCheck, Check, RotateCcw } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
+import { toast } from "@/components/ui/toast";
 
 export interface CityItem {
   name: string;
@@ -91,6 +92,7 @@ export default function CitySelectorModal({
   }, [searchQuery]);
 
   const handleSelectCity = async (city: CityItem) => {
+    const prevCity = selectedCity;
     setSelectedCity(city);
     setSavingCityName(city.name);
 
@@ -111,10 +113,12 @@ export default function CitySelectorModal({
       if (refreshSession) {
         await refreshSession(false);
       }
+      toast.success(`City set to ${city.name}.`);
       onClose();
     } catch (err) {
       console.error(err);
-      alert("Failed to save your city. Please try again.");
+      setSelectedCity(prevCity);
+      toast.error("Failed to save your city. Please try again.");
     } finally {
       setSavingCityName(null);
     }
@@ -124,26 +128,26 @@ export default function CitySelectorModal({
     setClearing(true);
     try {
       const res = await fetch("/api/city", { method: "DELETE" });
-      if (res.ok) {
-        setSelectedCity(null);
-        if (refreshSession) {
-          await refreshSession(false);
-        }
-        onClose();
+      if (!res.ok) throw new Error("Failed to clear city");
+      setSelectedCity(null);
+      if (refreshSession) {
+        await refreshSession(false);
       }
+      toast.success("City cleared.");
+      onClose();
     } catch (err) {
       console.error("Failed to clear city:", err);
+      toast.error("Couldn't clear your city right now.");
     } finally {
       setClearing(false);
     }
   };
 
-  if (!isOpen) return null;
-
   const displayList = searchQuery.trim() ? results : POPULAR_CITIES;
 
   return (
     <AnimatePresence>
+      {isOpen && (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 select-none">
         {/* Backdrop */}
         <motion.div
@@ -303,6 +307,7 @@ export default function CitySelectorModal({
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 }

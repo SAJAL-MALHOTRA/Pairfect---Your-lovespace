@@ -7,7 +7,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import {
   Camera, HelpCircle, Heart, Brain,
   Scale, Flower2, Gift, Mail, Timer, Music, BookOpen,
-  Sparkles, Disc, Radio, Clock, UserCheck, Users
+  Sparkles, Disc, Radio, Clock, UserCheck, Users, Film
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PikaIcon } from "@pikaicons/react";
@@ -69,6 +69,19 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     soloPlayable: true,
   },
   {
+    id: "cozy-cinema",
+    title: "Cozy Cinema",
+    desc: "Watch YouTube or local movies in lockstep with whisper chat and opt-in face-cam.",
+    href: "/cinema",
+    icon: Film,
+    iconBg: "bg-rose-50",
+    iconColor: "text-[#E8527D]",
+    accentBorder: "hover:border-rose-300",
+    moods: ["romantic", "coop"],
+    timeEstimate: "Movie night",
+    soloPlayable: true,
+  },
+  {
     id: "photo-booth",
     title: "Online Photobooth",
     desc: "Take three photos in one booth or make a shared strip from two devices.",
@@ -110,7 +123,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "couples-debate",
     title: "Between the Lines",
-    desc: "Pick a playful debate topic, state your case, and let an AI judge give a playful verdict.",
+    desc: "Pick a lighthearted debate topic, state your side, and let the judge call a winner.",
     href: "/vibe-judge",
     icon: Scale,
     iconBg: "bg-emerald-50",
@@ -123,7 +136,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "riddle-night",
     title: "Riddle Night",
-    desc: "Team up against the clock. Crack mind-bending lateral thinking puzzles and logic riddles together.",
+    desc: "Team up against the clock on short logic riddles and clever two-player puzzles.",
     href: "/riddle",
     icon: Sparkles,
     iconBg: "bg-amber-50",
@@ -214,7 +227,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
   {
     id: "stories-archive",
     title: "Stories & Archive",
-    desc: "Explore living relationship journals, community insights, and document your shared history.",
+    desc: "Read couple stories and document your favorite relationship chapters together.",
     href: "/stories",
     icon: BookOpen,
     iconBg: "bg-violet-50",
@@ -254,7 +267,7 @@ export default function GamesHubPage() {
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors paper-grain sanctuary-page-pane">
       <Navigation />
 
-      <main className="flex-1 max-w-[1180px] w-full mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-8">
+      <main className="flex-1 max-w-[1180px] w-full mx-auto px-5 sm:px-8 pt-20 lg:pt-12 pb-28 lg:pb-16 space-y-8">
         
         {/* Header Intro Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
@@ -309,7 +322,7 @@ export default function GamesHubPage() {
               </span>
               <Link
                 href="/photo-booth"
-                className="text-xs font-sans font-semibold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1.5 group transition-colors px-3.5 py-1.5 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer"
+                className="text-xs font-sans font-semibold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1.5 group transition-colors px-4 py-2 min-h-9 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)]"
               >
                 <span>Open booth</span>
                 <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
@@ -344,7 +357,7 @@ export default function GamesHubPage() {
               </span>
               <Link
                 href="/roulette"
-                className="text-xs font-sans font-semibold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1.5 group transition-colors px-3.5 py-1.5 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer"
+                className="text-xs font-sans font-semibold text-[var(--text)] hover:text-[var(--burgundy)] inline-flex items-center gap-1.5 group transition-colors px-4 py-2 min-h-9 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] hover:border-[var(--burgundy)]/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)]"
               >
                 <span>Spin the wheel</span>
                 <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
@@ -364,7 +377,7 @@ export default function GamesHubPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             {MOOD_FILTERS.map((f) => {
               const count = f.key === "all"
                 ? catalogExperiences.length
@@ -373,9 +386,11 @@ export default function GamesHubPage() {
 
               return (
                 <button
+                  type="button"
                   key={f.key}
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedMood(f.key)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-sans transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`px-3.5 py-2 min-h-9 rounded-full text-xs font-sans transition-all flex items-center gap-1.5 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)] ${
                     isSelected
                       ? "bg-[var(--burgundy)] text-white font-semibold shadow-xs border border-[var(--burgundy)]"
                       : "bg-white border border-[var(--border)] text-[var(--text-soft)] font-medium hover:text-[var(--text)] hover:border-[var(--rose)]"
@@ -413,7 +428,7 @@ export default function GamesHubPage() {
                 >
                   <Link
                     href={exp.href}
-                    className={`p-6 rounded-2xl bg-white border border-[var(--border)] shadow-xs transition-all flex flex-col justify-between text-left space-y-4 h-full min-h-[195px] group ${exp.accentBorder} hover:shadow-md hover:translate-y-[-2px] paper-grain`}
+                    className={`p-6 rounded-2xl bg-white border border-[var(--border)] shadow-xs transition-all flex flex-col justify-between text-left space-y-4 h-full min-h-[195px] group ${exp.accentBorder} hover:shadow-md hover:translate-y-[-2px] paper-grain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)]`}
                   >
                     <div className="space-y-3">
                       {/* Top Icon Row */}
@@ -454,7 +469,7 @@ export default function GamesHubPage() {
                         </span>
                       </div>
 
-                      <span className="text-[var(--burgundy)] font-semibold opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1">
+                      <span className="text-[var(--burgundy)] font-semibold opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100 transition-opacity inline-flex items-center gap-1">
                         <span>Open</span>
                         <PikaIcon icon={ArrowRightDuoStrokeIcon} size={12} />
                       </span>

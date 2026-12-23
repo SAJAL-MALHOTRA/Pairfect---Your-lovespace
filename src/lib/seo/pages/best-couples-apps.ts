@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "The Best Couples Apps for Connection & Fun in 2024",
     metaDescription: "Discover the best couples apps to strengthen your relationship. Explore mood tracking, games, and shared memories to keep your connection strong.",
-    canonicalUrl: "https://www.pairfect.site/best-couples-apps",
+    canonicalUrl: "https://pairfect.site/best-couples-apps",
     primaryKeyword: "best couples apps",
     secondaryKeywords: ["relationship apps", "apps for couples", "couples games apps"],
     searchIntent: "Commercial investigation",

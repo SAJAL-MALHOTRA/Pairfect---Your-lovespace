@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { PikaIcon } from "@pikaicons/react";
 import { LockCloseDuoStrokeIcon } from "@pikaicons/core-free";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -388,16 +389,19 @@ export default function RoulettePage() {
   const handleSaveToVault = async () => {
     if (!winner || !pair?.id || savedToVault) return;
     try {
-      await supabase.from("shared_moments").insert({
+      const { error } = await supabase.from("shared_moments").insert({
         pair_id: pair.id,
         created_by: user?.id,
         title: `🎡 The Wheel Spoke: ${winner.fullTitle}`,
         description: `Fate settled tonight's decision for ${activePreset.name}. No vetoes allowed! ♡`,
         moment_date: new Date().toISOString().split("T")[0],
       });
+      if (error) throw error;
       setSavedToVault(true);
+      toast.success("Date plan saved to your Shared Wall!");
     } catch (err) {
       console.error(err);
+      toast.error("Couldn't save to Shared Wall right now.");
     }
   };
 
@@ -513,7 +517,7 @@ export default function RoulettePage() {
             </motion.div>
 
             {/* Wheel Stage with Balanced 360° Depth & Static Bezel (Shadow never rotates or skews!) */}
-            <div className="relative w-[320px] h-[320px] sm:w-[355px] sm:h-[355px] flex items-center justify-center mt-3">
+            <div className="relative w-full max-w-[290px] sm:max-w-[355px] aspect-square flex items-center justify-center mt-3">
               {/* Concentric Ambient Shadow — anchored 360° around the wheel */}
               <div
                 className="absolute inset-0 rounded-full pointer-events-none"
@@ -569,7 +573,7 @@ export default function RoulettePage() {
                             y: dy + 20,
                             scale: [0.2, 1.3, 0.8],
                             opacity: [1, 1, 0],
-                            rotate: Math.random() * 360,
+                            rotate: (i * 47) % 360,
                           }}
                           transition={{
                             duration: 1.8 + (i % 4) * 0.3,
@@ -721,7 +725,7 @@ export default function RoulettePage() {
                   <motion.div
                     animate={{ scale: [1, 1.15, 1], opacity: [0.45, 0, 0.45] }}
                     transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
-                    className="absolute w-24 h-24 rounded-full bg-rose-400/30 pointer-events-none"
+                    className="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-rose-400/30 pointer-events-none"
                   />
                 )}
 
@@ -729,7 +733,7 @@ export default function RoulettePage() {
                   type="button"
                   onClick={handleSpinClick}
                   disabled={isSpinning}
-                  className="relative w-22 h-22 rounded-full bg-gradient-to-br from-[#FF6B95] via-[#E8527D] to-[#B82B54] text-white flex flex-col items-center justify-center border-4 border-[#FAF7F2] cursor-pointer hover:scale-105 active:scale-95 transition-all disabled:opacity-90 group select-none shadow-lg"
+                  className="relative w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-[#FF6B95] via-[#E8527D] to-[#B82B54] text-white flex flex-col items-center justify-center border-4 border-[#FAF7F2] cursor-pointer hover:scale-105 active:scale-95 transition-all disabled:opacity-90 group select-none shadow-lg"
                   style={{
                     boxShadow:
                       "0 0 0 3px rgba(250, 247, 242, 0.9), 0 8px 24px rgba(232, 82, 125, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.4)",
@@ -778,10 +782,9 @@ export default function RoulettePage() {
                     boxShadow: "0 16px 40px rgba(232, 82, 125, 0.12)",
                   }}
                 >
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-50 text-[#E8527D] text-[10px] font-mono font-bold tracking-widest uppercase border border-rose-100">
-                    <Sparkles className="w-3.5 h-3.5 fill-current" />
-                    <span>Tonight's Decree</span>
-                  </div>
+                  <p className="text-xs font-sans font-semibold tracking-wide text-[#E8527D]">
+                    Tonight&apos;s pick
+                  </p>
 
                   <div className="space-y-1 py-1">
                     <span className="text-4xl block mb-2">{winner.emoji}</span>
@@ -831,12 +834,12 @@ export default function RoulettePage() {
                         {savedToVault ? (
                           <>
                             <CheckCircle2 className="w-3.5 h-3.5 text-[#E8527D]" />
-                            <span>Saved to Memory Wall!</span>
+                            <span>Saved to Shared Wall!</span>
                           </>
                         ) : (
                           <>
                             <Save className="w-3.5 h-3.5" />
-                            <span>Save to Memory Wall</span>
+                            <span>Save to Shared Wall</span>
                           </>
                         )}
                       </button>

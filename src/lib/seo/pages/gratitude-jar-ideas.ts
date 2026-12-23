@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "Gratitude Jar Ideas & Prompts for Couples",
     metaDescription: "Learn how a gratitude jar can transform your relationship. Explore 30+ prompts and discover how Pairfect's digital Gratitude Jar makes it easy.",
-    canonicalUrl: "https://www.pairfect.site/gratitude-jar-ideas",
+    canonicalUrl: "https://pairfect.site/gratitude-jar-ideas",
     primaryKeyword: "gratitude jar ideas",
     secondaryKeywords: ["gratitude jar for couples", "relationship gratitude prompts", "couple appreciation ideas"],
     searchIntent: "Informational",

@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: "20+ Fun and Romantic Riddles for Couples | Pairfect",
     metaDescription: "Challenge your partner with fun, romantic, and tricky riddles for couples. Perfect for date night games and boosting communication. Play Riddle Night on Pairfect.",
-    canonicalUrl: "https://www.pairfect.site/riddles-for-couples",
+    canonicalUrl: "https://pairfect.site/riddles-for-couples",
     primaryKeyword: "riddles for couples",
     secondaryKeywords: ["romantic riddles", "brain teasers for couples", "couples games", "fun riddles for adults", "date night games"],
     searchIntent: "informational",

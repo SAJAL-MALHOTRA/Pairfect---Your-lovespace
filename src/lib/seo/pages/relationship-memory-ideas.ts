@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "Relationship Memory Ideas: Creative Ways to Preserve Your Love",
     metaDescription: "Find unique relationship memory ideas. Discover how to use digital scrapbooks, gratitude jars, and Pairfect's Virtual Photobooth to capture your romance.",
-    canonicalUrl: "https://www.pairfect.site/relationship-memory-ideas",
+    canonicalUrl: "https://pairfect.site/relationship-memory-ideas",
     primaryKeyword: "relationship memory ideas",
     secondaryKeywords: ["couple memory book", "preserving relationship memories", "memory keeping for couples"],
     searchIntent: "Inspirational",

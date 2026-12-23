@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: 'What is Mood Tracking for Couples? | Pairfect Glossary',
     metaDescription: 'Learn what mood tracking means in a relationship context. Discover how tracking emotions helps couples communicate better and build empathy.',
-    canonicalUrl: 'https://www.pairfect.site/glossary/mood-tracking',
+    canonicalUrl: 'https://pairfect.site/glossary/mood-tracking',
     primaryKeyword: 'mood tracking for couples',
     secondaryKeywords: ['relationship mood tracker', 'emotional check in', 'tracking feelings'],
     searchIntent: 'informational',

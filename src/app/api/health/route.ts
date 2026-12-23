@@ -1,54 +1,73 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { findEnvVar } from "@/lib/cashfree";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET() {
   const timestamp = new Date().toISOString();
-  try {
-    const supabase = await createClient();
-    const { error } = await supabase.from("users").select("count", { count: "exact", head: true });
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "");
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
-    if (error) {
+  if (!supabaseUrl || !anonKey) {
+    return NextResponse.json(
+      { status: "degraded", service: "pairfect-api", timestamp },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  try {
+    const authProbe = fetch(`${supabaseUrl}/auth/v1/health`, {
+      headers: { apikey: anonKey },
+      cache: "no-store",
+      signal: AbortSignal.timeout(3_000),
+    });
+
+    // When service role is available, run a zero-row HEAD ping against PostgREST + Postgres
+    const dbProbe = serviceKey
+      ? fetch(`${supabaseUrl}/rest/v1/pairs?select=id&limit=1`, {
+          method: "HEAD",
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+          cache: "no-store",
+          signal: AbortSignal.timeout(3_000),
+        })
+      : null;
+
+    const [authRes, dbRes] = await Promise.all([authProbe, dbProbe]);
+    const authOk = authRes.ok;
+    const dbOk = dbRes ? dbRes.ok : null;
+
+    if (!authOk || dbOk === false) {
       return NextResponse.json(
-        { status: "degraded", error: error.message, timestamp },
-        { status: 500 }
+        {
+          status: "degraded",
+          service: "pairfect-api",
+          auth: authOk ? "reachable" : "unreachable",
+          ...(dbOk !== null ? { database: dbOk ? "connected" : "unreachable" } : {}),
+          timestamp,
+        },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    const appId = findEnvVar([
-      "CASHFREE_APP_ID",
-      "NEXT_PUBLIC_CASHFREE_APP_ID",
-      "CASHFREE_CLIENT_ID",
-      "CF_APP_ID",
-      "CASHFREE_ID",
-      "APP_ID",
-    ]);
-    const secretKey = findEnvVar([
-      "CASHFREE_SECRET_KEY",
-      "CASHFREE_SECRET",
-      "CASHFREE_API_KEY",
-      "CF_SECRET_KEY",
-      "CF_SECRET",
-      "CASHFREE_KEY",
-    ]);
-
-    return NextResponse.json({
-      status: "healthy",
-      service: "pairfect-api",
-      database: "connected",
-      cashfree_configured: {
-        has_app_id: !!appId,
-        has_secret: !!secretKey,
-      },
-      timestamp,
-    });
-  } catch (err: any) {
     return NextResponse.json(
-      { status: "unhealthy", error: err.message || "Server Error", timestamp },
-      { status: 500 }
+      {
+        status: "healthy",
+        service: "pairfect-api",
+        auth: "reachable",
+        ...(dbOk === true ? { database: "connected" } : {}),
+        timestamp,
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    console.error("[GET /api/health] Upstream health check failed:", err);
+    return NextResponse.json(
+      { status: "unhealthy", service: "pairfect-api", timestamp },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

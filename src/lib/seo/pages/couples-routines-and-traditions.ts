@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: "Couples Routines and Traditions to Build Lasting Connection",
     metaDescription: "Discover meaningful couples routines and traditions. Learn how daily habits, weekly rituals, and annual traditions build relationship resilience and intimacy.",
-    canonicalUrl: "https://www.pairfect.site/couples-routines-and-traditions",
+    canonicalUrl: "https://pairfect.site/couples-routines-and-traditions",
     primaryKeyword: "couples routines and traditions",
     secondaryKeywords: ["relationship rituals", "couples daily habits", "relationship traditions", "healthy couple routines", "building connection"],
     searchIntent: "informational",

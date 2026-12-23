@@ -48,13 +48,13 @@ export async function GET(request: Request) {
       }
     }
 
-    // 2. Combine with seed stories (deduplicating by ID)
+    // 2. Combine with seed stories (deduplicating by ID) and strip author/source identifiers for anonymity
     const dbIds = new Set(dbStories.map((s) => s.id));
     const combinedStories: ExploreStory[] = [
       ...dbStories.map((s) => ({
         id: s.id,
-        source_chapter_id: s.source_chapter_id,
-        author_user_id: s.author_user_id,
+        source_chapter_id: null,
+        author_user_id: null,
         author_display: s.author_display || "Anonymous Couple",
         relationship_duration: s.relationship_duration || "Couple",
         title: s.title,

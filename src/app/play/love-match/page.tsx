@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -315,9 +316,10 @@ export default function LoveMatchGamePage() {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      toast.success("Love Match invite link copied!");
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      alert(`Share this room code with your partner: ${roomCode}`);
+      toast.info("Copy the address bar URL to invite your partner to this Love Match room.");
     }
   };
 
@@ -440,7 +442,7 @@ export default function LoveMatchGamePage() {
                 <div className="flex-1 flex flex-col items-center gap-1.5 min-w-[60px]">
                   <div className="relative w-full h-1 rounded-full bg-[#F5CAD6]/70 overflow-hidden">
                     <motion.div
-                      className="h-full rounded-full bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7]"
+                      className="h-full rounded-full bg-[#E8527D]"
                       animate={
                         partnerConnected
                           ? { width: "100%", x: 0 }
@@ -686,7 +688,7 @@ export default function LoveMatchGamePage() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   className="max-w-lg mx-auto p-6 sm:p-8 rounded-[26px] bg-white border border-[#F5CAD6] shadow-lg text-center space-y-5"
                 >
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[#FF5E8E] to-[#4F86F7] text-white shadow-md">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#E8527D] text-white shadow-md">
                     <PikaIcon
                       icon={isCurrentMatch ? HeartDuoStrokeIcon : SparkleAi01DuoStrokeIcon}
                       size={22}

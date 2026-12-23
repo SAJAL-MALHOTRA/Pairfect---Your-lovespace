@@ -683,8 +683,7 @@ export default function PhotoboothPage() {
         {screen === "lobby" && (
           <div className="space-y-6 animate-fade-in">
             <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm p-8 text-center">
-              <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#f472b6] to-[#60a5fa]" />
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#f472b6] to-[#60a5fa] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-pink-500/20">
+              <div className="w-16 h-16 rounded-2xl bg-[#E8527D] flex items-center justify-center mx-auto mb-4 shadow-md">
                 <Camera className="w-8 h-8 text-white" />
               </div>
               <h1 className="font-sans font-black text-3xl tracking-tight text-foreground">Photobooth</h1>
@@ -1054,9 +1053,9 @@ export default function PhotoboothPage() {
 
                 <button
                   onClick={handleMakeStrip}
-                  className="w-full py-4 rounded-2xl font-sans font-black text-white text-base bg-gradient-to-r from-[#f472b6] to-[#60a5fa] hover:opacity-90 active:scale-[0.98] transition-all shadow-lg shadow-pink-500/20 flex items-center justify-center gap-2 cursor-pointer mt-2"
+                  className="w-full py-4 rounded-2xl font-heading font-bold text-white text-base bg-[#E8527D] hover:bg-[#D8436E] active:scale-[0.98] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer mt-2"
                 >
-                  <Sparkles className="w-5 h-5" /> Compose Strip ▷
+                  Compose Strip
                 </button>
               </div>
             )}
@@ -1067,7 +1066,7 @@ export default function PhotoboothPage() {
         {/* ── FINAL STRIP SCREEN ────────────────────────────────────── */}
         {screen === "strip" && stripUrl && (
           <div className="py-12 flex flex-col items-center gap-8 max-w-sm mx-auto animate-fade-in w-full">
-            <p className="text-[10px] font-mono font-bold text-muted-foreground tracking-widest uppercase text-center">Your Photobooth Strip ✨</p>
+            <p className="text-xs font-sans font-semibold text-muted-foreground text-center">Your Photo Strip</p>
 
             <div className="relative bg-white shadow-2xl rounded-sm p-6 pb-12 mx-auto w-full border border-gray-100/50">
               {/* Polaroid-style scalloped edge decorations (hearts along sides) */}

@@ -9,17 +9,31 @@ interface BoothPrintTheaterProps {
 }
 
 export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps) {
-  const [imageStatus, setImageStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const didReveal = useRef(false);
   const focusResultOnReveal = useRef(false);
   const scene = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLDivElement>(null);
+
+  const imageStatus: "loading" | "ready" | "failed" =
+    loadedUrl === imageUrl ? "ready" : failedUrl === imageUrl ? "failed" : "loading";
+
   const reveal = useCallback(() => {
     if (didReveal.current) return;
     didReveal.current = true;
     setRevealed(true);
   }, []);
+
+  const attachPreviewImg = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (img && img.complete && img.naturalWidth > 0) {
+        setLoadedUrl(imageUrl);
+      }
+    },
+    [imageUrl]
+  );
 
   useEffect(() => {
     if (imageStatus !== "ready" || revealed) return;
@@ -30,7 +44,7 @@ export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps
 
     motion.addEventListener("change", handleMotionChange);
     // animationend normally finishes the reveal. The timer covers an interrupted animation.
-    const timer = window.setTimeout(reveal, motion.matches ? 0 : 4600);
+    const timer = window.setTimeout(reveal, motion.matches ? 0 : 2600);
 
     return () => {
       motion.removeEventListener("change", handleMotionChange);
@@ -84,14 +98,15 @@ export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps
             {/* The image is the finished local export from the booth's canvas. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              ref={attachPreviewImg}
               src={imageUrl}
               alt="Your finished photostrip"
               width={900}
-              height={2450}
+              height={2160}
               draggable={false}
-              onLoad={() => setImageStatus("ready")}
+              onLoad={() => setLoadedUrl(imageUrl)}
               onError={() => {
-                setImageStatus("failed");
+                setFailedUrl(imageUrl);
                 reveal();
               }}
             />
@@ -119,7 +134,6 @@ export function BoothPrintTheater({ imageUrl, children }: BoothPrintTheaterProps
         inert={!revealed}
         aria-hidden={!revealed}
       >
-        {imageStatus === "failed" && <p className={styles.previewError}>The print preview could not load.</p>}
         {children}
       </div>
     </section>

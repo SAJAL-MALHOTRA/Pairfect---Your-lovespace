@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { usePartnerPresence } from "@/components/providers/partner-presence";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
@@ -117,16 +118,22 @@ export default function BouquetPage() {
   const [message, setMessage] = useState(
     "A handpicked digital bouquet for you. Thinking of you today and always."
   );
+  const [unwrapNeedsSignIn, setUnwrapNeedsSignIn] = useState<string | null>(null);
+  const prefilledToRef = useRef(false);
+  const prefilledFromRef = useRef(false);
 
-  // Auto-fill names if authenticated
+  // Auto-fill names once when auth resolves so user can clear/edit fields freely
   useEffect(() => {
-    if (partner?.display_name && !toName) {
-      setToName(partner.display_name);
+    if (partner?.display_name && !prefilledToRef.current) {
+      prefilledToRef.current = true;
+      queueMicrotask(() => setToName((prev) => prev || partner.display_name || ""));
     }
-    if ((profile?.display_name || user?.user_metadata?.name) && !fromName) {
-      setFromName(profile?.display_name || user?.user_metadata?.name || "");
+    const ownName = profile?.display_name || user?.user_metadata?.name || "";
+    if (ownName && !prefilledFromRef.current) {
+      prefilledFromRef.current = true;
+      queueMicrotask(() => setFromName((prev) => prev || ownName));
     }
-  }, [user, profile, partner, toName, fromName]);
+  }, [user, profile, partner]);
 
   // Fetch Received Bouquets
   const fetchReceivedBouquets = useCallback(async () => {
@@ -216,7 +223,12 @@ export default function BouquetPage() {
         setIsLoadingBouquets(true);
         try {
           const res = await fetch(`/api/bouquet?id=${encodeURIComponent(unwrapId)}`);
+          if (res.status === 401) {
+            setUnwrapNeedsSignIn(unwrapId);
+            return;
+          }
           if (res.ok) {
+            setUnwrapNeedsSignIn(null);
             const json = await res.json();
             if (json.bouquet) {
               const bq = json.bouquet;
@@ -253,7 +265,7 @@ export default function BouquetPage() {
       loadNotificationBouquet();
     } else if (shareData) {
       try {
-        const decoded = JSON.parse(decodeURIComponent(escape(atob(shareData))));
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(shareData.replace(/ /g, "+")))));
         if (decoded.flowers && Array.isArray(decoded.flowers)) {
           const fMap: Record<string, number> = {};
           decoded.flowers.forEach((f: string) => {
@@ -375,8 +387,8 @@ export default function BouquetPage() {
       createdAt: Date.now(),
     };
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://www.pairfect.site";
-    return `${origin}/bouquet?share=${b64}`;
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
+    return `${origin}/bouquet?share=${encodeURIComponent(b64)}`;
   };
 
   const handleCopyShareLink = async () => {
@@ -384,9 +396,10 @@ export default function BouquetPage() {
       const url = getShareUrl();
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
+      toast.success("Bouquet share link copied!");
       setTimeout(() => setCopiedLink(false), 3000);
     } catch {
-      alert("Please copy URL from the browser address bar.");
+      toast.error("Couldn't copy link automatically — try copying from the address bar.");
     }
   };
 
@@ -436,52 +449,41 @@ export default function BouquetPage() {
       };
 
       if (partnerId) {
-        const { data: notifData } = await supabase
-          .from("notifications")
-          .insert({
-            pair_id: pair.id,
-            recipient_id: partnerId,
-            sender_id: user.id,
-            type: "letter_sent",
-            title: `${senderDisplayName} sent you a botanical bouquet`,
-            body: "Tap to unwrap and read their personal note.",
-            metadata: {
-              bouquet: bouquetData,
-              route: "/bouquet",
-            },
-          })
-          .select()
-          .maybeSingle();
-
-        if (notifData?.id) {
-          await supabase
-            .from("notifications")
-            .update({
-              metadata: {
-                bouquet: bouquetData,
-                route: `/bouquet?unwrap=${notifData.id}`,
-              },
-            })
-            .eq("id", notifData.id);
-        }
+        const notifId = crypto.randomUUID();
+        const { error: notifErr } = await supabase.from("notifications").insert({
+          id: notifId,
+          pair_id: pair.id,
+          recipient_id: partnerId,
+          sender_id: user.id,
+          type: "letter_sent",
+          title: `${senderDisplayName} sent you a botanical bouquet`,
+          body: "Tap to unwrap and read their personal note.",
+          metadata: {
+            bouquet: bouquetData,
+            route: `/bouquet?unwrap=${notifId}`,
+          },
+        });
+        if (notifErr) throw notifErr;
       }
 
-      await supabase.from("shared_moments").insert({
+      const { error: momentErr } = await supabase.from("shared_moments").insert({
         pair_id: pair.id,
         created_by: user.id,
         title: "Botanical Bouquet",
         description: `Handpicked bouquet with ${flowerList.length} blooms for ${recipientDisplayName}: "${message.slice(0, 80)}..."`,
         moment_date: new Date().toISOString().split("T")[0],
-        photo_url: "canvas-default.png",
+        photo_url: null,
       });
+      if (momentErr) throw momentErr;
 
       await supabase.rpc("record_pair_activity", { p_pair_id: pair.id });
 
       celebrateBouquet();
       setSentSuccess(true);
+      toast.success("Bouquet delivered and pinned to your Shared Wall!");
       setTimeout(() => setSentSuccess(false), 5000);
     } catch (e: any) {
-      alert(e.message || "Failed to send to partner.");
+      toast.error(e?.message || "Failed to send bouquet. Please try again.");
     } finally {
       setIsSendingToPartner(false);
     }
@@ -513,6 +515,9 @@ export default function BouquetPage() {
   };
 
   const handleMakeBouquetInReturn = () => {
+    if (typeof window !== "undefined") {
+      window.history.replaceState({}, "", "/bouquet");
+    }
     setToName(fromName || partner?.display_name || "My Love");
     setFromName(profile?.display_name || user?.user_metadata?.name || "Me");
     setMessage("Thank you for the lovely flowers. Here are fresh blooms from my heart to yours.");
@@ -726,7 +731,26 @@ export default function BouquetPage() {
               </div>
             )}
 
-            {!isLoadingBouquets && receivedBouquets.length === 0 && (
+            {!isLoadingBouquets && unwrapNeedsSignIn && (
+              <div className="p-10 sm:p-14 rounded-3xl bg-white border border-[#F5CAD6] text-center space-y-4 shadow-sm">
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="font-heading text-xl font-bold tracking-tight text-[#24141E]">
+                    Sign in to unwrap this bouquet
+                  </h3>
+                  <p className="text-xs text-[#6E495B] font-sans leading-relaxed">
+                    This botanical delivery is private to your shared sanctuary. Sign in to open it and read the personal note inside.
+                  </p>
+                </div>
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(`/bouquet?unwrap=${unwrapNeedsSignIn}`)}`}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-xs font-semibold shadow-sm"
+                >
+                  Sign in to unwrap
+                </Link>
+              </div>
+            )}
+
+            {!isLoadingBouquets && !unwrapNeedsSignIn && receivedBouquets.length === 0 && (
               <div className="p-12 sm:p-16 rounded-3xl bg-[var(--paper-warm)] border border-[var(--border)] text-center space-y-4 paper-grain">
                 <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center mx-auto shadow-xs">
                   <Flower2 className="w-8 h-8" />
@@ -741,9 +765,8 @@ export default function BouquetPage() {
                 </div>
                 <button
                   onClick={() => setActiveTab("create")}
-                  className="btn-journal py-2.5 px-6 text-xs font-mono font-bold inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                  className="btn-journal py-2.5 px-6 text-xs font-heading font-bold inline-flex items-center gap-2 cursor-pointer shadow-xs"
                 >
-                  <Sparkles className="w-4 h-4" />
                   <span>Make a Bouquet Now</span>
                 </button>
               </div>
@@ -779,9 +802,8 @@ export default function BouquetPage() {
                       </div>
 
                       {!bq.read ? (
-                        <span className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-mono font-bold flex items-center gap-1 shadow-xs animate-pulse">
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>Ready to Unwrap</span>
+                        <span className="px-2.5 py-1 rounded-full bg-[#E8527D] text-white text-[11px] font-sans font-semibold flex items-center gap-1 shadow-xs">
+                          <span>Ready to unwrap</span>
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text-soft)] text-[10px] font-mono">
@@ -1322,6 +1344,16 @@ export default function BouquetPage() {
                           <Download className="w-4 h-4 text-rose-600" />
                         </button>
                       </div>
+
+                      {/* Copy Shareable Bouquet Link (works solo or paired!) */}
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyShareLink()}
+                        className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#FFF4F7] border border-[#F0D5DF] text-xs font-mono font-bold text-[#24141E] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                      >
+                        {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4 text-[#E8527D]" />}
+                        <span>{copiedLink ? "Share link copied!" : "Copy shareable bouquet link"}</span>
+                      </button>
 
                       {/* Deliver Directly to Connected Partner */}
                       {pair && (

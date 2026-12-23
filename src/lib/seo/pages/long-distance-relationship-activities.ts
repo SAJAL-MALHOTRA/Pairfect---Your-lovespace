@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "Best Long Distance Relationship Activities to Stay Connected",
     metaDescription: "Discover engaging long distance relationship activities. From digital dates to mood tracking and games, keep your LDR strong and connected.",
-    canonicalUrl: "https://www.pairfect.site/long-distance-relationship-activities",
+    canonicalUrl: "https://pairfect.site/long-distance-relationship-activities",
     primaryKeyword: "long distance relationship activities",
     secondaryKeywords: ["LDR activities", "things to do in long distance relationship", "virtual date ideas for couples"],
     searchIntent: "Informational",

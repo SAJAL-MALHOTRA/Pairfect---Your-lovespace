@@ -7,6 +7,8 @@ interface PageProps {
   params: Promise<{ term: string }>;
 }
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   const glossarySlugs = getAllSlugs()
     .filter((s) => s.startsWith("glossary/"))

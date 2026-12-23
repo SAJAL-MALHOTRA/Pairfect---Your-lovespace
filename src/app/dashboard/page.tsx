@@ -12,6 +12,7 @@ import {
   Sun,
   Coffee,
   Sunset,
+  Film,
   Radio,
   RotateCw,
   BookOpen,
@@ -27,7 +28,6 @@ import {
   LockCloseDuoStrokeIcon,
   MusicBeamNoteDuoStrokeIcon,
   ShieldCheckDuoStrokeIcon,
-  SparkleAi01DuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { BorderBeam } from "border-beam";
 import { motion } from "framer-motion";
@@ -398,15 +398,17 @@ export default function DashboardPage() {
     ? 1
     : Math.max(1, Math.floor((mountNow - anniversaryTime) / 86400000) + 1);
 
+  const currentHour = new Date(mountNow).getHours();
+
   const getGreeting = () => {
-    const hours = new Date().getHours();
+    const hours = currentHour;
     if (hours >= 5 && hours < 12) return "Good morning";
     if (hours >= 12 && hours < 17) return "Good afternoon";
     return "Good evening";
   };
 
   const getRitualPrompt = () => {
-    const hours = new Date().getHours();
+    const hours = currentHour;
     if (hours >= 5 && hours < 10)
       return { text: "Start the day with a small note of gratitude.", icon: Coffee, href: "/gratitude-jar", label: "Write a note" };
     if (hours >= 10 && hours < 14)
@@ -536,7 +538,7 @@ export default function DashboardPage() {
               {getGreeting()}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl text-[var(--text)] tracking-tight leading-tight">
-              {profile?.display_name || "Love"}
+              {profile?.display_name?.trim() || "Love"}
             </h1>
             <p className="text-xs sm:text-sm text-[var(--text-soft)]">
               {getNarrativeSummary()}
@@ -915,24 +917,24 @@ export default function DashboardPage() {
 
                       <div className="space-y-1">
                         <h3 className="font-heading font-bold text-xl sm:text-[23px] tracking-[-0.025em] text-[#24141E] leading-snug">
-                          Keep your Memory Wall, letters &amp; mixtapes forever
+                          Keep your Shared Wall, letters &amp; mixtapes forever
                         </h3>
                         <p className="text-xs sm:text-sm text-[#573846] max-w-xl leading-relaxed">
-                          Preserve every photo and letter on your Memory Wall, seal time-capsule notes for future dates, and unlock unlimited bouquets, mixtapes, and all 14 quiz packs for both you and {partnerName}.
+                          Preserve every photo and letter on your Shared Wall, seal time-capsule notes for future dates, and unlock unlimited bouquets, mixtapes, and all 14 quiz packs for both you and {partnerName}.
                         </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-[#573846]">
                         <span className="inline-flex items-center gap-1.5">
                           <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-[#E8527D]" />
-                          Memory Wall forever
+                          Shared Wall forever
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <PikaIcon icon={LockCloseDuoStrokeIcon} size={14} className="text-[#E8527D]" />
                           Time-capsule letters
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                          <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#E8527D]" />
                           Unlimited bouquets, mixtapes &amp; 14 quiz packs
                         </span>
                       </div>
@@ -1066,7 +1068,7 @@ export default function DashboardPage() {
               href="/moments"
               className="text-xs font-mono font-bold text-[var(--burgundy)] hover:underline"
             >
-              Memory Wall -&gt;
+              Shared Wall ?
             </Link>
           </div>
 
@@ -1113,18 +1115,22 @@ export default function DashboardPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">
                       <Link
-                        href="/photo-booth"
+                        href={mem.id === "movie-night" ? "/cinema" : "/photo-booth"}
                         className="py-2.5 px-3 rounded-full bg-[var(--burgundy)] text-white text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
                       >
-                        <PikaIcon icon={CameraDuoStrokeIcon} size={14} />
-                        <span>Photobooth</span>
+                        {mem.id === "movie-night" ? (
+                          <Film className="w-3.5 h-3.5" />
+                        ) : (
+                          <PikaIcon icon={CameraDuoStrokeIcon} size={14} />
+                        )}
+                        <span>{mem.id === "movie-night" ? "Cozy Cinema" : "Photobooth"}</span>
                       </Link>
                       <Link
                         href="/moments"
                         className="py-2.5 px-3 rounded-full bg-white border border-[var(--border)] text-[var(--text)] text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
-                        <span>Memory Wall</span>
+                        <span>Shared Wall</span>
                       </Link>
                     </div>
                   </MorphingDialogContent>
@@ -1261,8 +1267,27 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {/* MIXTAPE STUDIO & WHISPER RADIO WIDGETS (108cf5c) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* COZY CINEMA, MIXTAPE STUDIO & WHISPER RADIO WIDGETS */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <Link
+            href="/cinema"
+            className="block p-5 rounded-[var(--radius-card)] bg-[var(--bg-secondary)] border border-[var(--border)] shadow-xs transition-all hover:translate-y-[-2px] cursor-pointer"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
+                  <Film className="w-3.5 h-3.5 text-[var(--burgundy)]" />
+                  <span>Cozy Cinema</span>
+                </div>
+                <h3 className="font-heading font-bold text-xl text-[var(--text)] truncate">
+                  Movie Night ♡
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] text-[var(--burgundy)] shrink-0">
+                Watch 2P
+              </span>
+            </div>
+          </Link>
           <Link
             href="/mixtape"
             className="block p-5 rounded-[var(--radius-card)] bg-[var(--bg-secondary)] border border-[var(--border)] shadow-xs transition-all hover:translate-y-[-2px] cursor-pointer"
@@ -1324,7 +1349,7 @@ export default function DashboardPage() {
           isOpen={isPaywallOpen}
           onClose={() => setIsPaywallOpen(false)}
           featureTitle="Pairfect Plus Membership"
-          featureDescription="Unlimited memories, scheduled letters, and all 14 games for both partners."
+          featureDescription="Unlimited memories, scheduled letters, and all 14 quiz packs for both partners."
         />
         </motion.main>
       )}

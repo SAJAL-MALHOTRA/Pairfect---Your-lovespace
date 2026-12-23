@@ -1,67 +1,69 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUuid } from "@/lib/server/auth";
 
 export async function POST(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id: storyId } = await params;
+    if (!isValidUuid(storyId)) {
+      return NextResponse.json({ error: "Invalid story ID" }, { status: 400 });
+    }
+
     const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
 
     if (authErr || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Try story_saves first
-    const { data: existing } = await supabase
+    const { data: existing, error: existingErr } = await supabase
       .from("story_saves")
       .select("id")
       .eq("user_id", user.id)
       .eq("explore_story_id", storyId)
       .maybeSingle();
 
-    let saved = false;
+    if (existingErr) throw existingErr;
 
     if (existing) {
-      await supabase
+      const { error: delErr } = await supabase
         .from("story_saves")
         .delete()
-        .eq("id", existing.id);
-      saved = false;
-    } else {
-      const { error: insertErr } = await supabase
-        .from("story_saves")
-        .insert({
-          user_id: user.id,
-          explore_story_id: storyId,
-        });
-
-      if (!insertErr) {
-        saved = true;
-      } else {
-        // Fallback to legacy story_saved
-        const { data: legacyExisting } = await supabase
-          .from("story_saved")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("story_id", storyId)
-          .maybeSingle();
-
-        if (legacyExisting) {
-          await supabase.from("story_saved").delete().eq("id", legacyExisting.id);
-          saved = false;
-        } else {
-          await supabase.from("story_saved").insert({ user_id: user.id, story_id: storyId });
-          saved = true;
-        }
-      }
+        .eq("id", existing.id)
+        .eq("user_id", user.id);
+      if (delErr) throw delErr;
+      return NextResponse.json({ success: true, saved: false, storyId });
     }
 
-    return NextResponse.json({ success: true, saved, storyId });
-  } catch (err: any) {
+    const { data: liveStory } = await supabase
+      .from("explore_stories")
+      .select("id")
+      .eq("id", storyId)
+      .eq("status", "live")
+      .maybeSingle();
+
+    if (!liveStory) {
+      return NextResponse.json({ error: "Story not found" }, { status: 404 });
+    }
+
+    const { error: insErr } = await supabase.from("story_saves").insert({
+      user_id: user.id,
+      explore_story_id: storyId,
+    });
+    if (insErr) throw insErr;
+
+    return NextResponse.json({ success: true, saved: true, storyId });
+  } catch (err) {
     console.error("POST /api/stories/[id]/save error:", err);
-    return NextResponse.json({ success: true, saved: true });
+    return NextResponse.json(
+      { error: "Failed to update saved story" },
+      { status: 500 }
+    );
   }
 }

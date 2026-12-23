@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import { UserAvatar, PresenceDot } from "@/components/user-avatar";
 import { AvatarStack } from "@/components/ui/avatar-stack";
@@ -53,6 +54,7 @@ export default function ProfilePage() {
 
   const [mountNow] = useState(() => Date.now());
   const [bucketList, setBucketList] = useState<BucketItem[]>(DEFAULT_BUCKET_LIST);
+  const bucketChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const [newTodo, setNewTodo] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
@@ -96,33 +98,41 @@ export default function ProfilePage() {
     ch.on("broadcast", { event: "bucket-update" }, ({ payload }: { payload?: { list?: BucketItem[] } }) => {
       if (payload?.list && Array.isArray(payload.list)) {
         setBucketList(payload.list);
-        localStorage.setItem(`pairfect-bucketlist-${pair.id}`, JSON.stringify(payload.list));
+        try { localStorage.setItem(`pairfect-bucketlist-${pair.id}`, JSON.stringify(payload.list)); } catch {}
       }
     }).subscribe();
+    bucketChannelRef.current = ch;
 
     return () => {
       cancelled = true;
+      bucketChannelRef.current = null;
       supabase.removeChannel(ch);
     };
   }, [pair?.id, supabase]);
 
   const saveToStorage = async (list: BucketItem[]) => {
+    if (!pair?.id) {
+      toast.info("Connect with your partner first to save your shared bucket list.");
+      return;
+    }
+    const previous = bucketList;
     setBucketList(list);
-    if (!pair?.id) return;
+    try { localStorage.setItem(`pairfect-bucketlist-${pair.id}`, JSON.stringify(list)); } catch {}
 
-    localStorage.setItem(`pairfect-bucketlist-${pair.id}`, JSON.stringify(list));
+    const { error: dbErr } = await supabase.from("pairs").update({ bucket_list: list }).eq("id", pair.id);
+    if (dbErr) {
+      console.warn("Save DB bucket_list error:", dbErr);
+      setBucketList(previous);
+      try { localStorage.setItem(`pairfect-bucketlist-${pair.id}`, JSON.stringify(previous)); } catch {}
+      toast.error("Couldn't save bucket list changes. Please try again.");
+      return;
+    }
 
-    supabase.channel(`bucketlist-sync-${pair.id}`).send({
+    bucketChannelRef.current?.send({
       type: "broadcast",
       event: "bucket-update",
       payload: { list },
     });
-
-    try {
-      await supabase.from("pairs").update({ bucket_list: list }).eq("id", pair.id);
-    } catch (e) {
-      console.warn("Save DB bucket_list error:", e);
-    }
   };
 
   const toggleTodo = (id: string) => {
@@ -164,7 +174,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center sanctuary-page-pane" style={{ background: "var(--background)" }}>
+      <div className="min-h-dvh flex items-center justify-center sanctuary-page-pane" style={{ background: "var(--background)" }}>
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
       </div>
@@ -204,7 +214,7 @@ export default function ProfilePage() {
     <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--background)" }}>
       <Navigation />
 
-      <main className="max-w-lg mx-auto px-5 pt-20 pb-28 lg:pb-20 space-y-10">
+      <main id="main-content" tabIndex={-1} className="max-w-lg mx-auto px-5 pt-20 pb-28 lg:pb-20 space-y-10">
         {/* Top Action Bar */}
         <div className="flex items-center justify-between gap-3">
           <div
@@ -230,11 +240,11 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-red-50 border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-soft)] hover:text-red-600 shadow-xs transition-colors cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-red-50 border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-soft)] hover:text-red-600 shadow-xs transition-colors cursor-pointer"
                 title="Sign out"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sign out</span>
+                <span>Sign out</span>
               </button>
             )}
           </div>
@@ -347,7 +357,7 @@ export default function ProfilePage() {
                 href="/onboarding"
                 className="btn-journal-ghost inline-flex items-center gap-2 px-5 py-2 text-xs font-mono font-bold uppercase tracking-wider"
               >
-                <span>Manage invite -&gt;</span>
+                <span>Manage invite ?</span>
               </Link>
             </div>
           ) : (
@@ -399,7 +409,7 @@ export default function ProfilePage() {
               transition={{ duration: 0.25 }}
             >
               <div
-                className="washi-tape"
+                className="washi-tape-top"
                 style={{
                   width: "42px",
                   height: "15px",
@@ -419,7 +429,8 @@ export default function ProfilePage() {
                 {person.isMe && !isSignedOut && (
                   <Link
                     href="/profile/avatar-builder"
-                    className="absolute inset-0 bg-[#24141E]/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-[10px] uppercase tracking-wider font-mono font-bold"
+                    aria-label="Customize your avatar"
+                    className="absolute inset-x-0 bottom-0 sm:inset-0 bg-[#24141E]/65 sm:bg-[#24141E]/45 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 py-1 sm:py-0 flex items-center justify-center transition-opacity text-white text-[10px] uppercase tracking-wider font-mono font-bold"
                   >
                     Customize
                   </Link>
@@ -527,22 +538,24 @@ export default function ProfilePage() {
                         {item.text}
                       </span>
 
-                      <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
+                      <div className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 flex items-center gap-0.5 transition-opacity">
                         <button
                           type="button"
                           onClick={() => startEdit(item)}
-                          className="p-1 text-[#7A6A55] hover:text-[#E8527D] rounded hover:bg-black/5 cursor-pointer"
+                          aria-label={`Edit ${item.text}`}
+                          className="min-h-8 min-w-8 flex items-center justify-center text-[#7A6A55] hover:text-[#E8527D] rounded-lg hover:bg-black/5 cursor-pointer"
                           title="Edit item"
                         >
-                          <Edit3 className="w-3 h-3" />
+                          <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteTodo(item.id)}
-                          className="p-1 text-[#7A6A55] hover:text-red-700 rounded hover:bg-black/5 cursor-pointer"
+                          aria-label={`Remove ${item.text}`}
+                          className="min-h-8 min-w-8 flex items-center justify-center text-[#7A6A55] hover:text-red-700 rounded-lg hover:bg-black/5 cursor-pointer"
                           title="Remove item"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </>
@@ -561,7 +574,7 @@ export default function ProfilePage() {
                 value={newTodo}
                 onChange={(e) => setNewTodo(e.target.value)}
                 placeholder="Add another dream to our bucket list..."
-                className="flex-1 bg-transparent text-sm font-sans placeholder:text-[#9C8E7B] text-[#3A2E22] focus:outline-none"
+                className="flex-1 bg-transparent text-sm font-sans placeholder:text-[#6B4E5D] text-[#3A2E22] focus:outline-none"
               />
               <button
                 type="submit"

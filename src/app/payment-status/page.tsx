@@ -20,6 +20,7 @@ import {
 interface OrderStatusResult {
   order_id: string;
   order_status: "PAID" | "ACTIVE" | "EXPIRED" | "FAILED" | "PENDING" | string;
+  subscription_granted?: boolean;
   amount?: number;
   currency?: string;
   payment_session_id?: string;
@@ -203,7 +204,9 @@ function PaymentStatusContent() {
 
           <p className="text-sm text-neutral-400">
             {isPaid &&
-              "Your transaction was securely verified by Cashfree Gateway. Both you and your partner now have active Sanctuary access!"}
+              (data?.subscription_granted === false
+                ? "Your payment was received by Cashfree. Connect with your partner or refresh this page in a moment to finish activating Pairfect Plus."
+                : "Your transaction was securely verified by Cashfree Gateway. Both you and your partner now have active Sanctuary access!")}
             {isFailed &&
               "The transaction was cancelled or failed by your bank/UPI provider."}
             {isPending &&
@@ -252,7 +255,7 @@ function PaymentStatusContent() {
           {isPaid && (
             <Link
               href="/dashboard"
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-medium text-white bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-lg shadow-rose-500/25 transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-heading font-bold text-white bg-[#E8527D] hover:bg-[#D8436E] shadow-md transition-all"
             >
               <Heart className="w-4 h-4 fill-white" />
               <span>Continue to Pairfect Dashboard</span>

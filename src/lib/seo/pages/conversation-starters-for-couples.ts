@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "Deep & Fun Conversation Starters for Couples",
     metaDescription: "Explore 50+ conversation starters for couples to build deeper connection. Learn how Pairfect's AI Vibe Judge and Mood Tracking foster communication.",
-    canonicalUrl: "https://www.pairfect.site/conversation-starters-for-couples",
+    canonicalUrl: "https://pairfect.site/conversation-starters-for-couples",
     primaryKeyword: "conversation starters for couples",
     secondaryKeywords: ["questions for couples", "relationship questions", "deep conversation topics"],
     searchIntent: "Informational",

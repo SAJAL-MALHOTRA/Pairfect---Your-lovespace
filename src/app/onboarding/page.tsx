@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart,
-  Sparkles,
   Copy,
   Check,
   LogOut,
@@ -53,6 +52,7 @@ import {
 } from "@/lib/partner-invite";
 import { trackActivationEvent } from "@/lib/analytics";
 import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import connection from "@/components/ui/connection.module.css";
 import { PartnerInviteShare } from "@/components/partner-invite-share";
 
@@ -139,7 +139,7 @@ function pruneExpiredInviteSecrets(): void {
 }
 
 export default function OnboardingPage() {
-  const { user, profile, pair, signOut, refreshSession, loading: authLoading } = useAuth();
+  const { user, profile, pair, pairingStatus, signOut, refreshSession, loading: authLoading } = useAuth();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
@@ -158,6 +158,7 @@ export default function OnboardingPage() {
   const [inputCode, setInputCode] = useState("");
   const [tempDisplayName, setTempDisplayName] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [copiedFullInvite, setCopiedFullInvite] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -248,6 +249,7 @@ export default function OnboardingPage() {
 
   // If user A is waiting for user B, set up subscription & polling fallback
   useEffect(() => {
+    if (recoveryPhrase && !phraseVerified) return;
     if (inviteRead && pair?.status === "pending" && pair.user_a_id === user?.id
       && (!inviteLinkCode || inviteLinkCode === pair.invite_code)) {
       window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
@@ -263,7 +265,7 @@ export default function OnboardingPage() {
           const secretBytes = decodeCrockfordBase32(storedSecretB32);
           const formattedInvite = encodeInvite(pair.invite_code, secretBytes);
           setFullInviteString(formattedInvite);
-          const origin = typeof window !== "undefined" ? window.location.origin : "https://www.pairfect.site";
+          const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
           setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}#s=${storedSecretB32}`);
         }
       } catch {}
@@ -286,7 +288,7 @@ export default function OnboardingPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ pairId: pair.id, envelope: envelopeStr, type: "transport" }),
               });
-              const origin = typeof window !== "undefined" ? window.location.origin : "https://www.pairfect.site";
+              const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
               setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}#s=${storedSecretB32}`);
             } catch {
               console.warn("[E2EE] Transport envelope refresh warning");
@@ -323,7 +325,7 @@ export default function OnboardingPage() {
         clearInterval(interval);
       };
     }
-  }, [inviteRead, inviteLinkCode, pair, user, supabase, refreshSession]);
+  }, [inviteRead, inviteLinkCode, pair, user, supabase, refreshSession, recoveryPhrase, phraseVerified]);
 
   const handleNameNext = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -441,7 +443,7 @@ export default function OnboardingPage() {
       const formattedInvite = encodeInvite(code, secret);
       setFullInviteString(formattedInvite);
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://www.pairfect.site";
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
       const fullSecretLink = `${origin}/onboarding?code=${code}#s=${encodeCrockfordBase32(secret)}`;
       setSecretInviteLink(fullSecretLink);
 
@@ -497,7 +499,7 @@ export default function OnboardingPage() {
       const formattedInvite = encodeInvite(newCode, newSecret);
       setFullInviteString(formattedInvite);
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://www.pairfect.site";
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
       const fullSecretLink = `${origin}/onboarding?code=${newCode}#s=${encodeCrockfordBase32(newSecret)}`;
       setSecretInviteLink(fullSecretLink);
 
@@ -770,19 +772,26 @@ export default function OnboardingPage() {
     window.history.replaceState(window.history.state, "", "/onboarding");
   };
 
-  const handleCancelPendingPair = async () => {
+  const executeCancelPendingPair = async () => {
     if (pair && pair.status === "pending" && pair.user_a_id === user?.id) {
       setLoading(true);
       try {
         clearStoredInviteSecret(pair.id);
-        await supabase.from("pairs").delete().eq("id", pair.id);
+        const { error: delErr } = await supabase.from("pairs").delete().eq("id", pair.id);
+        if (delErr) throw delErr;
         await refreshSession(false);
       } catch (e) {
         console.warn("Cancel pending pair error:", e);
+        setError("Could not cancel the pending invite right now.");
+        setLoading(false);
+        return;
       } finally {
         setLoading(false);
       }
     }
+    setConfirmCancelOpen(false);
+    setRecoveryPhrase("");
+    setPhraseVerified(false);
     setWelcome(false);
     setInviteLinkCode(null);
     window.history.replaceState(window.history.state, "", "/onboarding");
@@ -790,14 +799,26 @@ export default function OnboardingPage() {
     setCurrentStep(2);
   };
 
-  if (!inviteRead || (authLoading && !user)) {
-    return <div className="min-h-screen grid place-items-center bg-[#FFF9F6]" role="status">Opening your invitation…</div>;
+  const handleCancelPendingPair = async () => {
+    if (pair && pair.status === "pending" && pair.user_a_id === user?.id) {
+      setConfirmCancelOpen(true);
+      return;
+    }
+    void executeCancelPendingPair();
+  };
+
+  if (!inviteRead || authLoading || (Boolean(user) && pairingStatus === "loading")) {
+    return (
+      <div className="min-h-dvh grid place-items-center bg-[#FFF9F6] text-sm font-sans text-[#6B4E5D]" role="status">
+        {inviteLinkCode ? "Opening your invitation…" : "Preparing your space…"}
+      </div>
+    );
   }
 
   if (inviteLinkCode && (!user || (pair?.status === "active" && pair.invite_code !== inviteLinkCode))) {
     const destination = partnerInvitePath(inviteLinkCode);
     return (
-      <main className={`${connection.page} min-h-screen grid place-items-center px-4 py-8`}>
+      <main id="main-content" tabIndex={-1} className={`${connection.page} min-h-dvh grid place-items-center px-4 py-8`}>
         <section className="w-full max-w-md text-center">
           <div className="mb-7"><PairfectWordmark /></div>
           <div className={connection.card}>
@@ -834,7 +855,7 @@ export default function OnboardingPage() {
   const formattedCode = inviteCode ? inviteCode.split("").join(" ") : "· · · · · ·";
 
   return (
-    <div className={`${connection.page} min-h-screen flex flex-col justify-between py-6 px-4 selection:bg-rose-100 selection:text-rose-900`}>
+    <div className={`${connection.page} min-h-dvh flex flex-col justify-between py-6 px-4 selection:bg-rose-100 selection:text-rose-900`}>
       {/* Top Navigation & Step Indicator */}
       <header className="w-full max-w-xl mx-auto flex items-center justify-between pb-6">
         <PairfectWordmark />
@@ -855,17 +876,28 @@ export default function OnboardingPage() {
           ))}
         </div>}
 
-        <button
-          onClick={signOut}
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#735761] hover:text-[#8E2945] px-3 rounded-lg hover:bg-[#F9ECEE] transition-colors cursor-pointer"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Exit</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          {pair?.status === "pending" && (
+            <Link
+              href="/profile"
+              className="hidden sm:inline-flex min-h-11 items-center text-xs font-medium text-[#735761] hover:text-[#8E2945] px-3 rounded-lg hover:bg-[#F9ECEE] transition-colors"
+            >
+              Profile
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={signOut}
+            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#735761] hover:text-[#8E2945] px-3 rounded-lg hover:bg-[#F9ECEE] transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Form Container */}
-      <main className="w-full max-w-md mx-auto my-auto py-4">
+      <main id="main-content" tabIndex={-1} className="w-full max-w-md mx-auto my-auto py-4">
         {error && (
           <div role="alert" className="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium leading-relaxed">
             {error}
@@ -927,9 +959,9 @@ export default function OnboardingPage() {
         {currentStep === 2 && (
           <div className={connection.card}>
             <div className="mb-6">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full inline-block mb-2">
+              <p className="text-xs font-sans font-semibold text-[#E8527D] mb-1.5">
                 Step 2 of 4
-              </span>
+              </p>
               <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
                 Connect with your partner
               </h2>
@@ -949,7 +981,6 @@ export default function OnboardingPage() {
                   <div className="space-y-1">
                     <div className="inline-flex items-center gap-1.5 text-stone-900 font-heading font-bold text-base">
                       <span>Create our space</span>
-                      <Sparkles className="w-4 h-4 text-rose-500 fill-rose-500/20" />
                     </div>
                     <p className="text-xs text-stone-600 leading-relaxed">
                       Generate a private room code and magic invite link to send to your partner.
@@ -1025,11 +1056,10 @@ export default function OnboardingPage() {
         {/* STEP 3A: Save Recovery Phrase Gate (if not yet confirmed) */}
         {currentStep === 3 && mode === "create" && !phraseVerified && recoveryPhrase && (
           <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative text-center">
-            {/* Step badge */}
-            <div className="mb-4 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-mono font-bold uppercase tracking-wider">
+            <p className="mb-3 inline-flex items-center gap-1.5 text-xs font-sans font-semibold text-amber-800">
               <Key className="w-3.5 h-3.5 text-amber-600" />
-              <span>STEP 1 OF 2: SAVE YOUR RECOVERY PHRASE</span>
-            </div>
+              <span>Step 1 of 2 · Save your recovery phrase</span>
+            </p>
 
             <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
               Keep your couple vault safe
@@ -1047,7 +1077,7 @@ export default function OnboardingPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(recoveryPhrase);
+                    void navigator.clipboard.writeText(recoveryPhrase).catch(() => {});
                     setCopiedPhrase(true);
                     setTimeout(() => setCopiedPhrase(false), 2000);
                   }}
@@ -1254,9 +1284,9 @@ export default function OnboardingPage() {
         {currentStep === 3 && mode === "restore" && (
           <div className={connection.card}>
             <div className="mb-6">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full inline-block mb-2">
-                Step 3 of 4: Restore Space
-              </span>
+              <p className="text-xs font-sans font-semibold text-amber-800 mb-1.5">
+                Step 3 of 4 · Restore space
+              </p>
               <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
                 Restore your couple vault
               </h2>
@@ -1362,6 +1392,18 @@ export default function OnboardingPage() {
           </div>
         )}
       </main>
+
+      <ConfirmDialog
+        open={confirmCancelOpen}
+        title="Cancel this invite?"
+        description="The invite link you created will stop working immediately. You can create a fresh one anytime."
+        confirmLabel="Cancel invite"
+        cancelLabel="Keep invite"
+        destructive
+        busy={loading}
+        onConfirm={executeCancelPendingPair}
+        onCancel={() => setConfirmCancelOpen(false)}
+      />
 
       {/* Footer */}
       <footer className="w-full max-w-xl mx-auto text-center pt-4 text-[11px] font-mono text-stone-400">

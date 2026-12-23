@@ -1,84 +1,97 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isValidUuid, resolveRequestUser } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-async function resolveAuthUser(req: Request) {
-  const authHeader = req.headers.get("Authorization");
-  if (authHeader?.startsWith("Bearer ")) {
-    const token = authHeader.replace("Bearer ", "").trim();
-    if (token) {
-      try {
-        const admin = createAdminClient();
-        const { data: { user }, error } = await admin.auth.getUser(token);
-        if (!error && user) return user;
-      } catch (e) {
-        console.warn("[Vault Envelope API] Bearer token auth error:", e);
-      }
-    }
-  }
+const MAX_TRANSPORT_BYTES = 1024;
+const MAX_RECOVERY_BYTES = 4096;
+const noStoreHeaders = { "Cache-Control": "no-store, no-cache, must-revalidate" };
 
-  try {
-    const sessionSupabase = await createClient();
-    const { data: { user } } = await sessionSupabase.auth.getUser();
-    return user || null;
-  } catch {
-    return null;
-  }
-}
+const isValidB64Url = (s: unknown): s is string =>
+  typeof s === "string" && s.length > 0 && /^[A-Za-z0-9_-]+$/.test(s);
 
 export async function POST(req: Request) {
   try {
-    const user = await resolveAuthUser(req);
-
+    const user = await resolveRequestUser(req);
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized." }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { pairId, envelope, type } = body;
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ success: false, error: "Invalid request payload." }, { status: 400 });
+    }
 
-    if (!pairId || !envelope) {
-      return NextResponse.json({ success: false, error: "Missing pairId or envelope payload." }, { status: 400 });
+    const { pairId, envelope, type } = body as Record<string, unknown>;
+
+    if (!isValidUuid(pairId) || !envelope) {
+      return NextResponse.json(
+        { success: false, error: "Valid pairId and envelope payload are required." },
+        { status: 400 }
+      );
     }
 
     const adminSupabase = createAdminClient();
 
-    // Verify user is member of this pair
     const { data: pair, error: pairErr } = await adminSupabase
       .from("pairs")
       .select("id, user_a_id, user_b_id, status")
       .eq("id", pairId)
-      .single();
+      .maybeSingle();
 
     if (pairErr || !pair) {
       return NextResponse.json({ success: false, error: "Pair not found." }, { status: 404 });
     }
 
     if (pair.user_a_id !== user.id && pair.user_b_id !== user.id) {
-      return NextResponse.json({ success: false, error: "Forbidden. Not a member of this pair." }, { status: 403 });
+      return NextResponse.json(
+        { success: false, error: "Forbidden. Not a member of this pair." },
+        { status: 403 }
+      );
     }
 
-    let envelopeObj: any = null;
+    let envelopeObj: Record<string, unknown> | null = null;
     try {
-      envelopeObj = typeof envelope === "string" ? JSON.parse(envelope) : envelope;
-    } catch {}
+      const parsed = typeof envelope === "string" ? JSON.parse(envelope) : envelope;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        envelopeObj = parsed as Record<string, unknown>;
+      }
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Envelope must be valid JSON." },
+        { status: 400 }
+      );
+    }
+
+    if (!envelopeObj) {
+      return NextResponse.json(
+        { success: false, error: "Envelope must be a JSON object." },
+        { status: 400 }
+      );
+    }
 
     const isRecovery =
       type === "recovery" ||
-      envelopeObj?.type === "bip39_recovery_envelope" ||
-      envelopeObj?.v === 2;
+      envelopeObj.type === "bip39_recovery_envelope" ||
+      envelopeObj.v === 2;
 
-    const envelopeBuffer = Buffer.from(typeof envelope === "string" ? envelope : JSON.stringify(envelope));
+    const serialized = typeof envelope === "string" ? envelope : JSON.stringify(envelope);
+    const envelopeBuffer = Buffer.from(serialized, "utf8");
 
-    // Validate transport envelope requirements
-    if (!isRecovery) {
-      if (envelopeBuffer.byteLength > 1024) {
+    if (isRecovery) {
+      if (envelopeBuffer.byteLength > MAX_RECOVERY_BYTES) {
+        return NextResponse.json(
+          { success: false, error: "Recovery envelope exceeds 4 KB size limit." },
+          { status: 413 }
+        );
+      }
+    } else {
+      if (envelopeBuffer.byteLength > MAX_TRANSPORT_BYTES) {
         return NextResponse.json(
           { success: false, error: "Transport envelope exceeds 1 KB size limit." },
-          { status: 400 }
+          { status: 413 }
         );
       }
 
@@ -86,15 +99,14 @@ export async function POST(req: Request) {
         ? parseInt(process.env.LEGACY_TRANSPORT_UNTIL, 10)
         : Date.parse("2026-11-20T00:00:00Z");
 
-      const isValidB64Url = (s: any) => typeof s === "string" && s.length > 0 && /^[A-Za-z0-9_-]+$/.test(s);
-
-      if (envelopeObj?.v === 3) {
+      if (envelopeObj.v === 3) {
+        const kdf = envelopeObj.kdf as Record<string, unknown> | undefined;
         if (
           envelopeObj.type !== "transport" ||
           envelopeObj.alg !== "AES-256-GCM" ||
-          !envelopeObj.kdf ||
-          envelopeObj.kdf.name !== "HKDF-SHA-256" ||
-          !isValidB64Url(envelopeObj.kdf.salt) ||
+          !kdf ||
+          kdf.name !== "HKDF-SHA-256" ||
+          !isValidB64Url(kdf.salt) ||
           !isValidB64Url(envelopeObj.iv) ||
           !isValidB64Url(envelopeObj.ct)
         ) {
@@ -103,10 +115,13 @@ export async function POST(req: Request) {
             { status: 400 }
           );
         }
-      } else if (envelopeObj?.v === 1 || !envelopeObj?.v) {
+      } else if (envelopeObj.v === 1 || !envelopeObj.v) {
         if (Date.now() >= LEGACY_TRANSPORT_UNTIL) {
           return NextResponse.json(
-            { success: false, error: "Legacy v1 transport envelopes are deprecated and no longer accepted." },
+            {
+              success: false,
+              error: "Legacy v1 transport envelopes are deprecated and no longer accepted.",
+            },
             { status: 400 }
           );
         }
@@ -130,29 +145,25 @@ export async function POST(req: Request) {
 
     if (uploadErr) {
       console.error("[Vault Envelope API] Upload error:", uploadErr);
-      return NextResponse.json({ success: false, error: "Failed to persist vault envelope." }, { status: 500 });
+      return NextResponse.json(
+        { success: false, error: "Failed to persist vault envelope." },
+        { status: 500 }
+      );
     }
 
+    // Only prune legacy vault-envelope.json on recovery upload; leave transport-envelope.json
+    // for ack-join / cron so Partner B cannot race and miss it right after joining.
     if (isRecovery) {
-      // Clean up legacy pre-v46 envelope once a 128-bit recovery envelope is established.
-      // For active pairs where both partners already joined, transport envelope is also safely removed.
-      // For pending pairs, transport envelope must remain until partner B joins and acknowledges.
-      const filesToRemove = [`${pairId}/vault-envelope.json`];
-      if (pair.status === "active") {
-        filesToRemove.push(`${pairId}/transport-envelope.json`);
-      }
-      await adminSupabase.storage
-        .from("memories")
-        .remove(filesToRemove);
+      await adminSupabase.storage.from("memories").remove([`${pairId}/vault-envelope.json`]);
     }
 
     return NextResponse.json(
       { success: true, type: isRecovery ? "recovery" : "transport" },
-      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+      { headers: noStoreHeaders }
     );
-  } catch (err: any) {
-    console.error("[Vault Envelope API] Error:", err);
-    return NextResponse.json({ success: false, error: err.message || "Server error." }, { status: 500 });
+  } catch (err) {
+    console.error("[Vault Envelope API] POST error:", err);
+    return NextResponse.json({ success: false, error: "Server error." }, { status: 500 });
   }
 }
 
@@ -160,26 +171,24 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const pairId = searchParams.get("pairId");
-    const requestedType = searchParams.get("type"); // "recovery" | "transport" | null
+    const requestedType = searchParams.get("type");
 
-    if (!pairId) {
-      return NextResponse.json({ success: false, error: "Missing pairId." }, { status: 400 });
+    if (!isValidUuid(pairId)) {
+      return NextResponse.json({ success: false, error: "Valid pairId is required." }, { status: 400 });
     }
 
-    const user = await resolveAuthUser(req);
-
+    const user = await resolveRequestUser(req);
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized." }, { status: 401 });
     }
 
     const adminSupabase = createAdminClient();
 
-    // Verify membership
     const { data: pair, error: pairErr } = await adminSupabase
       .from("pairs")
       .select("id, user_a_id, user_b_id")
       .eq("id", pairId)
-      .single();
+      .maybeSingle();
 
     if (pairErr || !pair) {
       return NextResponse.json({ success: false, error: "Pair not found." }, { status: 404 });
@@ -189,32 +198,25 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
     }
 
-    let storagePath = `${pairId}/recovery-envelope.json`;
-    if (requestedType === "transport") {
-      storagePath = `${pairId}/transport-envelope.json`;
-    }
+    const bucket = adminSupabase.storage.from("memories");
+    const storagePath =
+      requestedType === "transport"
+        ? `${pairId}/transport-envelope.json`
+        : `${pairId}/recovery-envelope.json`;
 
-    let downloadResult = await (adminSupabase.storage
-      .from("memories") as any)
-      .download(storagePath, { cacheNonce: Date.now() }, { cache: "no-store" });
+    let downloadResult = await bucket.download(storagePath);
 
-    // Fallbacks if not found at specific path
     if (downloadResult.error || !downloadResult.data) {
       if (!requestedType || requestedType === "recovery") {
-        const fallbackPaths = [`${pairId}/transport-envelope.json`, `${pairId}/vault-envelope.json`];
-        for (const p of fallbackPaths) {
-          const fb = await (adminSupabase.storage
-            .from("memories") as any)
-            .download(p, { cacheNonce: Date.now() }, { cache: "no-store" });
+        for (const p of [`${pairId}/transport-envelope.json`, `${pairId}/vault-envelope.json`]) {
+          const fb = await bucket.download(p);
           if (fb.data && !fb.error) {
             downloadResult = fb;
             break;
           }
         }
       } else if (requestedType === "transport") {
-        const fb = await (adminSupabase.storage
-          .from("memories") as any)
-          .download(`${pairId}/vault-envelope.json`, { cacheNonce: Date.now() }, { cache: "no-store" });
+        const fb = await bucket.download(`${pairId}/vault-envelope.json`);
         if (fb.data && !fb.error) {
           downloadResult = fb;
         }
@@ -222,20 +224,17 @@ export async function GET(req: Request) {
     }
 
     if (downloadResult.error || !downloadResult.data) {
-      return NextResponse.json(
-        { success: true, envelope: null },
-        { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
-      );
+      return NextResponse.json({ success: true, envelope: null }, { headers: noStoreHeaders });
     }
 
     const envelopeText = await downloadResult.data.text();
     return NextResponse.json(
       { success: true, envelope: envelopeText },
-      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+      { headers: noStoreHeaders }
     );
-  } catch (err: any) {
+  } catch (err) {
     console.error("[Vault Envelope API] GET error:", err);
-    return NextResponse.json({ success: false, error: err.message || "Server error." }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Server error." }, { status: 500 });
   }
 }
 
@@ -243,26 +242,24 @@ export async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const pairId = searchParams.get("pairId");
-    const requestedType = searchParams.get("type"); // "recovery" | "transport" | "all"
+    const requestedType = searchParams.get("type");
 
-    if (!pairId) {
-      return NextResponse.json({ success: false, error: "Missing pairId." }, { status: 400 });
+    if (!isValidUuid(pairId)) {
+      return NextResponse.json({ success: false, error: "Valid pairId is required." }, { status: 400 });
     }
 
-    const user = await resolveAuthUser(req);
-
+    const user = await resolveRequestUser(req);
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized." }, { status: 401 });
     }
 
     const adminSupabase = createAdminClient();
 
-    // Verify membership
     const { data: pair, error: pairErr } = await adminSupabase
       .from("pairs")
       .select("id, user_a_id, user_b_id")
       .eq("id", pairId)
-      .single();
+      .maybeSingle();
 
     if (pairErr || !pair) {
       return NextResponse.json({ success: false, error: "Pair not found." }, { status: 404 });
@@ -272,17 +269,14 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
     }
 
-    let pathsToRemove: string[] = [];
-    if (requestedType === "transport") {
-      pathsToRemove = [`${pairId}/transport-envelope.json`];
-    } else {
-      // Purge all envelope types (recovery, legacy, and transport) to leave zero envelope artifacts on server
-      pathsToRemove = [
-        `${pairId}/recovery-envelope.json`,
-        `${pairId}/vault-envelope.json`,
-        `${pairId}/transport-envelope.json`,
-      ];
-    }
+    const pathsToRemove =
+      requestedType === "transport"
+        ? [`${pairId}/transport-envelope.json`]
+        : [
+            `${pairId}/recovery-envelope.json`,
+            `${pairId}/vault-envelope.json`,
+            `${pairId}/transport-envelope.json`,
+          ];
 
     const { data: removeData, error: removeErr } = await adminSupabase.storage
       .from("memories")
@@ -290,7 +284,7 @@ export async function DELETE(req: Request) {
 
     if (removeErr) {
       console.error("[Vault Envelope API] Storage delete error:", removeErr);
-      return NextResponse.json({ success: false, error: removeErr.message }, { status: 500 });
+      return NextResponse.json({ success: false, error: "Failed to purge vault envelope." }, { status: 500 });
     }
 
     return NextResponse.json({
@@ -298,8 +292,8 @@ export async function DELETE(req: Request) {
       message: "Vault envelope purged from server storage. Device-only mode active.",
       deleted: removeData,
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error("[Vault Envelope API] DELETE error:", err);
-    return NextResponse.json({ success: false, error: err.message || "Server error." }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Server error." }, { status: 500 });
   }
 }

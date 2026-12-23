@@ -13,7 +13,6 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Resolve the user's active pair
     const { data: pair, error: pairErr } = await supabase
       .from("pairs")
       .select("id")
@@ -29,34 +28,21 @@ export async function GET() {
       return NextResponse.json({ memories: [] });
     }
 
-    // Call the RPC function - today's date is the default in the SQL function
-    const { data: memories, error: rpcErr } = await supabase.rpc(
-      "get_on_this_day",
-      {
-        p_pair_id: pair.id,
-      }
-    );
+    const { data: memories, error: rpcErr } = await supabase.rpc("get_on_this_day", {
+      p_pair_id: pair.id,
+    });
 
     if (rpcErr) {
       console.error("on-this-day RPC error:", rpcErr);
-      // Don't crash the dashboard - return empty gracefully
       return NextResponse.json({ memories: [] });
     }
 
     return NextResponse.json(
       { memories: memories || [] },
-      {
-        headers: {
-          // Cache for 1 hour - data only changes once per day
-          "Cache-Control": "private, max-age=3600",
-        },
-      }
+      { headers: { "Cache-Control": "private, max-age=3600" } }
     );
-  } catch (err: any) {
+  } catch (err) {
     console.error("GET on-this-day error:", err);
-    return NextResponse.json(
-      { error: err.message || "Failed to load memories" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to load memories" }, { status: 500 });
   }
 }

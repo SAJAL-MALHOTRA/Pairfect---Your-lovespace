@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { PARTNER_INVITE_GUARD_SCRIPT } from "@/lib/partner-invite";
 import { Plus_Jakarta_Sans, Silkscreen } from "next/font/google";
@@ -8,8 +8,20 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { NotificationProvider } from "@/components/providers/notification-provider";
 import AmbientHearts from "@/components/ambient-hearts";
 import { DevAgentation } from "@/components/dev-agentation";
+import { PairfectToaster } from "@/components/ui/toast";
+import { CommandPalette } from "@/components/command-palette";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
+
+const SIDEBAR_PREF_HYDRATE_SCRIPT = `try{if(localStorage.getItem("pairfect_nav_collapsed")==="true"){document.documentElement.dataset.sidebarCollapsed="true";}}catch(e){}`;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FFF4F7",
+  interactiveWidget: "resizes-content",
+};
 
 const roobertFallback = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -26,17 +38,49 @@ const silkscreen = Silkscreen({
 });
 
 export const metadata: Metadata = {
-  title: "Pairfect - Private Relationship Sanctuary",
-  description: "A private digital sanctuary & living archive for two.",
+  metadataBase: new URL("https://pairfect.site"),
+  title: {
+    default: "Pairfect — Private Relationship Sanctuary for Two",
+    template: "%s | Pairfect",
+  },
+  description:
+    "A private digital sanctuary & living keepsake archive for couples — handwritten love letters, gratitude jars, Side A/B mixtapes, bouquets, voice whispers, and shared rituals.",
+  applicationName: "Pairfect",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Pairfect",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Pairfect",
+    url: "https://pairfect.site",
+    title: "Pairfect — Private Relationship Sanctuary for Two",
+    description:
+      "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
+    images: [
+      {
+        url: "/ghibli-hero.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Pairfect — Private Relationship Sanctuary for Two",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pairfect — Private Relationship Sanctuary for Two",
+    description:
+      "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
+    images: ["/ghibli-hero.jpg"],
+  },
   icons: {
     icon: [
       { url: "/logo-mark.svg", type: "image/svg+xml" },
       { url: "/favicon.png", type: "image/png" },
     ],
     shortcut: ["/logo-mark.svg"],
-    apple: [
-      { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
-    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -49,6 +93,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="light"
+      suppressHydrationWarning
       style={{ colorScheme: "light" }}
       className={`${roobertFallback.variable} ${silkscreen.variable} h-full antialiased`}
     >
@@ -57,13 +102,26 @@ export default function RootLayout({
         <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/roobert" />
       </head>
       <body className="min-h-full flex flex-col font-sans bg-[var(--bg)] text-[var(--text)]">
-        <Script id="partner-invite-fragment" strategy="beforeInteractive">{PARTNER_INVITE_GUARD_SCRIPT}</Script>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#E8527D] focus:text-white focus:text-xs focus:font-heading focus:font-bold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
+        <Script id="partner-invite-fragment" strategy="beforeInteractive">
+          {PARTNER_INVITE_GUARD_SCRIPT}
+        </Script>
+        <Script id="sidebar-pref-hydrate" strategy="beforeInteractive">
+          {SIDEBAR_PREF_HYDRATE_SCRIPT}
+        </Script>
         <ThemeProvider>
           <AmbientHearts />
           <AuthProvider>
             <PartnerPresenceProvider>
               <NotificationProvider>
                 {children}
+                <CommandPalette />
+                <PairfectToaster />
                 <DevAgentation />
               </NotificationProvider>
             </PartnerPresenceProvider>

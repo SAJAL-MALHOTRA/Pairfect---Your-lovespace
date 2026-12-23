@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: 'What is a Gratitude Jar? | Pairfect Glossary',
     metaDescription: 'Learn what a gratitude jar is and how couples use it to foster appreciation, positivity, and connection in their relationship.',
-    canonicalUrl: 'https://www.pairfect.site/glossary/gratitude-jar',
+    canonicalUrl: 'https://pairfect.site/glossary/gratitude-jar',
     primaryKeyword: 'what is a gratitude jar',
     secondaryKeywords: ['digital gratitude jar', 'couples gratitude', 'gratitude practice for relationships'],
     searchIntent: 'informational',

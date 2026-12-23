@@ -1,31 +1,64 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRandomPrompt } from "@/lib/booth/types";
+import { resolveRequestUser } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
 
-function generateBoothCode(length = 4): string {
-  const charset = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 chars without 0/O/1/I
-  let code = "";
-  const randomValues = new Uint8Array(length);
-  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-    crypto.getRandomValues(randomValues);
-  } else {
-    for (let i = 0; i < length; i++) {
-      randomValues[i] = Math.floor(Math.random() * 256);
+// Rate limit 4-char booth code lookups & joins to prevent brute-force guessing
+const joinRateMap = new Map<string, number[]>();
+const JOIN_WINDOW_MS = 60 * 1000;
+const MAX_JOIN_ATTEMPTS = 12;
+
+function isJoinRateLimited(key: string): boolean {
+  const now = Date.now();
+  const attempts = (joinRateMap.get(key) || []).filter(
+    (t) => now - t < JOIN_WINDOW_MS
+  );
+  if (attempts.length >= MAX_JOIN_ATTEMPTS) {
+    joinRateMap.set(key, attempts);
+    return true;
+  }
+  attempts.push(now);
+  joinRateMap.set(key, attempts);
+  if (joinRateMap.size > 3000) {
+    for (const [k, times] of joinRateMap.entries()) {
+      const valid = times.filter((t) => now - t < JOIN_WINDOW_MS);
+      if (valid.length === 0) joinRateMap.delete(k);
+      else joinRateMap.set(k, valid);
     }
   }
+  return false;
+}
 
+function generateBoothCode(length = 4): string {
+  const charset = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  let code = "";
+  const randomValues = new Uint8Array(length);
+  crypto.getRandomValues(randomValues);
   for (let i = 0; i < length; i++) {
     code += charset[randomValues[i] % charset.length];
   }
   return code;
 }
 
+async function isMemberOfPair(
+  admin: ReturnType<typeof createAdminClient>,
+  pairId: string,
+  userId: string
+): Promise<boolean> {
+  const { data } = await admin
+    .from("pairs")
+    .select("id")
+    .eq("id", pairId)
+    .or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`)
+    .maybeSingle();
+  return Boolean(data);
+}
+
 export async function GET(req: Request) {
   try {
-    const user = await resolveUser(req);
+    const user = await resolveRequestUser(req);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
     }
@@ -36,6 +69,13 @@ export async function GET(req: Request) {
 
     if (!code && !sessionId) {
       return NextResponse.json({ error: "Provide code or id parameter" }, { status: 400 });
+    }
+
+    if (code && isJoinRateLimited(`get:${user.id}`)) {
+      return NextResponse.json(
+        { error: "Too many booth lookups. Please wait a moment." },
+        { status: 429 }
+      );
     }
 
     const admin = createAdminClient();
@@ -51,7 +91,7 @@ export async function GET(req: Request) {
 
     if (error) {
       console.error("[Booth API] Fetch error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Failed to fetch session" }, { status: 500 });
     }
 
     if (!session) {
@@ -59,11 +99,16 @@ export async function GET(req: Request) {
     }
 
     const isParticipant =
-      session.host_user_id === user.id ||
-      session.guest_user_id === user.id;
+      session.host_user_id === user.id || session.guest_user_id === user.id;
 
-    // Allow lookup of waiting codes for joining
-    const isJoining = Boolean(code && session.guest_user_id === null && session.status === "WAITING");
+    let isJoining = Boolean(
+      code && session.guest_user_id === null && session.status === "WAITING"
+    );
+
+    // If the booth belongs to an active pair, only the partner may join via code
+    if (!isParticipant && isJoining && session.pair_id) {
+      isJoining = await isMemberOfPair(admin, session.pair_id, user.id);
+    }
 
     if (!isParticipant && !isJoining) {
       return NextResponse.json(
@@ -72,7 +117,6 @@ export async function GET(req: Request) {
       );
     }
 
-    // If joining by code, return safe minimal preview without private photos
     if (!isParticipant && isJoining) {
       return NextResponse.json({
         session: {
@@ -88,33 +132,29 @@ export async function GET(req: Request) {
       });
     }
 
-    // Also fetch any shots taken for this session
     const { data: shots } = await admin
       .from("photo_booth_shots")
       .select("*")
       .eq("session_id", session.id)
       .order("shot_number", { ascending: true });
 
-    // Re-sign any storage URLs that may be expired or broken (private bucket)
     const refreshedShots = await Promise.all(
-      (shots || []).map(async (shot: any) => {
+      (shots || []).map(async (shot: { image_url?: string; [k: string]: unknown }) => {
         const url = shot.image_url || "";
-        // Only re-sign Supabase storage URLs (not base64 data URLs)
         if (url.includes("/storage/v1/") && url.includes("/memories/")) {
           try {
-            // Extract the storage path after "/memories/"
             const pathMatch = url.match(/\/memories\/(.+?)(\?|$)/);
             if (pathMatch?.[1]) {
               const storagePath = decodeURIComponent(pathMatch[1]);
               const { data: signedData, error: signErr } = await admin.storage
                 .from("memories")
-                .createSignedUrl(storagePath, 60 * 60 * 24 * 7); // 7 days
+                .createSignedUrl(storagePath, 60 * 60 * 24 * 7);
               if (!signErr && signedData?.signedUrl) {
                 return { ...shot, image_url: signedData.signedUrl };
               }
             }
           } catch {
-            // Fall through to return original
+            // Fall through to original
           }
         }
         return shot;
@@ -122,35 +162,15 @@ export async function GET(req: Request) {
     );
 
     return NextResponse.json({ session, shots: refreshedShots });
-  } catch (err: any) {
+  } catch (err) {
     console.error("[Booth API] GET error:", err);
-    return NextResponse.json({ error: err.message || "Failed to fetch session" }, { status: 500 });
-  }
-}
-
-async function resolveUser(req: Request) {
-  const authHeader = req.headers.get("Authorization");
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const token = authHeader.replace("Bearer ", "").trim();
-    if (token) {
-      const admin = createAdminClient();
-      const { data: { user }, error } = await admin.auth.getUser(token);
-      if (!error && user) return user;
-    }
-  }
-
-  try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    return user || null;
-  } catch {
-    return null;
+    return NextResponse.json({ error: "Failed to fetch session" }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
   try {
-    const user = await resolveUser(req);
+    const user = await resolveRequestUser(req);
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
@@ -160,16 +180,19 @@ export async function POST(req: Request) {
     const action = body.action || "create";
     const admin = createAdminClient();
 
-    // ──────────────────────────────────────────
-    // ACTION: JOIN SESSION
-    // ──────────────────────────────────────────
     if (action === "join") {
-      const inputCode = body.code?.toString().trim().toUpperCase();
-      if (!inputCode) {
-        return NextResponse.json({ error: "Please provide a booth code." }, { status: 400 });
+      if (isJoinRateLimited(`join:${user.id}`)) {
+        return NextResponse.json(
+          { error: "Too many join attempts. Please wait a minute." },
+          { status: 429 }
+        );
       }
 
-      // Fetch pending session
+      const inputCode = body.code?.toString().trim().toUpperCase();
+      if (!inputCode || !/^[A-Z0-9]{4,8}$/.test(inputCode)) {
+        return NextResponse.json({ error: "Please provide a valid booth code." }, { status: 400 });
+      }
+
       const { data: targetSession, error: fetchErr } = await admin
         .from("photo_booth_sessions")
         .select("*")
@@ -184,7 +207,6 @@ export async function POST(req: Request) {
         );
       }
 
-      // If user is host returning to their own booth
       if (targetSession.host_user_id === user.id) {
         return NextResponse.json({
           session: targetSession,
@@ -193,19 +215,33 @@ export async function POST(req: Request) {
         });
       }
 
-      // If session is already full with another guest
-      if (
-        targetSession.guest_user_id &&
-        targetSession.guest_user_id !== user.id &&
-        targetSession.status !== "WAITING"
-      ) {
+      if (targetSession.guest_user_id === user.id) {
+        return NextResponse.json({
+          session: targetSession,
+          isHost: false,
+          message: "Rejoined booth session!",
+        });
+      }
+
+      // If this booth was opened inside an active pair, restrict joining to the partner
+      if (targetSession.pair_id) {
+        const allowed = await isMemberOfPair(admin, targetSession.pair_id, user.id);
+        if (!allowed) {
+          return NextResponse.json(
+            { error: "This photo booth is private to another couple." },
+            { status: 403 }
+          );
+        }
+      }
+
+      if (targetSession.guest_user_id) {
         return NextResponse.json(
           { error: "This booth session is already full." },
           { status: 409 }
         );
       }
 
-      // Join as guest and advance to PARTNER_JOINED
+      // Atomic guest claim to prevent race conditions
       const { data: updatedSession, error: updateErr } = await admin
         .from("photo_booth_sessions")
         .update({
@@ -213,12 +249,20 @@ export async function POST(req: Request) {
           status: targetSession.status === "WAITING" ? "PARTNER_JOINED" : targetSession.status,
         })
         .eq("id", targetSession.id)
+        .is("guest_user_id", null)
         .select("*")
-        .single();
+        .maybeSingle();
 
       if (updateErr) {
         console.error("[Booth API] Join update error:", updateErr);
         return NextResponse.json({ error: "Failed to join session." }, { status: 500 });
+      }
+
+      if (!updatedSession) {
+        return NextResponse.json(
+          { error: "This booth session is already full." },
+          { status: 409 }
+        );
       }
 
       return NextResponse.json({
@@ -228,13 +272,28 @@ export async function POST(req: Request) {
       });
     }
 
-    // ──────────────────────────────────────────
-    // ACTION: CREATE SESSION (With Retry on Collision)
-    // ──────────────────────────────────────────
     if (action === "create") {
-      const { layoutStyle = "strip_4", perspective = "SIDE_BY_SIDE", totalShots = 4, customPrompt } = body;
+      if (isJoinRateLimited(`create:${user.id}`)) {
+        return NextResponse.json(
+          { error: "Too many booths created. Please wait a minute." },
+          { status: 429 }
+        );
+      }
 
-      // Find user's active pair if available
+      const {
+        layoutStyle = "strip_4",
+        perspective = "SIDE_BY_SIDE",
+        totalShots = 4,
+        customPrompt,
+      } = body;
+
+      const ALLOWED_LAYOUTS = new Set(["strip_4", "filmStrip", "grid_2x2", "polaroid", "strip_3", "strip_6"]);
+      const ALLOWED_PERSPECTIVES = new Set(["SIDE_BY_SIDE", "STACKED", "PIP", "SOLO"]);
+      const safeLayout = typeof layoutStyle === "string" && ALLOWED_LAYOUTS.has(layoutStyle) ? layoutStyle : "strip_4";
+      const safePerspective = typeof perspective === "string" && ALLOWED_PERSPECTIVES.has(perspective) ? perspective : "SIDE_BY_SIDE";
+      const parsedShots = Math.round(Number(totalShots) || 4);
+      const safeShots = Math.min(8, Math.max(1, Number.isFinite(parsedShots) ? parsedShots : 4));
+
       const { data: pairData } = await admin
         .from("pairs")
         .select("id")
@@ -243,13 +302,15 @@ export async function POST(req: Request) {
         .maybeSingle();
 
       const pairId = pairData?.id || null;
-      const initialPrompt = customPrompt?.trim() || getRandomPrompt();
+      const initialPrompt =
+        typeof customPrompt === "string" && customPrompt.trim()
+          ? customPrompt.trim().slice(0, 160)
+          : getRandomPrompt();
 
       let createdSession = null;
-      let lastInsertError: any = null;
+      let lastInsertError: unknown = null;
       const maxRetries = 5;
 
-      // Retry loop to handle any unique code collision
       for (let attempt = 0; attempt < maxRetries; attempt++) {
         const candidateCode = generateBoothCode(4);
 
@@ -261,10 +322,10 @@ export async function POST(req: Request) {
             booth_code: candidateCode,
             status: "WAITING",
             current_shot: 0,
-            total_shots: Number(totalShots) || 4,
+            total_shots: safeShots,
             current_prompt: initialPrompt,
-            layout_style: layoutStyle,
-            perspective: perspective,
+            layout_style: safeLayout,
+            perspective: safePerspective,
           })
           .select("*")
           .single();
@@ -274,9 +335,7 @@ export async function POST(req: Request) {
           break;
         }
 
-        // If duplicate code constraint hit, loop will generate a fresh code
         lastInsertError = insertErr;
-        console.warn(`[Booth API] Code collision on '${candidateCode}', retrying (${attempt + 1}/${maxRetries})...`);
       }
 
       if (!createdSession) {
@@ -294,9 +353,9 @@ export async function POST(req: Request) {
       });
     }
 
-    return NextResponse.json({ error: `Unknown action '${action}'` }, { status: 400 });
-  } catch (err: any) {
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  } catch (err) {
     console.error("[Booth API] POST error:", err);
-    return NextResponse.json({ error: err.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

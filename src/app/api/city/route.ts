@@ -2,10 +2,22 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { findCity } from "@/lib/city-catalog";
 
+function isValidTimeZone(tz: string): boolean {
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   try {
     const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
 
     if (authErr || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -15,46 +27,48 @@ export async function GET() {
       .from("users")
       .select("city")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
     if (profileErr) throw profileErr;
 
     return NextResponse.json({ city: profile?.city || null });
-  } catch (err: any) {
+  } catch (err) {
     console.error("GET /api/city error:", err);
-    return NextResponse.json({ error: err.message || "Failed to fetch city" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch city" }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
 
     if (authErr || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { name, country, timezone } = body || {};
+    const body = await request.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const country = typeof body?.country === "string" ? body.country.trim() : "";
+    const rawTz = typeof body?.timezone === "string" ? body.timezone.trim() : "";
 
-    if (!name || !country) {
-      return NextResponse.json({ error: "City name and country are required" }, { status: 400 });
+    if (!name || !country || name.length > 100 || country.length > 100) {
+      return NextResponse.json(
+        { error: "Valid city name and country (up to 100 chars) are required" },
+        { status: 400 }
+      );
     }
 
-    // Determine timezone (default to Asia/Kolkata if missing)
-    let finalTimezone = timezone || "Asia/Kolkata";
+    let finalTimezone = rawTz && rawTz.length <= 64 && isValidTimeZone(rawTz) ? rawTz : "Asia/Kolkata";
     const catalogEntry = findCity(name, country);
     if (catalogEntry) {
       finalTimezone = catalogEntry.timezone;
     }
 
-    // Store ONLY name, country, timezone. NO coordinates!
-    const cityData = {
-      name: String(name).trim(),
-      country: String(country).trim(),
-      timezone: String(finalTimezone).trim(),
-    };
+    const cityData = { name, country, timezone: finalTimezone };
 
     const { error: updateErr } = await supabase
       .from("users")
@@ -64,16 +78,19 @@ export async function POST(request: Request) {
     if (updateErr) throw updateErr;
 
     return NextResponse.json({ success: true, city: cityData });
-  } catch (err: any) {
+  } catch (err) {
     console.error("POST /api/city error:", err);
-    return NextResponse.json({ error: err.message || "Failed to save city" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to save city" }, { status: 500 });
   }
 }
 
 export async function DELETE() {
   try {
     const supabase = await createClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
 
     if (authErr || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -87,8 +104,8 @@ export async function DELETE() {
     if (updateErr) throw updateErr;
 
     return NextResponse.json({ success: true, city: null });
-  } catch (err: any) {
+  } catch (err) {
     console.error("DELETE /api/city error:", err);
-    return NextResponse.json({ error: err.message || "Failed to clear city" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to clear city" }, { status: 500 });
   }
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { 
   Scale, Check, X, Loader2, AlertCircle, 
   Trophy, Sparkles, Send, Lock, Unlock, 
@@ -51,6 +53,7 @@ export default function VibeJudgePage() {
 
   const channelRef = useRef<any>(null);
   const timerDisputeIdRef = useRef<string | null>(null);
+  const judgedAttemptRef = useRef<string | null>(null);
 
   // 1. Fetch Disputes List
   const fetchDisputes = async () => {
@@ -170,41 +173,29 @@ export default function VibeJudgePage() {
       )
       .subscribe();
 
-    // Auto-poll active dispute arguments & verdict every 2.5 seconds to eliminate sync delay
+    // Poll active dispute only while pending and tab is visible
     const pollInterval = setInterval(() => {
+      if (document.hidden || activeDispute?.status === "judged") return;
       loadDisputeDetails(disputeId);
-    }, 2500);
+    }, 3000);
 
     return () => {
       supabase.removeChannel(channel);
       clearInterval(pollInterval);
     };
-  }, [activeDispute?.id, user?.id]);
+  }, [activeDispute?.id, activeDispute?.status, user?.id]);
 
-  // Auto-poll disputes list every 3.5 seconds so partner discovers newly created cases instantly
+  // Poll disputes list only when tab is visible and no judged case is open
   useEffect(() => {
     if (!pair) return;
     const listInterval = setInterval(() => {
+      if (document.hidden) return;
       fetchDisputes();
-    }, 3500);
+    }, 6000);
     return () => clearInterval(listInterval);
   }, [pair]);
 
-  // 4. Timer Countdown Logic
-  useEffect(() => {
-    if (!timerActive || timerSeconds === null) return;
-
-    if (timerSeconds > 0) {
-      const timer = setTimeout(() => setTimerSeconds(timerSeconds - 1), 1000);
-      return () => clearTimeout(timer);
-    } else {
-      setTimerActive(false);
-      // Auto-submit whatever argument text is typed when timer runs out
-      submitArgument();
-    }
-  }, [timerSeconds, timerActive]);
-
-  // 5. Submit Dispute Argument
+  // 4. Submit Dispute Argument (hoisted before timer effect)
   const submitArgument = async () => {
     if (!activeDispute || submittingArgument || myArgSubmitted || !user) return;
     setSubmittingArgument(true);
@@ -218,8 +209,8 @@ export default function VibeJudgePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           disputeId: activeDispute.id,
-          argumentText: argText
-        })
+          argumentText: argText,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to submit argument");
@@ -227,34 +218,72 @@ export default function VibeJudgePage() {
       setMyArgSubmitted(data);
     } catch (e: any) {
       console.error(e);
-      alert(e.message || "Failed to submit argument.");
+      setError(e.message || "Failed to submit argument.");
     } finally {
       setSubmittingArgument(false);
     }
   };
 
-  // 6. Trigger Gemini Judge Call once both submit
+  // 5. Timer Countdown Logic
   useEffect(() => {
-    const triggerJudging = async () => {
-      if (!activeDispute || !myArgSubmitted || !partnerArgSubmitted || activeDispute.status === "judged" || judging) return;
-      setJudging(true);
+    if (!timerActive || timerSeconds === null) return;
 
-      try {
-        const res = await fetch("/api/disputes/judge", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ disputeId: activeDispute.id })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Judging failed");
-      } catch (e: any) {
-        console.error("Judging error:", e);
-        // Let it fallback or retry on conflict
+    if (timerSeconds > 0) {
+      const timer = setTimeout(() => setTimerSeconds(timerSeconds - 1), 1000);
+      return () => clearTimeout(timer);
+    } else {
+      queueMicrotask(() => {
+        setTimerActive(false);
+        void submitArgument();
+      });
+    }
+  }, [timerSeconds, timerActive]);
+
+  const runDeliberation = async (disputeId: string) => {
+    setJudging(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/disputes/judge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disputeId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Judging failed");
+      if (data?.verdict) {
+        setVerdict(data.verdict);
+        setActiveDispute((prev: any) => (prev ? { ...prev, status: "judged" } : prev));
       }
-    };
+    } catch (e: any) {
+      console.error("Judging error:", e);
+      const msg = e?.message || "Could not deliberate right now. Please retry.";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setJudging(false);
+    }
+  };
 
-    triggerJudging();
-  }, [activeDispute, myArgSubmitted, partnerArgSubmitted, judging]);
+  // 6. Trigger Judge Call once per dispute after both submit (no retry loop on failure)
+  useEffect(() => {
+    if (!activeDispute || !myArgSubmitted || !partnerArgSubmitted || activeDispute.status === "judged") return;
+    if (judgedAttemptRef.current === activeDispute.id) return;
+    judgedAttemptRef.current = activeDispute.id;
+    void runDeliberation(activeDispute.id);
+  }, [activeDispute?.id, activeDispute?.status, myArgSubmitted, partnerArgSubmitted]);
+
+  const exitDispute = () => {
+    setActiveDispute(null);
+    setMyArgument("");
+    setMyArgSubmitted(null);
+    setPartnerArgSubmitted(null);
+    setVerdict(null);
+    setTimerActive(false);
+    setError(null);
+    timerDisputeIdRef.current = null;
+    judgedAttemptRef.current = null;
+    void fetchDisputes();
+  };
 
   // 7. Initiate New Dispute
   const handleInitiateDispute = async (e: React.FormEvent) => {
@@ -614,6 +643,22 @@ export default function VibeJudgePage() {
                         "{partnerArgSubmitted?.argument_text || "No argument provided"}"
                       </p>
                     </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-[var(--border)]/50 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={exitDispute}
+                      className="btn-journal py-2.5 px-5 text-xs font-heading font-bold cursor-pointer"
+                    >
+                      Open New Case →
+                    </button>
+                    <Link
+                      href="/play"
+                      className="py-2.5 px-4 rounded-xl bg-white border border-[var(--border)] hover:border-[var(--burgundy)]/40 text-xs font-heading font-semibold text-[var(--text)] transition-colors"
+                    >
+                      Switch Activity
+                    </Link>
                   </div>
 
                 </div>

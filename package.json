@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test:whisper": "node --test src/scripts/test-whisper-api.mjs",
     "test:letters": "node --test src/scripts/test-love-letters-api.mjs",
+    "test:security": "node --test src/scripts/test-security-routes.mjs",
     "validate-seo": "npx tsx scripts/validate-seo.mjs"
   },
   "dependencies": {
@@ -23,7 +24,7 @@
     "agentation": "^3.1.2",
     "border-beam": "^1.4.1",
     "cashfree-pg": "^6.0.5",
-    "clsx": "^2.1.1",
+    "clsx": "^1.24.0",
     "date-fns": "^4.4.0",
     "framer-motion": "^12.42.2",
     "lucide-react": "^1.24.0",

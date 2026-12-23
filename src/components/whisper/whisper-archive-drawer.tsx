@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import { X, Radio, Play, Trash2, Heart } from "lucide-react";
 import { WhisperNote, PRESET_STATIONS, MOOD_TAG_LABELS } from "@/lib/whisper/types";
 import { playRadioClick } from "@/lib/whisper/audio-fx";
@@ -13,7 +15,7 @@ interface WhisperArchiveDrawerProps {
   activeWhisperId?: string;
   onSelectWhisper: (note: WhisperNote) => void;
   onTuneToFrequency: (freq: number) => void;
-  onDeleteWhisper?: (id: string) => void;
+  onDeleteWhisper?: (id: string) => boolean | void | Promise<boolean | void>;
   currentUserId?: string;
 }
 
@@ -29,6 +31,8 @@ export function WhisperArchiveDrawer({
   currentUserId,
 }: WhisperArchiveDrawerProps) {
   const [activeTab, setActiveTab] = useState<"notes" | "stations">("notes");
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -162,7 +166,9 @@ export function WhisperArchiveDrawer({
 
                         {isOwn && onDeleteWhisper && (
                           <button
-                            onClick={() => { if (window.confirm("Delete this recording?")) onDeleteWhisper(w.id); }}
+                            type="button"
+                            onClick={() => setPendingDeleteId(w.id)}
+                            aria-label="Delete recording"
                             className="p-1.5 text-zinc-400 hover:text-red-500 transition-colors cursor-pointer"
                             title="Delete note"
                           >
@@ -226,6 +232,28 @@ export function WhisperArchiveDrawer({
           )}
         </div>
       </div>
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete this whisper?"
+        description="This voice recording will be removed from your Whisper Radio archive."
+        confirmLabel="Delete recording"
+        destructive
+        busy={deleting}
+        onConfirm={async () => {
+          if (!pendingDeleteId || !onDeleteWhisper || deleting) return;
+          setDeleting(true);
+          try {
+            const ok = await onDeleteWhisper(pendingDeleteId);
+            if (ok !== false) {
+              toast.success("Whisper removed.");
+            }
+          } finally {
+            setDeleting(false);
+            setPendingDeleteId(null);
+          }
+        }}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   );
 }

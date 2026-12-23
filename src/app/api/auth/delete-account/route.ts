@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { purgePairStorage } from "@/lib/server/storage-cleanup";
 
 export async function POST() {
   try {
@@ -20,8 +21,8 @@ export async function POST() {
     } catch (adminInitErr) {
       console.error("[DeleteAccount] Admin client init failed:", adminInitErr);
       return NextResponse.json(
-        { error: "Server configuration error: Service role credentials missing" },
-        { status: 500 }
+        { error: "Account deletion is temporarily unavailable." },
+        { status: 503 }
       );
     }
 
@@ -51,35 +52,12 @@ export async function POST() {
         const otherUserId = isUserA ? p.user_b_id : p.user_a_id;
 
         if (!otherUserId) {
-          // Sole user in pair: purge storage files and delete the entire pair
-          try {
-            const { data: stripFolders } = await adminClient.storage.from("memories").list(`${p.id}/strips`);
-            if (stripFolders && stripFolders.length > 0) {
-              for (const folder of stripFolders) {
-                const { data: stripFiles } = await adminClient.storage
-                  .from("memories")
-                  .list(`${p.id}/strips/${folder.name}`);
-                if (stripFiles && stripFiles.length > 0) {
-                  const paths = stripFiles.map((f: { name: string }) => `${p.id}/strips/${folder.name}/${f.name}`);
-                  await adminClient.storage.from("memories").remove(paths);
-                }
-              }
-            }
-            const { data: rootFiles } = await adminClient.storage.from("memories").list(p.id);
-            if (rootFiles && rootFiles.length > 0) {
-              const rootPaths = rootFiles.map((f: { name: string }) => `${p.id}/${f.name}`);
-              await adminClient.storage.from("memories").remove(rootPaths);
-            }
-          } catch (storageCleanupErr) {
-            console.warn("[DeleteAccount] Storage cleanup warning:", storageCleanupErr);
-          }
-
-          // Delete the pair row (cascades to all associated shared content)
+          // Sole user in pair: purge all storage (strips, whispers, booth, envelopes) and delete pair
+          await purgePairStorage(adminClient, p.id);
           await adminClient.from("pairs").delete().eq("id", p.id);
         } else {
           // Partner still exists: decouple gracefully without destroying partner account
           if (isUserA) {
-            // Promote user B to user A slot and mark unlinked
             await adminClient
               .from("pairs")
               .update({
@@ -89,7 +67,6 @@ export async function POST() {
               })
               .eq("id", p.id);
           } else {
-            // User B is deleting: remove B from slot and mark unlinked
             await adminClient
               .from("pairs")
               .update({
@@ -119,15 +96,14 @@ export async function POST() {
     if (deleteUserErr) {
       console.error("[DeleteAccount] Failed to delete auth user:", deleteUserErr);
       return NextResponse.json(
-        { error: deleteUserErr.message || "Failed to delete user account" },
+        { error: "Failed to delete user account" },
         { status: 500 }
       );
     }
 
     return NextResponse.json({ success: true });
-  } catch (err: unknown) {
+  } catch (err) {
     console.error("[DeleteAccount] Unexpected error:", err);
-    const message = err instanceof Error ? err.message : "Failed to delete account";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to delete account" }, { status: 500 });
   }
 }

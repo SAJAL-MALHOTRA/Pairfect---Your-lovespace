@@ -9,7 +9,7 @@
   --paper-width: clamp(12rem, min(42vw, 28svh), 16.25rem);
   position: relative;
   isolation: isolate;
-  min-height: calc(var(--paper-width) * 2450 / 900 + 6.5rem);
+  min-height: calc(var(--paper-width) * 2160 / 900 + 7.5rem);
   margin-inline: auto;
   width: min(100%, 21rem);
 }
@@ -97,7 +97,7 @@
 
 .scene[data-preview="ready"][data-printing="true"] .paper {
   visibility: visible;
-  animation: feed-and-settle 3900ms both;
+  animation: feed-and-settle 2100ms both;
 }
 
 .scene[data-preview="ready"][data-revealed="true"] .paper {
@@ -108,8 +108,10 @@
 .skip {
   position: absolute;
   z-index: 3;
-  right: .75rem;
-  bottom: .75rem;
+  left: 50%;
+  bottom: .25rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
   min-height: 2.75rem;
   padding-inline: .8rem;
   border: 1px solid #efcbd7;

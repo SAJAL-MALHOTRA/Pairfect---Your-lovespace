@@ -8,15 +8,10 @@ import {
   RotateCcw,
   Volume2,
   VolumeX,
-  Sparkles,
   Heart,
   Lock,
-  CloudRain,
   Share2,
   Check,
-  Disc3,
-  Camera,
-  Compass,
 } from "lucide-react";
 
 export default function LaunchFilmPage() {
@@ -235,10 +230,9 @@ export default function LaunchFilmPage() {
                 transition={{ duration: 0.8, delay: 0.2 }}
                 className="relative z-10 flex flex-col items-center text-center space-y-4 max-w-2xl"
               >
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200/60 text-[#E11D48] text-xs font-mono font-semibold tracking-widest uppercase">
-                  <Sparkles className="w-3.5 h-3.5 fill-current" />
-                  <span>The Private Sanctuary For Two</span>
-                </div>
+                <p className="text-xs font-sans font-semibold tracking-[0.18em] uppercase text-[#E8527D]">
+                  The Private Sanctuary For Two
+                </p>
 
                 <h1 className="font-serif text-5xl sm:text-6xl font-bold tracking-tight text-[#1C1917]">
                   PAIRFECT
@@ -278,10 +272,9 @@ export default function LaunchFilmPage() {
                   transition={{ duration: 0.4 }}
                   className="flex flex-col items-center text-center space-y-4"
                 >
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-mono font-bold tracking-wider uppercase border border-amber-200">
-                    <Compass className="w-3.5 h-3.5 text-amber-600" />
-                    <span>01 : Date Night Roulette</span>
-                  </div>
+                  <p className="text-xs font-mono font-semibold tracking-[0.16em] uppercase text-amber-800">
+                    01 · Date Night Roulette
+                  </p>
 
                   <div className="relative w-56 h-56 rounded-full border-4 border-[#D4AF37] bg-white shadow-xl flex items-center justify-center overflow-hidden">
                     {/* Spinning wheel segments */}
@@ -331,10 +324,9 @@ export default function LaunchFilmPage() {
                   transition={{ duration: 0.4 }}
                   className="flex flex-col items-center text-center space-y-4"
                 >
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-50 text-[#E11D48] text-[11px] font-mono font-bold tracking-wider uppercase border border-rose-200">
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>02 : Virtual Retro Photobooth</span>
-                  </div>
+                  <p className="text-xs font-mono font-semibold tracking-[0.16em] uppercase text-[#E8527D]">
+                    02 · Retro Photo Booth
+                  </p>
 
                   {/* 4-Shot Polaroid Keepsake Strip */}
                   <motion.div
@@ -373,10 +365,9 @@ export default function LaunchFilmPage() {
                   transition={{ duration: 0.4 }}
                   className="flex flex-col items-center text-center space-y-4 max-w-lg"
                 >
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-mono font-bold tracking-wider uppercase border border-emerald-200">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>03 : Letters & Gratitude Jar</span>
-                  </div>
+                  <p className="text-xs font-mono font-semibold tracking-[0.16em] uppercase text-emerald-800">
+                    03 · Letters &amp; Gratitude Jar
+                  </p>
 
                   {/* Wax Sealed Envelope */}
                   <div className="relative w-80 p-6 rounded-2xl bg-[#FFFDF9] border border-[#EADBCC] shadow-xl text-left space-y-2">
@@ -423,10 +414,9 @@ export default function LaunchFilmPage() {
               <div className="absolute inset-0 bg-[radial-gradient(#332D2D_1px,transparent_1px)] [background-size:20px_20px] opacity-30 pointer-events-none" />
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6 max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-rose-300 text-xs font-mono font-semibold tracking-widest uppercase">
-                  <CloudRain className="w-3.5 h-3.5" />
-                  <span>Shared Ambient Atmosphere</span>
-                </div>
+                <p className="text-xs font-mono font-semibold tracking-[0.18em] uppercase text-rose-300">
+                  Shared Ambient Atmosphere
+                </p>
 
                 <div className="grid grid-cols-2 gap-8 w-full max-w-md pt-2">
                   <div className="p-4 rounded-2xl bg-neutral-900/90 border border-neutral-700 text-left space-y-1">
@@ -516,7 +506,6 @@ export default function LaunchFilmPage() {
                     className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1C1917] hover:bg-black text-white font-mono text-sm font-bold tracking-wider transition-all shadow-md hover:scale-105"
                   >
                     <span>pairfect.site</span>
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                   </a>
                 </div>
               </motion.div>

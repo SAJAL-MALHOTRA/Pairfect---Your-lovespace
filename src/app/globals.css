@@ -133,42 +133,156 @@
   --primary-foreground: #ffffff;
   --muted:              #FFF4F7;
   --muted-foreground:   #573846;
-  --border:             #F5CAD6;
   --card:               #FFFFFF;
   --card-foreground:    #24141E;
   --input:              #F5CAD6;
   --ring:               #E8527D;
+
+  /* transitions.dev shared motion token scale */
+  --duration-stagger:   40ms;
+  --duration-micro:     80ms;
+  --duration-quick:     150ms;
+  --duration-fast:      250ms;
+  --duration-medium:    350ms;
+  --duration-slow:      400ms;
+  --duration-very-slow: 500ms;
+  --ease-smooth-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce:        cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
+  --toast-open:         350ms;
+  --toast-close:        250ms;
+  --toast-distance:     16px;
+  --toast-blur:         2px;
+  --toast-scale:        0.97;
+  --toast-ease:         cubic-bezier(0.22, 1, 0.36, 1);
+  --modal-open-dur:     250ms;
+  --modal-close-dur:    150ms;
+  --modal-scale:        0.96;
+  --modal-scale-close:  0.96;
+  --modal-ease:         cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── Base ── */
-*, *::before, *::after {
-  box-sizing: border-box;
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-roobert);
+    font-weight: 400;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  a, button, [role="button"], input, select, textarea {
+    touch-action: manipulation;
+  }
+
+  button, [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
 }
 
-html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+/* Unlayered so Tailwind text-sm/text-xs utilities never override the iOS Safari 16px anti-zoom floor */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem) !important;
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  min-height: 100dvh;
-  overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.3s ease;
+/* ── transitions.dev: Toast & Modal asymmetric recipes ── */
+.t-toast {
+  opacity: 0;
+  transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+  filter: blur(var(--toast-blur));
+  will-change: transform, opacity, filter;
+  transition:
+    opacity var(--toast-close) var(--toast-ease),
+    transform var(--toast-close) var(--toast-ease),
+    filter var(--toast-close) var(--toast-ease);
+}
+.t-toast.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  transition:
+    opacity var(--toast-open) var(--toast-ease),
+    transform var(--toast-open) var(--toast-ease),
+    filter var(--toast-open) var(--toast-ease);
+}
+
+.t-modal {
+  transform-origin: center;
+  transform: scale(var(--modal-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--modal-open-dur) var(--modal-ease),
+    opacity   var(--modal-open-dur) var(--modal-ease);
+  will-change: transform, opacity;
+}
+.t-modal.is-open {
+  transform: scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+.t-modal.is-closing {
+  transform: scale(var(--modal-scale-close));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--modal-close-dur) var(--modal-ease),
+    opacity   var(--modal-close-dur) var(--modal-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-toast, .t-modal { transition: none !important; }
 }
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .animate-drift-up,
+  .animate-breathe-seal,
+  .animate-float-gentle,
+  .animate-candle-flicker,
+  .animate-clothesline-marquee {
+    animation: none !important;
   }
 }
 
-/* ── Typography helpers (Roobert primary, zero cursive) ── */
+/* ── Typography helpers (Roobert primary, preserves Tailwind v4 font-weight utilities) ── */
 :root, html, body {
   --font-roobert: "Roobert", var(--font-roobert-fallback), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: var(--font-roobert) !important;
@@ -176,16 +290,13 @@ body {
   --font-heading: var(--font-roobert) !important;
 }
 
-body {
-  font-family: var(--font-roobert);
-  font-weight: 400;
+@layer base {
+  .font-sans        { font-family: var(--font-roobert); }
+  .font-display     { font-family: var(--font-roobert); font-style: normal; }
+  .font-heading     { font-family: var(--font-roobert); font-style: normal; }
+  .font-quote       { font-family: var(--font-roobert); font-style: normal; }
+  .font-handwriting { font-family: var(--font-roobert); font-style: normal; }
 }
-
-.font-sans        { font-family: var(--font-roobert); }
-.font-display     { font-family: var(--font-roobert) !important; font-weight: 700; font-style: normal !important; }
-.font-heading     { font-family: var(--font-roobert) !important; font-weight: 700; font-style: normal !important; }
-.font-quote       { font-family: var(--font-roobert) !important; font-style: normal !important; }
-.font-handwriting { font-family: var(--font-roobert) !important; font-style: normal !important; }
 
 .font-display.italic,
 .italic.font-display,
@@ -241,6 +352,9 @@ em.font-display {
 /* ── Paper surfaces ── */
 
 /* The physical paper grain texture */
+.paper-grain {
+  position: relative;
+}
 .paper-grain::after {
   content: "";
   position: absolute;
@@ -264,10 +378,11 @@ em.font-display {
   background-size: 100% 32px;
 }
 
-/* Photobooth Studio Canvas (clean tactile blush surface, no background grid) */
+/* Photobooth Studio Canvas (soft rose polka-dot grid matching Pairfect Grid swatch) */
 .booth-grid-canvas {
-  background-color: var(--bg);
-  background-image: none;
+  background-color: #FFF8FA;
+  background-image: radial-gradient(rgba(232, 82, 125, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .booth-grid-canvas-dark {
@@ -1158,6 +1273,9 @@ textarea.input-warm {
     }
     html[data-sidebar-collapsed="true"] .sanctuary-page-pane {
       padding-left: 0;
+    }
+    html[data-sidebar-collapsed="true"] aside[aria-label="Main Navigation"] {
+      display: none;
     }
   }
   @media (min-width: 1280px) {

@@ -15,6 +15,7 @@ import {
   Plus,
 } from "lucide-react";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
+import { toast } from "@/components/ui/toast";
 import { PikaIcon } from "@pikaicons/react";
 import {
   ArrowLeftDuoStrokeIcon,
@@ -223,7 +224,7 @@ function WhisperContent() {
     const value = Math.min(duration, Math.max(0, Number(event.target.value)));
     if (Number.isFinite(value)) { audio.currentTime = value; setCurrentTime(value); }
   };
-  const handleDeleteWhisper = async (id: string) => {
+  const handleDeleteWhisper = async (id: string): Promise<boolean> => {
     setActionError(null);
     try {
       const response = await fetch(`/api/whisper?id=${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -231,16 +232,27 @@ function WhisperContent() {
       if (!response.ok) throw new Error(data.error || "Could not delete this whisper.");
       revision.current += 1;
       setWhispers(previous => previous.filter(note => note.id !== id));
-    } catch (error) { setActionError(error instanceof Error ? error.message : "Could not delete this whisper."); }
+      return true;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "Could not delete this whisper.";
+      setActionError(msg);
+      toast.error(msg);
+      return false;
+    }
   };
   const handleBroadcastSuccess = (note: WhisperNote) => {
     revision.current += 1;
     setWhispers(previous => [note, ...previous.filter(item => item.id !== note.id)]);
     handleSelectWhisper(note);
+    toast.success(`Whisper broadcast on ${Number(note.frequency || 91.7).toFixed(1)} FM!`);
   };
   const openRecorder = () => {
     audioRef.current?.pause();
-    if (pairId) setIsRecorderOpen(true);
+    if (pairId) {
+      setIsRecorderOpen(true);
+    } else {
+      toast.info("Connect with your partner first to broadcast voice whispers on Whisper Radio.");
+    }
   };
   const formatTime = (seconds: number) => {
     if (isNaN(seconds) || seconds < 0) return "00:00";

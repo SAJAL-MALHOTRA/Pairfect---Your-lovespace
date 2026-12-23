@@ -13,10 +13,12 @@ export async function GET() {
     } = await supabase.auth.getUser();
 
     if (authErr || !user) {
-      return NextResponse.json({ eligible: false, reason: "Please sign in to check trial eligibility." }, { status: 401 });
+      return NextResponse.json(
+        { eligible: false, reason: "Please sign in to check trial eligibility." },
+        { status: 401 }
+      );
     }
 
-    // Find user's active pair
     const { data: pair, error: pairErr } = await supabase
       .from("pairs")
       .select("id, user_a_id, user_b_id, status")
@@ -26,17 +28,23 @@ export async function GET() {
 
     if (pairErr || !pair) {
       return NextResponse.json(
-        { eligible: false, reason: "Connect with your partner in a room to activate your 7-day free trial." },
+        {
+          eligible: false,
+          reason: "Connect with your partner in a room to activate your 7-day free trial.",
+        },
         { status: 200 }
       );
     }
 
-    const partnerId = pair.user_a_id === user.id ? pair.user_b_id : pair.user_a_id;
-    const result = await checkTrialEligibility(pair.id, pair.user_a_id, partnerId);
+    // Check BOTH distinct partner IDs (user_a_id AND user_b_id)
+    const result = await checkTrialEligibility(pair.id, pair.user_a_id, pair.user_b_id);
 
     return NextResponse.json(result);
-  } catch (err: any) {
+  } catch (err) {
     console.error("[api/trials/eligibility] Error:", err);
-    return NextResponse.json({ eligible: false, error: err?.message || "Internal error" }, { status: 500 });
+    return NextResponse.json(
+      { eligible: false, error: "Internal error" },
+      { status: 500 }
+    );
   }
 }

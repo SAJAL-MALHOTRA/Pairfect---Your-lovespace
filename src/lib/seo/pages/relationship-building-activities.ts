@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: "20+ Relationship Building Activities to Strengthen Your Bond",
     metaDescription: "Discover powerful relationship building activities focused on communication, trust, and playfulness. Strengthen your connection with structured, fun exercises.",
-    canonicalUrl: "https://www.pairfect.site/relationship-building-activities",
+    canonicalUrl: "https://pairfect.site/relationship-building-activities",
     primaryKeyword: "relationship building activities",
     secondaryKeywords: ["activities for couples", "how to build trust in a relationship", "couples communication exercises", "relationship strengthening exercises"],
     searchIntent: "informational",

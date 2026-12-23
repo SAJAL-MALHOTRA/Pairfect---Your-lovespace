@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createRateLimiter, getClientIp } from "@/lib/server/rate-limit";
 
 export interface GifResult {
   id: string;
@@ -9,7 +10,6 @@ export interface GifResult {
   height?: number;
 }
 
-// High-quality, warm, relationship-tailored GIF fallbacks
 const CURATED_GIFS: GifResult[] = [
   {
     id: "curated-hug-1",
@@ -61,56 +61,93 @@ const CURATED_GIFS: GifResult[] = [
   },
 ];
 
+const tenorLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
+
 export async function GET(request: Request) {
   try {
+    if (tenorLimiter.isLimited(getClientIp(request))) {
+      return NextResponse.json(
+        { error: "Too many GIF searches. Please pause a moment.", results: CURATED_GIFS },
+        { status: 429 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
-    const query = (searchParams.get("q") || "").trim() || "love cute";
+    const query = ((searchParams.get("q") || "").trim() || "love cute").slice(0, 100);
 
-    const tenorKey = process.env.TENOR_API_KEY || process.env.NEXT_PUBLIC_TENOR_API_KEY;
-    const giphyKey = process.env.GIPHY_API_KEY || process.env.NEXT_PUBLIC_GIPHY_API_KEY;
+    const tenorKey = process.env.TENOR_API_KEY;
+    const giphyKey = process.env.GIPHY_API_KEY;
 
-    // 1. Try Tenor API v2 if key is configured
     if (tenorKey) {
       try {
         const tenorUrl = `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(
           query
-        )}&key=${tenorKey}&client_key=pairfect&limit=16&contentfilter=medium`;
-        const res = await fetch(tenorUrl, { cache: "no-store" });
+        )}&key=${encodeURIComponent(tenorKey)}&client_key=pairfect&limit=16&contentfilter=medium`;
+        const res = await fetch(tenorUrl, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(5_000),
+        });
         if (res.ok) {
           const json = await res.json();
-          const results: GifResult[] = (json.results || []).map((r: any) => ({
-            id: r.id,
-            title: r.content_description || "GIF",
-            url: r.media_formats?.gif?.url || r.media_formats?.tinygif?.url || "",
-            previewUrl: r.media_formats?.tinygif?.url || r.media_formats?.gif?.url || "",
-            width: r.media_formats?.gif?.dims?.[0] || 200,
-            height: r.media_formats?.gif?.dims?.[1] || 150,
-          })).filter((g: GifResult) => !!g.url);
+          const results: GifResult[] = (json.results || [])
+            .map(
+              (r: {
+                id: string;
+                content_description?: string;
+                media_formats?: {
+                  gif?: { url?: string; dims?: number[] };
+                  tinygif?: { url?: string };
+                };
+              }) => ({
+                id: r.id,
+                title: r.content_description || "GIF",
+                url: r.media_formats?.gif?.url || r.media_formats?.tinygif?.url || "",
+                previewUrl: r.media_formats?.tinygif?.url || r.media_formats?.gif?.url || "",
+                width: r.media_formats?.gif?.dims?.[0] || 200,
+                height: r.media_formats?.gif?.dims?.[1] || 150,
+              })
+            )
+            .filter((g: GifResult) => Boolean(g.url));
 
           if (results.length > 0) {
             return NextResponse.json({ results });
           }
         }
       } catch (tenorErr) {
-        console.warn("Tenor API search failed, falling back to alternatives:", tenorErr);
+        console.warn("Tenor API search failed, falling back:", tenorErr);
       }
     }
 
-    // 2. Try Giphy as secondary proxy if Giphy key exists
     if (giphyKey) {
       try {
-        const giphyUrl = `https://api.giphy.com/v1/gifs/search?api_key=${giphyKey}&q=${encodeURIComponent(
-          query
-        )}&limit=16&rating=g`;
-        const res = await fetch(giphyUrl, { cache: "no-store" });
+        const giphyUrl = `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(
+          giphyKey
+        )}&q=${encodeURIComponent(query)}&limit=16&rating=g`;
+        const res = await fetch(giphyUrl, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(5_000),
+        });
         if (res.ok) {
           const json = await res.json();
-          const results: GifResult[] = (json.data || []).map((item: any) => ({
-            id: item.id,
-            title: item.title || "GIF",
-            url: item.images?.fixed_height?.url || item.images?.original?.url || "",
-            previewUrl: item.images?.fixed_height_small?.url || item.images?.fixed_height?.url || "",
-          })).filter((g: GifResult) => !!g.url);
+          const results: GifResult[] = (json.data || [])
+            .map(
+              (item: {
+                id: string;
+                title?: string;
+                images?: {
+                  fixed_height?: { url?: string };
+                  fixed_height_small?: { url?: string };
+                  original?: { url?: string };
+                };
+              }) => ({
+                id: item.id,
+                title: item.title || "GIF",
+                url: item.images?.fixed_height?.url || item.images?.original?.url || "",
+                previewUrl:
+                  item.images?.fixed_height_small?.url || item.images?.fixed_height?.url || "",
+              })
+            )
+            .filter((g: GifResult) => Boolean(g.url));
 
           if (results.length > 0) {
             return NextResponse.json({ results });
@@ -121,7 +158,6 @@ export async function GET(request: Request) {
       }
     }
 
-    // 3. Graceful fallback to curated playful relationship reactions matching search or general
     const filteredCurated = query
       ? CURATED_GIFS.filter((g) => g.title.toLowerCase().includes(query.toLowerCase()))
       : CURATED_GIFS;
@@ -129,7 +165,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       results: filteredCurated.length > 0 ? filteredCurated : CURATED_GIFS,
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error("GET /api/tenor/search error:", err);
     return NextResponse.json({ results: CURATED_GIFS });
   }

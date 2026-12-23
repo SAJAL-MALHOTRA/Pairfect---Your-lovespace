@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: 'Romantic Activities at Home for Couples | Pairfect',
     metaDescription: 'Discover low-key to high-energy romantic activities at home. Connect deeply with creative ideas for quiet nights in.',
-    canonicalUrl: 'https://www.pairfect.site/romantic-activities-at-home',
+    canonicalUrl: 'https://pairfect.site/romantic-activities-at-home',
     primaryKeyword: 'romantic activities at home',
     secondaryKeywords: ['at home date ideas', 'romantic nights in', 'activities for couples at home'],
     searchIntent: 'informational',

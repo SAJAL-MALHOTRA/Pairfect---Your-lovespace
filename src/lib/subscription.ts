@@ -17,7 +17,7 @@ export interface GrantSubscriptionResult {
 }
 
 /**
- * Transaction-safe, idempotent subscription entitlement granting engine.
+ * Atomic, idempotent subscription entitlement granting engine.
  * Attaches the purchased membership to the couple's active pair_id so both partners get Plus.
  */
 export async function grantPairSubscription({
@@ -26,16 +26,11 @@ export async function grantPairSubscription({
   orderId,
 }: GrantSubscriptionParams): Promise<GrantSubscriptionResult> {
   try {
-    // 1. Validate Plan
     const plan: PaymentPlan | null = getPlan(planId);
     if (!plan) {
-      return {
-        success: false,
-        message: `Invalid plan_id '${planId}' provided.`,
-      };
+      return { success: false, message: `Invalid plan_id '${planId}' provided.` };
     }
 
-    // Safeguard: Do not allow ₹1 micro-test to grant production subscriptions
     if (plan.isTestPlan) {
       const isTestAllowed =
         process.env.ENABLE_MICRO_TEST_PASS === "true" ||
@@ -47,15 +42,13 @@ export async function grantPairSubscription({
         );
         return {
           success: false,
-          message:
-            "Test verification orders do not grant production subscription access.",
+          message: "Test verification orders do not grant production subscription access.",
         };
       }
     }
 
     const admin = createAdminClient();
 
-    // 2. Find User's Active Couple
     const { data: pairs, error: pairLookupErr } = await admin
       .from("pairs")
       .select("*")
@@ -74,17 +67,12 @@ export async function grantPairSubscription({
       console.warn(`[grantPairSubscription] No active pair found for user ${userId}.`);
       return {
         success: false,
-        message:
-          "User does not belong to an active pair. Subscription will link once partnered.",
+        message: "User does not belong to an active pair.",
       };
     }
 
-    // 3. Strict Idempotency Check
-    // A: Check if order ID is already stamped on the pair
+    // Strict idempotency check #1: already stamped on the pair
     if (pair.subscription_order_id === orderId) {
-      console.log(
-        `[grantPairSubscription] Idempotent hit: Order ${orderId} already stamped on pair ${pair.id}.`
-      );
       return {
         success: true,
         alreadyProcessed: true,
@@ -95,7 +83,7 @@ export async function grantPairSubscription({
       };
     }
 
-    // B: Check payments table metadata
+    // Strict idempotency check #2: check payment metadata
     const { data: paymentRecord } = await admin
       .from("payments")
       .select("id, metadata")
@@ -103,9 +91,6 @@ export async function grantPairSubscription({
       .maybeSingle();
 
     if (paymentRecord?.metadata?.subscription_granted) {
-      console.log(
-        `[grantPairSubscription] Idempotent hit: Payment ${orderId} metadata already marked as granted.`
-      );
       return {
         success: true,
         alreadyProcessed: true,
@@ -114,7 +99,7 @@ export async function grantPairSubscription({
       };
     }
 
-    // 4. Calculate New Expiration & Tier
+    // Calculate new tier & expiry
     const currentTier = pair.subscription_tier || "free";
     const currentExpiryMs = pair.subscription_expires_at
       ? new Date(pair.subscription_expires_at).getTime()
@@ -124,32 +109,22 @@ export async function grantPairSubscription({
     let newTier: "plus" | "forever" = "plus";
     let newExpiresAt: Date | null = null;
 
-    if (currentTier === "forever") {
-      // RULE: Forever is lifetime - never downgrade if monthly is purchased
-      newTier = "forever";
-      newExpiresAt = null;
-    } else if (plan.tier === "forever") {
-      // UPGRADE to lifetime Forever
+    if (currentTier === "forever" || plan.tier === "forever") {
       newTier = "forever";
       newExpiresAt = null;
     } else {
-      // PLUS pass: Monthly (30 days) or Annual (365 days)
       newTier = "plus";
       const durationMs = (plan.durationDays || 30) * 24 * 60 * 60 * 1000;
-
-      if (currentExpiryMs > now) {
-        // Active pass rollover: add new days on top of remaining days
-        newExpiresAt = new Date(currentExpiryMs + durationMs);
-      } else {
-        // Expired or fresh pass: start from now
-        newExpiresAt = new Date(now + durationMs);
-      }
+      newExpiresAt =
+        currentExpiryMs > now
+          ? new Date(currentExpiryMs + durationMs)
+          : new Date(now + durationMs);
     }
 
     const expiresAtIso = newExpiresAt ? newExpiresAt.toISOString() : null;
 
-    // 5. Update Pair Record
-    const { error: updateErr } = await admin
+    // Atomic conditional update on pair: only update if subscription_order_id isn't already this orderId
+    const { data: updatedPair, error: updateErr } = await admin
       .from("pairs")
       .update({
         subscription_tier: newTier,
@@ -158,20 +133,26 @@ export async function grantPairSubscription({
         subscription_order_id: orderId,
         subscription_updated_at: new Date().toISOString(),
       })
-      .eq("id", pair.id);
+      .eq("id", pair.id)
+      .or(`subscription_order_id.neq.${orderId},subscription_order_id.is.null`)
+      .select("id")
+      .maybeSingle();
 
     if (updateErr) {
-      console.error(
-        `[grantPairSubscription] Failed to update pair ${pair.id}:`,
-        updateErr
-      );
+      console.error(`[grantPairSubscription] Failed to update pair ${pair.id}:`, updateErr);
+      return { success: false, message: "Failed to update pair subscription." };
+    }
+
+    if (!updatedPair) {
       return {
-        success: false,
-        message: `Failed to update pair subscription: ${updateErr.message}`,
+        success: true,
+        alreadyProcessed: true,
+        pairId: pair.id,
+        message: "Order already granted by concurrent worker.",
       };
     }
 
-    // 6. Record metadata on payments table
+    // Record grant metadata on payments table
     await admin
       .from("payments")
       .update({
@@ -186,10 +167,6 @@ export async function grantPairSubscription({
       })
       .eq("order_id", orderId);
 
-    console.log(
-      `[grantPairSubscription] Successfully granted '${newTier}' to pair ${pair.id} for order ${orderId} (Expires: ${expiresAtIso || "NEVER/LIFETIME"}).`
-    );
-
     return {
       success: true,
       pairId: pair.id,
@@ -197,11 +174,11 @@ export async function grantPairSubscription({
       expiresAt: expiresAtIso,
       message: `Granted ${newTier} pass to pair. Both partners unlocked!`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[grantPairSubscription] Unexpected error:", err);
     return {
       success: false,
-      message: err?.message || "An unexpected error occurred granting subscription.",
+      message: "An unexpected error occurred granting subscription.",
     };
   }
 }

@@ -4,7 +4,8 @@ import React, { useState, useEffect, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Lock, Mail, AlertCircle, Check, Loader2 } from "lucide-react";
+import { Lock, Mail, AlertCircle, Check, Loader2, Eye, EyeOff } from "lucide-react";
+import { toast } from "@/components/ui/toast";
 import { OtpInput } from "@/components/otp-input";
 import { authPagePath, partnerInviteDestination, safeAuthDestination } from "@/lib/partner-invite";
 import { trackLogin } from "@/lib/analytics";
@@ -33,6 +34,33 @@ function LoginFormContent() {
   const [cooldown, setCooldown] = useState(0);
   const [resendStatus, setResendStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSentEmail, setResetSentEmail] = useState<string | null>(null);
+  const resetSent = Boolean(resetSentEmail);
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/settings?recovery=1#password"),
+      });
+      if (resetErr) throw resetErr;
+      setResetSentEmail(cleanEmail);
+      toast.success("Password reset link sent — check your inbox.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not send reset email.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Read any error passed via query parameter (e.g. from OAuth failure)
   useEffect(() => {
@@ -158,7 +186,7 @@ function LoginFormContent() {
   };
 
   return (
-    <div className={`${connection.page} relative min-h-screen flex flex-col justify-center py-10 sm:px-6 lg:px-8`}>
+    <main id="main-content" tabIndex={-1} className={`${connection.page} relative min-h-dvh flex flex-col justify-center py-10 sm:px-6 lg:px-8`}>
 
       {/* ── HEADER ── */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-5">
@@ -222,55 +250,129 @@ function LoginFormContent() {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
-                Email Address
-              </label>
-              <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
-                <Mail className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
-                <input
-                  id="email"
-                  autoComplete="email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-transparent border-none outline-none p-0 text-[var(--text)] text-sm placeholder:text-[var(--text-soft)]/45 focus:outline-none focus:ring-0"
-                  placeholder="name@example.com"
-                />
+          {resetMode ? (
+            <form onSubmit={handlePasswordReset} className="space-y-4">
+              <div className="space-y-1">
+                <p className="text-xs font-heading font-bold text-[var(--text)]">Reset your password</p>
+                <p className="text-xs text-[var(--text-soft)] leading-relaxed">
+                  Enter your account email and we&apos;ll send a secure sign-in link so you can set a new password in Settings.
+                </p>
               </div>
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
-                Password
-              </label>
-              <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
-                <Lock className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
-                <input
-                  id="password"
-                  autoComplete="current-password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-transparent border-none outline-none p-0 text-[var(--text)] text-sm placeholder:text-[var(--text-soft)]/45 focus:outline-none focus:ring-0"
-                  placeholder="••••••••"
-                />
+              {resetSent && (
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>Reset link sent to {email.trim().toLowerCase()}. Check your inbox.</span>
+                </div>
+              )}
+              <div>
+                <label htmlFor="reset-email" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
+                  Email Address
+                </label>
+                <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
+                  <Mail className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
+                  <input
+                    id="reset-email"
+                    autoComplete="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-transparent border-none outline-none p-0 text-[var(--text)] text-base sm:text-sm placeholder:text-[var(--text-soft)]/45 focus:outline-none focus:ring-0"
+                    placeholder="name@example.com"
+                  />
+                </div>
               </div>
-            </div>
-
-            <div className="pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full btn-journal py-3.5 text-sm font-sans font-semibold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
+                className="w-full btn-journal py-3.5 text-sm font-sans font-semibold justify-center shadow-md cursor-pointer"
               >
-                <span>{loading ? "Signing in..." : "Sign In"}</span>
+                {loading ? "Sending link…" : "Send reset link"}
               </button>
-            </div>
-          </form>
+              <button
+                type="button"
+                onClick={() => { setResetMode(false); setResetSentEmail(null); setError(null); }}
+                className="w-full py-2 text-xs font-sans font-semibold text-[var(--text-soft)] hover:text-[var(--text)] cursor-pointer"
+              >
+                ← Back to sign in
+              </button>
+            </form>
+          ) : !emailUnconfirmed ? (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label htmlFor="email" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
+                  Email Address
+                </label>
+                <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
+                  <Mail className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
+                  <input
+                    id="email"
+                    autoComplete="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-transparent border-none outline-none p-0 text-[var(--text)] text-base sm:text-sm placeholder:text-[var(--text-soft)]/45 focus:outline-none focus:ring-0"
+                    placeholder="name@example.com"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="password" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)]">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => { setResetMode(true); setError(null); }}
+                    className="text-[11px] font-sans font-semibold text-[var(--burgundy)] hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="flex items-center gap-2 pl-4 pr-2 py-2 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
+                  <Lock className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
+                  <input
+                    id="password"
+                    autoComplete="current-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-transparent border-none outline-none py-1.5 text-[var(--text)] text-base sm:text-sm placeholder:text-[var(--text-soft)]/45 focus:outline-none focus:ring-0"
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[var(--text-soft)] hover:text-[var(--text)] cursor-pointer shrink-0"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full btn-journal py-3.5 text-sm font-sans font-semibold justify-center shadow-md cursor-pointer hover:shadow-lg transition-all"
+                >
+                  <span>{loading ? "Signing in..." : "Sign In"}</span>
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => { setEmailUnconfirmed(false); setOtp(Array(6).fill("")); setError(null); }}
+              className="w-full py-2 text-xs font-sans font-semibold text-[var(--text-soft)] hover:text-[var(--text)] cursor-pointer"
+            >
+              ← Use a different email
+            </button>
+          )}
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center" aria-hidden="true">
@@ -309,7 +411,7 @@ function LoginFormContent() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

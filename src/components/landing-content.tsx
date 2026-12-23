@@ -17,7 +17,6 @@ import {
   PlayCircleDuoStrokeIcon,
   PlusDuoStrokeIcon,
   SunDuoStrokeIcon,
-  UserCircleDuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { BorderBeam } from "border-beam";
 import {
@@ -481,7 +480,7 @@ function HeroLoveOrbitGraphic() {
         className="relative w-full flex items-center justify-center"
       >
         {/* Soft Ambient Diffuse Romantic Glow (No globe behind) */}
-        <div className="absolute w-80 sm:w-96 h-80 sm:h-96 rounded-full bg-gradient-to-tr from-[#FF5E8E]/15 via-rose-100/20 to-[#4F86F7]/15 blur-3xl pointer-events-none -z-10" />
+        <div className="absolute w-80 sm:w-96 h-80 sm:h-96 rounded-full bg-[#FFE4EE]/60 blur-3xl pointer-events-none -z-10" />
 
         {/* Delicate Connecting Love Arc across timezones */}
         <svg
@@ -837,7 +836,7 @@ function ActivitiesCarousel() {
         <div className="space-y-3 max-w-2xl">
           <h2 className="text-3xl sm:text-5xl font-heading font-bold text-stone-900 tracking-[-0.03em]">
             Pick tonight&apos;s{" "}
-            <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
+            <span className="text-[#E8527D]">
               activity.
             </span>
           </h2>
@@ -1136,7 +1135,7 @@ function FreshOutOfTheBoothClothesline() {
         <div className="space-y-3 max-w-xl">
           <h2 className="text-3xl sm:text-5xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
             Capture your moments in{" "}
-            <span className="bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] bg-clip-text text-transparent">
+            <span className="text-[#E8527D]">
               keepsake filmstrips
             </span>
             .
@@ -1151,7 +1150,7 @@ function FreshOutOfTheBoothClothesline() {
           <div className="flex items-center gap-2">
             <Link
               href="/photo-booth"
-              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] active:scale-[0.97] text-white font-heading text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <PikaIcon icon={CameraDuoStrokeIcon} size={14} />
               <span>Open photobooth</span>
@@ -1255,7 +1254,7 @@ function PrivateSanctuarySection() {
         borderRadius={24}
         className="w-full"
       >
-        <div className="w-full rounded-3xl bg-gradient-to-br from-[#FFF6F9] via-white to-[#F4F8FF] border border-[#F5CAD6]/80 shadow-md p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden">
+        <div className="w-full rounded-3xl bg-[#FFFDFB] border border-[#F0D5DF] shadow-md p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 max-w-2xl relative z-10">
             <CoupleBeansMascot
               className="w-24 h-20 sm:w-28 sm:h-24 shrink-0 mx-0"
@@ -1264,7 +1263,7 @@ function PrivateSanctuarySection() {
             <div className="space-y-2.5">
               <h2 className="text-2xl sm:text-4xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
                 Just the two of you,{" "}
-                <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
+                <span className="text-[#E8527D]">
                   no third wheels
                 </span>
                 .
@@ -1278,7 +1277,7 @@ function PrivateSanctuarySection() {
           <div className="flex flex-col items-start md:items-end gap-2 shrink-0 relative z-10">
             <Link
               href="/onboarding"
-              className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
+              className="px-6 py-3.5 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] active:scale-[0.97] text-white font-heading text-sm font-bold shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
             >
               <span>Open Your Room</span>
               <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -1396,8 +1395,8 @@ export default function LandingContent() {
             <Link href="/photo-booth" className="hover:text-stone-900 transition-colors">
               Photobooth
             </Link>
-            <Link href="/whisper" className="hover:text-stone-900 transition-colors">
-              Radio
+            <Link href="/cinema" className="hover:text-stone-900 transition-colors">
+              Cinema
             </Link>
             <Link href="/bouquet" className="hover:text-stone-900 transition-colors">
               Bouquets
@@ -1405,13 +1404,12 @@ export default function LandingContent() {
             <Link href="/love-letter" className="hover:text-stone-900 transition-colors">
               Letters
             </Link>
+            <Link href="/pricing" className="hover:text-stone-900 transition-colors">
+              Pricing
+            </Link>
             <a href="#faq" className="hover:text-stone-900 transition-colors">
               FAQ
             </a>
-            <Link href="/profile" className="hover:text-stone-900 transition-colors flex items-center gap-1.5">
-              <PikaIcon icon={UserCircleDuoStrokeIcon} size={15} />
-              <span>Profile</span>
-            </Link>
           </nav>
 
           {/* Right Action: Sign In & Browse Activities Gradient Pill */}
@@ -1424,7 +1422,7 @@ export default function LandingContent() {
             </Link>
             <Link
               href="/play"
-              className="px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] active:scale-[0.97] text-white font-heading text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <span><span className="hidden sm:inline">Browse </span>Activities</span>
               <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
@@ -1463,8 +1461,10 @@ export default function LandingContent() {
               <div className="px-4 py-3 flex flex-col gap-1 text-xs font-mono font-bold uppercase tracking-wider text-stone-700">
                 <a href="#activities" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Activities</a>
                 <Link href="/photo-booth" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Photobooth</Link>
+                <Link href="/cinema" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Cozy Cinema</Link>
                 <Link href="/bouquet" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Bouquets</Link>
                 <Link href="/love-letter" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Letters</Link>
+                <Link href="/pricing" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">Pricing</Link>
                 <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-3 flex items-center rounded-xl hover:bg-stone-50">FAQ</a>
               </div>
             </motion.nav>
@@ -1494,7 +1494,7 @@ export default function LandingContent() {
               <div className="relative">
                 <h1 className="text-4xl sm:text-6xl md:text-[4.4rem] font-heading font-bold text-stone-900 tracking-[-0.035em] leading-[1.04]">
                   A Private Sanctuary for{" "}
-                  <span className="bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] bg-clip-text text-transparent">
+                  <span className="text-[#E8527D]">
                     Two Hearts
                   </span>
                 </h1>
@@ -1525,7 +1525,7 @@ export default function LandingContent() {
                 <div className="flex flex-wrap items-center gap-3">
                   <a
                     href="#activities"
-                    className="px-6 sm:px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#FF5E8E] via-[#FF758F] to-[#4F86F7] hover:opacity-95 active:scale-[0.97] text-white font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                    className="px-6 sm:px-7 py-3.5 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] active:scale-[0.97] text-white font-heading text-sm font-bold shadow-[0_10px_24px_-8px_rgba(232,82,125,0.55)] transition-all flex items-center gap-2 cursor-pointer"
                   >
                     <span>Pick an activity</span>
                     <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -1622,8 +1622,8 @@ export default function LandingContent() {
             <Link href="/privacy" className="hover:text-rose-600 transition-colors">
               Privacy &amp; Terms
             </Link>
-            <Link href="/moments" className="hover:text-rose-600 transition-colors">
-              Keepsake Sanctuary
+            <Link href="/cinema" className="hover:text-rose-600 transition-colors">
+              Cozy Cinema
             </Link>
             <Link href="/photo-booth" className="hover:text-rose-600 transition-colors">
               Virtual Photobooth

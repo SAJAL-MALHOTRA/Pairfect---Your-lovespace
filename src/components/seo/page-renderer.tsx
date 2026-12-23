@@ -2,7 +2,7 @@
 
 import type { SEOPage } from "@/lib/seo/types";
 import Link from "next/link";
-import { Sparkles, ChevronRight, ArrowRight } from "lucide-react";
+import { ChevronRight, ArrowRight } from "lucide-react";
 
 function renderMarkdown(text: string): string {
   return text
@@ -44,13 +44,10 @@ export default function SEOPageRenderer({ page }: { page: SEOPage }) {
         ))}
       </nav>
 
-      {/* Badge */}
-      <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-mono uppercase tracking-widest bg-[var(--seal-red)]/10 text-[var(--seal-red)] border border-[var(--seal-red)]/15">
-          <Sparkles className="w-3 h-3" />
-          {page.playbook}
-        </span>
-      </div>
+      {/* Category label */}
+      <p className="text-[11px] font-sans font-semibold uppercase tracking-[0.14em] text-[var(--seal-red)]">
+        {page.playbook}
+      </p>
 
       {/* H1 */}
       <h1 className="font-display italic font-black text-3xl md:text-4xl text-[var(--ink-dark)] leading-tight">
@@ -149,7 +146,7 @@ export default function SEOPageRenderer({ page }: { page: SEOPage }) {
             publisher: {
               "@type": "Organization",
               name: "Pairfect",
-              url: "https://www.pairfect.site",
+              url: "https://pairfect.site",
             },
             ...(page.faqs.length > 0
               ? {

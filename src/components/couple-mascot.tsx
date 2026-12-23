@@ -58,13 +58,17 @@ export function CoupleBeansMascot({
         <motion.path
           d="M78 18 C78 14 74 10 70 10 C66 10 63 13 63 16 C63 13 60 10 56 10 C52 10 48 14 48 18 C48 24 63 32 63 32 C63 32 78 24 78 18 Z"
           fill="#F43F5E"
-          animate={{
-            y: [0, -8, -18, -28],
-            x: [0, 2.5, -2, 1],
-            rotate: [-3, 4, -4, 2],
-            scale: [0.75, 1.05, 0.95, 0.7],
-            opacity: [0, 0.95, 0.85, 0],
-          }}
+          animate={
+            prefersReducedMotion
+              ? { y: -8, opacity: 0.85, scale: 0.9 }
+              : {
+                  y: [0, -8, -18, -28],
+                  x: [0, 2.5, -2, 1],
+                  rotate: [-3, 4, -4, 2],
+                  scale: [0.75, 1.05, 0.95, 0.7],
+                  opacity: [0, 0.95, 0.85, 0],
+                }
+          }
           transition={{
             duration: 3.4,
             repeat: Infinity,
@@ -78,13 +82,17 @@ export function CoupleBeansMascot({
         <motion.path
           d="M106 24 C106 21 103 18 100 18 C97 18 95 20 95 22 C95 20 93 18 90 18 C87 18 84 21 84 24 C84 29 95 35 95 35 C95 35 106 29 106 24 Z"
           fill="#FB7185"
-          animate={{
-            y: [0, -7, -16, -26],
-            x: [0, -2.5, 2, -1],
-            rotate: [2, -5, 4, -2],
-            scale: [0.65, 1, 0.9, 0.6],
-            opacity: [0, 0.9, 0.8, 0],
-          }}
+          animate={
+            prefersReducedMotion
+              ? { y: -6, opacity: 0.8, scale: 0.85 }
+              : {
+                  y: [0, -7, -16, -26],
+                  x: [0, -2.5, 2, -1],
+                  rotate: [2, -5, 4, -2],
+                  scale: [0.65, 1, 0.9, 0.6],
+                  opacity: [0, 0.9, 0.8, 0],
+                }
+          }
           transition={{
             duration: 3.8,
             delay: 1.2,
@@ -99,13 +107,17 @@ export function CoupleBeansMascot({
         <motion.path
           d="M52 24 C52 21 49 18 46 18 C43 18 41 20 41 22 C41 20 39 18 36 18 C33 18 30 21 30 24 C30 29 41 35 41 35 C41 35 52 29 52 24 Z"
           fill="#FDA4AF"
-          animate={{
-            y: [0, -6, -15, -24],
-            x: [0, 2, -1.8, 0.5],
-            rotate: [-4, 3, -3, 1],
-            scale: [0.6, 0.95, 0.85, 0.55],
-            opacity: [0, 0.85, 0.75, 0],
-          }}
+          animate={
+            prefersReducedMotion
+              ? { y: -4, opacity: 0.75, scale: 0.8 }
+              : {
+                  y: [0, -6, -15, -24],
+                  x: [0, 2, -1.8, 0.5],
+                  rotate: [-4, 3, -3, 1],
+                  scale: [0.6, 0.95, 0.85, 0.55],
+                  opacity: [0, 0.85, 0.75, 0],
+                }
+          }
           transition={{
             duration: 4.0,
             delay: 2.2,
@@ -132,12 +144,16 @@ export function CoupleBeansMascot({
         {/* Left Bean (Warm Pink / Rose) */}
         <g transform="translate(18, 30)">
           <motion.g
-            animate={{
-              rotate: isHovered ? [-6, -3, -6] : [-6, -4, -6],
-              y: isHovered ? [0, -3.5, 0] : [0, -2, 0],
-              scaleY: isHovered ? [1, 1.04, 1] : [1, 1.025, 1],
-              scaleX: isHovered ? [1, 0.975, 1] : [1, 0.985, 1],
-            }}
+            animate={
+              prefersReducedMotion
+                ? { rotate: -5, y: 0, scaleX: 1, scaleY: 1 }
+                : {
+                    rotate: isHovered ? [-6, -3, -6] : [-6, -4, -6],
+                    y: isHovered ? [0, -3.5, 0] : [0, -2, 0],
+                    scaleY: isHovered ? [1, 1.04, 1] : [1, 1.025, 1],
+                    scaleX: isHovered ? [1, 0.975, 1] : [1, 0.985, 1],
+                  }
+            }
             transition={{
               duration: isHovered ? 1.6 : 3.4,
               repeat: Infinity,
@@ -152,9 +168,11 @@ export function CoupleBeansMascot({
 
             {/* Natural Blinking Eyes */}
             <motion.g
-              animate={{
-                scaleY: [1, 1, 0.08, 1, 1],
-              }}
+              animate={
+                prefersReducedMotion
+                  ? { scaleY: 1 }
+                  : { scaleY: [1, 1, 0.08, 1, 1] }
+              }
               transition={{
                 duration: 4.6,
                 repeat: Infinity,
@@ -225,12 +243,16 @@ export function CoupleBeansMascot({
         {/* Right Bean (Soft Lavender / Purple) */}
         <g transform="translate(68, 26)">
           <motion.g
-            animate={{
-              rotate: isHovered ? [6, 3, 6] : [6, 4, 6],
-              y: isHovered ? [0, -3.8, 0] : [0, -2.2, 0],
-              scaleY: isHovered ? [1, 1.045, 1] : [1, 1.028, 1],
-              scaleX: isHovered ? [1, 0.972, 1] : [1, 0.982, 1],
-            }}
+            animate={
+              prefersReducedMotion
+                ? { rotate: 5, y: 0, scaleX: 1, scaleY: 1 }
+                : {
+                    rotate: isHovered ? [6, 3, 6] : [6, 4, 6],
+                    y: isHovered ? [0, -3.8, 0] : [0, -2.2, 0],
+                    scaleY: isHovered ? [1, 1.045, 1] : [1, 1.028, 1],
+                    scaleX: isHovered ? [1, 0.972, 1] : [1, 0.982, 1],
+                  }
+            }
             transition={{
               duration: isHovered ? 1.6 : 3.8,
               repeat: Infinity,
@@ -246,9 +268,11 @@ export function CoupleBeansMascot({
 
             {/* Natural Blinking / Squinting Happy Eyes */}
             <motion.g
-              animate={{
-                scaleY: [1, 1, 0.15, 1.15, 1, 1],
-              }}
+              animate={
+                prefersReducedMotion
+                  ? { scaleY: 1 }
+                  : { scaleY: [1, 1, 0.15, 1.15, 1, 1] }
+              }
               transition={{
                 duration: 5.2,
                 delay: 0.9,
@@ -321,10 +345,14 @@ export function CoupleBeansMascot({
           strokeWidth="3"
           strokeLinecap="round"
           fill="none"
-          animate={{
-            y: isHovered ? [0, -2, 0] : [0, -1.2, 0],
-            scaleY: [1, 1.04, 1],
-          }}
+          animate={
+            prefersReducedMotion
+              ? { y: 0, scaleY: 1 }
+              : {
+                  y: isHovered ? [0, -2, 0] : [0, -1.2, 0],
+                  scaleY: [1, 1.04, 1],
+                }
+          }
           transition={{
             duration: isHovered ? 1.6 : 3.6,
             repeat: Infinity,

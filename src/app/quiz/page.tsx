@@ -252,11 +252,21 @@ export default function QuizPage() {
       }
     }
 
-    const channel = supabase.channel(`quiz-broadcast-${pair.id}`);
+    const channel = supabase.channel(`quiz-broadcast-${pair.id}`, {
+      config: { presence: { key: user.id } },
+    });
     channelRef.current = channel;
 
     channel
       .on("broadcast", { event: "game-state" }, ({ payload }: any) => {
+        if (!payload?.gameState) {
+          localStorage.removeItem(`quiz-game-${pair.id}`);
+          setGameState(null);
+          setSelectedPack(null);
+          setMyAnswerInput("");
+          setPartnerAnswerText("");
+          return;
+        }
         setGameState(payload.gameState);
         localStorage.setItem(`quiz-game-${pair.id}`, JSON.stringify(payload.gameState));
         const pack = quizPacks.find(p => p.id === payload.gameState.packId);

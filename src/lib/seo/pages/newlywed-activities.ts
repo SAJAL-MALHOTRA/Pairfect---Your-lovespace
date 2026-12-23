@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: 'Newlywed Activities: Building Your Foundation | Pairfect',
     metaDescription: 'Explore newlywed activities designed to build a strong foundation, create meaningful traditions, and foster deep connection in your first year of marriage.',
-    canonicalUrl: 'https://www.pairfect.site/newlywed-activities',
+    canonicalUrl: 'https://pairfect.site/newlywed-activities',
     primaryKeyword: 'newlywed activities',
     secondaryKeywords: ['activities for newlyweds', 'first year of marriage ideas', 'new couple traditions'],
     searchIntent: 'informational',

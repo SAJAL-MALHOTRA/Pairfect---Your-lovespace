@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { hasPlusAccess } from "@/lib/entitlements";
 
 export interface TrialEligibilityResult {
   eligible: boolean;
@@ -9,8 +10,8 @@ export interface TrialEligibilityResult {
 
 /**
  * Checks if a couple is eligible for the 7-day free trial.
- * Enforces one trial per couple ever, checked across historical trial records
- * so unlinking, canceling, or re-creating rooms cannot farm free trials.
+ * Enforces one trial per couple ever, blocks downgrading paid Plus/Forever pairs,
+ * and checks historical trial records for BOTH user_a_id and user_b_id.
  */
 export async function checkTrialEligibility(
   pairId: string,
@@ -24,10 +25,11 @@ export async function checkTrialEligibility(
   try {
     const admin = createAdminClient();
 
-    // 1. Check current pair record
     const { data: pair, error: pairErr } = await admin
       .from("pairs")
-      .select("trial_used, trial_ends_at, subscription_tier, subscription_status")
+      .select(
+        "trial_used, trial_ends_at, subscription_tier, subscription_status, subscription_expires_at, subscription_order_id"
+      )
       .eq("id", pairId)
       .maybeSingle();
 
@@ -35,14 +37,26 @@ export async function checkTrialEligibility(
       return { eligible: false, reason: "Pair record not found." };
     }
 
+    // Never downgrade an already paid Plus or Forever couple into a 7-day trial
+    if (
+      pair.subscription_tier === "forever" ||
+      (pair.subscription_order_id && hasPlusAccess(pair))
+    ) {
+      return {
+        eligible: false,
+        reason: "Your couple already has an active Pairfect Plus pass.",
+      };
+    }
+
     if (pair.trial_used) {
-      // If currently in an active trial, return remaining time
       if (pair.trial_ends_at && new Date(pair.trial_ends_at).getTime() > Date.now()) {
         const diffMs = new Date(pair.trial_ends_at).getTime() - Date.now();
         const daysRemaining = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
         return {
           eligible: false,
-          reason: `Your 7-day free trial is currently active (${daysRemaining} day${daysRemaining > 1 ? "s" : ""} remaining).`,
+          reason: `Your 7-day free trial is currently active (${daysRemaining} day${
+            daysRemaining > 1 ? "s" : ""
+          } remaining).`,
           trialEndsAt: pair.trial_ends_at,
           daysRemaining,
         };
@@ -53,8 +67,8 @@ export async function checkTrialEligibility(
       };
     }
 
-    // 2. Anti-abuse check: see if either partner has EVER redeemed a trial in history
-    const userIds = [userAId, userBId].filter(Boolean) as string[];
+    // Anti-abuse check across BOTH partners (deduplicated)
+    const userIds = Array.from(new Set([userAId, userBId].filter(Boolean) as string[]));
     if (userIds.length > 0) {
       const { data: history, error: histErr } = await admin
         .from("pair_trial_history")
@@ -71,15 +85,14 @@ export async function checkTrialEligibility(
     }
 
     return { eligible: true };
-  } catch (err: any) {
+  } catch (err) {
     console.error("[checkTrialEligibility] Exception:", err);
     return { eligible: false, reason: "Unable to verify trial eligibility." };
   }
 }
 
 /**
- * Activates the 7-day free trial for a couple.
- * Unlocks the full Pairfect Plus feature set for both partners with no credit card required.
+ * Atomically activates the 7-day free trial for a couple.
  */
 export async function startPairTrial(
   pairId: string,
@@ -94,11 +107,11 @@ export async function startPairTrial(
   try {
     const admin = createAdminClient();
     const now = new Date();
-    const trialEndsAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 full days
+    const trialEndsAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const trialEndsISO = trialEndsAt.toISOString();
 
-    // 1. Update pairs table
-    const { error: updateErr } = await admin
+    // Atomic conditional update: only activate if trial_used is false AND not already paid
+    const { data: updatedPair, error: updateErr } = await admin
       .from("pairs")
       .update({
         trial_used: true,
@@ -109,14 +122,26 @@ export async function startPairTrial(
         subscription_expires_at: trialEndsISO,
         subscription_updated_at: now.toISOString(),
       })
-      .eq("id", pairId);
+      .eq("id", pairId)
+      .eq("trial_used", false)
+      .is("subscription_order_id", null)
+      .neq("subscription_tier", "forever")
+      .select("id")
+      .maybeSingle();
 
     if (updateErr) {
       console.error("[startPairTrial] pairs update error:", updateErr);
       return { success: false, error: "Failed to activate trial." };
     }
 
-    // 2. Record in permanent anti-abuse audit table
+    if (!updatedPair) {
+      return {
+        success: false,
+        error: "Your couple is already on Plus or has already activated a trial.",
+      };
+    }
+
+    // Record BOTH partners accurately in permanent anti-abuse audit table
     await admin.from("pair_trial_history").insert({
       pair_id: pairId,
       user_a_id: userAId,
@@ -127,9 +152,9 @@ export async function startPairTrial(
     });
 
     return { success: true, trialEndsAt: trialEndsISO };
-  } catch (err: any) {
+  } catch (err) {
     console.error("[startPairTrial] Exception:", err);
-    return { success: false, error: err?.message || "Internal error activating trial." };
+    return { success: false, error: "Internal error activating trial." };
   }
 }
 
@@ -140,13 +165,11 @@ export async function expireLapsedTrials(): Promise<{ expiredCount: number; erro
   try {
     const admin = createAdminClient();
 
-    // Attempt RPC first if migration_v40 function exists
     const { data: rpcCount, error: rpcErr } = await admin.rpc("expire_lapsed_trials");
     if (!rpcErr && typeof rpcCount === "number") {
       return { expiredCount: rpcCount };
     }
 
-    // Fallback direct query if RPC is not yet created in Supabase
     const nowISO = new Date().toISOString();
     const { data: expiredPairs, error: findErr } = await admin
       .from("pairs")
@@ -176,7 +199,6 @@ export async function expireLapsedTrials(): Promise<{ expiredCount: number; erro
       return { expiredCount: 0, error: updateErr.message };
     }
 
-    // Update trial history status
     await admin
       .from("pair_trial_history")
       .update({ status: "expired" })
@@ -184,8 +206,11 @@ export async function expireLapsedTrials(): Promise<{ expiredCount: number; erro
       .eq("status", "active");
 
     return { expiredCount: pairIds.length };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[expireLapsedTrials] Exception:", err);
-    return { expiredCount: 0, error: err?.message };
+    return {
+      expiredCount: 0,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }

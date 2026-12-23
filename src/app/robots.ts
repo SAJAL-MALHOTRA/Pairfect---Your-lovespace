@@ -6,54 +6,28 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/onboarding", "/dashboard", "/settings", "/profile"],
+        disallow: [
+          "/api/",
+          "/onboarding",
+          "/dashboard",
+          "/settings",
+          "/profile",
+          "/checkout",
+          "/payment-status",
+        ],
       },
-      // Block aggressive SEO crawlers that burn CDN requests
-      {
-        userAgent: "AhrefsBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "SemrushBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "MJ12bot",
-        disallow: "/",
-      },
-      {
-        userAgent: "DotBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "BLEXBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "PetalBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "YandexBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "Bytespider",
-        disallow: "/",
-      },
-      {
-        userAgent: "GPTBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "CCBot",
-        disallow: "/",
-      },
-      {
-        userAgent: "ClaudeBot",
-        disallow: "/",
-      },
+      { userAgent: "AhrefsBot", disallow: "/" },
+      { userAgent: "SemrushBot", disallow: "/" },
+      { userAgent: "MJ12bot", disallow: "/" },
+      { userAgent: "DotBot", disallow: "/" },
+      { userAgent: "BLEXBot", disallow: "/" },
+      { userAgent: "PetalBot", disallow: "/" },
+      { userAgent: "YandexBot", disallow: "/" },
+      { userAgent: "Bytespider", disallow: "/" },
+      { userAgent: "GPTBot", disallow: "/" },
+      { userAgent: "CCBot", disallow: "/" },
+      { userAgent: "ClaudeBot", disallow: "/" },
     ],
-    sitemap: "https://www.pairfect.site/sitemap.xml",
+    sitemap: "https://pairfect.site/sitemap.xml",
   };
 }

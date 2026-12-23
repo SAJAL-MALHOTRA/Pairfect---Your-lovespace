@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Navigation from "@/components/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -87,12 +89,18 @@ export default function CalendarPage() {
     : null;
   const partnerName = partner?.display_name || "Partner";
 
-  const daysTogether = pair?.started_dating_date
-    ? Math.max(
-        1,
-        Math.floor((Date.now() - new Date(pair.started_dating_date).getTime()) / 86400000) + 1
-      )
-    : 1;
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    queueMicrotask(() => setNowMs(Date.now()));
+  }, []);
+
+  const daysTogether =
+    pair?.started_dating_date && nowMs !== null
+      ? Math.max(
+          1,
+          Math.floor((nowMs - new Date(pair.started_dating_date).getTime()) / 86400000) + 1
+        )
+      : 1;
 
   const milestones = [
     { days: 7, label: "1 Week Together" },
@@ -114,6 +122,7 @@ export default function CalendarPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const fetchEvents = useCallback(async () => {
     if (!pair?.id) {
@@ -193,8 +202,13 @@ export default function CalendarPage() {
     }
   };
 
-  const handleDeleteEvent = async (id: string) => {
-    if (!confirm("Are you sure you want to remove this date?")) return;
+  const handleDeleteEvent = (id: string) => {
+    setPendingDeleteId(id);
+  };
+
+  const executeDeleteEvent = async () => {
+    const id = pendingDeleteId;
+    if (!id || deletingId) return;
     setDeletingId(id);
     try {
       const { error } = await supabase
@@ -206,17 +220,29 @@ export default function CalendarPage() {
         throw error;
       }
       setCustomEvents((prev) => prev.filter((ev) => ev.id !== id));
+      toast.success("Date removed from your calendar.");
     } catch (err) {
       console.error("Delete error:", err);
-      alert("Failed to remove event. Please try again.");
+      toast.error("Failed to remove event. Please try again.");
     } finally {
       setDeletingId(null);
+      setPendingDeleteId(null);
     }
   };
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] relative sanctuary-page-pane">
       <Navigation />
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Remove this date?"
+        description="This milestone will be removed from your shared calendar."
+        confirmLabel="Remove date"
+        destructive
+        busy={Boolean(deletingId)}
+        onConfirm={executeDeleteEvent}
+        onCancel={() => setPendingDeleteId(null)}
+      />
 
       <main className="max-w-4xl mx-auto px-6 pt-20 pb-28 lg:pb-20 space-y-10">
         {/* Header */}
@@ -398,7 +424,7 @@ export default function CalendarPage() {
                           onClick={() => handleDeleteEvent(ev.id)}
                           disabled={isDeleting}
                           title="Delete date"
-                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-[var(--text-soft)] hover:text-rose-600 rounded cursor-pointer"
+                          className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 text-[var(--text-soft)] hover:text-rose-600 rounded cursor-pointer"
                         >
                           {isDeleting ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />

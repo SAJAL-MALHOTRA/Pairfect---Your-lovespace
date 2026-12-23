@@ -31,7 +31,7 @@
 }
 
 .viewport[data-state="opening"] .fabric {
-  animation: draw-aside 1950ms both;
+  animation: draw-aside 1150ms both;
 }
 
 .open,
@@ -66,9 +66,11 @@
   border-radius: 50%;
 }
 
-.open:hover,
-.back:hover {
-  background: #ffdce6;
+@media (hover: hover) {
+  .open:hover,
+  .back:hover {
+    background: #ffdce6;
+  }
 }
 
 .open:focus-visible,

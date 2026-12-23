@@ -11,13 +11,11 @@ import {
   type MotionValue,
 } from "framer-motion";
 import {
-  Gift,
   Heart,
   Music,
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Volume2,
   VolumeX,
   ExternalLink,
@@ -548,9 +546,8 @@ function PremiumKnitShowcase({
 
       {/* Top Stage Header + Placement Switch */}
       <div className="relative z-30 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/12 text-[10px] font-mono text-[#F7CAD9] uppercase tracking-[0.14em]">
-          <Sparkles className="w-3 h-3 text-[#FB7185]" />
-          <span>Dec 03 Knit Studio</span>
+        <span className="text-[11px] font-sans font-semibold text-[#F7CAD9]">
+          Dec 03 Knit Studio
         </span>
 
         <div className="inline-flex items-center p-0.5 rounded-full bg-black/35 border border-white/12">
@@ -950,11 +947,6 @@ export function DecemberThirdGift({
             </div>
 
             <div className="md:col-span-7 space-y-4 text-center md:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/95 border border-[#F5CAD6] text-[#E11D48] text-[10px] font-mono font-bold uppercase tracking-[0.18em] shadow-2xs">
-                <Gift className="w-3.5 h-3.5 text-[#E8527D]" />
-                <span>December 3rd gift</span>
-              </div>
-
               <div className="space-y-2">
                 <h2 className="font-display text-2xl sm:text-3xl text-[var(--text)] tracking-tight leading-tight">
                   3rd of December — You &amp; My Sweater
@@ -969,9 +961,8 @@ export function DecemberThirdGift({
                   type="button"
                   data-testid="dec3-open-gift-btn"
                   onClick={handleOpenGift}
-                  className="btn-journal py-3 px-6 text-xs font-mono font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-sm cursor-pointer"
+                  className="btn-journal py-3 px-6 text-xs font-heading font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
                   <span>Open Gift Wrap</span>
                 </button>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-soft)] bg-white/85 backdrop-blur-xs border border-[#F5CAD6]/80 px-3.5 py-2 rounded-full">
@@ -1012,8 +1003,8 @@ export function DecemberThirdGift({
               {/* Top Quote + Mini Vinyl Track Player */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4A1730] border border-white/15 text-[#FFC2D4] text-[10px] font-mono font-bold uppercase tracking-[0.16em]">
-                    <Heart className="w-3 h-3 fill-current text-[#FB7185]" />
+                  <span className="inline-flex items-center gap-1.5 text-xs font-sans font-semibold text-[#FFC2D4]">
+                    <Heart className="w-3.5 h-3.5 fill-current text-[#FB7185]" />
                     <span>3rd of December</span>
                   </span>
                   <span className="text-[11px] font-mono text-[#E3B4C5]">

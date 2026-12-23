@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: "Couples Playlist Ideas: Soundtracks for Every Relationship Moment",
     metaDescription: "Explore unique couples playlist ideas for road trips, date nights, and morning routines. Learn how music strengthens bonds and how to build playlists together.",
-    canonicalUrl: "https://www.pairfect.site/couples-playlist-ideas",
+    canonicalUrl: "https://pairfect.site/couples-playlist-ideas",
     primaryKeyword: "couples playlist ideas",
     secondaryKeywords: ["romantic playlist ideas", "music for couples", "relationship soundtrack", "shared playlists", "date night music"],
     searchIntent: "informational",

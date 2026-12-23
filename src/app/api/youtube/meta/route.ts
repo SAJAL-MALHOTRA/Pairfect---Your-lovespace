@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
     const res = await fetch(oembedUrl, {
       headers: { "User-Agent": "Pairfect-Mixtape/1.0" },
       next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(5_000),
     });
 
     if (res.ok) {

@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "Fun & Revealing Couples Quizzes to Take Together",
     metaDescription: "Test your relationship knowledge with fun couples quizzes. Discover personality, compatibility, and trivia games, featuring Pairfect's interactive IQ Duel.",
-    canonicalUrl: "https://www.pairfect.site/couples-quizzes",
+    canonicalUrl: "https://pairfect.site/couples-quizzes",
     primaryKeyword: "couples quizzes",
     secondaryKeywords: ["relationship quizzes", "how well do you know me quiz", "couple compatibility test"],
     searchIntent: "Informational",

@@ -8,7 +8,7 @@ export const page: SEOPage = {
   seo: {
     title: "Creative Date Night Ideas for Every Couple",
     metaDescription: "Looking for fresh date night ideas? Explore creative frameworks for game nights, art nights, and more, featuring Pairfect's interactive couple tools.",
-    canonicalUrl: "https://www.pairfect.site/date-night-ideas",
+    canonicalUrl: "https://pairfect.site/date-night-ideas",
     primaryKeyword: "date night ideas",
     secondaryKeywords: ["creative date ideas", "date night at home", "romantic date night"],
     searchIntent: "Inspirational",

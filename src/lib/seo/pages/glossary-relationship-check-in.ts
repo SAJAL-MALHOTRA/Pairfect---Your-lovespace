@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: 'What is a Relationship Check-In? | Pairfect Glossary',
     metaDescription: 'Discover what a relationship check-in is. Learn why regular emotional and logistical check-ins are vital for a healthy, communicative partnership.',
-    canonicalUrl: 'https://www.pairfect.site/glossary/relationship-check-in',
+    canonicalUrl: 'https://pairfect.site/glossary/relationship-check-in',
     primaryKeyword: 'relationship check-in',
     secondaryKeywords: ['couples check in', 'relationship meeting', 'emotional check in'],
     searchIntent: 'informational',

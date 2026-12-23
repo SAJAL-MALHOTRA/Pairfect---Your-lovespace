@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: 'Relationship Tips for Busy Couples | Pairfect',
     metaDescription: 'Discover practical relationship tips for busy couples. Learn how to create micro-moments of connection in just 2-5 minutes a day.',
-    canonicalUrl: 'https://www.pairfect.site/busy-couples-relationship-tips',
+    canonicalUrl: 'https://pairfect.site/busy-couples-relationship-tips',
     primaryKeyword: 'relationship tips for busy couples',
     secondaryKeywords: ['busy couples', 'making time for relationships', 'quick relationship check ins'],
     searchIntent: 'informational',

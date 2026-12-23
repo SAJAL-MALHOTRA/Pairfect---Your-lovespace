@@ -1,28 +1,50 @@
 import { NextResponse } from "next/server";
+import { createRateLimiter, getClientIp } from "@/lib/server/rate-limit";
+
+const giphySearchLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
 export async function GET(request: Request) {
   try {
-    const apiKey = process.env.GIPHY_API_KEY || process.env.NEXT_PUBLIC_GIPHY_API_KEY;
+    if (giphySearchLimiter.isLimited(getClientIp(request))) {
+      return NextResponse.json(
+        { error: "Too many sticker searches. Please pause a moment." },
+        { status: 429 }
+      );
+    }
+
+    const apiKey = process.env.GIPHY_API_KEY;
     if (!apiKey) {
-      return NextResponse.json({ error: "GIPHY API key is not configured on the server" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Sticker service is not configured" },
+        { status: 503 }
+      );
     }
 
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q")?.trim() || "cat happy";
-    const url = `https://api.giphy.com/v1/stickers/search?api_key=${apiKey}&q=${encodeURIComponent(query)}&limit=20&rating=g`;
-    const res = await fetch(url, { cache: "no-store" });
-    const data = await res.json();
+    const query = (searchParams.get("q")?.trim() || "cat happy").slice(0, 100);
+    const url = `https://api.giphy.com/v1/stickers/search?api_key=${encodeURIComponent(
+      apiKey
+    )}&q=${encodeURIComponent(query)}&limit=20&rating=g`;
+
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+    const data = await res.json().catch(() => null);
 
     if (!res.ok || data?.meta?.status !== 200) {
       return NextResponse.json(
-        { error: data?.meta?.msg || "Failed to load GIPHY stickers" },
-        { status: res.status || 500 }
+        { error: "Failed to load stickers" },
+        { status: res.ok ? 502 : res.status }
       );
     }
 
     return NextResponse.json({ data: data.data || [] });
-  } catch (err: any) {
+  } catch (err) {
     console.error("GIPHY search error:", err);
-    return NextResponse.json({ error: err.message || "Failed to load GIPHY stickers" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to load stickers" },
+      { status: 500 }
+    );
   }
 }

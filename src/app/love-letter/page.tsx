@@ -8,6 +8,7 @@ import { EnvelopePreview } from "@/components/rituals/keepsake-previews";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import {
   Loader2,
   ArrowLeft,
@@ -590,7 +591,7 @@ function LoveLetterContent() {
     const origin =
       typeof window !== "undefined"
         ? window.location.origin
-        : "https://www.pairfect.site";
+        : "https://pairfect.site";
     return `${origin}/love-letter#share=${encodeURIComponent(b64)}`;
   };
 
@@ -707,6 +708,7 @@ function LoveLetterContent() {
       setUnsealDate("");
       setIsWriting(false);
       setStep(1);
+      toast.success(scheduleUnseal ? "Time-capsule letter sealed!" : "Love letter sealed and sent!");
       fetchLetters();
       requestId.current = null; requestPayload.current = null;
       try { if (draftKey) localStorage.removeItem(draftKey); } catch { /* The letter is already saved. */ }
@@ -755,7 +757,7 @@ function LoveLetterContent() {
     return () => window.clearTimeout(timer);
   }, [lettersList, activeLetter, handleUnseal]);
 
-  const errorNotice = pageError ? <div role="alert" className="fixed bottom-4 left-4 right-4 z-[100] max-w-xl mx-auto rounded-xl border border-rose-300 bg-white p-4 text-sm text-rose-900 shadow-lg">
+  const errorNotice = pageError ? <div role="alert" className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 z-[100] max-w-xl mx-auto rounded-xl border border-rose-300 bg-white p-4 text-sm text-rose-900 shadow-lg">
     {pageError} <button type="button" className="ml-2 underline" onClick={() => { setPageError(null); if (!isWriting && !activeLetter) void fetchLetters(); }}>{isWriting || activeLetter ? "Dismiss" : "Try again"}</button>
   </div> : null;
   const olderDraftNotice = legacyDraftAvailable && !blocks.some(block => block.type === "cat" || block.value?.trim()) ? <aside className="max-w-lg mx-auto my-4 rounded-xl border border-[var(--border-warm)] bg-white/80 p-4 text-xs text-[var(--ink-mid)]">

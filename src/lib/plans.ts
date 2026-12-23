@@ -26,7 +26,7 @@ export const PAYMENT_PLANS: Record<string, PaymentPlan> = {
     features: [
       "One pass covers both partners",
       "Unlimited Botanical Bouquets & Wax-Sealed Letters",
-      "Keep all photos and letters on your Memory Wall forever",
+      "Keep all photos and letters on your Shared Wall forever",
       "Seal time-capsule letters for future anniversaries and dates",
       "Play all 14 quiz packs",
       "Create unlimited Spotify mixtapes",
@@ -62,7 +62,7 @@ export const PAYMENT_PLANS: Record<string, PaymentPlan> = {
       "Everything in 3-Month Pass",
       "Covers every anniversary, birthday, and holiday across the entire year",
       "Saves 48% compared to month-to-month renewals (₹66/month total)",
-      "One payment protects your Memory Wall for 365 days",
+      "One payment protects your Shared Wall for 365 days",
     ],
   },
   "pairfect-forever": {
@@ -77,7 +77,7 @@ export const PAYMENT_PLANS: Record<string, PaymentPlan> = {
     features: [
       "Everything in 1-Year Pass, with no expiration date",
       "One single payment covers both of you permanently",
-      "Memory Wall never expires or deletes older files",
+      "Shared Wall never expires or deletes older files",
       "Includes every new feature and quiz pack added in the future",
       "Equals the cost of two and a half annual passes",
     ],

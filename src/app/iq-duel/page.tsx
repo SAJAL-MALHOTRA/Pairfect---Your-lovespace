@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
+import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
@@ -124,8 +125,9 @@ export default function IQDuelPage() {
   const [starting, setStarting] = useState(false);
 
   // Per-answer tracking
-  const qStartRef = useRef<number>(Date.now());
+  const qStartRef = useRef<number>(0);
   const answersRef = useRef<{ questionId: string; isCorrect: boolean; timeTaken: number }[]>([]);
+  const [answers, setAnswers] = useState<{ questionId: string; isCorrect: boolean; timeTaken: number }[]>([]);
 
   // Results
   const [myResult, setMyResult] = useState<any>(null);
@@ -307,6 +309,7 @@ export default function IQDuelPage() {
       setQuestions(shuffled);
       setQIndex(0);
       answersRef.current = [];
+      setAnswers([]);
       setSelected(null);
       setConfirmed(false);
       setScreen("questions");
@@ -342,6 +345,7 @@ export default function IQDuelPage() {
       setQuestions(ordered);
       setQIndex(0);
       answersRef.current = [];
+      setAnswers([]);
       setSelected(null);
       setConfirmed(false);
       setScreen("questions");
@@ -360,7 +364,9 @@ export default function IQDuelPage() {
     const timeTaken = Math.round((Date.now() - qStartRef.current) / 1000);
 
     // Record locally
-    answersRef.current.push({ questionId: q.id, isCorrect, timeTaken });
+    const nextEntry = { questionId: q.id, isCorrect, timeTaken };
+    answersRef.current.push(nextEntry);
+    setAnswers((prev) => [...prev, nextEntry]);
 
     // Persist to DB
     try {
@@ -428,7 +434,7 @@ export default function IQDuelPage() {
         channelRef.current?.send({
           type: "broadcast",
           event: "duel-reveal",
-          payload: { results: resultsPayload },
+          payload: { duelId, results: resultsPayload },
         });
 
         // Set own results locally too
@@ -453,6 +459,7 @@ export default function IQDuelPage() {
     setConfirmed(false);
     setMyResult(null);
     setPartnerResult(null);
+    setAnswers([]);
     answersRef.current = [];
   };
 
@@ -663,13 +670,13 @@ export default function IQDuelPage() {
 
             {/* Mini score trail */}
             <div className="flex items-center justify-center gap-2">
-              {answersRef.current.map((a, i) => (
+              {answers.map((a, i) => (
                 <div
                   key={i}
                   className={`w-2.5 h-2.5 rounded-full ${a.isCorrect ? "bg-emerald-400" : "bg-red-400"}`}
                 />
               ))}
-              {Array.from({ length: questions.length - answersRef.current.length }).map((_, i) => (
+              {Array.from({ length: Math.max(0, questions.length - answers.length) }).map((_, i) => (
                 <div key={`empty-${i}`} className="w-2.5 h-2.5 rounded-full bg-border" />
               ))}
             </div>
@@ -708,6 +715,22 @@ export default function IQDuelPage() {
                     style={{ animationDelay: `${i * 0.15}s` }}
                   />
                 ))}
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="px-4 py-2 rounded-xl bg-white border border-[var(--border)] hover:border-[var(--burgundy)]/40 text-xs font-heading font-semibold text-[var(--text)] cursor-pointer transition-colors"
+                >
+                  Back to Duel Lobby
+                </button>
+                <Link
+                  href="/play"
+                  className="px-4 py-2 rounded-xl bg-white/70 border border-[var(--border)] hover:border-[var(--burgundy)]/40 text-xs font-heading font-semibold text-[var(--text-soft)] hover:text-[var(--text)] transition-colors"
+                >
+                  Switch Activity
+                </Link>
               </div>
             </div>
           </div>

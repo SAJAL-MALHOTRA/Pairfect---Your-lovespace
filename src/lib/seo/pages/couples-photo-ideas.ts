@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: "Couples Photo Ideas: Creative Ways to Capture Your Love",
     metaDescription: "Explore unique couples photo ideas for milestones, seasonal shoots, and everyday moments. Learn how to use digital photobooths for interactive memories.",
-    canonicalUrl: "https://www.pairfect.site/couples-photo-ideas",
+    canonicalUrl: "https://pairfect.site/couples-photo-ideas",
     primaryKeyword: "couples photo ideas",
     secondaryKeywords: ["couple photoshoot ideas", "cute couples pictures", "creative relationship photos", "virtual photobooth for couples", "photo date ideas"],
     searchIntent: "informational",

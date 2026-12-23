@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Heart, Lock, Mail, User, AlertCircle, Check, KeyRound, Sparkles, ArrowRight, Loader2, Send } from "lucide-react";
+import { Heart, Lock, Eye, EyeOff, Mail, User, AlertCircle, Check, KeyRound, ArrowRight, Loader2, Send } from "lucide-react";
 import { OtpInput } from "@/components/otp-input";
 import { authPagePath, partnerInviteDestination } from "@/lib/partner-invite";
 import { isBetaModeEnabled, isValidBetaCode, isEmailWhitelisted } from "@/lib/beta";
@@ -43,7 +43,7 @@ function SignupFormContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isRateLimited, setIsRateLimited] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState("");
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
@@ -103,16 +103,21 @@ function SignupFormContent() {
     if (!waitlistEmail || !waitlistEmail.includes("@")) return;
 
     setWaitlistLoading(true);
+    setBetaError(null);
     try {
-      await fetch("/api/beta/waitlist", {
+      const res = await fetch("/api/beta/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: waitlistEmail }),
+        body: JSON.stringify({ email: waitlistEmail.trim() }),
       });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error || "Could not join the waitlist right now.");
+      }
       trackWaitlistJoin();
       setWaitlistSubmitted(true);
     } catch (err) {
-      setWaitlistSubmitted(true);
+      setBetaError(err instanceof Error ? err.message : "Could not join the waitlist right now.");
     } finally {
       setWaitlistLoading(false);
     }
@@ -122,7 +127,6 @@ function SignupFormContent() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setIsRateLimited(false);
 
     const cleanEmail = email.trim().toLowerCase();
 
@@ -172,7 +176,7 @@ function SignupFormContent() {
         err.message?.toLowerCase().includes("exceeded");
 
       if (isRateLimit) {
-        setIsRateLimited(true);
+        setError("Too many signup emails right now. Wait a moment or continue instantly with Google below.");
       } else {
         setError(err.message || "Failed to create account.");
       }
@@ -278,11 +282,10 @@ function SignupFormContent() {
                 </div>
 
                 <div className="space-y-1.5 max-w-sm mx-auto">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--paper-mid)] border border-[var(--border)] text-[var(--burgundy)] text-[10px] font-mono font-bold uppercase tracking-wider">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Exclusive Tester Access</span>
-                  </div>
-                  <p className="text-xs text-[var(--text-soft)] leading-relaxed pt-1">
+                  <h2 className="text-base font-heading font-bold text-[var(--text)]">
+                    Private beta invite
+                  </h2>
+                  <p className="text-xs text-[var(--text-soft)] leading-relaxed">
                     Pairfect is currently in private testing for invited couples. Enter your invite code below to unlock registration.
                   </p>
                 </div>
@@ -494,19 +497,27 @@ function SignupFormContent() {
                   <label htmlFor="signup-password" className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--text-soft)] mb-1.5">
                     Password
                   </label>
-                  <div className="flex items-center gap-3 px-4 py-3.5 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
+                  <div className="flex items-center gap-2 pl-4 pr-2 py-2 border border-[var(--border)] rounded-2xl bg-[var(--bg)] focus-within:border-[var(--burgundy)] focus-within:ring-2 focus-within:ring-[var(--burgundy)]/20 transition-all shadow-inner">
                     <Lock className="h-4 w-4 text-[var(--text-soft)]/70 shrink-0" />
                     <input
                       id="signup-password"
                       autoComplete="new-password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full bg-transparent border-none outline-none p-0 text-[var(--text)] text-sm placeholder:text-[var(--text-soft)]/45 focus:outline-none focus:ring-0"
+                      className="w-full bg-transparent border-none outline-none py-1.5 text-[var(--text)] text-base sm:text-sm placeholder:text-[var(--text-soft)]/45 focus:outline-none focus:ring-0"
                       placeholder="At least 6 characters"
                       minLength={6}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[var(--text-soft)] hover:text-[var(--text)] cursor-pointer shrink-0"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -569,7 +580,7 @@ export default function SignupPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
+        <div id="main-content" tabIndex={-1} className="min-h-dvh flex items-center justify-center bg-[var(--bg)]">
           <Loader2 className="w-8 h-8 animate-spin text-[var(--burgundy)]" />
         </div>
       }

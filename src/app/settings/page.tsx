@@ -7,9 +7,11 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
 import {
-  Check, Loader2, AlertCircle, ShieldAlert, ChevronRight, MapPin, Trash2, Sparkles, Heart, Crown, Calendar, LogOut, ShieldCheck, KeyRound
+  Check, Loader2, AlertCircle, ShieldAlert, ChevronRight, MapPin, Trash2, Heart, Crown, Calendar, LogOut, ShieldCheck, KeyRound
 } from "lucide-react";
 import CitySelectorModal from "@/components/city-selector-modal";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import { RecoveryPhraseModal } from "@/components/vault/recovery-phrase-modal";
 import { useSubscription } from "@/hooks/use-subscription";
 import { deletePairKey } from "@/lib/crypto/e2ee";
@@ -66,12 +68,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 // Clean toggle switch
-function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 flex-shrink-0 ${
@@ -106,6 +109,7 @@ export default function SettingsPage() {
   const [updatingNotifications, setUpdatingNotifications] = useState(false);
   const [isCityModalOpen, setIsCityModalOpen] = useState(false);
   const [clearingCity, setClearingCity] = useState(false);
+  const [confirmClearCityOpen, setConfirmClearCityOpen] = useState(false);
 
   const [unlinkingPair, setUnlinkingPair] = useState(false);
   const [showUnlinkModal, setShowUnlinkModal] = useState(false);
@@ -125,6 +129,20 @@ export default function SettingsPage() {
   const [anniversaryDate, setAnniversaryDate] = useState("");
   const [showRecoveryModal, setShowRecoveryModal] = useState(false);
   const [updatingAnniversary, setUpdatingAnniversary] = useState(false);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("recovery") === "1") {
+      setIsRecoveryMode(true);
+      requestAnimationFrame(() => {
+        const el = document.getElementById("password-input");
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.focus();
+      });
+    }
+  }, []);
 
   useEffect(() => {
     if (profile) {
@@ -149,7 +167,7 @@ export default function SettingsPage() {
     try {
       const { error: updateErr } = await supabase.from("users").update({ display_name: displayName.trim() }).eq("id", user.id);
       if (updateErr) throw updateErr;
-      setSuccessMessage("Name updated.");
+      setSuccessMessage("Name updated."); toast.success("Display name updated.");
       await refreshSession();
     } catch (err: unknown) {
       setError(getErrorMessage(err, "Failed to update profile."));
@@ -303,10 +321,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg)] sanctuary-page-pane">
+    <div className="relative min-h-dvh bg-[var(--bg)] sanctuary-page-pane">
       <Navigation />
 
-      <main className="max-w-md mx-auto px-5 pt-20 pb-28 lg:pb-24 space-y-8">
+      <main id="main-content" tabIndex={-1} className="max-w-md mx-auto px-5 pt-20 pb-28 lg:pb-24 space-y-8">
 
         {/* Header */}
         <div>
@@ -344,7 +362,7 @@ export default function SettingsPage() {
               />
               <button
                 type="submit"
-                disabled={updatingProfile || displayName.trim() === profile?.display_name}
+                disabled={updatingProfile || !displayName.trim() || displayName.trim() === profile?.display_name}
                 className="btn-primary py-2 px-5 text-[10px] uppercase tracking-widest cursor-pointer disabled:opacity-40"
               >
                 {updatingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Save"}
@@ -379,10 +397,16 @@ export default function SettingsPage() {
           </form>
 
           {canChangePassword && (
-            <form onSubmit={handleUpdatePassword}>
+            <form id="password" onSubmit={handleUpdatePassword}>
               <SettingsRow label="Password" description="Change your account password" />
+              {isRecoveryMode && (
+                <div className="mb-3 rounded-xl border border-[#F5CAD6] bg-[#FFF0F5] px-3.5 py-2.5 text-xs text-[#8E2945] font-medium">
+                  Choose a new password below to finish resetting your account.
+                </div>
+              )}
               <div className="pb-4 space-y-3">
                 <input
+                  id="password-input"
                   type="password"
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
@@ -407,17 +431,16 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {isLifetime ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800/40">
-                    <Crown className="w-3 h-3 text-purple-600 dark:text-purple-400" />
-                    Forever Pass · Lifetime
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans font-semibold bg-purple-50 text-purple-800 border border-purple-200">
+                    <Crown className="w-3.5 h-3.5 text-purple-600" />
+                    Forever Pass
                   </span>
                 ) : isPlus ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
-                    <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                     Pairfect Plus · Active
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans font-semibold bg-stone-100 text-stone-700 border border-stone-200">
                     Free Plan
                   </span>
                 )}
@@ -430,9 +453,8 @@ export default function SettingsPage() {
 
               <Link
                 href="/checkout"
-                className="btn-primary py-1.5 px-3.5 text-[11px] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer rounded-xl bg-[var(--burgundy)] text-white hover:opacity-90 transition-opacity"
+                className="py-2 px-4 text-xs font-heading font-bold flex items-center gap-1.5 cursor-pointer rounded-xl bg-[#E8527D] hover:bg-[#D8436E] text-white transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5" />
                 <span>{isPlus ? "Extend / Upgrade" : "View Plans"}</span>
               </Link>
             </div>
@@ -443,7 +465,7 @@ export default function SettingsPage() {
                   ? "Both you and your partner have permanent lifetime access to all Pairfect features."
                   : isPlus
                   ? `${daysRemaining !== null ? `${daysRemaining} days remaining` : "Active pass"} · Covers both partners.`
-                  : "One pass covers both partners. Includes unlimited Photobooth, AI Vibe Judge, and Memory Wall."}
+                  : "One pass covers both partners. Includes unlimited Photobooth, AI Vibe Judge, and Shared Wall."}
               </p>
               {expiresAt && !isLifetime && (
                 <p className="text-[10px] font-mono text-[var(--text-soft)] flex items-center gap-1 pt-0.5">
@@ -475,26 +497,9 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     disabled={clearingCity}
-                    onClick={async () => {
-                      const confirmClear = window.confirm(
-                        "Stop sharing your city?\n\nYour partner will no longer see your distance, local weather or local time."
-                      );
-                      if (!confirmClear) return;
-
-                      setClearingCity(true);
-                      try {
-                        const res = await fetch("/api/city", { method: "DELETE" });
-                        if (res.ok) {
-                          setSuccessMessage("City cleared.");
-                          await refreshSession();
-                        }
-                      } catch (e) {
-                        setError("Failed to clear city.");
-                      } finally {
-                        setClearingCity(false);
-                      }
-                    }}
-                    className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 text-[10px] font-mono cursor-pointer transition-colors"
+                    onClick={() => setConfirmClearCityOpen(true)}
+                    aria-label="Stop sharing city"
+                    className="min-h-9 min-w-9 flex items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-[10px] font-mono cursor-pointer transition-colors"
                     title="Clear city"
                   >
                     {clearingCity ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
@@ -540,8 +545,8 @@ export default function SettingsPage() {
               right={<span className="text-[9px] font-mono uppercase tracking-widest text-[var(--burgundy)]">Active</span>}
             />
             <SettingsRow
-              label="Invite code"
-              description="Share to invite your partner"
+              label="Space ID"
+              description="Your connected sanctuary code"
               right={<span className="text-[10px] font-mono font-bold bg-[var(--paper-mid)] text-[var(--text)] px-2 py-1 rounded-lg border border-[var(--border)]">{pair.invite_code}</span>}
             />
 
@@ -637,7 +642,7 @@ export default function SettingsPage() {
             >
               Delete account permanently
             </button>
-            <p className="text-[10px] text-[#A89E90] font-mono mt-0.5">
+            <p className="text-[11px] text-[#6B4E5D] font-mono mt-0.5">
               This removes all your data and cannot be undone.
             </p>
           </div>
@@ -645,7 +650,7 @@ export default function SettingsPage() {
 
         {/* Footer */}
         <div className="text-center pt-4">
-          <p className="text-[9px] font-mono text-[#C4B8A8] dark:text-[#5A5045]">
+          <p className="text-[10px] font-mono text-[#6B4E5D]">
             Pairfect v{APP_VERSION} · <a href="mailto:pairfect.site@yahoo.com" className="hover:text-[#8A7B6E] transition-colors">pairfect.site@yahoo.com</a>
           </p>
         </div>
@@ -653,7 +658,7 @@ export default function SettingsPage() {
 
       {/* Delete confirmation modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div role="dialog" aria-modal="true" aria-label="Delete account" onKeyDown={(e) => { if (e.key === "Escape" && !deletingAccount) { setShowDeleteModal(false); setConfirmText(""); } }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-[var(--bg)] rounded-3xl max-w-sm w-full border border-red-200 dark:border-red-900/30 overflow-hidden shadow-2xl">
             <div className="p-6 space-y-4">
               <div className="flex items-center gap-3">
@@ -701,7 +706,7 @@ export default function SettingsPage() {
 
       {/* Unlink partner confirmation modal */}
       {showUnlinkModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div role="dialog" aria-modal="true" aria-label="Unlink partner" onKeyDown={(e) => { if (e.key === "Escape" && !unlinkingPair) { setShowUnlinkModal(false); setUnlinkConfirmText(""); } }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-[var(--bg)] rounded-3xl max-w-sm w-full border border-red-200 dark:border-red-900/30 overflow-hidden shadow-2xl p-6 space-y-4">
             <div className="flex items-center gap-3">
               <ShieldAlert className="w-6 h-6 text-red-500 shrink-0" />
@@ -750,6 +755,11 @@ export default function SettingsPage() {
               />
             </div>
 
+            {error && (
+              <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                {error}
+              </p>
+            )}
             <div className="flex gap-3 pt-2">
               <button
                 onClick={() => { setShowUnlinkModal(false); setUnlinkConfirmText(""); }}
@@ -772,6 +782,32 @@ export default function SettingsPage() {
       )}
 
       {/* City Selector Modal */}
+      <ConfirmDialog
+        open={confirmClearCityOpen}
+        title="Stop sharing your city?"
+        description="Your partner will no longer see your distance, local weather, or local time until you set a city again."
+        confirmLabel="Clear city"
+        destructive
+        busy={clearingCity}
+        onConfirm={async () => {
+          setClearingCity(true);
+          try {
+            const res = await fetch("/api/city", { method: "DELETE" });
+            if (!res.ok) throw new Error("Failed to clear city.");
+            setSuccessMessage("City cleared.");
+            toast.success("City cleared.");
+            setConfirmClearCityOpen(false);
+            await refreshSession();
+          } catch {
+            setError("Failed to clear city.");
+            toast.error("Failed to clear city.");
+          } finally {
+            setClearingCity(false);
+          }
+        }}
+        onCancel={() => setConfirmClearCityOpen(false)}
+      />
+
       <CitySelectorModal
         isOpen={isCityModalOpen}
         onClose={() => setIsCityModalOpen(false)}

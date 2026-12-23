@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: 'Digital vs Physical Date Ideas: Finding the Perfect Balance | Pairfect',
     metaDescription: 'Compare digital vs physical date ideas. Learn when to choose in-person romance, when digital dates thrive, and how to blend both for a strong relationship.',
-    canonicalUrl: 'https://www.pairfect.site/digital-vs-physical-date-ideas',
+    canonicalUrl: 'https://pairfect.site/digital-vs-physical-date-ideas',
     primaryKeyword: 'digital vs physical date ideas',
     secondaryKeywords: ['online dates vs in person', 'virtual dates', 'hybrid dating for couples'],
     searchIntent: 'informational',

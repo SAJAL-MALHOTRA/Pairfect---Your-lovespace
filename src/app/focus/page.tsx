@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { 
   Play, Pause, RotateCcw, Brain, Timer, Flame, Coffee, 
   Sparkles, CheckCircle2, History, AlertTriangle, ChevronRight, Check, X
@@ -164,11 +165,26 @@ export default function FocusZonePage() {
           updatedAt: Date.now(),
         });
       })
+      .on("broadcast", { event: "timer-request" }, ({ payload }: any) => {
+        if (payload?.requestedBy !== user.id && channelRef.current) {
+          channelRef.current.send({
+            type: "broadcast",
+            event: "timer-sync",
+            payload: {
+              userId: user.id,
+              displayName: profile?.display_name || "Partner",
+              status: statusRef.current,
+              label: labelRef.current,
+              secondsRemaining: secondsRemainingRef.current,
+              durationSeconds: durationSecondsRef.current,
+              timerActive: timerActiveRef.current,
+            },
+          });
+        }
+      })
       .subscribe((statusVal: any) => {
         if (statusVal === "SUBSCRIBED") {
           channelRef.current = channel;
-          
-          // Request state check from partner on load
           channel.send({
             type: "broadcast",
             event: "timer-request",
@@ -177,25 +193,16 @@ export default function FocusZonePage() {
         }
       });
 
-    // Listen for partner requests for state
-    const requestChannel = supabase.channel(pair ? `focus-request-${pair.id}` : `focus-solo-req-${user.id}`);
-    requestChannel
-      .on("broadcast", { event: "timer-request" }, () => {
-        broadcastState();
-      })
-      .subscribe();
-
     return () => {
       supabase.removeChannel(channel);
-      supabase.removeChannel(requestChannel);
     };
-  }, [pair, user, loading]);
+  }, [pair, user, loading, profile?.display_name]);
 
   // Periodically clean up partner status if offline (no update for 10 seconds)
   useEffect(() => {
     const checkOffline = setInterval(() => {
       if (partnerFocus && Date.now() - partnerFocus.updatedAt > 10000) {
-        setPartnerFocus(null); // clear if no beacon for 10s
+        setPartnerFocus(null);
       }
     }, 5000);
 
@@ -204,7 +211,6 @@ export default function FocusZonePage() {
 
   const broadcastState = () => {
     if (!channelRef.current || !user) return;
-    
     channelRef.current.send({
       type: "broadcast",
       event: "timer-sync",
@@ -227,10 +233,25 @@ export default function FocusZonePage() {
     }
   }, [timerActive, secondsRemaining, status]);
 
-  // Audio syntheziser for alarms (cross-platform clean buzzer)
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Audio synthesizer for alarms (reuses a single AudioContext)
   const playBeep = () => {
     try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const audioCtx = audioCtxRef.current;
+      if (audioCtx.state === "suspended") void audioCtx.resume();
       
       const playTone = (freq: number, start: number, duration: number) => {
         const osc = audioCtx.createOscillator();
@@ -301,13 +322,15 @@ export default function FocusZonePage() {
       display_name: profile?.display_name || "Me",
     };
 
-    const updated = [newLog, ...localLogs].slice(0, 50);
-    setLocalLogs(updated);
-    try {
-      localStorage.setItem("pairfect-focus-logs", JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
+    setLocalLogs((prev) => {
+      const updated = [newLog, ...prev].slice(0, 50);
+      try {
+        localStorage.setItem("pairfect-focus-logs", JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
   };
 
   const startTimer = (sessionType: FocusStatus, seconds: number, topic: string) => {
@@ -339,7 +362,10 @@ export default function FocusZonePage() {
       const completedLabel = labelRef.current;
       const durationMins = Math.round(durationSecondsRef.current / 60);
 
-      // Stop state
+      // Stop state & sync refs before broadcast
+      timerActiveRef.current = false;
+      statusRef.current = "idle";
+      secondsRemainingRef.current = 0;
       setTimerActive(false);
       setStatus("idle");
       setSecondsRemaining(0);
@@ -355,13 +381,19 @@ export default function FocusZonePage() {
       }
       
       broadcastState();
-      alert(completedType === "work" ? `Focus session completed! Great job: "${completedLabel}"` : "Break over! Ready to focus?");
+      toast.success(
+        completedType === "work"
+          ? `Focus session done! Great job on "${completedLabel || "Focus Session"}"`
+          : "Break is over — ready for another round?",
+        { duration: 6000 }
+      );
     } else {
       setSecondsRemaining((prev) => prev - 1);
     }
   };
 
   const pauseTimer = () => {
+    timerActiveRef.current = false;
     setTimerActive(false);
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -371,6 +403,7 @@ export default function FocusZonePage() {
   };
 
   const resumeTimer = () => {
+    timerActiveRef.current = true;
     setTimerActive(true);
     if (intervalRef.current) clearInterval(intervalRef.current);
     
@@ -388,6 +421,11 @@ export default function FocusZonePage() {
       saveFocusSessionLog(labelRef.current || "Focus Session", elapsedMinutes, false);
     }
 
+    timerActiveRef.current = false;
+    statusRef.current = "idle";
+    secondsRemainingRef.current = 1500;
+    durationSecondsRef.current = 1500;
+    labelRef.current = "";
     setTimerActive(false);
     setStatus("idle");
     setSecondsRemaining(1500);

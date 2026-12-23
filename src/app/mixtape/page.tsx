@@ -7,6 +7,8 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import { PikaIcon } from "@pikaicons/react";
 import {
   ArrowLeftDuoStrokeIcon,
@@ -81,6 +83,7 @@ function MixtapeContent() {
   const [savedTapes, setSavedTapes] = useState<SavedMixtape[]>([]);
   const [loadingTapes, setLoadingTapes] = useState(false);
   const [deletingTapeId, setDeletingTapeId] = useState<string | null>(null);
+  const [pendingDeleteTapeId, setPendingDeleteTapeId] = useState<string | null>(null);
 
   // Wizard state
   const [selectedPatternId, setSelectedPatternId] = useState<string>("clover");
@@ -119,14 +122,15 @@ function MixtapeContent() {
     };
   }, []);
 
-  // Default recipient name from partner profile (avoid synchronous effect cascade via initial state check)
+  // Default recipient name from partner profile, while still letting user clear the input freely
+  const [recipientTouched, setRecipientTouched] = useState(false);
   const partnerFormattedName = useMemo(() => {
     const raw = partner?.display_name?.trim();
     if (!raw) return "";
     return raw.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   }, [partner?.display_name]);
 
-  const effectiveRecipientName = recipientName || partnerFormattedName;
+  const effectiveRecipientName = recipientTouched ? recipientName : recipientName || partnerFormattedName;
 
   // Fetch couple's saved mixtapes
   const fetchMixtapes = useCallback(async () => {
@@ -207,11 +211,25 @@ function MixtapeContent() {
     []
   );
 
-  // Handle direct share URL `?id=...`
+  // Handle direct share URL `?id=...` cleanly after auth resolves
   const sharedId = searchParams.get("id");
+  const lastSavedTapeIdRef = useRef<string | null>(null);
+  const [needsSignInForShared, setNeedsSignInForShared] = useState(false);
+
   useEffect(() => {
-    if (!sharedId) return;
+    if (!sharedId || authLoading) return;
+    if (lastSavedTapeIdRef.current === sharedId) return;
+
+    if (!user) {
+      queueMicrotask(() => {
+        setNeedsSignInForShared(true);
+        setPageError(null);
+      });
+      return;
+    }
+
     let cancelled = false;
+    queueMicrotask(() => setNeedsSignInForShared(false));
 
     async function loadSharedTape() {
       try {
@@ -222,7 +240,7 @@ function MixtapeContent() {
           .single();
 
         if (tapeErr || !tape || cancelled) {
-          if (!cancelled) setPageError("We couldn't find that mixtape.");
+          if (!cancelled) setPageError("We couldn't find that mixtape in your shared space.");
           return;
         }
 
@@ -234,7 +252,7 @@ function MixtapeContent() {
 
         if (cancelled) return;
         const fullTape: SavedMixtape = { ...tape, songs: (songs as MixtapeSongRow[]) || [] };
-        const incoming = Boolean(fullTape.created_by && (!user?.id || fullTape.created_by !== user.id));
+        const incoming = Boolean(fullTape.created_by && fullTape.created_by !== user?.id);
         hydrateTape(fullTape, incoming);
       } catch {
         if (!cancelled) setPageError("Could not open this shared mixtape.");
@@ -245,7 +263,7 @@ function MixtapeContent() {
     return () => {
       cancelled = true;
     };
-  }, [sharedId, supabase, user?.id, hydrateTape]);
+  }, [sharedId, authLoading, supabase, user, hydrateTape]);
 
   // Fixed YouTube metadata auto-fetcher (parses nested `data.data ?? data`)
   const fetchYoutubeMetaFor = useCallback(async (rawUrl: string) => {
@@ -400,9 +418,12 @@ function MixtapeContent() {
         if (updErr) throw updErr;
       }
 
-      // Replace tracklist cleanly with checked errors
-      const { error: delErr } = await supabase.from("mixtape_songs").delete().eq("mixtape_id", tapeId);
-      if (delErr) throw delErr;
+      // Insert replacement songs BEFORE deleting previous ones so a mid-save error never wipes the tracklist
+      const { data: existingSongs } = await supabase
+        .from("mixtape_songs")
+        .select("id")
+        .eq("mixtape_id", tapeId);
+      const oldSongIds = ((existingSongs as Array<{ id: string }> | null) || []).map((s) => s.id);
 
       const songRows = draftTracks.map((tr, idx) => ({
         mixtape_id: tapeId,
@@ -417,6 +438,16 @@ function MixtapeContent() {
       if (songRows.length > 0) {
         const { error: insErr } = await supabase.from("mixtape_songs").insert(songRows);
         if (insErr) throw insErr;
+      }
+
+      if (oldSongIds.length > 0) {
+        const { error: delErr } = await supabase
+          .from("mixtape_songs")
+          .delete()
+          .in("id", oldSongIds);
+        if (delErr) {
+          console.warn("Could not prune superseded mixtape songs:", delErr);
+        }
       }
 
       // Notify partner when gifting a brand-new mixtape
@@ -444,6 +475,7 @@ function MixtapeContent() {
       const sound = beginMaterialSound();
       sound("wax");
 
+      lastSavedTapeIdRef.current = tapeId ?? null;
       router.replace(`/mixtape?id=${tapeId}`);
       setActiveSongIndex(0);
       setIsCaseOpened(true);
@@ -457,15 +489,22 @@ function MixtapeContent() {
     }
   };
 
-  const handleDeleteSavedTape = async (tapeId: string, e: React.MouseEvent) => {
+  const handleDeleteSavedTape = (tapeId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (deletingTapeId) return;
+    setPendingDeleteTapeId(tapeId);
+  };
+
+  const executeDeleteSavedTape = async () => {
+    const tapeId = pendingDeleteTapeId;
+    if (!tapeId || deletingTapeId) return;
     setDeletingTapeId(tapeId);
     setPageError(null);
     try {
       const { error } = await supabase.from("mixtapes").delete().eq("id", tapeId);
       if (error) throw error;
       setSavedTapes((prev) => prev.filter((t) => t.id !== tapeId));
+      toast.success("Mixtape removed.");
       if (activeMixtape?.id === tapeId) {
         setActiveMixtape(null);
         setCurrentStep(1);
@@ -473,17 +512,28 @@ function MixtapeContent() {
       }
     } catch {
       setPageError("Could not delete that mixtape right now.");
+      toast.error("Could not delete that mixtape right now.");
     } finally {
       setDeletingTapeId(null);
+      setPendingDeleteTapeId(null);
     }
   };
 
-  const handleCopyLink = () => {
+  const handleCopyLink = async () => {
     const tapeId = activeMixtape?.id || sharedId;
-    const url = tapeId ? `${window.location.origin}/mixtape?id=${tapeId}` : window.location.href;
-    void navigator.clipboard?.writeText(url);
-    setCopyToast(true);
-    setTimeout(() => setCopyToast(false), 2500);
+    if (!tapeId) {
+      toast.info("Save this mixtape first to get a shareable link.");
+      return;
+    }
+    const url = `${window.location.origin}/mixtape?id=${tapeId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyToast(true);
+      toast.success("Mixtape link copied!");
+      setTimeout(() => setCopyToast(false), 2500);
+    } catch {
+      toast.error("Couldn't copy link automatically — copy it from your browser bar.");
+    }
   };
 
   const handleOpenSavedTape = (tape: SavedMixtape) => {
@@ -586,6 +636,23 @@ function MixtapeContent() {
           </div>
         </div>
       </header>
+
+      {/* Sign-in Prompt for Shared Tape Links */}
+      {needsSignInForShared && sharedId && (
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 pt-4">
+          <div className="rounded-2xl bg-white border border-[#F5CAD6] shadow-xs px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm font-medium text-[#24141E]">
+              Someone made a private Pairfect mixtape for you. Sign in to unwrap and listen to it.
+            </div>
+            <Link
+              href={`/login?redirect=${encodeURIComponent(`/mixtape?id=${sharedId}`)}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-xs font-semibold shadow-xs shrink-0"
+            >
+              Sign in to listen
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Error Banner */}
       {pageError && (
@@ -811,7 +878,10 @@ function MixtapeContent() {
                       id="tape-recipient"
                       type="text"
                       value={effectiveRecipientName}
-                      onChange={(e) => setRecipientName(e.target.value)}
+                      onChange={(e) => {
+                        setRecipientTouched(true);
+                        setRecipientName(e.target.value);
+                      }}
                       placeholder="e.g. My Favorite Person"
                       maxLength={30}
                       className="w-full px-3.5 py-2 rounded-xl bg-[#FFF9FB] border border-[#F2C9D6] text-sm font-medium text-[#24141E] outline-none focus:border-[#E8527D] transition-colors"
@@ -1411,6 +1481,16 @@ function MixtapeContent() {
           )}
         </AnimatePresence>
       </main>
+      <ConfirmDialog
+        open={Boolean(pendingDeleteTapeId)}
+        title="Delete this mixtape?"
+        description="This cassette and its tracklist will be permanently removed from your shared collection."
+        confirmLabel="Delete mixtape"
+        destructive
+        busy={Boolean(deletingTapeId)}
+        onConfirm={executeDeleteSavedTape}
+        onCancel={() => setPendingDeleteTapeId(null)}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, Shield, Lock, EyeOff, Heart, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
 export const metadata = {
   title: "Privacy Policy - Pairfect",
@@ -30,12 +30,7 @@ export default function PrivacyPolicyPage() {
 
         {/* Hero Title Card */}
         <div className="bg-[var(--card-bg)] border border-[var(--border-mid)] p-8 sm:p-12 rounded-3xl space-y-6 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[var(--rose)] via-[var(--seal-red)] to-[var(--burgundy)]" />
-          
           <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--seal-red)]/10 text-[var(--seal-red)] font-mono text-[9px] font-bold uppercase tracking-widest">
-              <Shield className="w-3.5 h-3.5" /> PRIVACY FIRST COMMITMENT
-            </span>
             <h1 className="text-3xl sm:text-4xl font-display italic font-black text-[var(--ink-dark)] tracking-tight">
               Pairfect Privacy Policy
             </h1>

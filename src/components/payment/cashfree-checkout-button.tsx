@@ -189,7 +189,7 @@ export function CashfreeCheckoutButton({
         disabled={loading}
         className={
           className ||
-          "w-full flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-medium text-white bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-lg shadow-rose-500/25 transition-all disabled:opacity-50 cursor-pointer"
+          "w-full flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-heading font-bold text-white bg-[#E8527D] hover:bg-[#D8436E] shadow-md transition-all disabled:opacity-50 cursor-pointer"
         }
       >
         {loading ? (

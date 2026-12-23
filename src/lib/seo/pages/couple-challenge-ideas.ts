@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: "Couple Challenge Ideas: Fun Games to Strengthen Your Bond",
     metaDescription: "Discover engaging couple challenge ideas including 7-day, 30-day, and weekend challenges. Boost communication, creativity, and connection with fun games.",
-    canonicalUrl: "https://www.pairfect.site/couple-challenge-ideas",
+    canonicalUrl: "https://pairfect.site/couple-challenge-ideas",
     primaryKeyword: "couple challenge ideas",
     secondaryKeywords: ["relationship challenges", "30 day couple challenge", "fun challenges for couples", "couples games", "relationship building games"],
     searchIntent: "informational",

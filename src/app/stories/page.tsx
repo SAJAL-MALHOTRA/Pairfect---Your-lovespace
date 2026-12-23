@@ -3,11 +3,13 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import Navigation from "@/components/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
 import {
   Plus, X, Loader2, Bookmark, BookOpen, Compass, Search,
   ShieldCheck, Check, ArrowRight, Flag, Calendar,
-  Sparkles, Image as ImageIcon, ChevronLeft, ChevronRight,
+  Image as ImageIcon, ChevronLeft, ChevronRight,
   User, Users, HeartHandshake, Eye, CheckCircle2, AlertCircle,
   HelpCircle, Trash2, Edit3, ShieldAlert
 } from "lucide-react";
@@ -74,6 +76,8 @@ export default function StoriesPage() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
   const [savingChapter, setSavingChapter] = useState(false);
+  const [pendingDeleteChapterId, setPendingDeleteChapterId] = useState<string | null>(null);
+  const [deletingChapter, setDeletingChapter] = useState(false);
 
   // Private-to-Public Pipeline Toggle & Review
   const [isSharedToExplore, setIsSharedToExplore] = useState(false);
@@ -272,15 +276,22 @@ export default function StoriesPage() {
     }
   };
 
-  const handleDeleteChapter = async (chapterId: string) => {
-    if (!confirm("Are you sure you want to delete this chapter from your story?")) return;
+  const handleDeleteChapter = (chapterId: string) => {
+    setPendingDeleteChapterId(chapterId);
+  };
+
+  const executeDeleteChapter = async () => {
+    const chapterId = pendingDeleteChapterId;
+    if (!chapterId) return;
+    setPendingDeleteChapterId(null);
     try {
       const res = await fetch(`/api/stories?id=${chapterId}`, { method: "DELETE" });
-      if (res.ok) {
-        setChapters((prev) => prev.filter((c) => c.id !== chapterId));
-      }
+      if (!res.ok) throw new Error("Delete failed");
+      setChapters((prev) => prev.filter((c) => c.id !== chapterId));
+      toast.success("Chapter removed from your story.");
     } catch (e) {
       console.error("Failed to delete chapter:", e);
+      toast.error("Could not delete that chapter. Please try again.");
     }
   };
 
@@ -478,11 +489,7 @@ export default function StoriesPage() {
         {/* ─── TOP SECTION: WORLD NAVIGATION ─── */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b border-[#FFD9E3]">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF0F4] border border-[#FFD9E3] text-[#802030] text-[10px] font-mono font-bold tracking-widest uppercase shadow-xs">
-              <Sparkles className="w-3 h-3 text-[#E8527D]" />
-              <span>Stories &amp; Experiences</span>
-            </div>
-            <h1 className="font-display italic font-bold text-3xl sm:text-4xl text-[#3D2432] mt-1 tracking-tight">
+            <h1 className="font-display italic font-bold text-3xl sm:text-4xl text-[#3D2432] tracking-tight">
               Stories &amp; Explore
             </h1>
           </div>
@@ -663,14 +670,14 @@ export default function StoriesPage() {
 
                             <div className="flex items-center gap-2">
                               <span
-                                className="text-[9px] font-mono uppercase tracking-widest font-bold px-2 py-0.5 rounded-full"
+                                className="text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded-full"
                                 style={{ backgroundColor: tagInfo.bg, color: tagInfo.color }}
                               >
                                 {tagInfo.label}
                               </span>
 
                               {ch.is_shared_to_explore && (
-                                <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full border font-bold uppercase tracking-wider ${
+                                <span className={`text-[11px] font-sans px-2.5 py-0.5 rounded-full border font-semibold ${
                                   ch.explore_status === "live"
                                     ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                                     : "bg-amber-50 text-amber-800 border-amber-200"
@@ -903,7 +910,7 @@ export default function StoriesPage() {
                       {/* Card Header: Topic Badge + Actions (Save, Report) */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-widest px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3] font-bold">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-sans px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3] font-semibold">
                             <span>{mainTopic.emoji}</span>
                             <span>{mainTopic.label}</span>
                           </span>
@@ -1582,7 +1589,7 @@ export default function StoriesPage() {
               <div className="flex items-start justify-between border-b border-[#FFD9E3] pb-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-mono px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3] font-bold uppercase tracking-wider">
+                    <span className="text-xs font-sans px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3] font-semibold">
                       {activeStory.author_display || "Anonymous Couple"}
                     </span>
                     <span className="text-xs font-mono text-[#7A4B5D]">
@@ -1906,6 +1913,16 @@ export default function StoriesPage() {
         )}
       </AnimatePresence>
 
+      <ConfirmDialog
+        open={Boolean(pendingDeleteChapterId)}
+        title="Delete this chapter?"
+        description="This chapter will be permanently removed from your shared story."
+        confirmLabel="Delete chapter"
+        destructive
+        busy={deletingChapter}
+        onConfirm={executeDeleteChapter}
+        onCancel={() => setPendingDeleteChapterId(null)}
+      />
     </div>
   );
 }

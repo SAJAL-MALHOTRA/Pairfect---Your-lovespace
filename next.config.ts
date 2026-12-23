@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/watch",
-        destination: "/dashboard",
+        destination: "/cinema",
         permanent: false,
       },
     ];

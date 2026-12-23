@@ -6,7 +6,7 @@ export const page: SEOPage = {
   seo: {
     title: "100+ Love Letter Ideas & Templates for Couples | Pairfect",
     metaDescription: "Discover romantic, playful, and milestone love letter ideas. Get writing frameworks and learn how to modernize letters with GIPHY stickers on Pairfect.",
-    canonicalUrl: "https://www.pairfect.site/love-letter-ideas",
+    canonicalUrl: "https://pairfect.site/love-letter-ideas",
     primaryKeyword: "love letter ideas",
     secondaryKeywords: ["how to write a love letter", "love letter templates", "romantic letters for him", "love letters for her", "digital love letters"],
     searchIntent: "informational",

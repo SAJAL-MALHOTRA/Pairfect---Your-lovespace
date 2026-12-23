@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { 
   Gamepad2, Check, X, Loader2, AlertCircle, 
   Trophy, Sparkles, Send, Lock, Unlock, 
@@ -26,11 +28,7 @@ export default function RiddlePage() {
   const { sendGameNotification } = useNotifications();
   const supabase = createClient();
 
-  useEffect(() => {
-    if (pair && user) {
-      sendGameNotification("Riddle Night", "/riddle");
-    }
-  }, [pair, user]);
+  // Notify partner only when starting a new Riddle Night session (not on passive browsing)
 
   const [riddles, setRiddles] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
@@ -151,7 +149,9 @@ export default function RiddlePage() {
       supabase.removeChannel(channelRef.current);
     }
 
-    const channel = supabase.channel(`riddle-sync-${activeSession.id}`);
+    const channel = supabase.channel(`riddle-sync-${activeSession.id}`, {
+      config: { presence: { key: user.id } },
+    });
     channelRef.current = channel;
 
     channel
@@ -177,7 +177,7 @@ export default function RiddlePage() {
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "riddle_sessions", filter: `id=eq.${activeSession.id}` },
         (payload: any) => {
-          setActiveSession(payload.new);
+          setActiveSession((prev: any) => (prev ? { ...prev, ...payload.new } : payload.new));
         }
       )
       .on("presence", { event: "sync" }, () => {
@@ -197,30 +197,60 @@ export default function RiddlePage() {
     };
   }, [activeSession, user]);
 
-  // 4. Timer Countdown Sync (Server started_at calculation)
+  // 4. Reveal state transition (defined before countdown effect)
+  const handleReveal = async () => {
+    if (!activeSession || activeSession.status === "revealed") return;
+
+    try {
+      await supabase
+        .from("riddle_sessions")
+        .update({ status: "revealed" })
+        .eq("id", activeSession.id);
+
+      setActiveSession((prev: any) => (prev ? { ...prev, status: "revealed" } : prev));
+      fetchLobbyData();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // 4b. Timer Countdown Sync (Server started_at calculation)
   useEffect(() => {
     if (!activeSession || activeSession.status === "revealed" || !activeSession.timer_seconds) {
-      setSecondsRemaining(null);
+      queueMicrotask(() => setSecondsRemaining(null));
       return;
     }
 
+    let revealed = false;
+    let interval: ReturnType<typeof setInterval> | null = null;
     const updateTimer = () => {
       const startMs = parseISO(activeSession.started_at).getTime();
-      const nowMs = new Date().getTime();
+      const nowMs = Date.now();
       const elapsed = Math.floor((nowMs - startMs) / 1000);
       const remaining = activeSession.timer_seconds - elapsed;
 
       if (remaining <= 0) {
         setSecondsRemaining(0);
-        handleReveal(); // Trigger reveal once time runs out
+        if (interval) {
+          clearInterval(interval);
+          interval = null;
+        }
+        if (!revealed) {
+          revealed = true;
+          void handleReveal();
+        }
       } else {
         setSecondsRemaining(remaining);
       }
     };
 
     updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
+    if (!revealed) {
+      interval = setInterval(updateTimer, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [activeSession]);
 
   // 5. Submit Riddle Answer
@@ -252,28 +282,13 @@ export default function RiddlePage() {
       });
     } catch (e: any) {
       console.error(e);
-      alert(e.message || "Failed to submit answer.");
+      toast.error(e?.message || "Failed to submit answer. Please try again.");
     } finally {
       setSubmittingAnswer(false);
     }
   };
 
-  // 6. Reveal state transition (Triggered once both submit or timer finishes)
-  const handleReveal = async () => {
-    if (!activeSession || activeSession.status === "revealed") return;
-
-    try {
-      await supabase
-        .from("riddle_sessions")
-        .update({ status: "revealed" })
-        .eq("id", activeSession.id);
-
-      setActiveSession((prev: any) => ({ ...prev, status: "revealed" }));
-      fetchLobbyData();
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  // 6. Auto-reveal once both answers are locked in
 
   useEffect(() => {
     if (activeSession && activeSession.status !== "revealed" && myAnswerSubmitted && partnerAnswerSubmitted) {
@@ -288,8 +303,11 @@ export default function RiddlePage() {
     setError(null);
 
     try {
-      // Pick a random riddle
-      const randomRiddle = riddles[Math.floor(Math.random() * riddles.length)];
+      // Prefer unplayed riddles so couples don't get repeats
+      const playedIds = new Set([...sessions.map((s: any) => s.riddle_id), activeSession?.riddle_id].filter(Boolean));
+      const freshPool = riddles.filter((r) => !playedIds.has(r.id));
+      const pool = freshPool.length > 0 ? freshPool : riddles;
+      const randomRiddle = pool[Math.floor(Math.random() * pool.length)];
 
       const { data, error: err } = await supabase
         .from("riddle_sessions")
@@ -304,10 +322,11 @@ export default function RiddlePage() {
 
       if (err) throw err;
 
-      loadSessionDetails(data.id);
+      void sendGameNotification("Riddle Night", "/riddle");
+      await loadSessionDetails(data.id);
     } catch (e: any) {
       console.error(e);
-      setError(e.message || "Failed to initiate riddle session.");
+      const msg = e?.message || "Failed to initiate riddle session."; setError(msg); toast.error(msg);
     } finally {
       setInitiatingSession(false);
     }
@@ -670,6 +689,24 @@ export default function RiddlePage() {
                       </div>
                     </div>
 
+                  </div>
+
+                  {/* End-of-round continuation footer */}
+                  <div className="pt-4 border-t border-[var(--border)]/50 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      disabled={initiatingSession}
+                      onClick={() => void handleStartRiddle()}
+                      className="btn-journal py-2.5 px-5 text-xs font-heading font-bold cursor-pointer"
+                    >
+                      {initiatingSession ? "Loading next riddle…" : "Next Riddle →"}
+                    </button>
+                    <Link
+                      href="/play"
+                      className="py-2.5 px-4 rounded-xl bg-white border border-[var(--border)] hover:border-[var(--burgundy)]/40 text-xs font-heading font-semibold text-[var(--text)] transition-colors"
+                    >
+                      Switch Activity
+                    </Link>
                   </div>
 
                 </div>
