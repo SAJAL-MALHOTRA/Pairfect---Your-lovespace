@@ -24,7 +24,7 @@
     "agentation": "^3.1.2",
     "border-beam": "^1.4.1",
     "cashfree-pg": "^6.0.5",
-    "clsx": "^1.24.0",
+    "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "framer-motion": "^12.42.2",
     "lucide-react": "^1.24.0",
