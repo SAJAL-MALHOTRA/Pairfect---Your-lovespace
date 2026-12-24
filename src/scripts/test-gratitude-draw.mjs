@@ -113,4 +113,16 @@ test("edge cases: 0 notes, 1 note, newly added note, and deleted lastDrawnId pru
   const r4 = pickNextGratitudeNote(remaining, "me", new Set(["deleted-1"]), "deleted-1");
   assert.equal(r4.note?.id, "survivor");
   assert.equal(r4.reshuffled, false);
+
+  // Unavailable notes are skipped whenever readable notes exist, and used only as fallback
+  const mixed = [
+    { id: "broken-partner", user_id: "partner", unavailable: true },
+    { id: "readable-me", user_id: "me", unavailable: false },
+  ];
+  const r5 = pickNextGratitudeNote(mixed, "me", new Set(), null, () => 0);
+  assert.equal(r5.note?.id, "readable-me");
+
+  const allBroken = [{ id: "only-broken", user_id: "partner", unavailable: true }];
+  const r6 = pickNextGratitudeNote(allBroken, "me", new Set(), null, () => 0);
+  assert.equal(r6.note?.id, "only-broken");
 });

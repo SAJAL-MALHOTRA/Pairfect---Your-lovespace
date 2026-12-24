@@ -26,6 +26,13 @@ export async function POST() {
       );
     }
 
+    // 1. Clear any stray purge_requested_by FK references (no ON DELETE SET NULL on migration_v28)
+    const { error: clearPurgeErr } = await adminClient
+      .from("pairs")
+      .update({ purge_requested_by: null })
+      .eq("purge_requested_by", user.id);
+    if (clearPurgeErr) throw clearPurgeErr;
+
     // 2. Fetch all pairs user belongs to (pending or active or unlinked)
     const { data: pairsList, error: pairErr } = await adminClient
       .from("pairs")
@@ -47,7 +54,12 @@ export async function POST() {
     const { error: avatarError } = await adminClient.storage.from("avatars").remove(
       ["", ".png", ".jpg", ".webp"].map(ext => user.id + ext)
     );
-    if (avatarError) throw avatarError;
+    const isMissingAvatarBucket =
+      avatarError &&
+      ((avatarError as { statusCode?: string | number }).statusCode === "404" ||
+        (avatarError as { statusCode?: string | number }).statusCode === 404 ||
+        /bucket not found/i.test(avatarError.message || ""));
+    if (avatarError && !isMissingAvatarBucket) throw avatarError;
 
     // 4. Delete the user from auth.users (cascades to public.users and all user-owned rows)
     const { error: deleteUserErr } = await adminClient.auth.admin.deleteUser(user.id);

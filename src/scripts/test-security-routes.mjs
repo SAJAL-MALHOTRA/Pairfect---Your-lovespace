@@ -622,3 +622,134 @@ test("/api/vault/envelope caps oversized recovery envelopes (413) and preserves 
   assert.equal(okRes.status, 200);
   assert.equal(removedPaths.includes(`${pairId}/transport-envelope.json`), false);
 });
+
+test("/api/auth/delete-account clears purge_requested_by, tolerates missing avatars bucket, and rejects real storage errors", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  let clearedPurgeFor = null;
+  let deletedAuthUser = null;
+  let avatarRemoveResult = { error: { statusCode: "404", message: "Bucket not found" } };
+
+  const route = loadModule("src/app/api/auth/delete-account/route.ts", {
+    "@/lib/supabase/server": {
+      createClient: async () => ({
+        auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
+      }),
+    },
+    "@/lib/server/storage-cleanup": {
+      deletePair: async () => true,
+    },
+    "@/lib/supabase/admin": {
+      createAdminClient: () => ({
+        from: (table) => {
+          assert.equal(table, "pairs");
+          return {
+            update: (patch) => ({
+              eq: (col, val) => {
+                if (col === "purge_requested_by") {
+                  assert.equal(patch.purge_requested_by, null);
+                  clearedPurgeFor = val;
+                }
+                return Promise.resolve({ error: null });
+              },
+            }),
+            select: () => ({
+              or: async () => ({ data: [], error: null }),
+            }),
+          };
+        },
+        storage: {
+          from: (bucket) => {
+            assert.equal(bucket, "avatars");
+            return {
+              remove: async () => avatarRemoveResult,
+            };
+          },
+        },
+        auth: {
+          admin: {
+            deleteUser: async (id) => {
+              deletedAuthUser = id;
+              return { error: null };
+            },
+          },
+        },
+      }),
+    },
+  });
+
+  // Missing optional avatars bucket (404) must NOT block account deletion
+  const okRes = await route.POST();
+  assert.equal(okRes.status, 200);
+  assert.equal(clearedPurgeFor, userId);
+  assert.equal(deletedAuthUser, userId);
+
+  // Genuine unexpected storage error (500) MUST abort deletion
+  deletedAuthUser = null;
+  avatarRemoveResult = { error: { statusCode: "500", message: "Storage service down" } };
+  const failRes = await route.POST();
+  assert.equal(failRes.status, 500);
+  assert.equal(deletedAuthUser, null);
+});
+
+test("/api/cron/cleanup-temp-media supports GET+POST and still cleans 30-day media when a queued pair cleanup needs retry", async () => {
+  let deletedSnapIds = null;
+  const route = loadModule("src/app/api/cron/cleanup-temp-media/route.ts", {
+    "@/lib/server/auth": {
+      verifyCronAuth: () => ({ ok: true }),
+    },
+    "@/lib/server/storage-cleanup": {
+      finishCleanup: async () => false, // simulate retry-needed pair cleanup
+    },
+    "@/lib/supabase/admin": {
+      createAdminClient: () => ({
+        from: (table) => {
+          if (table === "pair_cleanup_queue") {
+            return {
+              select: () => ({
+                order: () => ({
+                  limit: async () => ({ data: [{ pair_id: "11111111-1111-4111-8111-111111111111" }], error: null }),
+                }),
+              }),
+            };
+          }
+          if (table === "snap_hunt_entries") {
+            return {
+              select: () => ({
+                lt: async () => ({
+                  data: [{ id: "snap-1", photo_url: "pair/snap-1.jpg", submitted_at: "2025-01-01T00:00:00Z" }],
+                  error: null,
+                }),
+              }),
+              delete: () => ({
+                in: async (_col, ids) => {
+                  deletedSnapIds = ids;
+                  return { error: null };
+                },
+              }),
+            };
+          }
+          if (table === "shared_moments") {
+            return {
+              select: () => ({
+                not: async () => ({ data: [], error: null }),
+              }),
+            };
+          }
+          throw new Error(`Unexpected table ${table}`);
+        },
+        storage: {
+          from: () => ({
+            remove: async () => ({ data: [{ name: "pair/snap-1.jpg" }], error: null }),
+          }),
+        },
+      }),
+    },
+  });
+
+  assert.equal(typeof route.GET, "function");
+  assert.equal(typeof route.POST, "function");
+  const res = await route.GET(new Request("https://pairfect.site/api/cron/cleanup-temp-media"));
+  // Returns 500 to signal pair_cleanup_queue retry, AFTER still finishing 30-day snap_hunt_entries cleanup
+  assert.equal(res.status, 500);
+  assert.deepEqual(deletedSnapIds, ["snap-1"]);
+});

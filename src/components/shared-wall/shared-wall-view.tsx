@@ -987,7 +987,21 @@ export function SharedWallView({
         </div>
 
         {/* Main Content Area */}
-        {wallError && <p role="alert">Couldn’t refresh your Shared Wall. <button className="underline" onClick={() => void loadMemories()}>Try again</button></p>}
+        {wallError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#9E213C]/25 bg-[#FCF9F4] px-4 py-3 text-sm text-[#821930] flex items-center justify-between gap-3"
+          >
+            <span>Couldn’t refresh your Shared Wall.</span>
+            <button
+              type="button"
+              className="font-semibold underline underline-offset-2 hover:text-[#9E213C] cursor-pointer shrink-0"
+              onClick={() => void loadMemories()}
+            >
+              Try again
+            </button>
+          </div>
+        )}
         {fetching ? (
           <div className="py-24 flex flex-col items-center gap-3">
             <Loader2 className="w-6 h-6 text-[#9E213C] animate-spin" />

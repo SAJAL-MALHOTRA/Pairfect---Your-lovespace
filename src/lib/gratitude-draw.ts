@@ -1,6 +1,7 @@
 export interface DrawableNote {
   id: string;
   user_id?: string | null;
+  unavailable?: boolean;
 }
 
 export interface GratitudeDrawResult<T extends DrawableNote> {
@@ -34,7 +35,10 @@ export function pickNextGratitudeNote<T extends DrawableNote>(
     };
   }
 
-  const validIds = new Set(notes.map((n) => n.id));
+  const readableNotes = notes.filter((n) => !n.unavailable);
+  const candidates = readableNotes.length > 0 ? readableNotes : notes;
+
+  const validIds = new Set(candidates.map((n) => n.id));
   const nextDrawn = new Set<string>();
   drawnIds.forEach((id) => {
     if (validIds.has(id)) nextDrawn.add(id);
@@ -45,7 +49,7 @@ export function pickNextGratitudeNote<T extends DrawableNote>(
   const isPartnerNote = (n: T) =>
     Boolean(userId && n.user_id && n.user_id !== userId);
 
-  const unseen = notes.filter(
+  const unseen = candidates.filter(
     (n) => !nextDrawn.has(n.id) && n.id !== effectiveLastId
   );
   const unseenPartner = unseen.filter(isPartnerNote);
@@ -61,10 +65,10 @@ export function pickNextGratitudeNote<T extends DrawableNote>(
     reshuffled = true;
     nextDrawn.clear();
     const nonRepeat =
-      notes.length > 1 && effectiveLastId
-        ? notes.filter((n) => n.id !== effectiveLastId)
-        : notes;
-    const safeNonRepeat = nonRepeat.length > 0 ? nonRepeat : notes;
+      candidates.length > 1 && effectiveLastId
+        ? candidates.filter((n) => n.id !== effectiveLastId)
+        : candidates;
+    const safeNonRepeat = nonRepeat.length > 0 ? nonRepeat : candidates;
     const nonRepeatPartner = safeNonRepeat.filter(isPartnerNote);
     pool = nonRepeatPartner.length > 0 ? nonRepeatPartner : safeNonRepeat;
   }

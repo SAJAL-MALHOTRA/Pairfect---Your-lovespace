@@ -57,12 +57,23 @@ export async function purgePairStorage(
     const allFilePaths: string[] = [];
     await collectPrefixPaths(admin, "memories", pairId, allFilePaths, 0);
 
+    let partialBatch = false;
     for (let i = 0; i < allFilePaths.length; i += 50) {
       const batch = allFilePaths.slice(i, i + 50);
       const { data, error } = await admin.storage.from("memories").remove(batch);
-      if (!error && data?.length !== batch.length) throw new Error("Incomplete cleanup");
       if (error) {
         throw error;
+      }
+      if ((data?.length ?? 0) !== batch.length) {
+        partialBatch = true;
+      }
+    }
+
+    if (partialBatch) {
+      const remaining: string[] = [];
+      await collectPrefixPaths(admin, "memories", pairId, remaining, 0);
+      if (remaining.length > 0) {
+        throw new Error("Incomplete cleanup");
       }
     }
   } catch (err) {

@@ -30,7 +30,12 @@ BEGIN
   RETURN true;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.unlink_and_delete_pair(uuid) FROM PUBLIC, anon, authenticated;
+DO $$
+BEGIN
+  IF to_regprocedure('public.unlink_and_delete_pair(uuid)') IS NOT NULL THEN
+    REVOKE EXECUTE ON FUNCTION public.unlink_and_delete_pair(uuid) FROM PUBLIC, anon, authenticated;
+  END IF;
+END $$;
 
 CREATE OR REPLACE FUNCTION public.take_request_slot(actor uuid, purpose text)
 RETURNS boolean LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
