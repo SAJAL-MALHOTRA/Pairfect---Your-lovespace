@@ -349,7 +349,7 @@ export default function LoveMatchGamePage() {
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="max-w-md w-full p-8 rounded-[28px] bg-white border border-[#E2D7C9] shadow-2xl text-center space-y-6"
+              className="max-w-md w-full p-8 rounded-[28px] bg-white border border-[#F5CAD6] shadow-2xl text-center space-y-6"
             >
               <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive={false} />
 
@@ -370,12 +370,12 @@ export default function LoveMatchGamePage() {
                   placeholder="Your name or nickname..."
                   value={guestInput}
                   onChange={(e) => setGuestInput(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-[#DFD3C3] bg-[#FAF6F0] text-sm font-medium text-[#1F1619] focus:outline-none focus:border-[#9E213C] text-center"
+                  className="w-full px-4 py-3 rounded-2xl border border-[#DFD3C3] bg-[#FFF5F8] text-sm font-medium text-[#1F1619] focus:outline-none focus:border-[#E8527D] text-center"
                 />
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Join match room</span>
                   <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -408,7 +408,7 @@ export default function LoveMatchGamePage() {
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-            className="max-w-xl mx-auto w-full p-7 sm:p-10 rounded-[28px] bg-white border border-[#E2D7C9] shadow-[0_18px_44px_-18px_rgba(54,28,22,0.2)] text-center space-y-7"
+            className="max-w-xl mx-auto w-full p-7 sm:p-10 rounded-[28px] bg-white border border-[#F5CAD6] shadow-[0_18px_44px_-18px_rgba(54,28,22,0.2)] text-center space-y-7"
           >
             <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive />
 
@@ -422,11 +422,11 @@ export default function LoveMatchGamePage() {
             </div>
 
             {/* Live Two-Partner Presence Strip (Zero exposed UUID, zero yellow slop pill) */}
-            <div className="p-5 rounded-[22px] bg-[#FAF6F0] border border-[#E2D7C9] space-y-4">
+            <div className="p-5 rounded-[22px] bg-[#FFF5F8] border border-[#F5CAD6] space-y-4">
               <div className="flex items-center justify-between gap-3">
                 {/* You */}
                 <div className="flex flex-col items-center text-center min-w-0 w-[112px]">
-                  <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#FF5E8E] to-[#9E213C] text-white font-heading font-bold text-base flex items-center justify-center shadow-sm border-2 border-white">
+                  <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#FF5E8E] to-[#E8527D] text-white font-heading font-bold text-base flex items-center justify-center shadow-sm border-2 border-white">
                     {userName.charAt(0).toUpperCase()}
                   </span>
                   <p className="text-xs font-bold text-[#1F1619] truncate w-full mt-2">
@@ -440,9 +440,9 @@ export default function LoveMatchGamePage() {
 
                 {/* Live Connecting Thread */}
                 <div className="flex-1 flex flex-col items-center gap-1.5 min-w-[60px]">
-                  <div className="relative w-full h-1 rounded-full bg-[#E2D7C9]/70 overflow-hidden">
+                  <div className="relative w-full h-1 rounded-full bg-[#F5CAD6]/70 overflow-hidden">
                     <motion.div
-                      className="h-full rounded-full bg-[#9E213C]"
+                      className="h-full rounded-full bg-[#E8527D]"
                       animate={
                         partnerConnected
                           ? { width: "100%", x: 0 }
@@ -490,7 +490,7 @@ export default function LoveMatchGamePage() {
               </div>
 
               {/* Clean Invite Bar (Never prints a 36-char database UUID) */}
-              <div className="pt-3.5 border-t border-[#E2D7C9]/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+              <div className="pt-3.5 border-t border-[#F5CAD6]/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
                 <p className="text-xs text-[#59474C]">
                   {partnerConnected
                     ? `You and ${partnerName} are in the same private room.`
@@ -502,12 +502,12 @@ export default function LoveMatchGamePage() {
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#E2D7C9] hover:border-[#9E213C] text-xs font-semibold text-[#1F1619] transition-colors shadow-2xs cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-xs font-semibold text-[#1F1619] transition-colors shadow-2xs cursor-pointer"
                 >
                   <PikaIcon
                     icon={copied ? CheckTickCircleDuoStrokeIcon : CopyDuoStrokeIcon}
                     size={14}
-                    className={copied ? "text-emerald-600" : "text-[#9E213C]"}
+                    className={copied ? "text-emerald-600" : "text-[#E8527D]"}
                   />
                   <span>{copied ? "Invite copied" : "Copy invite link"}</span>
                 </button>
@@ -522,7 +522,7 @@ export default function LoveMatchGamePage() {
                 disabled={!partnerConnected}
                 whileHover={partnerConnected ? { scale: 1.02, y: -1 } : undefined}
                 whileTap={partnerConnected ? { scale: 0.98 } : undefined}
-                className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(130,25,48,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-opacity"
+                className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(209,61,104,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-opacity"
               >
                 <span>
                   {partnerConnected
@@ -552,17 +552,17 @@ export default function LoveMatchGamePage() {
               {/* Player A (You) */}
               <div
                 className={`p-6 sm:p-7 rounded-[26px] bg-white border-2 shadow-sm transition-all flex flex-col justify-between ${
-                  myAnswer ? "border-[#FF8FAB]" : "border-[#E2D7C9]"
+                  myAnswer ? "border-[#FF8FAB]" : "border-[#F5CAD6]"
                 }`}
               >
-                <div className="flex items-center justify-between pb-4 border-b border-[#E2D7C9]/80">
+                <div className="flex items-center justify-between pb-4 border-b border-[#F5CAD6]/80">
                   <div className="flex items-center gap-2.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#FF5E8E]" />
                     <span className="font-heading font-bold text-sm text-[#1F1619]">
                       {userName} (You)
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-[#821930] inline-flex items-center gap-1">
+                  <span className="text-xs font-semibold text-[#D13D68] inline-flex items-center gap-1">
                     {myAnswer && <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} />}
                     <span>{myAnswer ? "Locked in" : "Your turn"}</span>
                   </span>
@@ -579,10 +579,10 @@ export default function LoveMatchGamePage() {
                         onClick={() => handleSelectOption(opt.id)}
                         className={`w-full p-3.5 rounded-2xl border text-left text-sm font-medium transition-all flex items-center justify-between gap-3 ${
                           isSelected
-                            ? "bg-gradient-to-r from-[#A62541] to-[#821930] text-white border-[#821930] shadow-sm scale-[1.01]"
+                            ? "bg-gradient-to-r from-[#F0628C] to-[#D13D68] text-white border-[#D13D68] shadow-sm scale-[1.01]"
                             : myAnswer
-                            ? "bg-[#FAF6F0] border-[#E2D7C9]/70 text-[#857276]/60 cursor-not-allowed"
-                            : "bg-[#FAF6F0] hover:bg-[#FFF0F4] border-[#E2D7C9] hover:border-[#9E213C] text-[#1F1619] cursor-pointer"
+                            ? "bg-[#FFF5F8] border-[#F5CAD6]/70 text-[#857276]/60 cursor-not-allowed"
+                            : "bg-[#FFF5F8] hover:bg-[#FFF0F4] border-[#F5CAD6] hover:border-[#E8527D] text-[#1F1619] cursor-pointer"
                         }`}
                       >
                         <span>{opt.text}</span>
@@ -594,12 +594,12 @@ export default function LoveMatchGamePage() {
                   })}
                 </div>
 
-                <div className="pt-3 border-t border-[#E2D7C9]/80 flex items-center justify-between text-xs text-[#736065]">
+                <div className="pt-3 border-t border-[#F5CAD6]/80 flex items-center justify-between text-xs text-[#736065]">
                   <span className="inline-flex items-center gap-1">
-                    <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className="text-[#9E213C]" />
+                    <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className="text-[#E8527D]" />
                     Private until both lock
                   </span>
-                  <span className="font-semibold text-[#821930]">
+                  <span className="font-semibold text-[#D13D68]">
                     {myAnswer ? "Submitted" : "Pick one"}
                   </span>
                 </div>
@@ -608,10 +608,10 @@ export default function LoveMatchGamePage() {
               {/* Player B (Partner) */}
               <div
                 className={`p-6 sm:p-7 rounded-[26px] bg-white border-2 shadow-sm transition-all flex flex-col justify-between ${
-                  partnerLocked ? "border-[#93B4FF]" : "border-[#E2D7C9]"
+                  partnerLocked ? "border-[#93B4FF]" : "border-[#F5CAD6]"
                 }`}
               >
-                <div className="flex items-center justify-between pb-4 border-b border-[#E2D7C9]/80">
+                <div className="flex items-center justify-between pb-4 border-b border-[#F5CAD6]/80">
                   <div className="flex items-center gap-2.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#4F86F7]" />
                     <span className="font-heading font-bold text-sm text-[#1F1619]">
@@ -668,7 +668,7 @@ export default function LoveMatchGamePage() {
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-[#E2D7C9]/80 flex items-center justify-between text-xs text-[#736065]">
+                <div className="pt-3 border-t border-[#F5CAD6]/80 flex items-center justify-between text-xs text-[#736065]">
                   <span className="inline-flex items-center gap-1">
                     <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className="text-[#4F86F7]" />
                     Synced live
@@ -686,9 +686,9 @@ export default function LoveMatchGamePage() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  className="max-w-lg mx-auto p-6 sm:p-8 rounded-[26px] bg-white border border-[#E2D7C9] shadow-lg text-center space-y-5"
+                  className="max-w-lg mx-auto p-6 sm:p-8 rounded-[26px] bg-white border border-[#F5CAD6] shadow-lg text-center space-y-5"
                 >
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#9E213C] text-white shadow-md">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#E8527D] text-white shadow-md">
                     <PikaIcon
                       icon={isCurrentMatch ? HeartDuoStrokeIcon : SparkleAi01DuoStrokeIcon}
                       size={22}
@@ -706,9 +706,9 @@ export default function LoveMatchGamePage() {
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#E2D7C9] flex items-center justify-between max-w-xs mx-auto">
+                  <div className="p-4 rounded-2xl bg-[#FFF5F8] border border-[#F5CAD6] flex items-center justify-between max-w-xs mx-auto">
                     <span className="text-xs font-semibold text-[#736065]">Overall sync</span>
-                    <span className="font-heading font-bold text-lg text-[#9E213C] tabular-nums">
+                    <span className="font-heading font-bold text-lg text-[#E8527D] tabular-nums">
                       {animatedPercentage}%
                     </span>
                   </div>
@@ -716,7 +716,7 @@ export default function LoveMatchGamePage() {
                   <button
                     type="button"
                     onClick={handleNextQuestion}
-                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer"
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center gap-2 cursor-pointer"
                   >
                     <span>
                       {currentQIndex + 1 < MATCH_QUESTIONS.length
@@ -736,13 +736,13 @@ export default function LoveMatchGamePage() {
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="max-w-xl mx-auto w-full p-8 sm:p-11 rounded-[28px] bg-white border border-[#E2D7C9] shadow-xl text-center space-y-7"
+            className="max-w-xl mx-auto w-full p-8 sm:p-11 rounded-[28px] bg-white border border-[#F5CAD6] shadow-xl text-center space-y-7"
           >
             <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive />
 
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-[#821930]">Love Match complete</p>
-              <div className="text-6xl sm:text-7xl font-heading font-bold text-[#9E213C] tracking-[-0.04em] tabular-nums">
+              <p className="text-xs font-semibold text-[#D13D68]">Love Match complete</p>
+              <div className="text-6xl sm:text-7xl font-heading font-bold text-[#E8527D] tracking-[-0.04em] tabular-nums">
                 {animatedPercentage}%
               </div>
               <p className="text-sm font-semibold text-[#1F1619]">
@@ -750,7 +750,7 @@ export default function LoveMatchGamePage() {
               </p>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#FAF6F0] border border-[#E2D7C9] space-y-1.5 text-left">
+            <div className="p-5 rounded-2xl bg-[#FFF5F8] border border-[#F5CAD6] space-y-1.5 text-left">
               <p className="text-sm font-bold text-[#1F1619]">
                 {getMatchFeedback(animatedPercentage).headline}
               </p>
@@ -760,8 +760,8 @@ export default function LoveMatchGamePage() {
             </div>
 
             {!user && (
-              <div className="p-5 rounded-2xl border border-[#E2D7C9] bg-[#F7F2EA] text-left space-y-2">
-                <p className="text-sm font-bold text-[#821930] inline-flex items-center gap-1.5">
+              <div className="p-5 rounded-2xl border border-[#F5CAD6] bg-[#FFF4F7] text-left space-y-2">
+                <p className="text-sm font-bold text-[#D13D68] inline-flex items-center gap-1.5">
                   <PikaIcon icon={HeartDuoStrokeIcon} size={15} />
                   <span>Keep your memories together</span>
                 </p>
@@ -770,7 +770,7 @@ export default function LoveMatchGamePage() {
                 </p>
                 <Link
                   href="/signup"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9E213C] hover:underline pt-1"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E8527D] hover:underline pt-1"
                 >
                   <span>Create your free space</span>
                   <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
@@ -782,7 +782,7 @@ export default function LoveMatchGamePage() {
               <button
                 type="button"
                 onClick={handlePlayAgain}
-                className="w-full sm:w-auto px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-7 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <PikaIcon icon={RefreshDuoStrokeIcon} size={15} />
                 <span>Play again</span>
@@ -790,7 +790,7 @@ export default function LoveMatchGamePage() {
 
               <Link
                 href="/play"
-                className="w-full sm:w-auto px-7 py-3 rounded-full bg-white border border-[#E2D7C9] hover:border-[#9E213C] text-sm font-semibold text-[#1F1619] transition-colors inline-flex items-center justify-center"
+                className="w-full sm:w-auto px-7 py-3 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-sm font-semibold text-[#1F1619] transition-colors inline-flex items-center justify-center"
               >
                 Back to Playroom
               </Link>

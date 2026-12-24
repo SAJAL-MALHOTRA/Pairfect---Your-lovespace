@@ -52,7 +52,7 @@ export default function Error({
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#821930] to-[#B42854] hover:from-[#B42854] hover:to-[#9F2047] text-white text-xs font-semibold shadow-sm transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#821930] focus-visible:ring-offset-2"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#D13D68] to-[#B42854] hover:from-[#B42854] hover:to-[#9F2047] text-white text-xs font-semibold shadow-sm transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D13D68] focus-visible:ring-offset-2"
           >
             <PikaIcon icon={RefreshDuoStrokeIcon} size={14} />
             <span>Try again</span>
@@ -60,7 +60,7 @@ export default function Error({
 
           <Link
             href="/"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[var(--muted)] hover:bg-[var(--paper-deep)] border border-[var(--border)] text-[var(--text)] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#821930]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[var(--muted)] hover:bg-[var(--paper-deep)] border border-[var(--border)] text-[var(--text)] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D13D68]"
           >
             <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
             <span>Back Home</span>

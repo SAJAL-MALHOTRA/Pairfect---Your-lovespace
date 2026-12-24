@@ -444,10 +444,10 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
         <div className={styles.jarControls}>
           <button type="button" className="btn-secondary" disabled={!notes.length || jarBusy}
             onClick={(event) => void draw(event.detail === 0)}>
-            <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#9E213C]" /> Draw a memory
+            <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#E8527D]" /> Draw a memory
           </button>
           <button type="button" className="btn-secondary" onClick={onArchive} disabled={jarBusy}>
-            <PikaIcon icon={BookmarkDuoStrokeIcon} size={15} className="text-[#9E213C]" /> Archive ({(pileSnapshot ?? notes).length})
+            <PikaIcon icon={BookmarkDuoStrokeIcon} size={15} className="text-[#E8527D]" /> Archive ({(pileSnapshot ?? notes).length})
           </button>
         </div>
       </section>

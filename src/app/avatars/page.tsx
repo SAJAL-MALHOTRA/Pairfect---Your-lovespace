@@ -683,7 +683,7 @@ export default function PhotoboothPage() {
         {screen === "lobby" && (
           <div className="space-y-6 animate-fade-in">
             <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm p-8 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-[#9E213C] flex items-center justify-center mx-auto mb-4 shadow-md">
+              <div className="w-16 h-16 rounded-2xl bg-[#E8527D] flex items-center justify-center mx-auto mb-4 shadow-md">
                 <Camera className="w-8 h-8 text-white" />
               </div>
               <h1 className="font-sans font-black text-3xl tracking-tight text-foreground">Photobooth</h1>
@@ -1053,7 +1053,7 @@ export default function PhotoboothPage() {
 
                 <button
                   onClick={handleMakeStrip}
-                  className="w-full py-4 rounded-2xl font-heading font-bold text-white text-base bg-[#9E213C] hover:bg-[#821930] active:scale-[0.98] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer mt-2"
+                  className="w-full py-4 rounded-2xl font-heading font-bold text-white text-base bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.98] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer mt-2"
                 >
                   Compose Strip
                 </button>

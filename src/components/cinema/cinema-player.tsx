@@ -842,9 +842,9 @@ export function CinemaPlayer({
             ? "rounded-none border-0 h-full w-full"
             : `rounded-[26px] border ${
                 handSqueezePulse
-                  ? "border-[#FF7AA2] shadow-[0_0_0_3px_rgba(158,33,60,0.45),0_20px_60px_-15px_rgba(158,33,60,0.42)]"
+                  ? "border-[#FF7AA2] shadow-[0_0_0_3px_rgba(232,82,125,0.45),0_20px_60px_-15px_rgba(232,82,125,0.42)]"
                   : dimLights
-                  ? "border-white/10 shadow-[0_24px_70px_-15px_rgba(158,33,60,0.22)]"
+                  ? "border-white/10 shadow-[0_24px_70px_-15px_rgba(232,82,125,0.22)]"
                   : "border-[#ECCAD5] shadow-[0_20px_54px_-20px_rgba(61,28,44,0.22)]"
               }`
         }`}
@@ -852,7 +852,7 @@ export function CinemaPlayer({
         {/* Empty State (No video loaded yet) */}
         {!source && (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-4 sm:p-6 text-center bg-gradient-to-b from-[#251921] via-[#1B1218] to-[#120C10] text-white">
-            <div className="shrink-0 w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-[#9E213C]/15 border border-[#9E213C]/30 flex items-center justify-center mb-2.5 sm:mb-4">
+            <div className="shrink-0 w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-[#E8527D]/15 border border-[#E8527D]/30 flex items-center justify-center mb-2.5 sm:mb-4">
               <Film className="w-5 h-5 sm:w-7 sm:h-7 text-[#FF8FAB]" />
             </div>
             <h2 className="font-heading text-lg sm:text-2xl font-bold text-[#FFF7FA]">
@@ -864,7 +864,7 @@ export function CinemaPlayer({
             <button
               type="button"
               onClick={onOpenLibrary}
-              className="mt-3.5 sm:mt-5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[#9E213C] hover:bg-[#821930] text-white font-heading text-xs sm:text-sm font-bold shadow-[0_10px_24px_-8px_rgba(158,33,60,0.6)] cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="mt-3.5 sm:mt-5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[#E8527D] hover:bg-[#D13D68] text-white font-heading text-xs sm:text-sm font-bold shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               Pick something to watch
             </button>
@@ -913,7 +913,7 @@ export function CinemaPlayer({
               <button
                 type="button"
                 onClick={onOpenLibrary}
-                className="px-4 py-2 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="px-4 py-2 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Choose another video
               </button>
@@ -933,7 +933,7 @@ export function CinemaPlayer({
         {/* Local File Partner Prompt (When Partner loaded a local file and you need to select yours) */}
         {needsPartnerLocalFile && source?.kind === "local" && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-5 sm:p-6 text-center bg-gradient-to-b from-[#251921] to-[#140D12] text-white">
-            <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#9E213C]/20 border border-[#9E213C]/35 flex items-center justify-center mb-3">
+            <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#E8527D]/20 border border-[#E8527D]/35 flex items-center justify-center mb-3">
               <FolderOpen className="w-5 h-5 sm:w-6 sm:h-6 text-[#FF8FAB]" />
             </div>
             <h3 className="font-heading text-base sm:text-xl font-bold">Select your matching local movie</h3>
@@ -943,7 +943,7 @@ export function CinemaPlayer({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-4 px-5 py-2.5 rounded-2xl bg-[#9E213C] hover:bg-[#821930] text-white font-heading text-sm font-bold cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="mt-4 px-5 py-2.5 rounded-2xl bg-[#E8527D] hover:bg-[#D13D68] text-white font-heading text-sm font-bold cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <FolderOpen className="w-4 h-4" />
               <span>Choose file from device</span>
@@ -1019,7 +1019,7 @@ export function CinemaPlayer({
                 <button
                   type="button"
                   onClick={onOpenLibrary}
-                  className="mt-4 px-4 py-2 rounded-xl bg-[#9E213C] text-white text-xs font-heading font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="mt-4 px-4 py-2 rounded-xl bg-[#E8527D] text-white text-xs font-heading font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   Choose another source
                 </button>
@@ -1035,7 +1035,7 @@ export function CinemaPlayer({
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-              className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-[#1E171C]/90 border border-[#E2D7C9]/30 text-[#FFF5F8] text-xs font-sans font-medium flex items-center gap-2 backdrop-blur-md shadow-lg whitespace-nowrap"
+              className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-[#1E171C]/90 border border-[#F5CAD6]/30 text-[#FFF5F8] text-xs font-sans font-medium flex items-center gap-2 backdrop-blur-md shadow-lg whitespace-nowrap"
             >
               <Loader2 className="w-3.5 h-3.5 text-[#FF8FAB] animate-spin" />
               <span>Waiting for {bufferingPartnerName} to catch up…</span>
@@ -1052,7 +1052,7 @@ export function CinemaPlayer({
               animate={{ opacity: 1, scale: 1 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
               onClick={handleUnlockAudio}
-              className="absolute top-4 right-4 z-30 px-3.5 py-2 rounded-full bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold flex items-center gap-1.5 shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="absolute top-4 right-4 z-30 px-3.5 py-2 rounded-full bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold flex items-center gap-1.5 shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <VolumeX className="w-3.5 h-3.5" />
               <span>Tap to unmute cinema</span>
@@ -1068,7 +1068,7 @@ export function CinemaPlayer({
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              className="pointer-events-none absolute top-4 left-4 z-30 px-3.5 py-1.5 rounded-full bg-[#9E213C]/90 text-white text-xs font-sans font-semibold shadow-md backdrop-blur-xs"
+              className="pointer-events-none absolute top-4 left-4 z-30 px-3.5 py-1.5 rounded-full bg-[#E8527D]/90 text-white text-xs font-sans font-semibold shadow-md backdrop-blur-xs"
             >
               {handSqueezePulse.from === "You"
                 ? "Squeezed their hand ♡"
@@ -1238,7 +1238,7 @@ export function CinemaPlayer({
                   type="button"
                   onClick={handleTogglePlay}
                   aria-label={isPlaying ? "Pause for both" : "Play for both"}
-                  className="h-9 px-3.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white font-heading text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white font-heading text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white" />}
                   <span>{isPlaying ? "Pause" : "Play"}</span>
@@ -1343,7 +1343,7 @@ export function CinemaPlayer({
               disabled={!source || needsPartnerLocalFile}
               onClick={handleTogglePlay}
               aria-label={isPlaying ? "Pause for both" : "Play for both"}
-              className="h-10 px-3.5 sm:px-4 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white font-heading text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] focus-visible:ring-offset-1"
+              className="h-10 px-3.5 sm:px-4 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white font-heading text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] focus-visible:ring-offset-1"
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white" />}
               <span>{isPlaying ? "Pause" : "Play"}</span>

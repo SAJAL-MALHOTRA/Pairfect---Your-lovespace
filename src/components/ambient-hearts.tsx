@@ -25,7 +25,7 @@ export default function AmbientHearts() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 0%, rgba(255, 252, 246, 0.6) 0%, transparent 55%, rgba(62, 36, 26, 0.045) 100%)",
+            "radial-gradient(ellipse at 50% 0%, rgba(255, 240, 245, 0.65) 0%, transparent 55%, rgba(232, 82, 125, 0.055) 100%)",
         }}
       />
     </div>

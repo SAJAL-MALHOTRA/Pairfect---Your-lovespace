@@ -53,7 +53,7 @@ export default function PushOptInBanner() {
         className="mb-6 p-4 rounded-[var(--radius-card)] bg-[var(--paper-warm)] border border-[var(--border)] paper-grain shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FFF0F4] to-[#FFE2EA] border border-[#E2D7C9] flex items-center justify-center text-[var(--burgundy)] shrink-0 shadow-2xs">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FFF0F4] to-[#FFE2EA] border border-[#F5CAD6] flex items-center justify-center text-[var(--burgundy)] shrink-0 shadow-2xs">
             <PikaIcon icon={NotificationBellOnDuoStrokeIcon} size={20} />
           </div>
           <div>

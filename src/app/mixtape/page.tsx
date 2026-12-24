@@ -648,12 +648,12 @@ function MixtapeContent() {
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[#1F1619] pb-36 sm:pb-40">
       {/* Frosted Sanctuary Header */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-[#E2D7C9]/80 px-3.5 py-3 sm:px-8">
+      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-[#F5CAD6]/80 px-3.5 py-3 sm:px-8">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
             <Link
               href="/dashboard"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#F7F2EA] border border-[#E2D7C9] hover:border-[#9E213C]/60 text-[#59474C] hover:text-[#1F1619] flex items-center justify-center transition-colors shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FFF4F7] border border-[#F5CAD6] hover:border-[#E8527D]/60 text-[#59474C] hover:text-[#1F1619] flex items-center justify-center transition-colors shrink-0"
               title="Back to Dashboard"
               aria-label="Back to Dashboard"
             >
@@ -662,7 +662,7 @@ function MixtapeContent() {
 
             <Link href="/dashboard" className="group inline-flex items-center gap-2.5 shrink-0">
               <PairfectLogo size="sm" />
-              <span className="hidden sm:inline-block h-4 w-px bg-[#E2D7C9]" />
+              <span className="hidden sm:inline-block h-4 w-px bg-[#F5CAD6]" />
               <span className="hidden sm:inline text-xs font-semibold text-[#736065] tracking-tight truncate">
                 Mixtape Studio
               </span>
@@ -673,9 +673,9 @@ function MixtapeContent() {
             <button
               type="button"
               onClick={() => setShowCollection(!showCollection)}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white hover:bg-[#F7F2EA] text-[11px] sm:text-xs font-semibold text-[#1F1619] border border-[#E2D7C9] hover:border-[#9E213C]/60 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white hover:bg-[#FFF4F7] text-[11px] sm:text-xs font-semibold text-[#1F1619] border border-[#F5CAD6] hover:border-[#E8527D]/60 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             >
-              <PikaIcon icon={BookmarkDuoStrokeIcon} size={13} className="text-[#9E213C] shrink-0" />
+              <PikaIcon icon={BookmarkDuoStrokeIcon} size={13} className="text-[#E8527D] shrink-0" />
               <span className="sm:hidden">Tapes ({savedTapes.length})</span>
               <span className="hidden sm:inline">Our Tapes ({savedTapes.length})</span>
             </button>
@@ -684,7 +684,7 @@ function MixtapeContent() {
               <button
                 type="button"
                 onClick={handleCreateNew}
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-[11px] sm:text-xs font-semibold shadow-xs transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-[11px] sm:text-xs font-semibold shadow-xs transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <PikaIcon icon={PlusDuoStrokeIcon} size={13} className="shrink-0" />
                 <span className="sm:hidden">New</span>
@@ -698,13 +698,13 @@ function MixtapeContent() {
       {/* Sign-in Prompt for Shared Tape Links */}
       {needsSignInForShared && sharedId && (
         <div className="max-w-5xl mx-auto px-4 sm:px-8 pt-4">
-          <div className="rounded-2xl bg-white border border-[#E2D7C9] shadow-xs px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-2xl bg-white border border-[#F5CAD6] shadow-xs px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs sm:text-sm font-medium text-[#1F1619]">
               Someone made a private Pairfect mixtape for you. Sign in to unwrap and listen to it.
             </div>
             <Link
               href={`/login?redirect=${encodeURIComponent(`/mixtape?id=${sharedId}`)}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-xs font-semibold shadow-xs shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-xs font-semibold shadow-xs shrink-0"
             >
               Sign in to listen
             </Link>
@@ -741,10 +741,10 @@ function MixtapeContent() {
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             className="max-w-5xl mx-auto px-4 sm:px-8 mt-4"
           >
-            <div className="bg-white rounded-[24px] border border-[#E2D7C9] shadow-[0_18px_40px_-16px_rgba(54,28,22,0.2)] p-5">
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E2D7C9]/70">
+            <div className="bg-white rounded-[24px] border border-[#F5CAD6] shadow-[0_18px_40px_-16px_rgba(54,28,22,0.2)] p-5">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#F5CAD6]/70">
                 <div className="flex items-center gap-2">
-                  <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={17} className="text-[#9E213C]" />
+                  <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={17} className="text-[#E8527D]" />
                   <h2 className="font-heading font-bold text-[#1F1619] text-base">
                     Saved Mixtapes
                   </h2>
@@ -760,7 +760,7 @@ function MixtapeContent() {
 
               {loadingTapes ? (
                 <div className="py-8 flex justify-center items-center gap-2 text-[#736065] text-sm">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#9E213C]" /> Loading your collection...
+                  <Loader2 className="w-4 h-4 animate-spin text-[#E8527D]" /> Loading your collection...
                 </div>
               ) : savedTapes.length === 0 ? (
                 <div className="text-center py-8 text-[#736065] text-sm">
@@ -782,11 +782,11 @@ function MixtapeContent() {
                             handleOpenSavedTape(tape);
                           }
                         }}
-                        className="group text-left p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#E2D7C9] hover:border-[#9E213C] hover:bg-white transition-all cursor-pointer flex flex-col justify-between gap-2"
+                        className="group text-left p-3.5 rounded-2xl bg-[#FFF5F8] border border-[#F5CAD6] hover:border-[#E8527D] hover:bg-white transition-all cursor-pointer flex flex-col justify-between gap-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={15} className="text-[#9E213C] shrink-0" />
+                            <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={15} className="text-[#E8527D] shrink-0" />
                             <h4 className="font-heading font-bold text-sm text-[#1F1619] truncate">
                               {tape.title}
                             </h4>
@@ -798,7 +798,7 @@ function MixtapeContent() {
                               disabled={deletingTapeId === tape.id}
                               aria-label={`Delete ${tape.title}`}
                               title="Delete mixtape"
-                              className="p-1 rounded-lg text-[#9A7A89] hover:text-[#821930] hover:bg-[#FFF0F4] transition-colors cursor-pointer shrink-0"
+                              className="p-1 rounded-lg text-[#9A7A89] hover:text-[#D13D68] hover:bg-[#FFF0F4] transition-colors cursor-pointer shrink-0"
                             >
                               {deletingTapeId === tape.id ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -812,7 +812,7 @@ function MixtapeContent() {
                           <span>
                             {tape.songs?.length || 0} songs · {new Date(tape.created_at).toLocaleDateString()}
                           </span>
-                          <span className="text-[10px] font-semibold text-[#821930]">
+                          <span className="text-[10px] font-semibold text-[#D13D68]">
                             {isMine ? "Made by you" : `From ${partnerFormattedName || "partner"}`}
                           </span>
                         </div>
@@ -831,7 +831,7 @@ function MixtapeContent() {
         {/* Stepper (hidden when recipient is unwrapping/listening to a gifted tape) */}
         {!(currentStep === 4 && isRecipientView) && (
           <div className="flex items-center justify-center mb-7">
-            <div className="inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-full bg-white border border-[#E2D7C9] shadow-2xs max-w-full">
+            <div className="inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-full bg-white border border-[#F5CAD6] shadow-2xs max-w-full">
               {[
                 { num: 1, short: "1. Style", label: "1. Style" },
                 { num: 2, short: "2. Songs", label: "2. Tracklist" },
@@ -857,14 +857,14 @@ function MixtapeContent() {
                     }}
                     className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${
                       isActive
-                        ? "bg-[#9E213C] text-white shadow-xs"
+                        ? "bg-[#E8527D] text-white shadow-xs"
                         : isPassed
-                        ? "bg-[#EFE8DD] text-[#821930] hover:bg-[#FFE0E9]"
+                        ? "bg-[#FFE8F0] text-[#D13D68] hover:bg-[#FFE0E9]"
                         : "text-[#736065] hover:text-[#1F1619]"
                     }`}
                   >
                     {isPassed && (
-                      <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={12} className="hidden sm:inline-block text-[#9E213C]" />
+                      <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={12} className="hidden sm:inline-block text-[#E8527D]" />
                     )}
                     <span className="sm:hidden">{step.short}</span>
                     <span className="hidden sm:inline">{step.label}</span>
@@ -917,7 +917,7 @@ function MixtapeContent() {
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-7 space-y-5">
-                <div className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#E2D7C9] shadow-2xs grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#F5CAD6] shadow-2xs grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label htmlFor="tape-title" className="text-xs font-semibold text-[#59474C] block mb-1.5">
                       Mixtape title
@@ -929,7 +929,7 @@ function MixtapeContent() {
                       onChange={(e) => setTapeTitle(e.target.value)}
                       placeholder="e.g. Late Night Drives"
                       maxLength={40}
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#FAF6F0] border border-[#DFD3C3] text-sm font-medium text-[#1F1619] outline-none focus:border-[#9E213C] transition-colors"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#FFF5F8] border border-[#DFD3C3] text-sm font-medium text-[#1F1619] outline-none focus:border-[#E8527D] transition-colors"
                     />
                   </div>
 
@@ -947,7 +947,7 @@ function MixtapeContent() {
                       }}
                       placeholder="e.g. My Favorite Person"
                       maxLength={30}
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#FAF6F0] border border-[#DFD3C3] text-sm font-medium text-[#1F1619] outline-none focus:border-[#9E213C] transition-colors"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#FFF5F8] border border-[#DFD3C3] text-sm font-medium text-[#1F1619] outline-none focus:border-[#E8527D] transition-colors"
                     />
                   </div>
                 </div>
@@ -963,7 +963,7 @@ function MixtapeContent() {
                 </div>
 
                 {/* 18 Pattern Swatches */}
-                <div className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#E2D7C9] shadow-2xs space-y-3.5">
+                <div className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#F5CAD6] shadow-2xs space-y-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-[#736065]">
                       Pattern:{" "}
@@ -986,18 +986,18 @@ function MixtapeContent() {
                           aria-label={pattern.name}
                           style={{
                             backgroundColor: pattern.swatchBg,
-                            borderColor: isSelected ? "#9E213C" : pattern.swatchBorder,
+                            borderColor: isSelected ? "#E8527D" : pattern.swatchBorder,
                             backgroundImage: `radial-gradient(${pattern.textColor}33 1.4px, transparent 1.4px)`,
                             backgroundSize: "7px 7px",
                           }}
                           className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-transform shadow-2xs hover:scale-110 active:scale-95 cursor-pointer flex items-center justify-center ${
-                            isSelected ? "ring-2 ring-[#9E213C] ring-offset-2 scale-110 shadow-sm" : ""
+                            isSelected ? "ring-2 ring-[#E8527D] ring-offset-2 scale-110 shadow-sm" : ""
                           }`}
                         >
                           <span
                             className="w-2.5 h-2.5 rounded-full transition-transform"
                             style={{
-                              backgroundColor: isSelected ? "#9E213C" : pattern.textColor,
+                              backgroundColor: isSelected ? "#E8527D" : pattern.textColor,
                               opacity: isSelected ? 1 : 0.72,
                             }}
                           />
@@ -1019,7 +1019,7 @@ function MixtapeContent() {
                       />
                     ))}
                   </div>
-                  <div className="absolute top-0 bottom-0 left-8 w-px bg-[#9E213C]/25 pointer-events-none" />
+                  <div className="absolute top-0 bottom-0 left-8 w-px bg-[#E8527D]/25 pointer-events-none" />
 
                   <div className="pl-6">
                     <div className="flex items-center justify-between pb-2.5 border-b border-[#EFE3D0]">
@@ -1029,7 +1029,7 @@ function MixtapeContent() {
                           {tapeTitle || "Late Night Drives"}
                         </h4>
                       </div>
-                      <span className="text-xs font-semibold text-[#821930] tabular-nums shrink-0">
+                      <span className="text-xs font-semibold text-[#D13D68] tabular-nums shrink-0">
                         {draftTracks.length} / {MAX_TRACKS}
                       </span>
                     </div>
@@ -1042,7 +1042,7 @@ function MixtapeContent() {
                             className="flex items-center justify-between py-1.5 border-b border-dashed border-[#E8DACA]"
                           >
                             <div className="flex items-center gap-2 truncate pr-2">
-                              <span className="font-mono font-bold text-[#9E213C]">
+                              <span className="font-mono font-bold text-[#E8527D]">
                                 {i < 3 ? `A${i + 1}` : `B${i - 2}`}
                               </span>
                               <span className="font-semibold text-[#1F1619] truncate">{tr.title}</span>
@@ -1072,16 +1072,16 @@ function MixtapeContent() {
                       <button
                         type="button"
                         onClick={() => setCurrentStep(2)}
-                        className="w-full py-2.5 rounded-full bg-white hover:bg-[#F7F2EA] border border-[#E5D2B8] hover:border-[#9E213C]/55 text-[#1F1619] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        className="w-full py-2.5 rounded-full bg-white hover:bg-[#FFF4F7] border border-[#E5D2B8] hover:border-[#E8527D]/55 text-[#1F1619] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                       >
-                        <PikaIcon icon={PlusDuoStrokeIcon} size={14} className="text-[#9E213C]" />
+                        <PikaIcon icon={PlusDuoStrokeIcon} size={14} className="text-[#E8527D]" />
                         <span>{draftTracks.length > 0 ? "Edit tracklist" : "Add songs to tracklist"}</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-[22px] bg-white border border-[#E2D7C9] flex items-center justify-between gap-3 shadow-2xs">
+                <div className="p-4 rounded-[22px] bg-white border border-[#F5CAD6] flex items-center justify-between gap-3 shadow-2xs">
                   <div className="min-w-0">
                     <p className="text-[11px] font-medium text-[#857276]">Attached liner note</p>
                     <p className="text-sm font-medium text-[#1F1619] truncate mt-0.5">
@@ -1091,7 +1091,7 @@ function MixtapeContent() {
                   <button
                     type="button"
                     onClick={() => setCurrentStep(3)}
-                    className="text-xs font-semibold text-[#9E213C] hover:underline shrink-0 cursor-pointer"
+                    className="text-xs font-semibold text-[#E8527D] hover:underline shrink-0 cursor-pointer"
                   >
                     Edit note
                   </button>
@@ -1105,7 +1105,7 @@ function MixtapeContent() {
                 whileHover={prefersReducedMotion ? undefined : { scale: 1.02, y: -1 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                 onClick={() => setCurrentStep(2)}
-                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white font-semibold text-sm tracking-tight shadow-[0_12px_26px_-8px_rgba(130,25,48,0.48)] cursor-pointer"
+                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white font-semibold text-sm tracking-tight shadow-[0_12px_26px_-8px_rgba(209,61,104,0.48)] cursor-pointer"
               >
                 <span>Next: Add songs</span>
                 <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} />
@@ -1130,12 +1130,12 @@ function MixtapeContent() {
               />
             </div>
 
-            <div className="max-w-lg mx-auto bg-white p-5 sm:p-6 rounded-[26px] border border-[#E2D7C9] shadow-[0_12px_30px_-14px_rgba(54,28,22,0.16)] space-y-4">
+            <div className="max-w-lg mx-auto bg-white p-5 sm:p-6 rounded-[26px] border border-[#F5CAD6] shadow-[0_12px_30px_-14px_rgba(54,28,22,0.16)] space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-[#1F1619]">
                   Add a song (YouTube or YouTube Music)
                 </span>
-                <span className="text-xs font-semibold text-[#821930] tabular-nums">
+                <span className="text-xs font-semibold text-[#D13D68] tabular-nums">
                   {draftTracks.length} / {MAX_TRACKS} tracks
                 </span>
               </div>
@@ -1148,10 +1148,10 @@ function MixtapeContent() {
                     onChange={(e) => handleYoutubeInputChange(e.target.value)}
                     onBlur={() => void fetchYoutubeMetaFor(youtubeInput)}
                     placeholder="Paste YouTube link (auto-fills title & artist)..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF6F0] border border-[#DFD3C3] text-sm text-[#1F1619] outline-none focus:border-[#9E213C] transition-colors pr-9"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF5F8] border border-[#DFD3C3] text-sm text-[#1F1619] outline-none focus:border-[#E8527D] transition-colors pr-9"
                   />
                   {fetchingMeta && (
-                    <div className="absolute right-3 top-3 text-[#9E213C]">
+                    <div className="absolute right-3 top-3 text-[#E8527D]">
                       <Loader2 className="w-4 h-4 animate-spin" />
                     </div>
                   )}
@@ -1164,14 +1164,14 @@ function MixtapeContent() {
                     void fetchYoutubeMetaFor(youtubeInput);
                   }}
                   disabled={!youtubeInput.trim() || fetchingMeta}
-                  className="px-4 py-2.5 rounded-xl bg-[#F7F2EA] hover:bg-[#EBE2D5] border border-[#E2D7C9] disabled:opacity-40 text-xs font-semibold text-[#1F1619] transition-colors cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#FFF4F7] hover:bg-[#FFE4EC] border border-[#F5CAD6] disabled:opacity-40 text-xs font-semibold text-[#1F1619] transition-colors cursor-pointer"
                 >
                   Fetch
                 </button>
               </div>
 
               {metaError && (
-                <p role="alert" className="text-xs font-medium text-[#821930]">
+                <p role="alert" className="text-xs font-medium text-[#D13D68]">
                   {metaError}
                 </p>
               )}
@@ -1183,7 +1183,7 @@ function MixtapeContent() {
                   onChange={(e) => setManualTitle(e.target.value)}
                   placeholder="Song title"
                   maxLength={120}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#FAF6F0] border border-[#DFD3C3] text-base sm:text-xs font-medium text-[#1F1619] outline-none focus:border-[#9E213C]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#FFF5F8] border border-[#DFD3C3] text-base sm:text-xs font-medium text-[#1F1619] outline-none focus:border-[#E8527D]"
                 />
                 <input
                   type="text"
@@ -1191,7 +1191,7 @@ function MixtapeContent() {
                   onChange={(e) => setManualArtist(e.target.value)}
                   placeholder="Artist"
                   maxLength={80}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#FAF6F0] border border-[#DFD3C3] text-xs font-medium text-[#1F1619] outline-none focus:border-[#9E213C]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#FFF5F8] border border-[#DFD3C3] text-xs font-medium text-[#1F1619] outline-none focus:border-[#E8527D]"
                 />
               </div>
 
@@ -1201,29 +1201,29 @@ function MixtapeContent() {
                 onChange={(e) => setManualDedication(e.target.value)}
                 placeholder="Optional: why you picked this song for them..."
                 maxLength={140}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#E6D6BE] text-xs text-[#1F1619] placeholder:text-[#9A7E68] outline-none focus:border-[#9E213C]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#E6D6BE] text-xs text-[#1F1619] placeholder:text-[#9A7E68] outline-none focus:border-[#E8527D]"
               />
 
               <button
                 type="button"
                 onClick={handleAddTrack}
                 disabled={draftTracks.length >= MAX_TRACKS || (!manualTitle.trim() && !youtubeInput.trim())}
-                className="w-full py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] disabled:opacity-40 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                className="w-full py-2.5 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] disabled:opacity-40 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
               >
                 <PikaIcon icon={PlusDuoStrokeIcon} size={15} />
                 <span>Add to {draftTracks.length < 3 ? `Side A (A${draftTracks.length + 1})` : `Side B (B${draftTracks.length - 2})`}</span>
               </button>
 
               {draftTracks.length > 0 && (
-                <div className="space-y-2 pt-3 border-t border-[#E2D7C9]/70">
+                <div className="space-y-2 pt-3 border-t border-[#F5CAD6]/70">
                   {draftTracks.map((tr, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#FAF6F0] border border-[#E2D7C9] text-xs"
+                      className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#FFF5F8] border border-[#F5CAD6] text-xs"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 truncate">
-                          <span className="font-mono text-[#9E213C] font-bold shrink-0">
+                          <span className="font-mono text-[#E8527D] font-bold shrink-0">
                             {idx < 3 ? `A${idx + 1}` : `B${idx - 2}`}
                           </span>
                           <span className="font-semibold text-[#1F1619] truncate">{tr.title}</span>
@@ -1262,7 +1262,7 @@ function MixtapeContent() {
                         <button
                           type="button"
                           onClick={() => handleRemoveTrack(idx)}
-                          className="p-1 text-[#857276] hover:text-[#821930] transition-colors cursor-pointer"
+                          className="p-1 text-[#857276] hover:text-[#D13D68] transition-colors cursor-pointer"
                           title="Remove track"
                           aria-label={`Remove ${tr.title}`}
                         >
@@ -1279,7 +1279,7 @@ function MixtapeContent() {
               <button
                 type="button"
                 onClick={() => setCurrentStep(1)}
-                className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-white border border-[#E2D7C9] text-[#59474C] hover:text-[#1F1619] font-semibold text-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-white border border-[#F5CAD6] text-[#59474C] hover:text-[#1F1619] font-semibold text-sm transition-colors cursor-pointer"
               >
                 <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} />
                 <span>Back</span>
@@ -1291,7 +1291,7 @@ function MixtapeContent() {
                 whileTap={draftTracks.length > 0 && !prefersReducedMotion ? { scale: 0.97 } : undefined}
                 onClick={() => setCurrentStep(3)}
                 disabled={draftTracks.length === 0}
-                className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] disabled:opacity-40 text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] cursor-pointer"
+                className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] disabled:opacity-40 text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] cursor-pointer"
               >
                 <span>Next: Liner note</span>
                 <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -1321,7 +1321,7 @@ function MixtapeContent() {
               <button
                 type="button"
                 onClick={() => setCurrentStep(2)}
-                className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-white border border-[#E2D7C9] text-[#59474C] hover:text-[#1F1619] font-semibold text-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-white border border-[#F5CAD6] text-[#59474C] hover:text-[#1F1619] font-semibold text-sm transition-colors cursor-pointer"
               >
                 <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} />
                 <span>Back</span>
@@ -1333,7 +1333,7 @@ function MixtapeContent() {
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                 onClick={() => void handleSaveAndShare()}
                 disabled={savingMixtape || draftTracks.length === 0}
-                className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] disabled:opacity-60 text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] cursor-pointer"
+                className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] disabled:opacity-60 text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] cursor-pointer"
               >
                 {savingMixtape ? (
                   <>
@@ -1382,7 +1382,7 @@ function MixtapeContent() {
                     sound("wax");
                     setIsCaseOpened(true);
                   }}
-                  className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white font-semibold text-sm shadow-[0_12px_28px_-8px_rgba(130,25,48,0.5)] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white font-semibold text-sm shadow-[0_12px_28px_-8px_rgba(209,61,104,0.5)] cursor-pointer"
                 >
                   <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={16} />
                   <span>Open case &amp; load tape</span>
@@ -1404,7 +1404,7 @@ function MixtapeContent() {
                     <div
                       role="tablist"
                       aria-label="Listening deck style"
-                      className="inline-flex p-1 rounded-full bg-white border border-[#E2D7C9] shadow-2xs"
+                      className="inline-flex p-1 rounded-full bg-white border border-[#F5CAD6] shadow-2xs"
                     >
                       <button
                         type="button"
@@ -1413,7 +1413,7 @@ function MixtapeContent() {
                         onClick={() => setDeckMode("pocket")}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
                           deckMode === "pocket"
-                            ? "bg-[#9E213C] text-white shadow-2xs"
+                            ? "bg-[#E8527D] text-white shadow-2xs"
                             : "text-[#736065] hover:text-[#1F1619]"
                         }`}
                       >
@@ -1426,7 +1426,7 @@ function MixtapeContent() {
                         onClick={() => setDeckMode("cassette")}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
                           deckMode === "cassette"
-                            ? "bg-[#9E213C] text-white shadow-2xs"
+                            ? "bg-[#E8527D] text-white shadow-2xs"
                             : "text-[#736065] hover:text-[#1F1619]"
                         }`}
                       >
@@ -1438,7 +1438,7 @@ function MixtapeContent() {
                       <button
                         type="button"
                         onClick={handleFlipTapeSide}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F7F2EA] hover:bg-[#EBE2D5] border border-[#E2D7C9] text-xs font-semibold text-[#821930] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFF4F7] hover:bg-[#FFE4EC] border border-[#F5CAD6] text-xs font-semibold text-[#D13D68] transition-colors cursor-pointer"
                       >
                         <PikaIcon icon={RefreshDuoStrokeIcon} size={13} />
                         <span>Flip to Side {activeSide === "A" ? "B" : "A"}</span>
@@ -1473,7 +1473,7 @@ function MixtapeContent() {
                       onNext={() => audioControlRef.current?.next()}
                     />
                   ) : (
-                    <div className="rounded-[28px] bg-white/85 border border-[#E2D7C9] p-5 sm:p-6 shadow-[0_16px_40px_-18px_rgba(54,28,22,0.18)] flex flex-col items-center gap-4">
+                    <div className="rounded-[28px] bg-white/85 border border-[#F5CAD6] p-5 sm:p-6 shadow-[0_16px_40px_-18px_rgba(54,28,22,0.18)] flex flex-col items-center gap-4">
                       <CassetteShell
                         patternId={selectedPatternId}
                         tapeTitle={tapeTitle}
@@ -1513,7 +1513,7 @@ function MixtapeContent() {
                       onPlaybackStateChange={(playing) => setIsPlaying(playing)}
                     />
                   ) : (
-                    <div className="max-w-md mx-auto p-4 rounded-2xl bg-white border border-[#E2D7C9] text-center text-sm text-[#736065]">
+                    <div className="max-w-md mx-auto p-4 rounded-2xl bg-white border border-[#F5CAD6] text-center text-sm text-[#736065]">
                       No songs in this mixtape yet. Click &ldquo;Edit mixtape&rdquo; to add tracks.
                     </div>
                   )}
@@ -1538,7 +1538,7 @@ function MixtapeContent() {
                       <button
                         type="button"
                         onClick={handleCreateNew}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] transition-transform active:scale-95 cursor-pointer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] transition-transform active:scale-95 cursor-pointer"
                       >
                         <PikaIcon icon={HeartDuoStrokeIcon} size={15} />
                         <span>Make a mixtape in return</span>
@@ -1548,7 +1548,7 @@ function MixtapeContent() {
                         <button
                           type="button"
                           onClick={handleCopyLink}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] transition-transform active:scale-95 cursor-pointer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] transition-transform active:scale-95 cursor-pointer"
                         >
                           {copyToast ? (
                             <>
@@ -1566,9 +1566,9 @@ function MixtapeContent() {
                         <button
                           type="button"
                           onClick={() => setCurrentStep(1)}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-[#F7F2EA] text-[#1F1619] font-semibold text-sm border border-[#E2D7C9] transition-colors cursor-pointer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-[#FFF4F7] text-[#1F1619] font-semibold text-sm border border-[#F5CAD6] transition-colors cursor-pointer"
                         >
-                          <PikaIcon icon={RefreshDuoStrokeIcon} size={15} className="text-[#9E213C]" />
+                          <PikaIcon icon={RefreshDuoStrokeIcon} size={15} className="text-[#E8527D]" />
                           <span>Edit mixtape</span>
                         </button>
                       </>

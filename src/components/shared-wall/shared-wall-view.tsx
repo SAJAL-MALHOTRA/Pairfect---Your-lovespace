@@ -37,6 +37,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { EncryptedMemoryImage } from "@/components/ui/encrypted-memory-image";
 import { playWallSound } from "@/lib/shared-wall/sound";
+import { getPairKey, decryptText } from "@/lib/crypto/e2ee";
 import {
   MAGNET_CATALOG,
   PAPER_STOCKS,
@@ -44,6 +45,7 @@ import {
   defaultNoteStyle,
   formatWallDate,
   getLetterExcerpt,
+  getLetterPreview,
   isValidPhotoUrl,
   type PinPosition,
   type SharedWallLetter,
@@ -225,7 +227,7 @@ function FairyLightGarland({ reducedMotion }: { reducedMotion: boolean }) {
 function MagnetArtwork({ kind }: { kind: WallMagnetKind }) {
   if (kind === "mascot") {
     return (
-      <div className="px-2 py-1.5 rounded-2xl bg-white border-2 border-[#E2D7C9] shadow-md">
+      <div className="px-2 py-1.5 rounded-2xl bg-white border-2 border-[#F5CAD6] shadow-md">
         <CoupleBeansMascot className="w-12 h-9" interactive={false} />
       </div>
     );
@@ -239,7 +241,7 @@ function MagnetArtwork({ kind }: { kind: WallMagnetKind }) {
   }
   if (kind === "cassette") {
     return (
-      <div className="w-16 h-10 rounded-lg bg-[#2D1B24] border-2 border-[#E2D7C9] shadow-md flex items-center justify-around px-1.5">
+      <div className="w-16 h-10 rounded-lg bg-[#2D1B24] border-2 border-[#F5CAD6] shadow-md flex items-center justify-around px-1.5">
         <div className="w-3.5 h-3.5 rounded-full border border-white/80" />
         <span className="font-mono text-[7px] text-[#FFD166] font-bold tracking-wider">
           SIDE A
@@ -263,7 +265,7 @@ function MagnetArtwork({ kind }: { kind: WallMagnetKind }) {
     );
   }
   return (
-    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#9E213C] to-[#9F1239] border-2 border-[#F2EBE0] shadow-md flex items-center justify-center text-white text-base">
+    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E8527D] to-[#9F1239] border-2 border-[#FFE8F0] shadow-md flex items-center justify-center text-white text-base">
       ✦
     </div>
   );
@@ -456,17 +458,44 @@ export function SharedWallView({
       }
 
       if (lettersRes) {
-        (lettersRes as SharedWallLetter[]).forEach((l) => {
+        const vaultKey = await getPairKey(pairId).catch(() => null);
+        const nowMs = Date.now();
+        const resolvedLetters = await Promise.all(
+          (lettersRes as SharedWallLetter[]).map(async (l) => {
+            const unsealAt = l.unseal_at;
+            const isFutureLocked = Boolean(
+              unsealAt && Date.parse(unsealAt) > nowMs && l.sender_id !== userId
+            );
+            if (isFutureLocked) {
+              return { ...l, content: null };
+            }
+            if (
+              vaultKey &&
+              typeof l.content === "string" &&
+              l.content.startsWith("enc:v1:")
+            ) {
+              try {
+                const decrypted = await decryptText(l.content.slice(7), vaultKey);
+                return { ...l, content: decrypted };
+              } catch {
+                // Keep sealed fallback if key doesn't match this letter
+              }
+            }
+            return l;
+          })
+        );
+
+        resolvedLetters.forEach((l) => {
           const dateVal = l.sent_at || l.created_at || "";
           const ts = dateVal ? new Date(dateVal).getTime() : 0;
-          const excerpt = getLetterExcerpt(l.content, 120);
+          const preview = getLetterPreview(l.content, 120);
           unified.push({
             id: `l_${l.id}`,
             dbId: l.id,
             type: "letter",
             sortDate: Number.isNaN(ts) ? 0 : ts,
             data: l,
-            searchString: `letter love letter ${excerpt}`.toLowerCase(),
+            searchString: `letter love letter ${preview.isSealed ? "" : preview.text}`.toLowerCase(),
           });
         });
       }
@@ -497,7 +526,7 @@ export function SharedWallView({
     } finally {
       setFetching(false);
     }
-  }, [pairId, supabase]);
+  }, [pairId, supabase, userId]);
 
   useEffect(() => {
     if (!pairId || loading) return;
@@ -792,7 +821,7 @@ export function SharedWallView({
         className="w-full max-w-7xl mx-auto px-4 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-7"
       >
         {/* Whimsical Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-4 border-b border-[#E2D7C9]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-4 border-b border-[#F5CAD6]">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <CoupleBeansMascot
               className="w-20 h-14 shrink-0"
@@ -800,7 +829,7 @@ export function SharedWallView({
             />
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EFE8DD] border border-[#E2D7C9] text-[11px] font-mono font-bold uppercase tracking-wider text-[#8E2945]">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFE8F0] border border-[#F5CAD6] text-[11px] font-mono font-bold uppercase tracking-wider text-[#8E2945]">
                   <Pin className="w-3 h-3" />
                   Shared Wall
                 </span>
@@ -813,7 +842,7 @@ export function SharedWallView({
               </div>
               <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-tight text-[#2D1B24]">
                 Your little wall of{" "}
-                <span className="text-[#9E213C]">everything</span>.
+                <span className="text-[#E8527D]">everything</span>.
               </h1>
               <p className="text-xs sm:text-sm text-[#6B4E5D] max-w-xl font-sans leading-relaxed">
                 Pin notes, drag photostrips &amp; love letters, stick magnets, and arrange your living keepsakes together.
@@ -826,7 +855,7 @@ export function SharedWallView({
             <div
               role="tablist"
               aria-label="Shared Wall view mode"
-              className="inline-flex p-1 rounded-full bg-[#FFFDFB] border border-[#E2D7C9] shadow-xs"
+              className="inline-flex p-1 rounded-full bg-[#FFFDFB] border border-[#F5CAD6] shadow-xs"
             >
               <button
                 type="button"
@@ -835,7 +864,7 @@ export function SharedWallView({
                 onClick={() => handleSwitchView("board")}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
                   viewMode === "board"
-                    ? "bg-[#9E213C] text-white shadow-xs"
+                    ? "bg-[#E8527D] text-white shadow-xs"
                     : "text-[#6B4E5D] hover:text-[#2D1B24]"
                 }`}
               >
@@ -849,7 +878,7 @@ export function SharedWallView({
                 onClick={() => handleSwitchView("archive")}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
                   viewMode === "archive"
-                    ? "bg-[#9E213C] text-white shadow-xs"
+                    ? "bg-[#E8527D] text-white shadow-xs"
                     : "text-[#6B4E5D] hover:text-[#2D1B24]"
                 }`}
               >
@@ -864,7 +893,7 @@ export function SharedWallView({
                 playWallSound("pop", soundEnabled);
                 setIsNoteModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 rounded-full bg-[#9E213C] hover:bg-[#821930] text-white font-heading text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 rounded-full bg-[#E8527D] hover:bg-[#D13D68] text-white font-heading text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Pin a Note</span>
@@ -874,7 +903,7 @@ export function SharedWallView({
 
         {/* Filters, Search & Pinboard Tools */}
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="flex items-center gap-1.5 p-1 bg-[#FFFDFB] border border-[#E2D7C9] rounded-full shadow-2xs overflow-x-auto scrollbar-hide">
+          <div className="flex items-center gap-1.5 p-1 bg-[#FFFDFB] border border-[#F5CAD6] rounded-full shadow-2xs overflow-x-auto scrollbar-hide">
             {(
               [
                 { id: "all", label: "All" },
@@ -889,8 +918,8 @@ export function SharedWallView({
                 onClick={() => setActiveFilter(f.id)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-sans whitespace-nowrap transition-colors cursor-pointer ${
                   activeFilter === f.id
-                    ? "bg-[#EFE8DD] text-[#8E2945] font-bold"
-                    : "text-[#6B4E5D] font-medium hover:bg-[#FAF6F0]"
+                    ? "bg-[#FFE8F0] text-[#8E2945] font-bold"
+                    : "text-[#6B4E5D] font-medium hover:bg-[#FFF5F8]"
                 }`}
               >
                 {f.label}
@@ -907,19 +936,19 @@ export function SharedWallView({
                     type="button"
                     onClick={() => setIsMagnetMenuOpen((v) => !v)}
                     aria-expanded={isMagnetMenuOpen}
-                    className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#F7F2EA] border border-[#E2D7C9] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#9E213C]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#E8527D]" />
                     <span>Magnet</span>
                   </button>
                   {isMagnetMenuOpen && (
-                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-2xl bg-[#FFFDFB] border border-[#E2D7C9] shadow-xl p-2 grid grid-cols-2 gap-1.5 z-40">
+                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6] shadow-xl p-2 grid grid-cols-2 gap-1.5 z-40">
                       {MAGNET_CATALOG.map((m) => (
                         <button
                           key={m.kind}
                           type="button"
                           onClick={() => handleAddMagnet(m.kind)}
-                          className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-[#F2EBE0] text-left text-xs font-heading font-semibold text-[#2D1B24] transition-colors cursor-pointer"
+                          className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-[#FFE8F0] text-left text-xs font-heading font-semibold text-[#2D1B24] transition-colors cursor-pointer"
                         >
                           <span className="text-base leading-none">{m.preview}</span>
                           <span className="truncate">{m.label}</span>
@@ -933,7 +962,7 @@ export function SharedWallView({
                   type="button"
                   onClick={handleTidyWall}
                   title="Snap keepsakes into a neat grid"
-                  className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#F7F2EA] border border-[#E2D7C9] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5 text-[#8E2945]" />
                   <span>Tidy</span>
@@ -943,7 +972,7 @@ export function SharedWallView({
                   type="button"
                   onClick={handleScatterWall}
                   title="Scatter keepsakes whimsically"
-                  className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#F7F2EA] border border-[#E2D7C9] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
                 >
                   <Shuffle className="w-3.5 h-3.5 text-[#8E2945]" />
                   <span className="hidden sm:inline">Scatter</span>
@@ -954,7 +983,7 @@ export function SharedWallView({
                   onClick={() => setSoundEnabled((s) => !s)}
                   aria-label={soundEnabled ? "Mute wall clacks" : "Unmute wall clacks"}
                   title={soundEnabled ? "Mute wall clacks" : "Enable wall clacks"}
-                  className="min-h-10 min-w-10 rounded-full bg-[#FFFDFB] hover:bg-[#F7F2EA] border border-[#E2D7C9] text-[#59474C] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+                  className="min-h-10 min-w-10 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-[#59474C] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
                 >
                   {soundEnabled ? (
                     <Volume2 className="w-4 h-4" />
@@ -967,9 +996,9 @@ export function SharedWallView({
 
             <Link
               href="/photo-booth"
-              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#F7F2EA] border border-[#E2D7C9] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors"
             >
-              <Camera className="w-3.5 h-3.5 text-[#9E213C]" />
+              <Camera className="w-3.5 h-3.5 text-[#E8527D]" />
               <span>Booth</span>
             </Link>
 
@@ -980,7 +1009,7 @@ export function SharedWallView({
                 placeholder="Search wall…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-[#FFFDFB] border border-[#E2D7C9] rounded-full text-sm font-sans focus:outline-none focus:ring-2 focus:ring-[#9E213C]/40 placeholder:text-[#6B4E5D] text-[#2D1B24]"
+                className="w-full pl-9 pr-4 py-2 bg-[#FFFDFB] border border-[#F5CAD6] rounded-full text-sm font-sans focus:outline-none focus:ring-2 focus:ring-[#E8527D]/40 placeholder:text-[#6B4E5D] text-[#2D1B24]"
               />
             </div>
           </div>
@@ -990,12 +1019,12 @@ export function SharedWallView({
         {wallError && (
           <div
             role="alert"
-            className="rounded-xl border border-[#9E213C]/25 bg-[#FCF9F4] px-4 py-3 text-sm text-[#821930] flex items-center justify-between gap-3"
+            className="rounded-xl border border-[#E8527D]/25 bg-[#FFFDFB] px-4 py-3 text-sm text-[#D13D68] flex items-center justify-between gap-3"
           >
             <span>Couldn’t refresh your Shared Wall.</span>
             <button
               type="button"
-              className="font-semibold underline underline-offset-2 hover:text-[#9E213C] cursor-pointer shrink-0"
+              className="font-semibold underline underline-offset-2 hover:text-[#E8527D] cursor-pointer shrink-0"
               onClick={() => void loadMemories()}
             >
               Try again
@@ -1004,7 +1033,7 @@ export function SharedWallView({
         )}
         {fetching ? (
           <div className="py-24 flex flex-col items-center gap-3">
-            <Loader2 className="w-6 h-6 text-[#9E213C] animate-spin" />
+            <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin" />
             <p className="text-xs font-mono text-[#6B4E5D]">
               Pinning your Shared Wall…
             </p>
@@ -1015,7 +1044,7 @@ export function SharedWallView({
              ═══════════════════════════════════════════════════ */
           <section
             aria-label="Interactive Shared Wall Pinboard"
-            className="relative w-full rounded-[32px] bg-gradient-to-b from-[#FFFDF9] via-[#FFF7F1] to-[#F2EBE0] border-2 border-[#E2D7C9] shadow-[0_24px_60px_-24px_rgba(142,41,69,0.22)] overflow-hidden"
+            className="relative w-full rounded-[32px] bg-gradient-to-b from-[#FFFDF9] via-[#FFF7F1] to-[#FFE8F0] border-2 border-[#F5CAD6] shadow-[0_24px_60px_-24px_rgba(142,41,69,0.22)] overflow-hidden"
           >
             {/* Delicate Fairy Lights String Garland */}
             <div className="relative z-10 px-2 pt-1">
@@ -1023,11 +1052,11 @@ export function SharedWallView({
             </div>
 
             {/* Subtle Studio Wall Status Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-3 border-b border-[#E2D7C9]/70 text-[11px] font-mono text-[#6B4E5D]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-3 border-b border-[#F5CAD6]/70 text-[11px] font-mono text-[#6B4E5D]">
               <span>
                 Drag notes, photos &amp; magnets anywhere · synced with {partnerName}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#E2D7C9] text-[#8E2945] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#F5CAD6] text-[#8E2945] font-bold">
                 {filteredItems.length} pinned{" "}
                 {filteredItems.length === 1 ? "keepsake" : "keepsakes"}
               </span>
@@ -1040,8 +1069,8 @@ export function SharedWallView({
               className="relative w-full bg-[radial-gradient(#D7C9B8_1.15px,transparent_1.15px)] [background-size:24px_24px] p-4 transition-[min-height] duration-300"
             >
               {filteredItems.length === 0 && boardState.magnets.length === 0 && (
-                <div className="max-w-md mx-auto my-14 p-7 rounded-3xl bg-[#FFFDFB]/95 border border-[#E2D7C9] shadow-md text-center space-y-4">
-                  <div className="w-14 h-14 rounded-2xl bg-[#EFE8DD] text-[#9E213C] flex items-center justify-center mx-auto">
+                <div className="max-w-md mx-auto my-14 p-7 rounded-3xl bg-[#FFFDFB]/95 border border-[#F5CAD6] shadow-md text-center space-y-4">
+                  <div className="w-14 h-14 rounded-2xl bg-[#FFE8F0] text-[#E8527D] flex items-center justify-center mx-auto">
                     <Pin className="w-6 h-6" />
                   </div>
                   <h2 className="text-xl font-heading font-bold text-[#2D1B24]">
@@ -1172,8 +1201,8 @@ export function SharedWallView({
                           }}
                         >
                           {/* Translucent Washi Tape + Twin Magnets */}
-                          <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-14 h-4 bg-[#E4D9CB]/85 rotate-[-2deg] rounded-[2px] shadow-2xs pointer-events-none" />
-                          <div className="absolute -top-2 left-3 w-3.5 h-3.5 rounded-full bg-[#9E213C] border-2 border-white shadow-xs" />
+                          <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-14 h-4 bg-[#F5CAD6]/85 rotate-[-2deg] rounded-[2px] shadow-2xs pointer-events-none" />
+                          <div className="absolute -top-2 left-3 w-3.5 h-3.5 rounded-full bg-[#E8527D] border-2 border-white shadow-xs" />
                           <div className="absolute -top-2 right-3 w-3.5 h-3.5 rounded-full bg-[#38BDF8] border-2 border-white shadow-xs" />
 
                           {firstImg ? (
@@ -1189,7 +1218,7 @@ export function SharedWallView({
                               />
                             </div>
                           ) : (
-                            <div className="w-full aspect-[4/5] bg-[#F7F2EA] flex items-center justify-center text-[#B88B9D]">
+                            <div className="w-full aspect-[4/5] bg-[#FFF4F7] flex items-center justify-center text-[#B88B9D]">
                               <PikaIcon icon={CameraDuoStrokeIcon} size={26} />
                             </div>
                           )}
@@ -1211,7 +1240,7 @@ export function SharedWallView({
                                 setPendingDelete(item);
                               }}
                               aria-label="Remove photo strip"
-                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#F2EBE0] transition-all cursor-pointer"
+                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1239,16 +1268,16 @@ export function SharedWallView({
                             );
                           }
                         }}
-                        className="w-[216px] rounded-2xl bg-[#FFFDF8] border border-[#EAD4DC] p-4 shadow-[0_14px_26px_-10px_rgba(45,27,36,0.2)] space-y-2.5 relative overflow-hidden cursor-pointer hover:border-[#9E213C]/60 transition-colors"
+                        className="w-[216px] rounded-2xl bg-[#FFFDF8] border border-[#F5CAD6] p-4 shadow-[0_14px_26px_-10px_rgba(45,27,36,0.18)] space-y-2.5 relative cursor-pointer hover:border-[#E8527D]/60 transition-colors"
                       >
-                        <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#9E213C] border-2 border-white shadow-sm flex items-center justify-center text-white text-[9px]">
+                        <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#E8527D] border-2 border-white shadow-sm flex items-center justify-center text-white text-[9px]">
                           ♥
                         </div>
                         <div className="flex items-center gap-2.5 pt-1">
                           <div
                             className="w-8 h-8 rounded-full flex items-center justify-center shadow-xs shrink-0"
                             style={{
-                              backgroundColor: item.data.wax_color || "#9E213C",
+                              backgroundColor: item.data.wax_color || "#E8527D",
                             }}
                           >
                             <PikaIcon
@@ -1268,9 +1297,18 @@ export function SharedWallView({
                             </p>
                           </div>
                         </div>
-                        <p className="text-xs font-sans text-[#59474C] leading-relaxed line-clamp-3">
-                          &ldquo;{getLetterExcerpt(item.data.content, 85)}&rdquo;
-                        </p>
+                        {(() => {
+                          const preview = getLetterPreview(item.data.content, 85);
+                          return preview.isSealed ? (
+                            <p className="text-xs font-sans italic text-[#7A5B6B] leading-relaxed line-clamp-2">
+                              {preview.text}
+                            </p>
+                          ) : (
+                            <p className="text-xs font-sans text-[#59474C] leading-relaxed line-clamp-3">
+                              &ldquo;{preview.text}&rdquo;
+                            </p>
+                          );
+                        })()}
                         <span className="inline-flex items-center gap-1 text-[10px] font-heading font-bold text-[#B8325B]">
                           Open envelope →
                         </span>
@@ -1286,7 +1324,7 @@ export function SharedWallView({
                           >
                             {charm.glyph}
                           </div>
-                          <div className="w-full aspect-[4/3] relative rounded-[2px] overflow-hidden bg-[#F7F2EA]">
+                          <div className="w-full aspect-[4/3] relative rounded-[2px] overflow-hidden bg-[#FFF4F7]">
                             <EncryptedMemoryImage
                               src={item.data.photo_url}
                               pairId={item.data.pair_id}
@@ -1321,7 +1359,7 @@ export function SharedWallView({
                                 setPendingDelete(item);
                               }}
                               aria-label="Remove moment"
-                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#F2EBE0] transition-all cursor-pointer shrink-0"
+                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer shrink-0"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1425,7 +1463,7 @@ export function SharedWallView({
                         handleRemoveMagnet(mag.id);
                       }}
                       aria-label="Remove magnet"
-                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-[#E2D7C9] shadow-xs flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] transition-all cursor-pointer"
+                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-[#F5CAD6] shadow-xs flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] transition-all cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -1439,8 +1477,8 @@ export function SharedWallView({
              ARCHIVE GRID VIEW — CLEAN SEARCHABLE MASONRY
              ═══════════════════════════════════════════════════ */
           filteredItems.length === 0 ? (
-            <div className="text-center py-20 px-4 bg-[#FFFDFB] border border-[#E2D7C9] rounded-3xl shadow-xs max-w-2xl mx-auto space-y-5">
-              <div className="w-16 h-16 rounded-full bg-[#EFE8DD] flex items-center justify-center mx-auto text-[#9E213C]">
+            <div className="text-center py-20 px-4 bg-[#FFFDFB] border border-[#F5CAD6] rounded-3xl shadow-xs max-w-2xl mx-auto space-y-5">
+              <div className="w-16 h-16 rounded-full bg-[#FFE8F0] flex items-center justify-center mx-auto text-[#E8527D]">
                 <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={28} />
               </div>
               <h2 className="text-2xl font-heading font-bold tracking-tight text-[#2D1B24]">
@@ -1495,7 +1533,7 @@ export function SharedWallView({
                   return (
                     <article
                       key={item.id}
-                      className="break-inside-avoid bg-white p-3 pb-5 rounded-2xl shadow-md border border-[#E2D7C9] flex flex-col gap-3 relative"
+                      className="break-inside-avoid bg-white p-3 pb-5 rounded-2xl shadow-md border border-[#F5CAD6] flex flex-col gap-3 relative"
                       style={{
                         backgroundColor: item.data.frame_color || "#FFFFFF",
                       }}
@@ -1513,7 +1551,7 @@ export function SharedWallView({
                           />
                         </div>
                       ) : (
-                        <div className="w-full aspect-[3/4] bg-[#F7F2EA] rounded-xl flex items-center justify-center text-[#B88B9D]">
+                        <div className="w-full aspect-[3/4] bg-[#FFF4F7] rounded-xl flex items-center justify-center text-[#B88B9D]">
                           <PikaIcon icon={CameraDuoStrokeIcon} size={28} />
                         </div>
                       )}
@@ -1530,7 +1568,7 @@ export function SharedWallView({
                           type="button"
                           onClick={() => setPendingDelete(item)}
                           aria-label="Delete photo strip"
-                          className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#F2EBE0] transition-colors cursor-pointer"
+                          className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1550,7 +1588,7 @@ export function SharedWallView({
                         <div
                           className="w-10 h-10 rounded-full flex items-center justify-center shadow-sm mx-auto"
                           style={{
-                            backgroundColor: item.data.wax_color || "#9E213C",
+                            backgroundColor: item.data.wax_color || "#E8527D",
                           }}
                         >
                           <PikaIcon
@@ -1569,9 +1607,18 @@ export function SharedWallView({
                             )}
                           </p>
                         </div>
-                        <p className="text-sm font-sans text-[#59474C] leading-relaxed">
-                          &ldquo;{getLetterExcerpt(item.data.content)}&rdquo;
-                        </p>
+                        {(() => {
+                          const preview = getLetterPreview(item.data.content);
+                          return preview.isSealed ? (
+                            <p className="text-sm font-sans italic text-[#7A5B6B] leading-relaxed">
+                              {preview.text}
+                            </p>
+                          ) : (
+                            <p className="text-sm font-sans text-[#59474C] leading-relaxed">
+                              &ldquo;{preview.text}&rdquo;
+                            </p>
+                          );
+                        })()}
                       </article>
                     </Link>
                   );
@@ -1587,7 +1634,7 @@ export function SharedWallView({
                     key={item.id}
                     className={`break-inside-avoid rounded-3xl border overflow-hidden shadow-sm ${
                       isValidPhotoUrl(item.data.photo_url)
-                        ? "bg-[#FFFDFB] border-[#E2D7C9]"
+                        ? "bg-[#FFFDFB] border-[#F5CAD6]"
                         : paper.cardClass
                     }`}
                   >
@@ -1610,7 +1657,7 @@ export function SharedWallView({
                           <PikaIcon
                             icon={HeartDuoStrokeIcon}
                             size={12}
-                            className="text-[#9E213C]"
+                            className="text-[#E8527D]"
                           />
                           {formatWallDate(
                             item.data.moment_date || item.data.created_at
@@ -1661,12 +1708,12 @@ export function SharedWallView({
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-3xl bg-[#FFFDFB] border border-[#E2D7C9] shadow-2xl p-6 space-y-5"
+              className="w-full max-w-md rounded-3xl bg-[#FFFDFB] border border-[#F5CAD6] shadow-2xl p-6 space-y-5"
             >
-              <div className="flex items-center justify-between border-b border-[#E2D7C9] pb-3">
+              <div className="flex items-center justify-between border-b border-[#F5CAD6] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-2xl bg-[#EFE8DD] flex items-center justify-center text-[#9E213C]">
-                    <Heart className="w-4 h-4 fill-[#9E213C]" />
+                  <div className="w-9 h-9 rounded-2xl bg-[#FFE8F0] flex items-center justify-center text-[#E8527D]">
+                    <Heart className="w-4 h-4 fill-[#E8527D]" />
                   </div>
                   <div>
                     <h2 className="font-heading font-bold text-base text-[#2D1B24]">
@@ -1682,7 +1729,7 @@ export function SharedWallView({
                   disabled={savingNote}
                   onClick={() => setIsNoteModalOpen(false)}
                   aria-label="Close note composer"
-                  className="min-h-10 min-w-10 -mr-2 rounded-full flex items-center justify-center text-[#6B4E5D] hover:bg-[#F2EBE0] cursor-pointer"
+                  className="min-h-10 min-w-10 -mr-2 rounded-full flex items-center justify-center text-[#6B4E5D] hover:bg-[#FFE8F0] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1703,7 +1750,7 @@ export function SharedWallView({
                     onChange={(e) => setNoteTitle(e.target.value)}
                     placeholder="e.g. Good morning my favorite person ♡"
                     maxLength={48}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAD4DC] bg-white text-[#2D1B24] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#9E213C]/40"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAD4DC] bg-white text-[#2D1B24] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#E8527D]/40"
                   />
                 </div>
 
@@ -1722,7 +1769,7 @@ export function SharedWallView({
                     value={noteBody}
                     onChange={(e) => setNoteBody(e.target.value)}
                     placeholder="Leave a sweet reminder, inside joke, or tonight's date plan…"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAD4DC] bg-white text-[#2D1B24] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#9E213C]/40 resize-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAD4DC] bg-white text-[#2D1B24] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#E8527D]/40 resize-none"
                   />
                   <span className="block text-right text-[10px] font-mono text-[#6B4E5D]">
                     {noteBody.length} / 220
@@ -1788,14 +1835,14 @@ export function SharedWallView({
                     type="button"
                     disabled={savingNote}
                     onClick={() => setIsNoteModalOpen(false)}
-                    className="min-h-10 px-4 py-2 rounded-xl border border-[#EAD4DC] bg-white text-xs font-heading font-bold text-[#59474C] hover:bg-[#FAF6F0] cursor-pointer"
+                    className="min-h-10 px-4 py-2 rounded-xl border border-[#EAD4DC] bg-white text-xs font-heading font-bold text-[#59474C] hover:bg-[#FFF5F8] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={savingNote || !noteBody.trim()}
-                    className="min-h-10 px-5 py-2 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-10 px-5 py-2 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     {savingNote ? (
                       <>

@@ -33,7 +33,7 @@ const PATTERN_STYLES: Record<CassettePattern, { label: string; bg: string; borde
   },
   grid: {
     label: "Vintage Grid",
-    bg: "bg-[#FAF6F0] dark:bg-[#201C18]",
+    bg: "bg-[#FFF5F8] dark:bg-[#201C18]",
     border: "border-[#E5D9C5] dark:border-[#382E24]",
     accent: "var(--burgundy)",
   },

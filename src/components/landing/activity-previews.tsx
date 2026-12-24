@@ -48,8 +48,8 @@ export function PhotoboothStripPreview() {
   return (
     <div className="h-full flex flex-col justify-between p-3 bg-[#FFF8F9] text-[#1F1619] font-sans text-xs select-none relative overflow-hidden">
       {/* Studio desk header */}
-      <div className="flex items-center justify-between text-[10px] font-mono text-[#59474C] pb-1.5 border-b border-[#E2D7C9]/80">
-        <span className="font-bold text-[#9E213C] flex items-center gap-1.5">
+      <div className="flex items-center justify-between text-[10px] font-mono text-[#59474C] pb-1.5 border-b border-[#F5CAD6]/80">
+        <span className="font-bold text-[#E8527D] flex items-center gap-1.5">
           <PikaIcon icon={CameraDuoStrokeIcon} size={13} />
           STUDIO 35MM
         </span>
@@ -126,7 +126,7 @@ export function PhotoboothStripPreview() {
       </motion.div>
 
       {/* Interactive Film Stock Selector */}
-      <div className="pt-1.5 border-t border-[#E2D7C9]/70 space-y-1">
+      <div className="pt-1.5 border-t border-[#F5CAD6]/70 space-y-1">
         <div className="flex items-center justify-between text-[8.5px] font-mono text-[#736065]">
           <span>FILM STOCK</span>
           <span className="font-bold text-[#1F1619]">{activeStock.label}</span>
@@ -150,7 +150,7 @@ export function PhotoboothStripPreview() {
                 className={`py-1 rounded-lg font-mono text-[8.5px] font-bold transition-transform active:scale-95 cursor-pointer border ${
                   isSelected
                     ? "bg-[#1F1619] text-white border-[#1F1619]"
-                    : "bg-white text-[#59474C] border-[#E2D7C9] hover:border-[#9E213C]/60"
+                    : "bg-white text-[#59474C] border-[#F5CAD6] hover:border-[#E8527D]/60"
                 }`}
               >
                 {shortLabel}
@@ -182,11 +182,11 @@ export function IqDuelPreview() {
   const dash = circ * (seconds / total);
 
   return (
-    <div className="h-full flex flex-col justify-between p-3.5 bg-[#F7F2EA] text-[#1F1619] font-sans text-xs select-none">
+    <div className="h-full flex flex-col justify-between p-3.5 bg-[#FFF4F7] text-[#1F1619] font-sans text-xs select-none">
       {/* Header matching src/app/iq-duel/page.tsx */}
-      <div className="flex items-center justify-between pb-2 border-b border-[#E2D7C9]/80">
+      <div className="flex items-center justify-between pb-2 border-b border-[#F5CAD6]/80">
         <div className="space-y-0.5">
-          <p className="text-[10px] font-semibold text-[#9E213C] tracking-tight">
+          <p className="text-[10px] font-semibold text-[#E8527D] tracking-tight">
             Pattern Sprint
           </p>
           <p className="font-mono text-[9px] text-[#736065] tabular-nums">
@@ -202,7 +202,7 @@ export function IqDuelPreview() {
               cy="21"
               r={r}
               fill="none"
-              stroke="#E2D7C9"
+              stroke="#F5CAD6"
               strokeWidth="3.2"
             />
             <circle
@@ -217,7 +217,7 @@ export function IqDuelPreview() {
             />
             <defs>
               <linearGradient id="landing-iq-timer" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#9E213C" />
+                <stop offset="0%" stopColor="#E8527D" />
                 <stop offset="100%" stopColor="#4F86F7" />
               </linearGradient>
             </defs>
@@ -230,7 +230,7 @@ export function IqDuelPreview() {
 
       {/* Question Card */}
       <div className="my-auto space-y-2.5">
-        <div className="rounded-2xl bg-white border border-[#E2D7C9] p-3 shadow-[0_6px_18px_-8px_rgba(158,33,60,0.18)] space-y-2">
+        <div className="rounded-2xl bg-white border border-[#F5CAD6] p-3 shadow-[0_6px_18px_-8px_rgba(232,82,125,0.18)] space-y-2">
           <p className="text-[10.5px] font-semibold text-[#59474C]">
             Complete the sequence:
           </p>
@@ -240,7 +240,7 @@ export function IqDuelPreview() {
                 key={idx}
                 className={`py-1.5 rounded-lg text-xs font-black tabular-nums border ${
                   n === "?"
-                    ? "bg-[#FFF0F4] border-[#9E213C] text-[#9E213C]"
+                    ? "bg-[#FFF0F4] border-[#E8527D] text-[#E8527D]"
                     : "bg-[#FAF8F5] border-stone-200 text-[#1F1619]"
                 }`}
               >
@@ -266,7 +266,7 @@ export function IqDuelPreview() {
                     ? "bg-emerald-50 border-emerald-500 text-emerald-950"
                     : showWrong
                     ? "bg-rose-50 border-rose-400 text-rose-900"
-                    : "bg-white border-[#E2D7C9] text-[#1F1619] hover:border-[#9E213C]/60"
+                    : "bg-white border-[#F5CAD6] text-[#1F1619] hover:border-[#E8527D]/60"
                 }`}
               >
                 <span className="font-mono text-[10px] font-bold tabular-nums">
@@ -287,13 +287,13 @@ export function IqDuelPreview() {
       </div>
 
       {/* Live Couple Estimate Footer */}
-      <div className="pt-2 border-t border-[#E2D7C9]/80 space-y-1.5">
+      <div className="pt-2 border-t border-[#F5CAD6]/80 space-y-1.5">
         <div className="flex items-center justify-between font-mono text-[9px] tabular-nums">
-          <span className="font-bold text-[#9E213C]">You · 138 IQ</span>
+          <span className="font-bold text-[#E8527D]">You · 138 IQ</span>
           <span className="font-bold text-[#4F86F7]">Partner · 132 IQ</span>
         </div>
-        <div className="w-full h-1.5 rounded-full bg-white border border-[#E2D7C9]/70 overflow-hidden flex">
-          <div className="h-full bg-[#9E213C] w-[54%]" />
+        <div className="w-full h-1.5 rounded-full bg-white border border-[#F5CAD6]/70 overflow-hidden flex">
+          <div className="h-full bg-[#E8527D] w-[54%]" />
           <div className="h-full bg-[#4F86F7] w-[46%]" />
         </div>
       </div>
@@ -670,7 +670,7 @@ export function LoveLetterTransitionPreview() {
    ════════════════════════════════════════════════════════════════════════ */
 const MIXTAPE_SWATCHES = [
   { id: "clover", label: "Clover", dot: "#44754E" },
-  { id: "gingham-red", label: "Rose", dot: "#9E213C" },
+  { id: "gingham-red", label: "Rose", dot: "#E8527D" },
   { id: "blue-floral", label: "Sky", dot: "#4F86F7" },
   { id: "dark-star", label: "Nocturne", dot: "#2E1F18" },
 ];
@@ -691,7 +691,7 @@ export function RealMixtapePreview() {
       {/* Studio Deck Header */}
       <div className="flex items-center justify-between text-[9.5px] font-mono text-stone-600 border-b border-stone-200/90 pb-1.5">
         <span className="font-bold text-[#1F1619] flex items-center gap-1">
-          <PikaIcon icon={VolumeTwoDuoStrokeIcon} size={13} className="text-[#9E213C]" />
+          <PikaIcon icon={VolumeTwoDuoStrokeIcon} size={13} className="text-[#E8527D]" />
           SIDE A · MIXTAPE
         </span>
         <span className="inline-flex items-center gap-1 text-[8.5px] font-bold text-emerald-700">
@@ -720,7 +720,7 @@ export function RealMixtapePreview() {
 
       {/* Authentic Ruled J-Card Tracklist */}
       <div className="rounded-xl bg-[#FFFDF9] border border-amber-900/15 shadow-2xs overflow-hidden">
-        <div className="divide-y divide-[#E2D7C9]/70">
+        <div className="divide-y divide-[#F5CAD6]/70">
           {MIXTAPE_TRACKS.map((track, idx) => {
             const active = activeTrack === idx;
             return (
@@ -732,7 +732,7 @@ export function RealMixtapePreview() {
                   setIsPlaying(true);
                 }}
                 className={`w-full px-2.5 py-1.5 flex items-center justify-between text-left transition-colors cursor-pointer ${
-                  active ? "bg-[#F7F2EA]" : "hover:bg-stone-50"
+                  active ? "bg-[#FFF4F7]" : "hover:bg-stone-50"
                 }`}
               >
                 <div className="flex items-baseline gap-1.5 min-w-0">
@@ -741,7 +741,7 @@ export function RealMixtapePreview() {
                   </span>
                   <span
                     className={`font-sans text-[12px] leading-tight truncate ${
-                      active ? "text-[#9E213C] font-semibold" : "text-[#1F1619] font-medium"
+                      active ? "text-[#E8527D] font-semibold" : "text-[#1F1619] font-medium"
                     }`}
                   >
                     {track.title}
@@ -1050,7 +1050,7 @@ export function GratitudeJarPreview() {
    ════════════════════════════════════════════════════════════════════════ */
 export function DailySanctuaryPreview() {
   return (
-    <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#F4FAFF] via-[#EEF7FF] to-[#F7F2EA] text-[#1F1619] font-sans text-xs select-none">
+    <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#F4FAFF] via-[#EEF7FF] to-[#FFF4F7] text-[#1F1619] font-sans text-xs select-none">
       <div className="flex items-center justify-between text-[10px] font-mono text-[#59474C] border-b border-sky-200/70 pb-1.5">
         <span className="font-bold flex items-center gap-1.5 text-sky-800">
           <PikaIcon icon={MapPinDuoStrokeIcon} size={13} className="text-[#4F86F7]" />
@@ -1062,7 +1062,7 @@ export function DailySanctuaryPreview() {
       </div>
 
       <div className="my-auto space-y-2">
-        <div className="p-2.5 rounded-2xl bg-white border border-[#E2D7C9]/80 shadow-2xs space-y-1.5">
+        <div className="p-2.5 rounded-2xl bg-white border border-[#F5CAD6]/80 shadow-2xs space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="font-heading font-bold text-xs text-[#1F1619] flex items-center gap-1.5">
               <PikaIcon icon={SunDuoStrokeIcon} size={14} className="text-amber-500" />
@@ -1074,7 +1074,7 @@ export function DailySanctuaryPreview() {
           </div>
           <div className="flex items-center justify-between text-[9px] font-mono">
             <span className="text-stone-500">Current mood</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] text-[#9E213C] font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] text-[#E8527D] font-bold">
               Missing you
             </span>
           </div>
@@ -1104,11 +1104,11 @@ export function DailySanctuaryPreview() {
               <PikaIcon
                 icon={BatteryThreeCellDuoStrokeIcon}
                 size={13}
-                className="text-[#9E213C]"
+                className="text-[#E8527D]"
               />
               Emotional Battery
             </span>
-            <span className="text-[#9E213C] tabular-nums">100%</span>
+            <span className="text-[#E8527D] tabular-nums">100%</span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-stone-100 overflow-hidden">
             <div className="w-full h-full bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] rounded-full" />

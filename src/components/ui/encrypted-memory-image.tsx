@@ -185,7 +185,7 @@ export function EncryptedMemoryImage({
           <Link
             href="/settings?vault=restore"
             onClick={(e) => e.stopPropagation()}
-            className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#9E213C] hover:bg-[#821930] text-white text-[10px] font-heading font-bold transition-colors"
+            className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E8527D] hover:bg-[#D13D68] text-white text-[10px] font-heading font-bold transition-colors"
           >
             <span>Unlock Vault</span>
             <ArrowRight className="w-3 h-3" />

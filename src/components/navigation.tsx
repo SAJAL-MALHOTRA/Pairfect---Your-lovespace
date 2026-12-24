@@ -250,7 +250,7 @@ export default function Navigation() {
           aria-busy="true"
           aria-label="Loading profile status"
           data-testid={`${testId}-skeleton`}
-          className="p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#E2D7C9]/70 flex items-center justify-between gap-2.5"
+          className="p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/70 flex items-center justify-between gap-2.5"
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <UserAvatar isLoading size="md" />
@@ -273,7 +273,7 @@ export default function Navigation() {
         data-presence-status={presenceStatus}
         data-profile-state={profilePresence.key}
         aria-label={`${profileTitleName} - ${profilePresence.accessibleStatus}`}
-        className="group p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#E2D7C9]/80 hover:bg-[#F7F2EA] hover:border-rose-300 hover:-translate-y-0.5 active:translate-y-0 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+        className="group p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/80 hover:bg-[#FFF4F7] hover:border-rose-300 hover:-translate-y-0.5 active:translate-y-0 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <UserAvatar
@@ -326,7 +326,7 @@ export default function Navigation() {
             onNavigate?.();
             window.dispatchEvent(new Event(COMMAND_PALETTE_EVENT));
           }}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#EADBD9] hover:border-[#9E213C]/50 text-xs font-sans text-[#79616A] hover:text-[#1F1619] transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#EADBD9] hover:border-[#E8527D]/50 text-xs font-sans text-[#79616A] hover:text-[#1F1619] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-[#A35168]" />
@@ -637,7 +637,7 @@ export default function Navigation() {
                   size="sm"
                 />
                 {!isSignedOut && (
-                  <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-white p-[1.5px] border border-[#E2D7C9] shadow-2xs">
+                  <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-white p-[1.5px] border border-[#F5CAD6] shadow-2xs">
                     <PresenceDot
                       tone={profilePresence.dotTone}
                       showPulse={profilePresence.showOnlinePulse}

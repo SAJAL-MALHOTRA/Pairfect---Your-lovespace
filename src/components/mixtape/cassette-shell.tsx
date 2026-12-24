@@ -163,7 +163,7 @@ export function PatternBackground({
         <svg className="absolute inset-0 w-full h-full opacity-75" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id={pid} width="22" height="22" patternUnits="userSpaceOnUse">
-              <rect width="22" height="22" fill="#FAF6F0" />
+              <rect width="22" height="22" fill="#FFF5F8" />
               <rect x="0" y="0" width="11" height="11" fill="#C5B09E" opacity="0.5" />
               <rect x="11" y="11" width="11" height="11" fill="#C5B09E" opacity="0.5" />
               <rect x="11" y="0" width="11" height="11" fill="#99806E" opacity="0.75" />

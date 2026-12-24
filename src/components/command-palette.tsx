@@ -220,11 +220,11 @@ export function CommandPalette() {
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-lg rounded-3xl bg-[#FFFDFB] border border-[#E2D7C9] shadow-[0_28px_70px_-20px_rgba(45,27,36,0.38)] overflow-hidden"
+        className="w-full max-w-lg rounded-3xl bg-[#FFFDFB] border border-[#F5CAD6] shadow-[0_28px_70px_-20px_rgba(45,27,36,0.38)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#E2D7C9]">
-          <Search className="w-4 h-4 text-[#9E213C] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#F5CAD6]">
+          <Search className="w-4 h-4 text-[#E8527D] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -248,7 +248,7 @@ export function CommandPalette() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close quick jump"
-            className="min-h-10 min-w-10 -mr-1.5 rounded-full flex items-center justify-center text-[#6B4E5D] hover:bg-[#F2EBE0] hover:text-[#2D1B24] cursor-pointer"
+            className="min-h-10 min-w-10 -mr-1.5 rounded-full flex items-center justify-center text-[#6B4E5D] hover:bg-[#FFE8F0] hover:text-[#2D1B24] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -283,15 +283,15 @@ export function CommandPalette() {
                   onClick={() => selectItem(item)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left cursor-pointer ${
                     isSelected
-                      ? "bg-[#F2EBE0] text-[#2D1B24]"
-                      : "text-[#59474C] hover:bg-[#FAF6F0]"
+                      ? "bg-[#FFE8F0] text-[#2D1B24]"
+                      : "text-[#59474C] hover:bg-[#FFF5F8]"
                   }`}
                 >
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                       isSelected
-                        ? "bg-[#9E213C] text-white"
-                        : "bg-[#F5EFE6] text-[#9E213C]"
+                        ? "bg-[#E8527D] text-white"
+                        : "bg-[#F5EFE6] text-[#E8527D]"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -313,7 +313,7 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between px-4 py-2 border-t border-[#E2D7C9] bg-[#FAF6F0] text-[10px] font-mono text-[#6B4E5D]">
+        <div className="flex items-center justify-between px-4 py-2 border-t border-[#F5CAD6] bg-[#FFF5F8] text-[10px] font-mono text-[#6B4E5D]">
           <span>↑↓ navigate · ↵ open · esc close</span>
           <span>Ctrl / ⌘ + K</span>
         </div>

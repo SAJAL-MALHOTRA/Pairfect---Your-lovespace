@@ -285,7 +285,7 @@ async function renderBouquetCanvas(
   ctx.restore();
 
   // Subtle archival domain stamp for organic keepsake sharing
-  ctx.fillStyle = "rgba(130, 25, 48, 0.48)";
+  ctx.fillStyle = "rgba(209, 61, 104, 0.48)";
   ctx.font = "600 18px monospace";
   ctx.textAlign = "center";
   ctx.fillText("pairfect.site", width / 2, canvas.height - 22);

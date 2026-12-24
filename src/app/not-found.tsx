@@ -39,7 +39,7 @@ export default function NotFound() {
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             href="/"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-b from-[#821930] to-[#B42854] hover:from-[#B42854] hover:to-[#9F2047] text-white text-sm font-semibold shadow-[0_12px_26px_-8px_rgba(180,40,84,0.45)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#821930] focus-visible:ring-offset-2"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-b from-[#D13D68] to-[#B42854] hover:from-[#B42854] hover:to-[#9F2047] text-white text-sm font-semibold shadow-[0_12px_26px_-8px_rgba(180,40,84,0.45)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D13D68] focus-visible:ring-offset-2"
           >
             <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} />
             <span>Back Home</span>
@@ -47,7 +47,7 @@ export default function NotFound() {
 
           <Link
             href="/play"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[var(--muted)] hover:bg-[var(--paper-deep)] border border-[var(--border)] text-[var(--text)] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#821930]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[var(--muted)] hover:bg-[var(--paper-deep)] border border-[var(--border)] text-[var(--text)] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D13D68]"
           >
             <PikaIcon icon={HeartDuoStrokeIcon} size={15} />
             <span>Explore Activities</span>

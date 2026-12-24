@@ -552,7 +552,7 @@ export default function DashboardPage() {
 
             <Link
               href="/profile"
-              className="hidden sm:flex items-center justify-center w-16 h-16 rounded-2xl bg-[#FFF7F9] border border-[#E2D7C9] hover:border-[var(--burgundy)]/55 shadow-xs flex-shrink-0 transition-all hover:scale-[1.05] active:scale-[0.96] p-1"
+              className="hidden sm:flex items-center justify-center w-16 h-16 rounded-2xl bg-[#FFF7F9] border border-[#F5CAD6] hover:border-[var(--burgundy)]/55 shadow-xs flex-shrink-0 transition-all hover:scale-[1.05] active:scale-[0.96] p-1"
               title="Customize Us / Profile"
             >
               <CoupleBeansMascot interactive={false} className="w-14 h-12 mx-0" />
@@ -604,7 +604,7 @@ export default function DashboardPage() {
                 className="py-3 px-8 text-xs font-mono uppercase tracking-widest text-white rounded-full shadow-sm cursor-pointer motion-safe:transition-transform motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.98]"
                 style={{
                   backgroundColor: "var(--burgundy)",
-                  boxShadow: "0 4px 14px rgba(158, 33, 60, 0.25)",
+                  boxShadow: "0 4px 14px rgba(232, 82, 125, 0.25)",
                 }}
               >
                 {lettersCount === 0 ? "Write a letter" : "Open letters"} &rarr;
@@ -771,9 +771,9 @@ export default function DashboardPage() {
           <PushOptInBanner />
 
           {needsRecovery && (
-            <div className="rounded-2xl border border-[#E4D9CB] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+            <div className="rounded-2xl border border-[#F5CAD6] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
               <div className="flex items-center gap-3 text-left">
-                <div className="w-10 h-10 rounded-xl bg-[#EFE8DD] border border-[#E2D7C9] text-[var(--burgundy)] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#FFE8F0] border border-[#F5CAD6] text-[var(--burgundy)] flex items-center justify-center shrink-0">
                   <PikaIcon icon={KeyLeftDuoStrokeIcon} size={20} />
                 </div>
                 <div>
@@ -872,7 +872,7 @@ export default function DashboardPage() {
 
                     {/* Warm Sentimental Copy */}
                     <div className="space-y-2 min-w-0">
-                      <p className="text-xs font-semibold text-[#821930] tracking-tight">
+                      <p className="text-xs font-semibold text-[#D13D68] tracking-tight">
                         Pairfect Plus · One membership for both of you
                       </p>
 
@@ -887,15 +887,15 @@ export default function DashboardPage() {
 
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-[#59474C]">
                         <span className="inline-flex items-center gap-1.5">
-                          <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-[#9E213C]" />
+                          <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-[#E8527D]" />
                           One pass for both of you
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <PikaIcon icon={LockCloseDuoStrokeIcon} size={14} className="text-[#9E213C]" />
+                          <PikaIcon icon={LockCloseDuoStrokeIcon} size={14} className="text-[#E8527D]" />
                           Time-capsule letters
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#9E213C]" />
+                          <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#E8527D]" />
                           Unlimited bouquets, mixtapes &amp; 14 quiz packs
                         </span>
                       </div>
@@ -910,7 +910,7 @@ export default function DashboardPage() {
                       whileHover={{ scale: 1.025, y: -1 }}
                       whileTap={{ scale: 0.97 }}
                       transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                      className="w-full sm:w-auto px-6 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white font-sans text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(130,25,48,0.52),inset_0_1px_0_rgba(255,255,255,0.28)] border border-[#C6305D]/30 inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-6 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white font-sans text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(209,61,104,0.52),inset_0_1px_0_rgba(255,255,255,0.28)] border border-[#C6305D]/30 inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>Try 7 days free</span>
                       <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -925,16 +925,16 @@ export default function DashboardPage() {
           )}
 
           {isPlus && isTrial && (
-            <div className="rounded-2xl border border-[#E2D7C9] bg-[#EFE8DD]/70 p-3.5 px-5 flex items-center justify-between gap-3 text-xs text-[var(--text)]">
+            <div className="rounded-2xl border border-[#F5CAD6] bg-[#FFE8F0]/70 p-3.5 px-5 flex items-center justify-between gap-3 text-xs text-[var(--text)]">
               <div className="flex items-center gap-2.5">
-                <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={16} className="text-[#9E213C] shrink-0" />
+                <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={16} className="text-[#E8527D] shrink-0" />
                 <span>
                   <strong>Pairfect Plus 7-Day Free Trial Active:</strong> {daysRemaining ?? 7} days left across both partners.
                 </span>
               </div>
               <Link
                 href="/checkout?plan=plus-quarterly"
-                className="text-[11px] font-mono font-bold text-[#9E213C] hover:underline shrink-0"
+                className="text-[11px] font-mono font-bold text-[#E8527D] hover:underline shrink-0"
               >
                 Keep Plus Permanent -&gt;
               </Link>
@@ -994,7 +994,7 @@ export default function DashboardPage() {
                   </div>
                 }
                 back={
-                  <div className="h-full w-full p-4 flex flex-col justify-between bg-gradient-to-b from-white to-[#F7F2EA] text-left">
+                  <div className="h-full w-full p-4 flex flex-col justify-between bg-gradient-to-b from-white to-[#FFF4F7] text-left">
                     <div className="space-y-2">
                       <p className="text-[11px] font-medium text-[var(--text-soft)]">
                         {card.subtitle}

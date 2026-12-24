@@ -390,7 +390,7 @@ export default function RiddlePage() {
             </div>
 
             {/* Config & Launch Card */}
-            <div className="rounded-[26px] border border-[#E2D7C9] bg-white p-6 sm:p-7 shadow-[0_14px_34px_-16px_rgba(54,28,22,0.16)] flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="rounded-[26px] border border-[#F5CAD6] bg-white p-6 sm:p-7 shadow-[0_14px_34px_-16px_rgba(54,28,22,0.16)] flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-3 text-left w-full md:w-auto">
                 <div>
                   <h2 className="font-heading font-bold text-base text-[#1F1619]">
@@ -412,8 +412,8 @@ export default function RiddlePage() {
                       onClick={() => setSelectedTimer(opt.value)}
                       className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
                         selectedTimer === opt.value
-                          ? "bg-[#9E213C] text-white border-[#9E213C] shadow-xs"
-                          : "bg-[#FAF6F0] text-[#59474C] border-[#E2D7C9] hover:border-[#9E213C]/60"
+                          ? "bg-[#E8527D] text-white border-[#E8527D] shadow-xs"
+                          : "bg-[#FFF5F8] text-[#59474C] border-[#F5CAD6] hover:border-[#E8527D]/60"
                       }`}
                     >
                       {opt.label}
@@ -426,7 +426,7 @@ export default function RiddlePage() {
                 type="button"
                 onClick={handleStartRiddle}
                 disabled={initiatingSession || riddles.length === 0}
-                className="w-full md:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-7 rounded-full text-sm font-semibold text-white bg-gradient-to-b from-[#A62541] to-[#821930] shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] hover:opacity-95 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer shrink-0"
+                className="w-full md:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-7 rounded-full text-sm font-semibold text-white bg-gradient-to-b from-[#F0628C] to-[#D13D68] shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] hover:opacity-95 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer shrink-0"
               >
                 {initiatingSession ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -446,10 +446,10 @@ export default function RiddlePage() {
 
               {fetching ? (
                 <div className="text-center py-8">
-                  <Loader2 className="w-6 h-6 text-[#9E213C] animate-spin mx-auto" />
+                  <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin mx-auto" />
                 </div>
               ) : sessions.length === 0 ? (
-                <div className="rounded-[24px] border border-[#E2D7C9] bg-white/80 p-10 text-center text-sm text-[#736065]">
+                <div className="rounded-[24px] border border-[#F5CAD6] bg-white/80 p-10 text-center text-sm text-[#736065]">
                   No riddles played yet. Start your first round above.
                 </div>
               ) : (

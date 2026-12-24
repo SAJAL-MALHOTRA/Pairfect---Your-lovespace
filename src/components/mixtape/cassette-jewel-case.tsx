@@ -164,7 +164,7 @@ export function CassetteJewelCase({
                   disabled={!song || !onSelectSong}
                   aria-current={isSelected ? "true" : undefined}
                   onClick={() => song && onSelectSong?.(idx)}
-                  className={`w-full text-left relative py-2.5 flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-[#9E213C] ${
+                  className={`w-full text-left relative py-2.5 flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-[#E8527D] ${
                     song && onSelectSong
                       ? "cursor-pointer hover:bg-[#F5EDE0]/85 px-1.5 rounded-[4px]"
                       : "cursor-default px-1.5"

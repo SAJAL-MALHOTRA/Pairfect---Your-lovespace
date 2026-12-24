@@ -294,13 +294,13 @@ function MiniEnvelopeEmblem({
       <svg viewBox="0 0 56 40" className="absolute inset-0 w-full h-full" fill="none">
         <path
           d="M 1 1 L 28 22 L 55 1"
-          stroke={isMine && !isSealed ? "rgba(158, 33, 60,0.28)" : "rgba(154,118,82,0.34)"}
+          stroke={isMine && !isSealed ? "rgba(232, 82, 125,0.28)" : "rgba(154,118,82,0.34)"}
           strokeWidth="1.3"
           fill={isSealed ? "#F6F2E9" : "rgba(255,255,255,0.45)"}
         />
         <path
           d="M 1 39 L 20 21 M 55 39 L 36 21"
-          stroke={isMine && !isSealed ? "rgba(158, 33, 60,0.18)" : "rgba(154,118,82,0.22)"}
+          stroke={isMine && !isSealed ? "rgba(232, 82, 125,0.18)" : "rgba(154,118,82,0.22)"}
           strokeWidth="1.1"
         />
       </svg>
@@ -319,7 +319,7 @@ function MiniEnvelopeEmblem({
         <span
           className={`relative z-10 w-4 h-4 rounded-full border shadow-2xs flex items-center justify-center ${
             isMine
-              ? "bg-[#9E213C]/15 border-[#9E213C]/30 text-[#9E213C]"
+              ? "bg-[#E8527D]/15 border-[#E8527D]/30 text-[#E8527D]"
               : "bg-amber-800/10 border-amber-800/20 text-[#8A1C2D]"
           }`}
         >
@@ -793,9 +793,9 @@ function LoveLetterContent() {
 
   const isVaultKeyError = Boolean(pageError && /vault|private key/i.test(pageError));
   const vaultBanner = vaultLocked && pair ? (
-    <div className="mb-5 rounded-2xl border border-[#E2D7C9] bg-[#F8F3EC] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+    <div className="mb-5 rounded-2xl border border-[#F5CAD6] bg-[#F8F3EC] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <Lock className="w-4 h-4 text-[#9E213C] shrink-0 mt-0.5" />
+        <Lock className="w-4 h-4 text-[#E8527D] shrink-0 mt-0.5" />
         <div className="text-xs leading-relaxed">
           <p className="font-heading font-bold text-[#2D1B24]">Private Vault locked on this device</p>
           <p className="text-[#6B4E5D]">
@@ -806,7 +806,7 @@ function LoveLetterContent() {
       <button
         type="button"
         onClick={() => setShowVaultModal(true)}
-        className="min-h-9 px-3.5 py-1.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold shrink-0 cursor-pointer transition-colors"
+        className="min-h-9 px-3.5 py-1.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold shrink-0 cursor-pointer transition-colors"
       >
         Unlock Vault
       </button>
@@ -829,7 +829,7 @@ function LoveLetterContent() {
     <span className="flex-1 min-w-[200px] leading-snug">{pageError}</span>
     <div className="flex items-center gap-2 shrink-0">
       {isVaultKeyError && (
-        <button type="button" onClick={() => setShowVaultModal(true)} className="px-3 py-1.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold transition-colors cursor-pointer">
+        <button type="button" onClick={() => setShowVaultModal(true)} className="px-3 py-1.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold transition-colors cursor-pointer">
           Unlock Vault
         </button>
       )}
@@ -900,9 +900,9 @@ function LoveLetterContent() {
                     onClick={() => setStep(item.n)}
                     className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${
                       isCurrent
-                        ? "bg-[#9E213C] text-white shadow-2xs"
+                        ? "bg-[#E8527D] text-white shadow-2xs"
                         : isDone
-                        ? "bg-[#EBE2D5] text-[#821930]"
+                        ? "bg-[#FFE4EC] text-[#D13D68]"
                         : "text-[#857276]"
                     }`}
                   >
@@ -940,7 +940,7 @@ function LoveLetterContent() {
                       key={occ.label}
                       type="button"
                       onClick={() => handleApplyOccasion(occ.prompt)}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#DFD3C3] bg-white hover:border-[#9E213C] hover:text-[#9E213C] text-[#4A2E3B] cursor-pointer transition-all shadow-2xs"
+                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#DFD3C3] bg-white hover:border-[#E8527D] hover:text-[#E8527D] text-[#4A2E3B] cursor-pointer transition-all shadow-2xs"
                     >
                       {occ.label}
                     </button>
@@ -957,7 +957,7 @@ function LoveLetterContent() {
                   <div
                     className="absolute top-3.5 right-8 w-14 h-4 rounded-[2px] pointer-events-none"
                     style={{
-                      background: "rgba(158, 33, 60, 0.14)",
+                      background: "rgba(232, 82, 125, 0.14)",
                       transform: "rotate(-2deg)",
                     }}
                   />
@@ -1024,7 +1024,7 @@ function LoveLetterContent() {
                       <button
                         type="button"
                         onClick={() => setGalleryOpen(true)}
-                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#9E213C] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#E8527D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} />
                         <span>Add sticker</span>
@@ -1042,7 +1042,7 @@ function LoveLetterContent() {
                     disabled={blocks.every(
                       (b) => b.type === "text" && !b.value.trim()
                     )}
-                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span>Choose envelope</span>
                     <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -1083,8 +1083,8 @@ function LoveLetterContent() {
                         whileTap={{ scale: 0.98 }}
                         className={`relative rounded-[22px] p-4 text-left cursor-pointer transition-all border bg-white ${
                           sel
-                            ? "border-[#9E213C] ring-2 ring-[#9E213C]/20 shadow-[0_14px_28px_-10px_rgba(158,33,60,0.26)]"
-                            : "border-[#E2D7C9] hover:border-[#9E213C]/50 shadow-2xs"
+                            ? "border-[#E8527D] ring-2 ring-[#E8527D]/20 shadow-[0_14px_28px_-10px_rgba(232,82,125,0.26)]"
+                            : "border-[#F5CAD6] hover:border-[#E8527D]/50 shadow-2xs"
                         }`}
                       >
                         <div className="mb-3 px-1 py-2">
@@ -1103,7 +1103,7 @@ function LoveLetterContent() {
                             <PikaIcon
                               icon={CheckTickCircleDuoStrokeIcon}
                               size={18}
-                              className="text-[#9E213C] shrink-0"
+                              className="text-[#E8527D] shrink-0"
                             />
                           )}
                         </div>
@@ -1116,7 +1116,7 @@ function LoveLetterContent() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="px-5 py-2.5 rounded-full bg-white border border-[#E2D7C9] text-xs font-semibold text-[#59474C] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="px-5 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-xs font-semibold text-[#59474C] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
                     <span>Back</span>
@@ -1126,7 +1126,7 @@ function LoveLetterContent() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
                     onClick={() => setStep(3)}
-                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer"
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center gap-2 cursor-pointer"
                   >
                     <span>Seal &amp; address</span>
                     <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -1165,7 +1165,7 @@ function LoveLetterContent() {
                   </div>
                 </div>
                 {/* Address Form + Clean Time-Capsule Toggle */}
-                <div className="bg-white border border-[#E2D7C9] rounded-[26px] p-6 space-y-4 shadow-2xs">
+                <div className="bg-white border border-[#F5CAD6] rounded-[26px] p-6 space-y-4 shadow-2xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {[
                       {
@@ -1192,7 +1192,7 @@ function LoveLetterContent() {
                           value={f.val}
                           onChange={(e) => f.set(e.target.value)}
                           placeholder={f.placeholder}
-                          className="w-full rounded-xl border border-[#DFD3C3] bg-[#FAF6F0] px-3.5 py-2.5 text-sm font-medium text-[#1F1619] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#9E213C] transition-colors"
+                          className="w-full rounded-xl border border-[#DFD3C3] bg-[#FFF5F8] px-3.5 py-2.5 text-sm font-medium text-[#1F1619] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#E8527D] transition-colors"
                         />
                       </div>
                     ))}
@@ -1200,11 +1200,11 @@ function LoveLetterContent() {
 
                   {/* Future Time-Capsule Toggle (Clean tactile switch, no slop PLUS pill) */}
                   {pair && (
-                    <div className="pt-4 border-t border-[#E2D7C9]/70">
+                    <div className="pt-4 border-t border-[#F5CAD6]/70">
                       <div className="flex items-start justify-between gap-4">
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1F1619]">
-                            <PikaIcon icon={LockCloseDuoStrokeIcon} size={15} className="text-[#9E213C]" />
+                            <PikaIcon icon={LockCloseDuoStrokeIcon} size={15} className="text-[#E8527D]" />
                             <span>Schedule future unseal date</span>
                           </div>
                           <p className="text-xs text-[#736065] leading-relaxed">
@@ -1225,7 +1225,7 @@ function LoveLetterContent() {
                             setScheduleUnseal((prev) => !prev);
                           }}
                           className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer mt-0.5 ${
-                            scheduleUnseal ? "bg-[#9E213C]" : "bg-[#EAD4DC]"
+                            scheduleUnseal ? "bg-[#E8527D]" : "bg-[#EAD4DC]"
                           }`}
                         >
                           <span
@@ -1245,7 +1245,7 @@ function LoveLetterContent() {
                             aria-label="Opening date"
                             min={scheduleBounds.min}
                             max={scheduleBounds.max}
-                            className="w-full rounded-xl border border-[#DFD3C3] bg-[#FAF6F0] px-3.5 py-2.5 text-sm font-medium text-[#1F1619] focus:outline-none focus:border-[#9E213C]"
+                            className="w-full rounded-xl border border-[#DFD3C3] bg-[#FFF5F8] px-3.5 py-2.5 text-sm font-medium text-[#1F1619] focus:outline-none focus:border-[#E8527D]"
                           />
                         </div>
                       )}
@@ -1258,10 +1258,10 @@ function LoveLetterContent() {
                   type="button"
                   onClick={handleExportPNG}
                   disabled={isExporting}
-                  className="w-full p-4 rounded-2xl border border-[#E2D7C9] bg-white hover:border-[#9E213C]/55 text-left transition-all shadow-2xs cursor-pointer flex items-center justify-between gap-4"
+                  className="w-full p-4 rounded-2xl border border-[#F5CAD6] bg-white hover:border-[#E8527D]/55 text-left transition-all shadow-2xs cursor-pointer flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-[#F7F2EA] border border-[#E2D7C9] text-[#9E213C] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#FFF4F7] border border-[#F5CAD6] text-[#E8527D] flex items-center justify-center shrink-0">
                       <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={17} />
                     </span>
                     <div className="min-w-0">
@@ -1276,7 +1276,7 @@ function LoveLetterContent() {
                   <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} className="text-[#857276] shrink-0" />
                 </button>
                 {!scheduleUnseal && (
-                  <div className="rounded-2xl border border-[#E2D7C9] bg-white p-4">
+                  <div className="rounded-2xl border border-[#F5CAD6] bg-white p-4">
                     <button type="button" onClick={handleCopyShareLink} className="font-semibold text-[#1F1619] underline underline-offset-4">
                       {copiedLink ? "Link copied" : "Copy letter link"}
                     </button>
@@ -1289,7 +1289,7 @@ function LoveLetterContent() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="px-5 py-2.5 rounded-full bg-white border border-[#E2D7C9] text-xs font-semibold text-[#59474C] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="px-5 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-xs font-semibold text-[#59474C] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
                     <span>Back</span>
@@ -1302,7 +1302,7 @@ function LoveLetterContent() {
                       whileTap={{ scale: 0.97 }}
                       onClick={handleSend}
                       disabled={sending || !toName.trim()}
-                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
+                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
                     >
                       {sending ? (
                         <>
@@ -1319,7 +1319,7 @@ function LoveLetterContent() {
                   ) : (
                     <Link
                       href="/onboarding"
-                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2"
+                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center gap-2"
                     >
                       <PikaIcon icon={EnvelopeDuoStrokeIcon} size={16} />
                       <span>Connect partner to send</span>
@@ -1551,12 +1551,12 @@ function LoveLetterContent() {
                       backgroundColor: active
                         ? candle
                           ? "rgba(245, 200, 120, 0.2)"
-                          : "#EFE8DD"
+                          : "#FFE8F0"
                         : "transparent",
                       color: active
                         ? candle
                           ? "#F7D59C"
-                          : "#821930"
+                          : "#D13D68"
                         : candle
                         ? "rgba(245, 210, 150, 0.65)"
                         : "#745958",
@@ -1621,7 +1621,7 @@ function LoveLetterContent() {
                     setBlocks([{ type: "text", value: "" }]);
                     setActiveLetter(null);
                   }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] px-5 text-xs font-semibold text-white cursor-pointer shadow-[0_8px_20px_-6px_rgba(130,25,48,0.45)]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] px-5 text-xs font-semibold text-white cursor-pointer shadow-[0_8px_20px_-6px_rgba(209,61,104,0.45)]"
                 >
                   <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
                   <span>Write a reply</span>
@@ -1657,16 +1657,16 @@ function LoveLetterContent() {
         {vaultBanner}
         {/* Clean Mode Switcher: Love Letters & Digital Bouquets (Pikaicons + Roobert, zero emojis) */}
         <div className="flex items-center justify-center">
-          <div className="inline-flex p-1 rounded-full bg-white/85 border border-[#E2D7C9] shadow-2xs">
-            <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#EFE8DD] text-[#1F1619] inline-flex items-center gap-1.5">
-              <PikaIcon icon={EnvelopeDuoStrokeIcon} size={14} className="text-[#9E213C]" />
+          <div className="inline-flex p-1 rounded-full bg-white/85 border border-[#F5CAD6] shadow-2xs">
+            <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#FFE8F0] text-[#1F1619] inline-flex items-center gap-1.5">
+              <PikaIcon icon={EnvelopeDuoStrokeIcon} size={14} className="text-[#E8527D]" />
               <span>Love Letters</span>
             </span>
             <Link
               href="/bouquet"
               className="px-4 py-1.5 rounded-full text-xs font-medium text-[#736065] hover:text-[#1F1619] transition-colors inline-flex items-center gap-1.5"
             >
-              <PikaIcon icon={GiftDuoStrokeIcon} size={14} className="text-[#9E213C]/70" />
+              <PikaIcon icon={GiftDuoStrokeIcon} size={14} className="text-[#E8527D]/70" />
               <span>Digital Bouquets</span>
             </Link>
           </div>
@@ -1699,7 +1699,7 @@ function LoveLetterContent() {
               setIsWriting(true);
               setStep(1);
             }}
-            className="self-start sm:self-center px-5 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer shrink-0"
+            className="self-start sm:self-center px-5 py-2.5 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] inline-flex items-center gap-2 cursor-pointer shrink-0"
           >
             <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
             <span>Write a letter</span>
@@ -1712,7 +1712,7 @@ function LoveLetterContent() {
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-12 flex flex-col items-center gap-5 border border-[#E2D7C9] rounded-[28px] p-8 bg-white/80 shadow-xs"
+            className="text-center py-12 flex flex-col items-center gap-5 border border-[#F5CAD6] rounded-[28px] p-8 bg-white/80 shadow-xs"
           >
             <CoupleBeansMascot className="w-28 h-22 mx-auto" interactive />
             <div className="space-y-2 max-w-sm">
@@ -1730,14 +1730,14 @@ function LoveLetterContent() {
                   setIsWriting(true);
                   setStep(1);
                 }}
-                className="px-6 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-2.5 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
               >
                 <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
                 <span>Write a letter</span>
               </button>
               <Link
                 href="/onboarding"
-                className="px-6 py-2.5 rounded-full bg-white border border-[#E2D7C9] text-sm font-semibold text-[#1F1619] hover:border-[#9E213C]/60 transition-colors"
+                className="px-6 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-sm font-semibold text-[#1F1619] hover:border-[#E8527D]/60 transition-colors"
               >
                 Connect partner
               </Link>
@@ -1749,7 +1749,7 @@ function LoveLetterContent() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center py-14 px-6 rounded-[28px] bg-white/80 border border-[#E2D7C9] flex flex-col items-center gap-4 shadow-xs"
+            className="text-center py-14 px-6 rounded-[28px] bg-white/80 border border-[#F5CAD6] flex flex-col items-center gap-4 shadow-xs"
           >
             <MiniEnvelopeEmblem isSealed isLocked={false} isMine={false} />
             <div className="space-y-1 max-w-xs">
@@ -1766,7 +1766,7 @@ function LoveLetterContent() {
                 setIsWriting(true);
                 setStep(1);
               }}
-              className="mt-1 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
+              className="mt-1 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
             >
               <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
               <span>Write your first letter</span>
@@ -1776,7 +1776,7 @@ function LoveLetterContent() {
           <div className="space-y-5">
             {/* Quiet Filter Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center p-1 rounded-full bg-white border border-[#E2D7C9]">
+              <div className="inline-flex items-center p-1 rounded-full bg-white border border-[#F5CAD6]">
                 {(
                   [
                     { id: "all", label: `All (${lettersList.length})` },
@@ -1790,7 +1790,7 @@ function LoveLetterContent() {
                     onClick={() => setInboxFilter(tab.id)}
                     className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                       inboxFilter === tab.id
-                        ? "bg-[#9E213C] text-white"
+                        ? "bg-[#E8527D] text-white"
                         : "text-[#59474C] hover:text-[#1F1619]"
                     }`}
                   >
@@ -1804,7 +1804,7 @@ function LoveLetterContent() {
             </div>
 
             {filteredLetters.length === 0 ? (
-              <div className="rounded-3xl bg-white/75 border border-[#E2D7C9] py-10 px-6 text-center text-sm text-[#736065]">
+              <div className="rounded-3xl bg-white/75 border border-[#F5CAD6] py-10 px-6 text-center text-sm text-[#736065]">
                 No letters in this folder yet.
               </div>
             ) : (
@@ -1867,11 +1867,11 @@ function LoveLetterContent() {
 
                 {unread.length > 0 && read.length > 0 && (
                   <div className="flex items-center gap-3 py-1">
-                    <div className="flex-1 h-px bg-[#E2D7C9]/80" />
+                    <div className="flex-1 h-px bg-[#F5CAD6]/80" />
                     <span className="text-[11px] font-medium text-[#7A5665]">
                       Keepsake archive
                     </span>
-                    <div className="flex-1 h-px bg-[#E2D7C9]/80" />
+                    <div className="flex-1 h-px bg-[#F5CAD6]/80" />
                   </div>
                 )}
 
@@ -1895,7 +1895,7 @@ function LoveLetterContent() {
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.99 }}
                     >
-                      <div className="rounded-[22px] bg-white border border-[#E2D7C9]/90 px-5 py-4 flex items-center justify-between gap-4 shadow-[0_6px_18px_-10px_rgba(54,28,22,0.14)] group-hover:border-[#9E213C]/55 group-hover:shadow-[0_12px_26px_-10px_rgba(54,28,22,0.2)] transition-all">
+                      <div className="rounded-[22px] bg-white border border-[#F5CAD6]/90 px-5 py-4 flex items-center justify-between gap-4 shadow-[0_6px_18px_-10px_rgba(54,28,22,0.14)] group-hover:border-[#E8527D]/55 group-hover:shadow-[0_12px_26px_-10px_rgba(54,28,22,0.2)] transition-all">
                         <div className="flex items-center gap-4 min-w-0">
                           <MiniEnvelopeEmblem
                             isSealed={false}
@@ -1920,7 +1920,7 @@ function LoveLetterContent() {
                           </div>
                         </div>
 
-                        <span className="shrink-0 w-8 h-8 rounded-full bg-[#F7F2EA] group-hover:bg-[#EBE2D5] text-[#9E213C] flex items-center justify-center transition-colors">
+                        <span className="shrink-0 w-8 h-8 rounded-full bg-[#FFF4F7] group-hover:bg-[#FFE4EC] text-[#E8527D] flex items-center justify-center transition-colors">
                           <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
                         </span>
                       </div>

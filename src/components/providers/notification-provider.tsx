@@ -365,14 +365,14 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                   }, 3500);
                   toastTimersRef.current.set(toast.id, t);
                 }}
-                className="pointer-events-auto flex items-start gap-2 p-3.5 pr-2 rounded-2xl bg-white border border-[#E2D7C9] shadow-[0_18px_40px_-14px_rgba(54,28,22,0.28)] text-[#1F1619] hover:border-[#9E213C]/60 transition-colors"
+                className="pointer-events-auto flex items-start gap-2 p-3.5 pr-2 rounded-2xl bg-white border border-[#F5CAD6] shadow-[0_18px_40px_-14px_rgba(54,28,22,0.28)] text-[#1F1619] hover:border-[#E8527D]/60 transition-colors"
               >
                 <Link
                   href={targetRoute}
                   onClick={() => removeToast(toast.id)}
                   className="flex flex-1 min-w-0 items-start gap-3"
                 >
-                  <div className="w-9 h-9 rounded-full bg-[#F2EBE0] border border-[#E2D7C9] flex items-center justify-center text-[#9E213C] shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-full bg-[#FFE8F0] border border-[#F5CAD6] flex items-center justify-center text-[#E8527D] shrink-0 mt-0.5">
                     <PikaIcon icon={icon} size={17} />
                   </div>
 
@@ -385,7 +385,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                         {toast.body}
                       </p>
                     )}
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#821930] pt-0.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D13D68] pt-0.5">
                       Open →
                     </span>
                   </div>
@@ -395,7 +395,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                   type="button"
                   aria-label="Dismiss notification"
                   onClick={() => removeToast(toast.id)}
-                  className="min-h-10 min-w-10 flex items-center justify-center text-[#6B4E5D] hover:text-[#1F1619] rounded-full hover:bg-[#F7F2EA] transition-colors shrink-0 cursor-pointer"
+                  className="min-h-10 min-w-10 flex items-center justify-center text-[#6B4E5D] hover:text-[#1F1619] rounded-full hover:bg-[#FFF4F7] transition-colors shrink-0 cursor-pointer"
                 >
                   <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={14} />
                 </button>

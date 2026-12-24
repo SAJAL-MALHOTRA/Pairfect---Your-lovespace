@@ -458,10 +458,10 @@ export default function StoriesPage() {
   // Loading Screen
   if (loading || fetchingChapters) {
     return (
-      <div className="min-h-screen bg-[#F7F2EA] flex items-center justify-center select-none sanctuary-page-pane">
+      <div className="min-h-screen bg-[#FFF4F7] flex items-center justify-center select-none sanctuary-page-pane">
         <Navigation />
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-6 h-6 text-[#9E213C] animate-spin" />
+          <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin" />
           <p className="font-mono text-xs text-[#7A4B5D] uppercase tracking-wider">
             Loading couple chapters...
           </p>
@@ -481,25 +481,25 @@ export default function StoriesPage() {
   }
 
   return (
-    <div className="relative min-h-screen pb-28 lg:pb-20 text-[#3D2432] bg-[#FAF7F2] selection:bg-[#9E213C] selection:text-white sanctuary-page-pane">
+    <div className="relative min-h-screen pb-28 lg:pb-20 text-[#3D2432] bg-[#FAF7F2] selection:bg-[#E8527D] selection:text-white sanctuary-page-pane">
       <Navigation />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 space-y-8">
         
         {/* ─── TOP SECTION: WORLD NAVIGATION ─── */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b border-[#E4D9CB]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b border-[#F5CAD6]">
           <div>
             <h1 className="font-display italic font-bold text-3xl sm:text-4xl text-[#3D2432] tracking-tight">
               Stories &amp; Explore
             </h1>
           </div>
 
-          <div className="flex items-center gap-1.5 p-1 rounded-full bg-white/90 border border-[#E4D9CB] shadow-xs">
+          <div className="flex items-center gap-1.5 p-1 rounded-full bg-white/90 border border-[#F5CAD6] shadow-xs">
             <button
               onClick={() => setActiveWorld("our")}
               className={`px-4 py-2 rounded-full text-xs font-mono font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeWorld === "our"
-                  ? "bg-[#9E213C] text-white shadow-xs"
+                  ? "bg-[#E8527D] text-white shadow-xs"
                   : "text-[#7A4B5D] hover:text-[#3D2432]"
               }`}
             >
@@ -511,7 +511,7 @@ export default function StoriesPage() {
               onClick={() => setActiveWorld("explore")}
               className={`px-4 py-2 rounded-full text-xs font-mono font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeWorld === "explore"
-                  ? "bg-[#9E213C] text-white shadow-xs"
+                  ? "bg-[#E8527D] text-white shadow-xs"
                   : "text-[#7A4B5D] hover:text-[#3D2432]"
               }`}
             >
@@ -523,7 +523,7 @@ export default function StoriesPage() {
               onClick={() => setActiveWorld("saved")}
               className={`px-4 py-2 rounded-full text-xs font-mono font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeWorld === "saved"
-                  ? "bg-[#9E213C] text-white shadow-xs"
+                  ? "bg-[#E8527D] text-white shadow-xs"
                   : "text-[#7A4B5D] hover:text-[#3D2432]"
               }`}
             >
@@ -540,9 +540,9 @@ export default function StoriesPage() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
             
             {/* Journal Header Banner */}
-            <div className="p-6 sm:p-8 rounded-[28px] border border-[#E4D9CB] bg-white/90 shadow-[0_8px_32px_rgba(158,33,60,0.06)] paper-grain relative flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div className="p-6 sm:p-8 rounded-[28px] border border-[#F5CAD6] bg-white/90 shadow-[0_8px_32px_rgba(232,82,125,0.06)] paper-grain relative flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="space-y-2 text-center sm:text-left">
-                <span className="font-mono text-[10px] uppercase tracking-widest font-bold text-[#9E213C]">
+                <span className="font-mono text-[10px] uppercase tracking-widest font-bold text-[#E8527D]">
                   {partnerName ? `You & ${partnerName}` : "Your Couple Space"}
                 </span>
                 <h2 className="font-display italic font-bold text-2xl sm:text-3xl text-[#3D2432]">
@@ -579,7 +579,7 @@ export default function StoriesPage() {
                 </div>
 
                 {chapters.length > 0 && (
-                  <span className="text-xs font-mono text-[#7A4B5D] bg-white px-3 py-1 rounded-full border border-[#E4D9CB]">
+                  <span className="text-xs font-mono text-[#7A4B5D] bg-white px-3 py-1 rounded-full border border-[#F5CAD6]">
                     {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"} recorded
                   </span>
                 )}
@@ -587,9 +587,9 @@ export default function StoriesPage() {
 
               {/* EMPTY STATE: Blank-page writing prompt starters */}
               {chapters.length === 0 ? (
-                <div className="p-8 sm:p-10 rounded-[28px] border border-[#E4D9CB] bg-white/95 paper-grain relative space-y-6">
+                <div className="p-8 sm:p-10 rounded-[28px] border border-[#F5CAD6] bg-white/95 paper-grain relative space-y-6">
                   <div className="text-center max-w-md mx-auto space-y-2">
-                    <div className="w-12 h-12 rounded-2xl bg-[#FFF0F4] border border-[#E4D9CB] text-[#9E213C] flex items-center justify-center mx-auto shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FFF0F4] border border-[#F5CAD6] text-[#E8527D] flex items-center justify-center mx-auto shadow-xs">
                       <BookOpen className="w-6 h-6" />
                     </div>
                     <h4 className="font-display italic font-bold text-2xl text-[#3D2432]">
@@ -606,18 +606,18 @@ export default function StoriesPage() {
                       <div
                         key={prompt.id}
                         onClick={() => openNewChapterEditor(prompt)}
-                        className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#E4D9CB] hover:border-[#9E213C] hover:bg-white hover:shadow-sm transition-all cursor-pointer space-y-2 group"
+                        className="p-4 rounded-2xl bg-[#FFF5F8] border border-[#F5CAD6] hover:border-[#E8527D] hover:bg-white hover:shadow-sm transition-all cursor-pointer space-y-2 group"
                       >
                         <div className="flex items-center gap-2">
                           <span className="text-lg">{prompt.emoji}</span>
-                          <span className="font-display italic font-bold text-sm text-[#3D2432] group-hover:text-[#9E213C] transition-colors">
+                          <span className="font-display italic font-bold text-sm text-[#3D2432] group-hover:text-[#E8527D] transition-colors">
                             {prompt.title}
                           </span>
                         </div>
                         <p className="text-[11px] text-[#7A4B5D] leading-relaxed line-clamp-2">
                           {prompt.tagline}
                         </p>
-                        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#9E213C] pt-1 flex items-center gap-1">
+                        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#E8527D] pt-1 flex items-center gap-1">
                           <span>Start this prompt</span>
                           <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                         </div>
@@ -636,7 +636,7 @@ export default function StoriesPage() {
                 </div>
               ) : (
                 /* TIMELINE VIEW of Chapters */
-                <div className="relative pl-6 sm:pl-8 ml-3 sm:ml-4 border-l-2 border-[#E4D9CB] space-y-8">
+                <div className="relative pl-6 sm:pl-8 ml-3 sm:ml-4 border-l-2 border-[#F5CAD6] space-y-8">
                   {chapters.map((ch, idx) => {
                     const tagInfo = MOOD_TAGS[ch.mood_tag] || MOOD_TAGS.milestone;
                     const isMyVoice = ch.author_user_id === user?.id;
@@ -649,21 +649,21 @@ export default function StoriesPage() {
                     return (
                       <div key={ch.id} className="relative group">
                         {/* Timeline Node Dot */}
-                        <div className="absolute -left-[31px] sm:-left-[39px] top-4 w-7 h-7 rounded-full bg-white border-2 border-[#9E213C] shadow-xs flex items-center justify-center text-xs">
+                        <div className="absolute -left-[31px] sm:-left-[39px] top-4 w-7 h-7 rounded-full bg-white border-2 border-[#E8527D] shadow-xs flex items-center justify-center text-xs">
                           <span>{tagInfo.emoji}</span>
                         </div>
 
                         {/* Chapter Card */}
-                        <div className="p-5 sm:p-6 rounded-[24px] border border-[#E4D9CB] bg-white/95 hover:border-[#9E213C]/40 hover:shadow-[0_8px_24px_rgba(158,33,60,0.06)] transition-all paper-grain space-y-3.5">
+                        <div className="p-5 sm:p-6 rounded-[24px] border border-[#F5CAD6] bg-white/95 hover:border-[#E8527D]/40 hover:shadow-[0_8px_24px_rgba(232,82,125,0.06)] transition-all paper-grain space-y-3.5">
                           {/* Top Row: Date, Voice, Mood, Status */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4D9CB]/60 pb-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F5CAD6]/60 pb-3">
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-mono font-bold text-[#3D2432] flex items-center gap-1">
-                                <Calendar className="w-3.5 h-3.5 text-[#9E213C]" />
+                                <Calendar className="w-3.5 h-3.5 text-[#E8527D]" />
                                 <span>{safeFormatDate(ch.chapter_date, "full")}</span>
                               </span>
-                              <span className="text-[#E4D9CB]">•</span>
-                              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#E4D9CB]/70 font-semibold">
+                              <span className="text-[#F5CAD6]">•</span>
+                              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#F5CAD6]/70 font-semibold">
                                 {voiceLabel}
                               </span>
                             </div>
@@ -700,8 +700,8 @@ export default function StoriesPage() {
 
                           {/* "What Helped Us" Takeaway Section if present */}
                           {ch.what_helped && (
-                            <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E4D9CB] space-y-1">
-                              <span className="text-[9px] font-mono uppercase tracking-widest font-bold text-[#9E213C] block">
+                            <div className="p-3.5 rounded-xl bg-[#FFF5F8] border border-[#F5CAD6] space-y-1">
+                              <span className="text-[9px] font-mono uppercase tracking-widest font-bold text-[#E8527D] block">
                                 What helped us:
                               </span>
                               <p className="text-xs text-[#7A4B5D] leading-relaxed">
@@ -718,21 +718,21 @@ export default function StoriesPage() {
                                   key={pIdx}
                                   src={url}
                                   alt="Chapter attachment"
-                                  className="w-16 h-16 object-cover rounded-xl border border-[#E4D9CB]"
+                                  className="w-16 h-16 object-cover rounded-xl border border-[#F5CAD6]"
                                 />
                               ))}
                             </div>
                           )}
 
                           {/* Card Footer Actions */}
-                          <div className="flex items-center justify-between pt-2 border-t border-[#E4D9CB]/60 text-xs font-mono text-[#7A4B5D]">
+                          <div className="flex items-center justify-between pt-2 border-t border-[#F5CAD6]/60 text-xs font-mono text-[#7A4B5D]">
                             <span className="text-[10px]">
                               Chapter #{chapters.length - idx}
                             </span>
                             <div className="flex items-center gap-3">
                               <button
                                 onClick={() => openEditChapter(ch)}
-                                className="hover:text-[#9E213C] flex items-center gap-1 cursor-pointer transition-colors"
+                                className="hover:text-[#E8527D] flex items-center gap-1 cursor-pointer transition-colors"
                               >
                                 <Edit3 className="w-3 h-3" />
                                 <span>Edit</span>
@@ -764,9 +764,9 @@ export default function StoriesPage() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
             
             {/* Explore Banner with Direct Submission CTA */}
-            <div className="p-6 sm:p-8 rounded-[28px] border border-[#E4D9CB] bg-white/90 shadow-[0_8px_32px_rgba(158,33,60,0.06)] paper-grain relative flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div className="p-6 sm:p-8 rounded-[28px] border border-[#F5CAD6] bg-white/90 shadow-[0_8px_32px_rgba(232,82,125,0.06)] paper-grain relative flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="space-y-2 text-center sm:text-left">
-                <span className="font-mono text-[10px] uppercase tracking-widest font-bold text-[#9E213C]">
+                <span className="font-mono text-[10px] uppercase tracking-widest font-bold text-[#E8527D]">
                   COMMUNITY KNOWLEDGE
                 </span>
                 <h2 className="font-display italic font-bold text-2xl sm:text-3xl text-[#3D2432]">
@@ -794,7 +794,7 @@ export default function StoriesPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search topics, hurdles, or solutions (e.g. 'long distance', 'money', 'chores')..."
-                className="w-full pl-11 pr-10 py-3 rounded-2xl bg-white border border-[#E4D9CB] text-sm text-[#3D2432] placeholder:text-[#B392A0] focus:outline-none focus:border-[#9E213C] focus:ring-2 focus:ring-[#9E213C]/20 transition-all shadow-2xs"
+                className="w-full pl-11 pr-10 py-3 rounded-2xl bg-white border border-[#F5CAD6] text-sm text-[#3D2432] placeholder:text-[#B392A0] focus:outline-none focus:border-[#E8527D] focus:ring-2 focus:ring-[#E8527D]/20 transition-all shadow-2xs"
               />
               {searchQuery && (
                 <button
@@ -815,21 +815,21 @@ export default function StoriesPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setShowAllTopics((v) => !v)}
-                    className="text-[10px] font-mono font-bold text-[#9E213C] hover:underline cursor-pointer"
+                    className="text-[10px] font-mono font-bold text-[#E8527D] hover:underline cursor-pointer"
                   >
                     {showAllTopics ? "Single Row" : "Show All Topics (+)"}
                   </button>
                   <div className="hidden sm:flex items-center gap-1 text-[#7A4B5D]">
                     <button
                       onClick={() => scrollChips("left")}
-                      className="p-1 rounded-full hover:bg-white border border-transparent hover:border-[#E4D9CB] cursor-pointer"
+                      className="p-1 rounded-full hover:bg-white border border-transparent hover:border-[#F5CAD6] cursor-pointer"
                       title="Scroll left"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => scrollChips("right")}
-                      className="p-1 rounded-full hover:bg-white border border-transparent hover:border-[#E4D9CB] cursor-pointer"
+                      className="p-1 rounded-full hover:bg-white border border-transparent hover:border-[#F5CAD6] cursor-pointer"
                       title="Scroll right"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -851,8 +851,8 @@ export default function StoriesPage() {
                   onClick={() => setActiveTopic("all")}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                     activeTopic === "all"
-                      ? "bg-[#9E213C] text-white shadow-xs"
-                      : "bg-white border border-[#E4D9CB] text-[#7A4B5D] hover:border-[#9E213C]/40 hover:text-[#3D2432]"
+                      ? "bg-[#E8527D] text-white shadow-xs"
+                      : "bg-white border border-[#F5CAD6] text-[#7A4B5D] hover:border-[#E8527D]/40 hover:text-[#3D2432]"
                   }`}
                 >
                   ✨ All Topics
@@ -864,8 +864,8 @@ export default function StoriesPage() {
                     onClick={() => setActiveTopic(topic.id)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                       activeTopic === topic.id
-                        ? "bg-[#9E213C] text-white shadow-xs font-bold"
-                        : "bg-white border border-[#E4D9CB] text-[#7A4B5D] hover:border-[#9E213C]/40 hover:text-[#3D2432]"
+                        ? "bg-[#E8527D] text-white shadow-xs font-bold"
+                        : "bg-white border border-[#F5CAD6] text-[#7A4B5D] hover:border-[#E8527D]/40 hover:text-[#3D2432]"
                     }`}
                   >
                     <span>{topic.emoji}</span>
@@ -879,10 +879,10 @@ export default function StoriesPage() {
             <div className="space-y-4">
               {fetchingExplore ? (
                 <div className="p-12 text-center">
-                  <Loader2 className="w-6 h-6 text-[#9E213C] animate-spin mx-auto" />
+                  <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin mx-auto" />
                 </div>
               ) : exploreStories.length === 0 ? (
-                <div className="p-10 text-center rounded-[24px] border border-[#E4D9CB] bg-white/95 space-y-3">
+                <div className="p-10 text-center rounded-[24px] border border-[#F5CAD6] bg-white/95 space-y-3">
                   <p className="font-display italic text-lg text-[#3D2432]">
                     No stories found matching your filter.
                   </p>
@@ -905,12 +905,12 @@ export default function StoriesPage() {
                   return (
                     <div
                       key={story.id}
-                      className="p-6 rounded-[24px] border border-[#E4D9CB] bg-white/95 shadow-xs hover:border-[#9E213C]/40 hover:shadow-[0_6px_20px_rgba(158,33,60,0.05)] transition-all paper-grain space-y-4"
+                      className="p-6 rounded-[24px] border border-[#F5CAD6] bg-white/95 shadow-xs hover:border-[#E8527D]/40 hover:shadow-[0_6px_20px_rgba(232,82,125,0.05)] transition-all paper-grain space-y-4"
                     >
                       {/* Card Header: Topic Badge + Actions (Save, Report) */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-sans px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#E4D9CB] font-semibold">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-sans px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#F5CAD6] font-semibold">
                             <span>{mainTopic.emoji}</span>
                             <span>{mainTopic.label}</span>
                           </span>
@@ -924,8 +924,8 @@ export default function StoriesPage() {
                             onClick={() => handleToggleSave(story.id)}
                             className={`p-2 rounded-full border transition-all cursor-pointer ${
                               isSaved
-                                ? "bg-[#9E213C] text-white border-[#9E213C] shadow-xs"
-                                : "bg-white border-[#E4D9CB] text-[#7A4B5D] hover:text-[#9E213C]"
+                                ? "bg-[#E8527D] text-white border-[#E8527D] shadow-xs"
+                                : "bg-white border-[#F5CAD6] text-[#7A4B5D] hover:text-[#E8527D]"
                             }`}
                             title={isSaved ? "Saved to your bookmarks" : "Save this story"}
                           >
@@ -933,7 +933,7 @@ export default function StoriesPage() {
                           </button>
                           <button
                             onClick={() => handleOpenReport(story)}
-                            className="p-2 rounded-full border border-transparent hover:border-[#E4D9CB] text-[#7A4B5D] hover:text-rose-600 transition-colors cursor-pointer"
+                            className="p-2 rounded-full border border-transparent hover:border-[#F5CAD6] text-[#7A4B5D] hover:text-rose-600 transition-colors cursor-pointer"
                             title="Report or flag story"
                           >
                             <Flag className="w-3.5 h-3.5" />
@@ -943,7 +943,7 @@ export default function StoriesPage() {
 
                       {/* Title & Preview */}
                       <div className="space-y-1.5 cursor-pointer" onClick={() => setActiveStory(story)}>
-                        <h4 className="font-display italic font-bold text-xl sm:text-2xl text-[#3D2432] hover:text-[#9E213C] transition-colors">
+                        <h4 className="font-display italic font-bold text-xl sm:text-2xl text-[#3D2432] hover:text-[#E8527D] transition-colors">
                           {story.title}
                         </h4>
                         <p className="text-xs text-[#3D2432] leading-relaxed line-clamp-3">
@@ -953,8 +953,8 @@ export default function StoriesPage() {
 
                       {/* "What Helped Us" prominent takeaway box */}
                       {story.what_helped_anonymized && (
-                        <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E4D9CB] space-y-1">
-                          <span className="text-[9px] font-mono uppercase tracking-widest font-bold text-[#9E213C] block">
+                        <div className="p-3.5 rounded-xl bg-[#FFF5F8] border border-[#F5CAD6] space-y-1">
+                          <span className="text-[9px] font-mono uppercase tracking-widest font-bold text-[#E8527D] block">
                             What helped them:
                           </span>
                           <p className="text-xs text-[#7A4B5D] leading-relaxed line-clamp-2">
@@ -964,14 +964,14 @@ export default function StoriesPage() {
                       )}
 
                       {/* Bottom Footer: Private Helpful Toggle + Full Reader Link */}
-                      <div className="flex items-center justify-between pt-2 border-t border-[#E4D9CB]/60">
+                      <div className="flex items-center justify-between pt-2 border-t border-[#F5CAD6]/60">
                         {/* ZERO POPULARITY TRAP: Private helpful signal only! No public likes counter */}
                         <button
                           onClick={() => handleToggleHelpful(story.id)}
                           className={`text-xs font-mono flex items-center gap-1.5 px-3 py-1 rounded-full border transition-all cursor-pointer ${
                             isHelpful
                               ? "bg-emerald-50 text-emerald-800 border-emerald-300 font-bold"
-                              : "bg-white text-[#7A4B5D] border-[#E4D9CB] hover:border-[#9E213C]/40"
+                              : "bg-white text-[#7A4B5D] border-[#F5CAD6] hover:border-[#E8527D]/40"
                           }`}
                         >
                           <CheckCircle2 className={`w-3.5 h-3.5 ${isHelpful ? "text-emerald-600" : "text-stone-400"}`} />
@@ -980,7 +980,7 @@ export default function StoriesPage() {
 
                         <button
                           onClick={() => setActiveStory(story)}
-                          className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#9E213C] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#E8527D] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <span>Read Full Story</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -1000,9 +1000,9 @@ export default function StoriesPage() {
            ═══════════════════════════════════════════════════════════════ */}
         {activeWorld === "saved" && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E4D9CB] pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F5CAD6] pb-4">
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-widest font-bold text-[#9E213C]">
+                <span className="font-mono text-[10px] uppercase tracking-widest font-bold text-[#E8527D]">
                   PRIVATE BOOKMARKS
                 </span>
                 <h2 className="font-display italic font-bold text-2xl text-[#3D2432]">
@@ -1011,15 +1011,15 @@ export default function StoriesPage() {
               </div>
 
               {savedStories.length > 0 && (
-                <span className="text-xs font-mono text-[#7A4B5D] bg-white px-3 py-1 rounded-full border border-[#E4D9CB]">
+                <span className="text-xs font-mono text-[#7A4B5D] bg-white px-3 py-1 rounded-full border border-[#F5CAD6]">
                   {savedStories.length} bookmarked
                 </span>
               )}
             </div>
 
             {savedStories.length === 0 ? (
-              <div className="p-10 rounded-[28px] border border-[#E4D9CB] bg-white/95 text-center space-y-3">
-                <Bookmark className="w-10 h-10 text-[#9E213C] opacity-40 mx-auto" />
+              <div className="p-10 rounded-[28px] border border-[#F5CAD6] bg-white/95 text-center space-y-3">
+                <Bookmark className="w-10 h-10 text-[#E8527D] opacity-40 mx-auto" />
                 <h4 className="font-display italic font-bold text-xl text-[#3D2432]">
                   No saved stories yet.
                 </h4>
@@ -1042,8 +1042,8 @@ export default function StoriesPage() {
                       onClick={() => setSavedFilterTopic("all")}
                       className={`px-3 py-1 rounded-full text-xs font-mono font-bold shrink-0 cursor-pointer ${
                         savedFilterTopic === "all"
-                          ? "bg-[#9E213C] text-white"
-                          : "bg-white border border-[#E4D9CB] text-[#7A4B5D]"
+                          ? "bg-[#E8527D] text-white"
+                          : "bg-white border border-[#F5CAD6] text-[#7A4B5D]"
                       }`}
                     >
                       All ({savedStories.length})
@@ -1057,8 +1057,8 @@ export default function StoriesPage() {
                           onClick={() => setSavedFilterTopic(top.id)}
                           className={`px-3 py-1 rounded-full text-xs font-mono shrink-0 cursor-pointer flex items-center gap-1 ${
                             savedFilterTopic === top.id
-                              ? "bg-[#9E213C] text-white font-bold"
-                              : "bg-white border border-[#E4D9CB] text-[#7A4B5D]"
+                              ? "bg-[#E8527D] text-white font-bold"
+                              : "bg-white border border-[#F5CAD6] text-[#7A4B5D]"
                           }`}
                         >
                           <span>{top.emoji}</span>
@@ -1074,10 +1074,10 @@ export default function StoriesPage() {
                   {filteredSavedStories.map((story) => (
                     <div
                       key={story.id}
-                      className="p-5 rounded-[20px] border border-[#E4D9CB] bg-white/95 shadow-xs flex items-start justify-between gap-4"
+                      className="p-5 rounded-[20px] border border-[#F5CAD6] bg-white/95 shadow-xs flex items-start justify-between gap-4"
                     >
                       <div className="space-y-1.5 flex-1 cursor-pointer" onClick={() => setActiveStory(story)}>
-                        <h4 className="font-display italic font-bold text-lg text-[#3D2432] hover:text-[#9E213C] transition-colors">
+                        <h4 className="font-display italic font-bold text-lg text-[#3D2432] hover:text-[#E8527D] transition-colors">
                           {story.title}
                         </h4>
                         <p className="text-xs text-[#7A4B5D] line-clamp-2">
@@ -1094,10 +1094,10 @@ export default function StoriesPage() {
                         </button>
                         <button
                           onClick={() => handleToggleSave(story.id)}
-                          className="p-2 rounded-full border border-[#E4D9CB] text-[#7A4B5D] hover:text-rose-600 cursor-pointer"
+                          className="p-2 rounded-full border border-[#F5CAD6] text-[#7A4B5D] hover:text-rose-600 cursor-pointer"
                           title="Remove bookmark"
                         >
-                          <Bookmark className="w-3.5 h-3.5 fill-current text-[#9E213C]" />
+                          <Bookmark className="w-3.5 h-3.5 fill-current text-[#E8527D]" />
                         </button>
                       </div>
                     </div>
@@ -1109,13 +1109,13 @@ export default function StoriesPage() {
         )}
 
         {/* ─── MODERATION QUEUE ACCESS BAR (Bottom) ─── */}
-        <div className="pt-6 border-t border-[#E4D9CB]/60 flex items-center justify-between text-xs font-mono text-[#7A4B5D]">
+        <div className="pt-6 border-t border-[#F5CAD6]/60 flex items-center justify-between text-xs font-mono text-[#7A4B5D]">
           <span>Pairfect Stories &amp; Explore Network</span>
           <button
             onClick={openModerationQueue}
-            className="inline-flex items-center gap-1.5 hover:text-[#9E213C] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 hover:text-[#E8527D] transition-colors cursor-pointer"
           >
-            <ShieldCheck className="w-4 h-4 text-[#9E213C]" />
+            <ShieldCheck className="w-4 h-4 text-[#E8527D]" />
             <span>Moderation Queue</span>
           </button>
         </div>
@@ -1132,9 +1132,9 @@ export default function StoriesPage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[32px] bg-white border border-[#E4D9CB] shadow-2xl p-6 sm:p-8 space-y-6 paper-grain relative"
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[32px] bg-white border border-[#F5CAD6] shadow-2xl p-6 sm:p-8 space-y-6 paper-grain relative"
             >
-              <div className="flex items-center justify-between border-b border-[#E4D9CB] pb-4">
+              <div className="flex items-center justify-between border-b border-[#F5CAD6] pb-4">
                 <div>
                   <h3 className="font-display italic font-bold text-2xl text-[#3D2432]">
                     {editingChapterId ? "Edit Chapter" : "Write a New Chapter"}
@@ -1145,7 +1145,7 @@ export default function StoriesPage() {
                 </div>
                 <button
                   onClick={() => setIsEditorOpen(false)}
-                  className="p-2 rounded-full border border-[#E4D9CB] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer"
+                  className="p-2 rounded-full border border-[#F5CAD6] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1162,7 +1162,7 @@ export default function StoriesPage() {
                     value={chapterTitle}
                     onChange={(e) => setChapterTitle(e.target.value)}
                     placeholder="e.g. The Night We Rebuilt Trust, Our 1st Anniversary..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] focus:bg-white focus:border-[#9E213C] focus:ring-2 focus:ring-[#9E213C]/20 outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] focus:bg-white focus:border-[#E8527D] focus:ring-2 focus:ring-[#E8527D]/20 outline-none"
                   />
                 </div>
 
@@ -1176,7 +1176,7 @@ export default function StoriesPage() {
                       type="date"
                       value={chapterDate}
                       onChange={(e) => setChapterDate(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] focus:bg-white focus:border-[#9E213C] outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] focus:bg-white focus:border-[#E8527D] outline-none"
                     />
                   </div>
 
@@ -1187,7 +1187,7 @@ export default function StoriesPage() {
                     <select
                       value={authorVoice}
                       onChange={(e) => setAuthorVoice(e.target.value as any)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] focus:bg-white focus:border-[#9E213C] outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] focus:bg-white focus:border-[#E8527D] outline-none"
                     >
                       <option value="me">Written by me</option>
                       <option value="partner">Written by {partnerName || "Partner"}</option>
@@ -1212,8 +1212,8 @@ export default function StoriesPage() {
                           onClick={() => setMoodTag(t)}
                           className={`px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
                             isSel
-                              ? "bg-[#9E213C] text-white shadow-xs font-bold"
-                              : "bg-[#FAF6F0] border border-[#E4D9CB] text-[#7A4B5D]"
+                              ? "bg-[#E8527D] text-white shadow-xs font-bold"
+                              : "bg-[#FFF5F8] border border-[#F5CAD6] text-[#7A4B5D]"
                           }`}
                         >
                           <span>{tagObj.emoji}</span>
@@ -1234,18 +1234,18 @@ export default function StoriesPage() {
                     value={chapterBody}
                     onChange={(e) => setChapterBody(e.target.value)}
                     placeholder="Write freely about what happened, what was unsaid, and what you learned together..."
-                    className="w-full px-4 py-3 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] focus:bg-white focus:border-[#9E213C] focus:ring-2 focus:ring-[#9E213C]/20 outline-none leading-relaxed"
+                    className="w-full px-4 py-3 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] focus:bg-white focus:border-[#E8527D] focus:ring-2 focus:ring-[#E8527D]/20 outline-none leading-relaxed"
                   />
                 </div>
 
                 {/* "What Helped Us" Checkbox & Expandable Field */}
-                <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#E4D9CB] space-y-3">
+                <div className="p-4 rounded-2xl bg-[#FFF5F8] border border-[#F5CAD6] space-y-3">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={hasWhatHelped}
                       onChange={(e) => setHasWhatHelped(e.target.checked)}
-                      className="rounded border-[#E4D9CB] text-[#9E213C] focus:ring-[#9E213C] w-4 h-4 cursor-pointer"
+                      className="rounded border-[#F5CAD6] text-[#E8527D] focus:ring-[#E8527D] w-4 h-4 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-[#3D2432]">
                       Include a "What Helped Us" takeaway (if this describes overcoming something)
@@ -1259,7 +1259,7 @@ export default function StoriesPage() {
                         value={whatHelped}
                         onChange={(e) => setWhatHelped(e.target.value)}
                         placeholder="What specific rule, habit, boundary, or conversation helped you both resolve this?"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4D9CB] bg-white text-xs text-[#3D2432] focus:border-[#9E213C] outline-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F5CAD6] bg-white text-xs text-[#3D2432] focus:border-[#E8527D] outline-none"
                       />
                     </div>
                   )}
@@ -1276,7 +1276,7 @@ export default function StoriesPage() {
                       value={newPhotoUrl}
                       onChange={(e) => setNewPhotoUrl(e.target.value)}
                       placeholder="Paste image URL (https://...)"
-                      className="flex-1 px-3.5 py-2 rounded-xl border border-[#E4D9CB] text-xs bg-[#FAF6F0] focus:bg-white outline-none"
+                      className="flex-1 px-3.5 py-2 rounded-xl border border-[#F5CAD6] text-xs bg-[#FFF5F8] focus:bg-white outline-none"
                     />
                     <button
                       type="button"
@@ -1295,7 +1295,7 @@ export default function StoriesPage() {
                     <div className="flex flex-wrap gap-2 pt-1">
                       {photos.map((url, i) => (
                         <div key={i} className="relative group">
-                          <img src={url} alt="attached" className="w-14 h-14 object-cover rounded-xl border border-[#E4D9CB]" />
+                          <img src={url} alt="attached" className="w-14 h-14 object-cover rounded-xl border border-[#F5CAD6]" />
                           <button
                             type="button"
                             onClick={() => setPhotos((prev) => prev.filter((_, idx) => idx !== i))}
@@ -1310,14 +1310,14 @@ export default function StoriesPage() {
                 </div>
 
                 {/* ─── THE PIPELINE: Anonymize and Share to Explore Toggle ─── */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#FFF5F8] to-[#FFF9F5] border border-[#E4D9CB] space-y-4">
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#FFF5F8] to-[#FFF9F5] border border-[#F5CAD6] space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <label className="flex items-start gap-2.5 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={isSharedToExplore}
                         onChange={(e) => handleToggleShareToExplore(e.target.checked)}
-                        className="rounded border-[#E4D9CB] text-[#9E213C] focus:ring-[#9E213C] w-4 h-4 cursor-pointer mt-0.5"
+                        className="rounded border-[#F5CAD6] text-[#E8527D] focus:ring-[#E8527D] w-4 h-4 cursor-pointer mt-0.5"
                       />
                       <div>
                         <span className="text-xs font-bold text-[#3D2432] block">
@@ -1335,7 +1335,7 @@ export default function StoriesPage() {
                   </div>
 
                   {isSharedToExplore && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-3.5 pt-2 border-t border-[#E4D9CB]/70">
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-3.5 pt-2 border-t border-[#F5CAD6]/70">
                       <div>
                         <label className="block text-[10px] font-mono font-bold text-[#7A4B5D] uppercase tracking-wider mb-1">
                           Select Relevant Situation Topic Tags
@@ -1356,8 +1356,8 @@ export default function StoriesPage() {
                                 }}
                                 className={`px-2.5 py-1 rounded-full text-[11px] font-mono transition-all cursor-pointer ${
                                   isSelected
-                                    ? "bg-[#9E213C] text-white font-bold"
-                                    : "bg-white border border-[#E4D9CB] text-[#7A4B5D]"
+                                    ? "bg-[#E8527D] text-white font-bold"
+                                    : "bg-white border border-[#F5CAD6] text-[#7A4B5D]"
                                 }`}
                               >
                                 {top.emoji} {top.label}
@@ -1375,7 +1375,7 @@ export default function StoriesPage() {
                           rows={4}
                           value={exploreBodyAnonymized}
                           onChange={(e) => setExploreBodyAnonymized(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4D9CB] bg-white text-xs text-[#3D2432] focus:border-[#9E213C] outline-none"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F5CAD6] bg-white text-xs text-[#3D2432] focus:border-[#E8527D] outline-none"
                         />
                       </div>
 
@@ -1388,7 +1388,7 @@ export default function StoriesPage() {
                             rows={2}
                             value={exploreWhatHelpedAnonymized}
                             onChange={(e) => setExploreWhatHelpedAnonymized(e.target.value)}
-                            className="w-full px-3.5 py-2 rounded-xl border border-[#E4D9CB] bg-white text-xs text-[#3D2432] focus:border-[#9E213C] outline-none"
+                            className="w-full px-3.5 py-2 rounded-xl border border-[#F5CAD6] bg-white text-xs text-[#3D2432] focus:border-[#E8527D] outline-none"
                           />
                         </div>
                       )}
@@ -1405,7 +1405,7 @@ export default function StoriesPage() {
               </div>
 
               {/* Modal Actions */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E4D9CB]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#F5CAD6]">
                 <button
                   type="button"
                   onClick={() => setIsEditorOpen(false)}
@@ -1437,9 +1437,9 @@ export default function StoriesPage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[32px] bg-white border border-[#E4D9CB] shadow-2xl p-6 sm:p-8 space-y-5 paper-grain relative"
+              className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[32px] bg-white border border-[#F5CAD6] shadow-2xl p-6 sm:p-8 space-y-5 paper-grain relative"
             >
-              <div className="flex items-center justify-between border-b border-[#E4D9CB] pb-4">
+              <div className="flex items-center justify-between border-b border-[#F5CAD6] pb-4">
                 <div>
                   <h3 className="font-display italic font-bold text-2xl text-[#3D2432]">
                     Share an Experience to Explore
@@ -1450,7 +1450,7 @@ export default function StoriesPage() {
                 </div>
                 <button
                   onClick={() => setIsDirectSubmitOpen(false)}
-                  className="p-2 rounded-full border border-[#E4D9CB] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer"
+                  className="p-2 rounded-full border border-[#F5CAD6] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1473,7 +1473,7 @@ export default function StoriesPage() {
                     value={directTitle}
                     onChange={(e) => setDirectTitle(e.target.value)}
                     placeholder="e.g. 8000 miles and the same Friday fight..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] outline-none"
                   />
                 </div>
 
@@ -1486,7 +1486,7 @@ export default function StoriesPage() {
                     value={directDuration}
                     onChange={(e) => setDirectDuration(e.target.value)}
                     placeholder="e.g. 3 years together, 18 months long distance..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] outline-none"
                   />
                 </div>
 
@@ -1507,8 +1507,8 @@ export default function StoriesPage() {
                           }}
                           className={`px-2.5 py-1 rounded-full text-xs font-mono transition-all cursor-pointer ${
                             isSelected
-                              ? "bg-[#9E213C] text-white font-bold"
-                              : "bg-white border border-[#E4D9CB] text-[#7A4B5D]"
+                              ? "bg-[#E8527D] text-white font-bold"
+                              : "bg-white border border-[#F5CAD6] text-[#7A4B5D]"
                           }`}
                         >
                           {top.emoji} {top.label}
@@ -1527,7 +1527,7 @@ export default function StoriesPage() {
                     value={directBody}
                     onChange={(e) => setDirectBody(e.target.value)}
                     placeholder="Describe the situation anonymously without names or identifying details..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] outline-none leading-relaxed"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] outline-none leading-relaxed"
                   />
                 </div>
 
@@ -1540,7 +1540,7 @@ export default function StoriesPage() {
                     value={directWhatHelped}
                     onChange={(e) => setDirectWhatHelped(e.target.value)}
                     placeholder="What specific rule, agreement, habit, or boundary helped you turn the corner?"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-sm text-[#3D2432] outline-none leading-relaxed"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm text-[#3D2432] outline-none leading-relaxed"
                   />
                 </div>
 
@@ -1552,7 +1552,7 @@ export default function StoriesPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E4D9CB]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#F5CAD6]">
                 <button
                   type="button"
                   onClick={() => setIsDirectSubmitOpen(false)}
@@ -1584,12 +1584,12 @@ export default function StoriesPage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[32px] bg-white border border-[#E4D9CB] shadow-2xl p-6 sm:p-8 space-y-6 paper-grain relative"
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[32px] bg-white border border-[#F5CAD6] shadow-2xl p-6 sm:p-8 space-y-6 paper-grain relative"
             >
-              <div className="flex items-start justify-between border-b border-[#E4D9CB] pb-4">
+              <div className="flex items-start justify-between border-b border-[#F5CAD6] pb-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-sans px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#E4D9CB] font-semibold">
+                    <span className="text-xs font-sans px-3 py-1 rounded-full bg-[#FFF0F4] text-[#802030] border border-[#F5CAD6] font-semibold">
                       {activeStory.author_display || "Anonymous Couple"}
                     </span>
                     <span className="text-xs font-mono text-[#7A4B5D]">
@@ -1602,7 +1602,7 @@ export default function StoriesPage() {
                 </div>
                 <button
                   onClick={() => setActiveStory(null)}
-                  className="p-2 rounded-full border border-[#E4D9CB] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer shrink-0"
+                  className="p-2 rounded-full border border-[#F5CAD6] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1615,8 +1615,8 @@ export default function StoriesPage() {
                 </p>
 
                 {activeStory.what_helped_anonymized && (
-                  <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#E4D9CB] space-y-2">
-                    <span className="text-xs font-mono font-bold text-[#9E213C] uppercase tracking-wider block">
+                  <div className="p-4 rounded-2xl bg-[#FFF5F8] border border-[#F5CAD6] space-y-2">
+                    <span className="text-xs font-mono font-bold text-[#E8527D] uppercase tracking-wider block">
                       What Helped Us Through It:
                     </span>
                     <p className="text-xs text-[#3D2432] leading-relaxed">
@@ -1627,14 +1627,14 @@ export default function StoriesPage() {
               </div>
 
               {/* Reader Action Bar */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#E4D9CB]">
+              <div className="flex items-center justify-between pt-4 border-t border-[#F5CAD6]">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleToggleHelpful(activeStory.id)}
                     className={`text-xs font-mono px-4 py-2 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 ${
                       Boolean(helpfulIds?.has?.(activeStory.id))
                         ? "bg-emerald-50 text-emerald-800 border-emerald-300 font-bold"
-                        : "bg-white text-[#7A4B5D] border-[#E4D9CB] hover:border-[#9E213C]/40"
+                        : "bg-white text-[#7A4B5D] border-[#F5CAD6] hover:border-[#E8527D]/40"
                     }`}
                   >
                     <CheckCircle2 className={`w-3.5 h-3.5 ${Boolean(helpfulIds?.has?.(activeStory.id)) ? "text-emerald-600" : "text-stone-400"}`} />
@@ -1645,8 +1645,8 @@ export default function StoriesPage() {
                     onClick={() => handleToggleSave(activeStory.id)}
                     className={`text-xs font-mono px-4 py-2 rounded-full border transition-all cursor-pointer flex items-center gap-1.5 ${
                       Boolean(savedIds?.has?.(activeStory.id))
-                        ? "bg-[#9E213C] text-white border-[#9E213C]"
-                        : "bg-white text-[#7A4B5D] border-[#E4D9CB] hover:border-[#9E213C]/40"
+                        ? "bg-[#E8527D] text-white border-[#E8527D]"
+                        : "bg-white text-[#7A4B5D] border-[#F5CAD6] hover:border-[#E8527D]/40"
                     }`}
                   >
                     <Bookmark className="w-3.5 h-3.5 fill-current" />
@@ -1677,9 +1677,9 @@ export default function StoriesPage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-md rounded-[28px] bg-white border border-[#E4D9CB] shadow-2xl p-6 space-y-4 paper-grain relative"
+              className="w-full max-w-md rounded-[28px] bg-white border border-[#F5CAD6] shadow-2xl p-6 space-y-4 paper-grain relative"
             >
-              <div className="flex items-center justify-between border-b border-[#E4D9CB] pb-3">
+              <div className="flex items-center justify-between border-b border-[#F5CAD6] pb-3">
                 <div className="flex items-center gap-2 text-[#802030]">
                   <ShieldAlert className="w-5 h-5 text-rose-600" />
                   <h4 className="font-display italic font-bold text-lg text-[#3D2432]">
@@ -1707,7 +1707,7 @@ export default function StoriesPage() {
                     <select
                       value={reportReason}
                       onChange={(e) => setReportReason(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-xs text-[#3D2432] outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-xs text-[#3D2432] outline-none"
                     >
                       <option value="Identifying personal info">Contains identifying personal information</option>
                       <option value="Inappropriate or offensive">Inappropriate, abusive, or offensive content</option>
@@ -1725,7 +1725,7 @@ export default function StoriesPage() {
                       value={reportDetails}
                       onChange={(e) => setReportDetails(e.target.value)}
                       placeholder="Help our moderation team understand the context..."
-                      className="w-full px-3.5 py-2 rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-xs text-[#3D2432] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#F5CAD6] bg-[#FFF5F8] text-xs text-[#3D2432] outline-none"
                     />
                   </div>
 
@@ -1763,11 +1763,11 @@ export default function StoriesPage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-[32px] bg-white border border-[#E4D9CB] shadow-2xl p-6 sm:p-8 space-y-6 paper-grain relative"
+              className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-[32px] bg-white border border-[#F5CAD6] shadow-2xl p-6 sm:p-8 space-y-6 paper-grain relative"
             >
-              <div className="flex items-center justify-between border-b border-[#E4D9CB] pb-4">
+              <div className="flex items-center justify-between border-b border-[#F5CAD6] pb-4">
                 <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-6 h-6 text-[#9E213C]" />
+                  <ShieldCheck className="w-6 h-6 text-[#E8527D]" />
                   <div>
                     <h3 className="font-display italic font-bold text-2xl text-[#3D2432]">
                       Moderation Queue
@@ -1779,7 +1779,7 @@ export default function StoriesPage() {
                 </div>
                 <button
                   onClick={() => setIsModOpen(false)}
-                  className="p-2 rounded-full border border-[#E4D9CB] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer"
+                  className="p-2 rounded-full border border-[#F5CAD6] text-[#7A4B5D] hover:text-[#3D2432] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1787,7 +1787,7 @@ export default function StoriesPage() {
 
               {loadingMod ? (
                 <div className="p-12 text-center">
-                  <Loader2 className="w-6 h-6 text-[#9E213C] animate-spin mx-auto" />
+                  <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin mx-auto" />
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -1800,7 +1800,7 @@ export default function StoriesPage() {
                     </div>
 
                     {modPendingStories.length === 0 ? (
-                      <p className="text-xs text-[#7A4B5D] italic p-4 rounded-xl bg-[#FAF6F0] border border-[#E4D9CB]">
+                      <p className="text-xs text-[#7A4B5D] italic p-4 rounded-xl bg-[#FFF5F8] border border-[#F5CAD6]">
                         No pending stories in review queue. All clear!
                       </p>
                     ) : (
@@ -1808,7 +1808,7 @@ export default function StoriesPage() {
                         {modPendingStories.map((story) => (
                           <div
                             key={story.id}
-                            className="p-4 rounded-2xl border border-[#E4D9CB] bg-[#FAF6F0] space-y-3"
+                            className="p-4 rounded-2xl border border-[#F5CAD6] bg-[#FFF5F8] space-y-3"
                           >
                             <div className="flex items-center justify-between">
                               <h5 className="font-display italic font-bold text-lg text-[#3D2432]">
@@ -1824,12 +1824,12 @@ export default function StoriesPage() {
                             </p>
 
                             {story.what_helped_anonymized && (
-                              <p className="text-xs text-[#7A4B5D] bg-white p-2.5 rounded-xl border border-[#E4D9CB]">
+                              <p className="text-xs text-[#7A4B5D] bg-white p-2.5 rounded-xl border border-[#F5CAD6]">
                                 <strong>What Helped:</strong> {story.what_helped_anonymized}
                               </p>
                             )}
 
-                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4D9CB]/60">
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F5CAD6]/60">
                               <button
                                 onClick={() => handleModReviewStory(story.id, "rejected")}
                                 className="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-mono font-bold cursor-pointer"
@@ -1850,13 +1850,13 @@ export default function StoriesPage() {
                   </div>
 
                   {/* Pending Reports Section */}
-                  <div className="space-y-3 pt-3 border-t border-[#E4D9CB]">
+                  <div className="space-y-3 pt-3 border-t border-[#F5CAD6]">
                     <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#3D2432]">
                       Reported Content Flags ({modReports.length})
                     </h4>
 
                     {modReports.length === 0 ? (
-                      <p className="text-xs text-[#7A4B5D] italic p-4 rounded-xl bg-[#FAF6F0] border border-[#E4D9CB]">
+                      <p className="text-xs text-[#7A4B5D] italic p-4 rounded-xl bg-[#FFF5F8] border border-[#F5CAD6]">
                         No active reports filed.
                       </p>
                     ) : (

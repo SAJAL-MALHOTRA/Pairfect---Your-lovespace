@@ -456,7 +456,7 @@ export function CardFlip({
             className="pointer-events-none absolute inset-0 rounded-2xl"
             key={z}
             style={{
-              backgroundColor: i % 2 === 0 ? "#F7F2EA" : "#E2D7C9",
+              backgroundColor: i % 2 === 0 ? "#FFF4F7" : "#F5CAD6",
               transform: `translateZ(${z.toFixed(2)}px)`,
             }}
           />

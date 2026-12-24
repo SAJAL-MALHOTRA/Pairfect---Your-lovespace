@@ -518,7 +518,7 @@ export default function IQDuelPage() {
         {/* ── LOBBY ─────────────────────────────────────────────────── */}
         {screen === "lobby" && (
           <div className="space-y-6 animate-fade-in">
-            <div className="rounded-[28px] border border-[#E2D7C9] bg-white shadow-[0_18px_44px_-18px_rgba(54,28,22,0.2)] p-7 sm:p-10 text-center space-y-6">
+            <div className="rounded-[28px] border border-[#F5CAD6] bg-white shadow-[0_18px_44px_-18px_rgba(54,28,22,0.2)] p-7 sm:p-10 text-center space-y-6">
               <CoupleBeansMascot className="w-24 h-18 mx-auto" interactive />
 
               <div className="space-y-2">
@@ -527,7 +527,7 @@ export default function IQDuelPage() {
                 </h1>
                 <p className="text-[#59474C] text-sm max-w-md mx-auto leading-relaxed">
                   A timed pattern, logic &amp; math sprint — you and{" "}
-                  <span className="text-[#9E213C] font-semibold">
+                  <span className="text-[#E8527D] font-semibold">
                     {(partner?.display_name || "your partner")
                       .trim()
                       .toLowerCase()
@@ -539,7 +539,7 @@ export default function IQDuelPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-[#59474C]">
                 <span className="inline-flex items-center gap-1.5">
-                  <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#9E213C]" />
+                  <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#E8527D]" />
                   6 timed sprints
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -560,9 +560,9 @@ export default function IQDuelPage() {
                 ].map((s) => (
                   <div
                     key={s.num}
-                    className="rounded-2xl border border-[#E2D7C9]/80 bg-[#FAF6F0] p-4 space-y-1"
+                    className="rounded-2xl border border-[#F5CAD6]/80 bg-[#FFF5F8] p-4 space-y-1"
                   >
-                    <p className="font-heading font-bold text-xs text-[#9E213C]">Step {s.num}</p>
+                    <p className="font-heading font-bold text-xs text-[#E8527D]">Step {s.num}</p>
                     <p className="font-heading font-bold text-sm text-[#1F1619]">{s.title}</p>
                     <p className="text-xs text-[#736065] leading-snug">{s.text}</p>
                   </div>
@@ -574,7 +574,7 @@ export default function IQDuelPage() {
                   type="button"
                   onClick={handleStartDuel}
                   disabled={starting}
-                  className="w-full py-3.5 px-6 rounded-full font-sans font-semibold text-white text-sm bg-gradient-to-b from-[#A62541] to-[#821930] shadow-[0_12px_26px_-8px_rgba(130,25,48,0.5)] hover:opacity-95 active:scale-[0.985] transition-all disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-3.5 px-6 rounded-full font-sans font-semibold text-white text-sm bg-gradient-to-b from-[#F0628C] to-[#D13D68] shadow-[0_12px_26px_-8px_rgba(209,61,104,0.5)] hover:opacity-95 active:scale-[0.985] transition-all disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
                 >
                   {starting ? (
                     <>

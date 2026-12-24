@@ -158,7 +158,7 @@ export default function CheckinPage() {
                           borderColor: isSelected ? m.color : `${m.color}28`,
                         }}
                         className={`flex flex-col items-center justify-center p-3.5 rounded-2xl transition-all duration-200 border cursor-pointer hover:-translate-y-0.5 ${
-                          isSelected ? "ring-2 ring-offset-1 ring-[#9E213C]/40 shadow-sm scale-[1.03]" : "hover:shadow-2xs"
+                          isSelected ? "ring-2 ring-offset-1 ring-[#E8527D]/40 shadow-sm scale-[1.03]" : "hover:shadow-2xs"
                         }`}
                       >
                         <span className="text-2xl sm:text-[26px] mb-1.5 leading-none">{m.emoji}</span>
@@ -211,7 +211,7 @@ export default function CheckinPage() {
                         type="button"
                         onClick={handleSubmit}
                         disabled={isSubmitting}
-                        className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] flex items-center justify-center gap-2 mt-4 cursor-pointer disabled:opacity-50"
+                        className="w-full py-3.5 px-6 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white font-semibold text-sm shadow-[0_10px_24px_-8px_rgba(209,61,104,0.48)] flex items-center justify-center gap-2 mt-4 cursor-pointer disabled:opacity-50"
                       >
                         {isSubmitting ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -238,7 +238,7 @@ export default function CheckinPage() {
                 </div>
                 <h3 className="text-2xl font-heading font-bold tracking-[-0.025em] text-[#1F1619]">Mood logged</h3>
                 <p className="text-sm text-[#59474C]">Thanks for checking in today.</p>
-                <Link href="/dashboard" className="mt-3 text-xs font-semibold text-[#9E213C] hover:underline inline-flex items-center gap-1.5">
+                <Link href="/dashboard" className="mt-3 text-xs font-semibold text-[#E8527D] hover:underline inline-flex items-center gap-1.5">
                   <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
                   <span>Back to Sanctuary</span>
                 </Link>
@@ -344,7 +344,7 @@ export default function CheckinPage() {
                   );
                 })
               ) : (
-                <p className="text-xs text-[#857276] text-center py-8 bg-white/70 rounded-2xl border border-[#E2D7C9]/70">No check-ins in the last 14 days.</p>
+                <p className="text-xs text-[#857276] text-center py-8 bg-white/70 rounded-2xl border border-[#F5CAD6]/70">No check-ins in the last 14 days.</p>
               )}
             </div>
           </div>

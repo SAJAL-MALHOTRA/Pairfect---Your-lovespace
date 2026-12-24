@@ -413,7 +413,7 @@ export default function RoulettePage() {
   const sliceAngle = 360 / items.length;
 
   return (
-    <div className="min-h-screen bg-[#F7F2EA] text-[#2D1F2D] flex flex-col transition-colors selection:bg-[#9E213C] selection:text-white sanctuary-page-pane">
+    <div className="min-h-screen bg-[#FFF4F7] text-[#2D1F2D] flex flex-col transition-colors selection:bg-[#E8527D] selection:text-white sanctuary-page-pane">
       <Navigation />
 
       <main className="w-full max-w-5xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-16 flex-1 flex flex-col items-center">
@@ -426,7 +426,7 @@ export default function RoulettePage() {
 
           <p className="text-sm sm:text-base text-[#59474C] leading-relaxed max-w-xl mx-auto">
             Can&apos;t decide what to eat, watch, or do? Spin the wheel together.{" "}
-            <span className="font-semibold text-[#9E213C]">No arguing — the wheel decides.</span>
+            <span className="font-semibold text-[#E8527D]">No arguing — the wheel decides.</span>
           </p>
 
           {pair && partnerOnline && (
@@ -455,14 +455,14 @@ export default function RoulettePage() {
                   disabled={isSpinning}
                   className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                     isActive
-                      ? "bg-[#9E213C] text-white shadow-md shadow-[#9E213C]/25 ring-2 ring-[#9E213C]/20 font-bold"
-                      : "bg-white/90 hover:bg-white text-[#2D1F2D] border border-[#E4D9CB] hover:border-[#9E213C]/40 shadow-2xs"
+                      ? "bg-[#E8527D] text-white shadow-md shadow-[#E8527D]/25 ring-2 ring-[#E8527D]/20 font-bold"
+                      : "bg-white/90 hover:bg-white text-[#2D1F2D] border border-[#F5CAD6] hover:border-[#E8527D]/40 shadow-2xs"
                   }`}
                 >
                   <span className="text-sm">{preset.icon}</span>
                   <span>{preset.name}</span>
                   {preset.isPlusOnly && !isPlus && (
-                    <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className={isActive ? "text-white/90" : "text-[#9E213C]"} />
+                    <PikaIcon icon={LockCloseDuoStrokeIcon} size={13} className={isActive ? "text-white/90" : "text-[#E8527D]"} />
                   )}
                 </button>
               );
@@ -544,7 +544,7 @@ export default function RoulettePage() {
                   transition={{ repeat: Infinity, duration: 0.9, ease: "easeInOut" }}
                   className="absolute -inset-3.5 rounded-full pointer-events-none"
                   style={{
-                    background: "radial-gradient(circle, rgba(158, 33, 60, 0.16) 40%, transparent 72%)",
+                    background: "radial-gradient(circle, rgba(232, 82, 125, 0.16) 40%, transparent 72%)",
                   }}
                 />
               )}
@@ -561,7 +561,7 @@ export default function RoulettePage() {
                       const dy = dist * Math.sin(rad);
                       const icons = ["♥", "✦", "★", "💖", "✨", "🌸"];
                       const icon = icons[i % icons.length];
-                      const colors = ["#FF6B95", "#9E213C", "#E0A948", "#F9D976", "#B82B54"];
+                      const colors = ["#FF6B95", "#E8527D", "#E0A948", "#F9D976", "#B82B54"];
                       const color = colors[i % colors.length];
 
                       return (
@@ -650,7 +650,7 @@ export default function RoulettePage() {
                         <path
                           d={pathData}
                           fill={isWinnerSlice ? "#FFE8F0" : theme.fill}
-                          stroke={isWinnerSlice ? "#9E213C" : "#E0CDBC"}
+                          stroke={isWinnerSlice ? "#E8527D" : "#E0CDBC"}
                           strokeWidth={isWinnerSlice ? "3" : "1.5"}
                         />
 
@@ -658,7 +658,7 @@ export default function RoulettePage() {
                         {isWinnerSlice && (
                           <path
                             d={pathData}
-                            fill="rgba(158, 33, 60, 0.12)"
+                            fill="rgba(232, 82, 125, 0.12)"
                             stroke="#FF6B95"
                             strokeWidth="3.5"
                             className="animate-pulse"
@@ -733,10 +733,10 @@ export default function RoulettePage() {
                   type="button"
                   onClick={handleSpinClick}
                   disabled={isSpinning}
-                  className="relative w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-[#FF6B95] via-[#9E213C] to-[#B82B54] text-white flex flex-col items-center justify-center border-4 border-[#FAF7F2] cursor-pointer hover:scale-105 active:scale-95 transition-all disabled:opacity-90 group select-none shadow-lg"
+                  className="relative w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-[#FF6B95] via-[#E8527D] to-[#B82B54] text-white flex flex-col items-center justify-center border-4 border-[#FAF7F2] cursor-pointer hover:scale-105 active:scale-95 transition-all disabled:opacity-90 group select-none shadow-lg"
                   style={{
                     boxShadow:
-                      "0 0 0 3px rgba(250, 247, 242, 0.9), 0 8px 24px rgba(158, 33, 60, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.4)",
+                      "0 0 0 3px rgba(250, 247, 242, 0.9), 0 8px 24px rgba(232, 82, 125, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.4)",
                   }}
                 >
                   <span className="font-heading font-black text-xs tracking-widest uppercase text-white/95">
@@ -760,7 +760,7 @@ export default function RoulettePage() {
                 onClick={() => setSoundEnabled(!soundEnabled)}
                 className="inline-flex items-center gap-1.5 text-xs text-[#6E5564] hover:text-[#2D1F2D] transition-colors cursor-pointer"
               >
-                {soundEnabled ? <Volume2 className="w-4 h-4 text-[#9E213C]" /> : <VolumeX className="w-4 h-4" />}
+                {soundEnabled ? <Volume2 className="w-4 h-4 text-[#E8527D]" /> : <VolumeX className="w-4 h-4" />}
                 <span>{soundEnabled ? "Audio clicks on" : "Muted"}</span>
               </button>
             </div>
@@ -777,12 +777,12 @@ export default function RoulettePage() {
                   initial={{ opacity: 0, scale: 0.92, y: 15 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="p-7 rounded-[32px] bg-white border border-[#E4D9CB] shadow-xl text-center space-y-4 paper-grain relative overflow-hidden"
+                  className="p-7 rounded-[32px] bg-white border border-[#F5CAD6] shadow-xl text-center space-y-4 paper-grain relative overflow-hidden"
                   style={{
-                    boxShadow: "0 16px 40px rgba(158, 33, 60, 0.12)",
+                    boxShadow: "0 16px 40px rgba(232, 82, 125, 0.12)",
                   }}
                 >
-                  <p className="text-xs font-sans font-semibold tracking-wide text-[#9E213C]">
+                  <p className="text-xs font-sans font-semibold tracking-wide text-[#E8527D]">
                     Tonight&apos;s pick
                   </p>
 
@@ -793,7 +793,7 @@ export default function RoulettePage() {
                     </h3>
                   </div>
 
-                  <p className="font-sans text-sm font-medium text-[#9E213C]">
+                  <p className="font-sans text-sm font-medium text-[#E8527D]">
                     No arguing — the wheel has decided for tonight.
                   </p>
 
@@ -827,13 +827,13 @@ export default function RoulettePage() {
                         disabled={savedToVault}
                         className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                           savedToVault
-                            ? "bg-rose-100 text-[#9E213C] border border-[#E4D9CB]"
+                            ? "bg-rose-100 text-[#E8527D] border border-[#F5CAD6]"
                             : "btn-journal shadow-xs"
                         }`}
                       >
                         {savedToVault ? (
                           <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#9E213C]" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#E8527D]" />
                             <span>Saved to Shared Wall!</span>
                           </>
                         ) : (
@@ -847,15 +847,15 @@ export default function RoulettePage() {
                   </div>
                 </motion.div>
               ) : (
-                <div className="p-7 rounded-[32px] bg-white/80 border border-[#E4D9CB] text-center space-y-3 paper-grain shadow-sm">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-50 text-[#9E213C] flex items-center justify-center mx-auto">
+                <div className="p-7 rounded-[32px] bg-white/80 border border-[#F5CAD6] text-center space-y-3 paper-grain shadow-sm">
+                  <div className="w-12 h-12 rounded-2xl bg-rose-50 text-[#E8527D] flex items-center justify-center mx-auto">
                     <Sparkles className="w-6 h-6" />
                   </div>
                   <h3 className="font-heading text-2xl font-bold tracking-tight text-[#2D1F2D]">
                     Fate is Waiting...
                   </h3>
                   <p className="text-xs text-[#6E5564] leading-relaxed max-w-xs mx-auto">
-                    Tap the center <strong className="text-[#9E213C]">SPIN</strong> button to settle tonight's adventure together.
+                    Tap the center <strong className="text-[#E8527D]">SPIN</strong> button to settle tonight's adventure together.
                   </p>
                 </div>
               )}
@@ -872,7 +872,7 @@ export default function RoulettePage() {
                   <button
                     onClick={handleResetToPreset}
                     disabled={isSpinning}
-                    className="text-[10px] font-mono text-[#9E213C] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[10px] font-mono text-[#E8527D] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>Reset</span>
@@ -889,7 +889,7 @@ export default function RoulettePage() {
                   onChange={(e) => setCustomInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddCustom()}
                   disabled={isSpinning}
-                  className="flex-1 bg-white border border-[#EAD8CD] rounded-xl px-3.5 py-2 text-xs text-[#2D1F2D] placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#9E213C]"
+                  className="flex-1 bg-white border border-[#EAD8CD] rounded-xl px-3.5 py-2 text-xs text-[#2D1F2D] placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#E8527D]"
                 />
                 <button
                   onClick={handleAddCustom}

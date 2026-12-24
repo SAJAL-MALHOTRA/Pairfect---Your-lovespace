@@ -138,7 +138,7 @@ export default function PlusPaywallModal({
             transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: [0.23, 1, 0.32, 1] }}
             className="relative z-10 w-full max-w-lg rounded-[32px] bg-[var(--card)] border border-[var(--border)] shadow-2xl p-6 sm:p-8 paper-grain overflow-hidden"
             style={{
-              boxShadow: "0 24px 60px rgba(158, 33, 60, 0.22)",
+              boxShadow: "0 24px 60px rgba(232, 82, 125, 0.22)",
             }}
           >
             {/* Close button */}
@@ -173,7 +173,7 @@ export default function PlusPaywallModal({
             {/* Value Props Checklist */}
             <div className="bg-[var(--muted)]/60 rounded-2xl p-4 sm:p-5 border border-[var(--border)] space-y-2.5 mb-6 text-xs text-[var(--text)]">
               <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#9E213C] flex items-center justify-center shrink-0">
+                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#E8527D] flex items-center justify-center shrink-0">
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span className="font-medium">
@@ -181,7 +181,7 @@ export default function PlusPaywallModal({
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#9E213C] flex items-center justify-center shrink-0">
+                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#E8527D] flex items-center justify-center shrink-0">
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span>
@@ -189,7 +189,7 @@ export default function PlusPaywallModal({
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#9E213C] flex items-center justify-center shrink-0">
+                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#E8527D] flex items-center justify-center shrink-0">
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span>
@@ -197,7 +197,7 @@ export default function PlusPaywallModal({
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#9E213C] flex items-center justify-center shrink-0">
+                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#E8527D] flex items-center justify-center shrink-0">
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span>
@@ -205,7 +205,7 @@ export default function PlusPaywallModal({
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#9E213C] flex items-center justify-center shrink-0">
+                <div className="w-5 h-5 rounded-full bg-rose-100 text-[#E8527D] flex items-center justify-center shrink-0">
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span>

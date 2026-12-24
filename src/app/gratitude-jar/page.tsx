@@ -180,14 +180,14 @@ function GratitudeJarContent() {
               </div>
 
               {/* Filters */}
-              <div className="px-6 py-3.5 bg-[#FAF6F0] border-b border-[var(--border-mid)] flex items-center justify-between gap-3 text-xs">
+              <div className="px-6 py-3.5 bg-[#FFF5F8] border-b border-[var(--border-mid)] flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-[#736065]">From</span>
                   <select
                     value={filterAuthor}
                     onChange={(e) => setFilterAuthor(e.target.value as typeof filterAuthor)}
                     aria-label="Filter by author"
-                    className="bg-white border border-[#E2D7C9] rounded-full px-3 py-1 text-xs font-semibold text-[#1F1619] focus:outline-none"
+                    className="bg-white border border-[#F5CAD6] rounded-full px-3 py-1 text-xs font-semibold text-[#1F1619] focus:outline-none"
                   >
                     <option value="all">Both of you</option>
                     <option value="me">Only you</option>
@@ -202,7 +202,7 @@ function GratitudeJarContent() {
                       value={filterYear}
                       onChange={(e) => setFilterYear(e.target.value)}
                       aria-label="Filter by year"
-                      className="bg-white border border-[#E2D7C9] rounded-full px-3 py-1 text-xs font-semibold text-[#1F1619] focus:outline-none"
+                      className="bg-white border border-[#F5CAD6] rounded-full px-3 py-1 text-xs font-semibold text-[#1F1619] focus:outline-none"
                     >
                       <option value="all">All years</option>
                       {availableYears.map((y) => (
@@ -217,7 +217,7 @@ function GratitudeJarContent() {
               <div className="p-6 overflow-y-auto flex-1 space-y-3.5">
                 {filteredNotes.length === 0 ? (
                   <div className="text-center py-14 text-[#736065] space-y-2">
-                    <PikaIcon icon={BookmarkDuoStrokeIcon} size={28} className="mx-auto text-[#9E213C]/55" />
+                    <PikaIcon icon={BookmarkDuoStrokeIcon} size={28} className="mx-auto text-[#E8527D]/55" />
                     <p className="text-sm font-medium">No notes match this filter yet.</p>
                   </div>
                 ) : (

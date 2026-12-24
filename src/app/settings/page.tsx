@@ -437,7 +437,7 @@ export default function SettingsPage() {
             <form id="password" onSubmit={handleUpdatePassword}>
               <SettingsRow label="Password" description="Change your account password" />
               {isRecoveryMode && (
-                <div className="mb-3 rounded-xl border border-[#E2D7C9] bg-[#F2EBE0] px-3.5 py-2.5 text-xs text-[#8E2945] font-medium">
+                <div className="mb-3 rounded-xl border border-[#F5CAD6] bg-[#FFE8F0] px-3.5 py-2.5 text-xs text-[#8E2945] font-medium">
                   Choose a new password below to finish resetting your account.
                 </div>
               )}
@@ -490,7 +490,7 @@ export default function SettingsPage() {
 
               <Link
                 href="/checkout"
-                className="py-2 px-4 text-xs font-heading font-bold flex items-center gap-1.5 cursor-pointer rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white transition-colors"
+                className="py-2 px-4 text-xs font-heading font-bold flex items-center gap-1.5 cursor-pointer rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white transition-colors"
               >
                 <span>{isPlus ? "Extend / Upgrade" : "View Plans"}</span>
               </Link>
@@ -642,7 +642,7 @@ export default function SettingsPage() {
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : vaultUnlockedHere === false
                       ? "bg-amber-50 text-amber-800 border-amber-200"
-                      : "bg-[#EFE8DD] text-[var(--burgundy)] border-[#E2D7C9]"
+                      : "bg-[#FFE8F0] text-[var(--burgundy)] border-[#F5CAD6]"
                   }`}>
                     {vaultUnlockedHere === true ? "Unlocked" : vaultUnlockedHere === false ? "Unlock Needed" : "12 Words"}
                   </span>

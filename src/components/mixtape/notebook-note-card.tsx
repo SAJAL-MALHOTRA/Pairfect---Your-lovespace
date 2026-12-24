@@ -43,14 +43,14 @@ export function NotebookNoteCard({
       </div>
 
       {/* Warm Rose Vertical Margin Line */}
-      <div className="absolute top-0 bottom-0 left-11 w-px bg-[#9E213C]/30 pointer-events-none z-10" />
+      <div className="absolute top-0 bottom-0 left-11 w-px bg-[#E8527D]/30 pointer-events-none z-10" />
 
       {/* Ruled Lines Background */}
       <div
         className="absolute inset-0 pl-14 pr-5 pt-5 pb-12 pointer-events-none"
         style={{
           backgroundImage:
-            "repeating-linear-gradient(transparent, transparent 31px, rgba(158, 33, 60, 0.14) 31px, rgba(158, 33, 60, 0.14) 32px)",
+            "repeating-linear-gradient(transparent, transparent 31px, rgba(232, 82, 125, 0.14) 31px, rgba(232, 82, 125, 0.14) 32px)",
           backgroundPositionY: "22px",
         }}
       />
@@ -88,7 +88,7 @@ export function NotebookNoteCard({
         {!readOnly && (
           <span
             className={`font-mono text-[11px] tabular-nums ${
-              currentLength >= maxLength ? "text-[#821930] font-bold" : "text-[#8C6D56]"
+              currentLength >= maxLength ? "text-[#D13D68] font-bold" : "text-[#8C6D56]"
             }`}
           >
             {currentLength} / {maxLength}

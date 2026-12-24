@@ -37,8 +37,8 @@ function MiniBeanSticker({
       <ellipse cx="22" cy="19" rx="16.5" ry="13.5" fill={fill} stroke={stroke} strokeWidth="2.4" />
       <circle cx="16.5" cy="17.5" r="1.9" fill={stroke} />
       <circle cx="27.5" cy="17.5" r="1.9" fill={stroke} />
-      <ellipse cx="13" cy="20.5" rx="2.7" ry="1.6" fill="#9E213C" fillOpacity="0.45" />
-      <ellipse cx="31" cy="20.5" rx="2.7" ry="1.6" fill="#9E213C" fillOpacity="0.45" />
+      <ellipse cx="13" cy="20.5" rx="2.7" ry="1.6" fill="#E8527D" fillOpacity="0.45" />
+      <ellipse cx="31" cy="20.5" rx="2.7" ry="1.6" fill="#E8527D" fillOpacity="0.45" />
       <path d="M19.2 20.5C20.2 22.3 23.8 22.3 24.8 20.5" stroke={stroke} strokeWidth="1.9" strokeLinecap="round" />
     </svg>
   );
@@ -46,7 +46,7 @@ function MiniBeanSticker({
 
 function MiniRibbonBow({
   fill = "#FFB3C9",
-  stroke = "#9E213C",
+  stroke = "#E8527D",
   size = 20,
   className = "",
 }: {
@@ -67,7 +67,7 @@ function MiniRibbonBow({
       <path d="M18 14C11 6 3 12 6 19C9 23 15 19 18 16Z" fill={fill} stroke={stroke} strokeWidth="2.1" strokeLinejoin="round" />
       <path d="M18 14C25 6 33 12 30 19C27 23 21 19 18 16Z" fill={fill} stroke={stroke} strokeWidth="2.1" strokeLinejoin="round" />
       <path d="M16 17L11 27M20 17L25 27" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="18" cy="15.5" r="3.4" fill="#F2EBE0" stroke={stroke} strokeWidth="2" />
+      <circle cx="18" cy="15.5" r="3.4" fill="#FFE8F0" stroke={stroke} strokeWidth="2" />
     </svg>
   );
 }
@@ -103,10 +103,18 @@ function MiniHeartSticker({
   );
 }
 
+function getPreviewDateLabel(): string {
+  const now = new Date();
+  return now
+    .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+    .toUpperCase();
+}
+
 export interface BoothStripPreviewProps {
   styleKey: StripStyleKey;
   filterCss: string;
-  filterLabel: string;
+  filterLabel?: string;
+  dateLabel?: string;
   photos?: { src: string; alt: string; frame: string }[];
   reducedMotion?: boolean;
   compact?: boolean;
@@ -116,7 +124,7 @@ export interface BoothStripPreviewProps {
 export function BoothStripPreview({
   styleKey,
   filterCss,
-  filterLabel,
+  dateLabel = getPreviewDateLabel(),
   photos = DEFAULT_STRIP_PHOTOS,
   reducedMotion = false,
   compact = false,
@@ -138,7 +146,7 @@ export function BoothStripPreview({
   if (styleKey === "strawberry_cafe") {
     return (
       <div
-        className={`relative ${widthClass} rounded-[10px] bg-[#F7F2EA] border border-[#F6C4D4] shadow-[0_20px_42px_rgba(0,0,0,0.46)] overflow-hidden select-none ${className}`}
+        className={`relative ${widthClass} rounded-[10px] bg-[#FFF4F7] border border-[#F6C4D4] shadow-[0_20px_42px_rgba(0,0,0,0.46)] overflow-hidden select-none ${className}`}
         style={{
           backgroundImage: "radial-gradient(rgba(255, 134, 168, 0.22) 1.1px, transparent 1.1px)",
           backgroundSize: "14px 14px",
@@ -161,7 +169,7 @@ export function BoothStripPreview({
           <span
             className="font-heading text-[12px] font-black tracking-[0.14em] text-white"
             style={{
-              WebkitTextStroke: "2.4px #9E213C",
+              WebkitTextStroke: "2.4px #E8527D",
               paintOrder: "stroke fill",
             }}
           >
@@ -190,7 +198,7 @@ export function BoothStripPreview({
           </div>
 
           {/* Frame 2: Tilted Sweet Oval Window */}
-          <div className="relative -rotate-[2deg] p-[2.5px] rounded-[999px] bg-white border-[1.5px] border-[#9E213C] shadow-2xs">
+          <div className="relative -rotate-[2deg] p-[2.5px] rounded-[999px] bg-white border-[1.5px] border-[#E8527D] shadow-2xs">
             <div className="relative aspect-[145/100] w-full overflow-hidden rounded-[999px] bg-[#241A20]">
               <NextImage
                 src={safePhotos[1].src}
@@ -231,10 +239,10 @@ export function BoothStripPreview({
 
         {/* Cream Footer */}
         <div className="mt-1 bg-white/95 border-t border-[#F7C6D5] px-2.5 py-1.5 flex items-center justify-between">
-          <span className="font-heading text-[8.5px] font-extrabold tracking-[0.11em] text-[#9E213C] uppercase">
+          <span className="font-heading text-[8.5px] font-extrabold tracking-[0.11em] text-[#E8527D] uppercase">
             Berry Café
           </span>
-          <span className="font-mono text-[8px] text-[#7B5263]">{filterLabel}</span>
+          <span className="font-mono text-[8px] text-[#7B5263]">{dateLabel}</span>
         </div>
       </div>
     );
@@ -282,7 +290,7 @@ export function BoothStripPreview({
           <span className="font-serif italic text-[11px] font-bold text-white tracking-wide">
             pairfect
           </span>
-          <span className="font-mono text-[8px] text-white/90">{filterLabel}</span>
+          <span className="font-mono text-[8px] text-white/90">{dateLabel}</span>
         </div>
       </div>
     );
@@ -333,7 +341,7 @@ export function BoothStripPreview({
           <span className="font-heading text-[9.5px] font-extrabold text-[#2A1B23]">
             us two, always ♡
           </span>
-          <span className="font-mono text-[8px] text-[#6B4E5D]">{filterLabel}</span>
+          <span className="font-mono text-[8px] text-[#6B4E5D]">{dateLabel}</span>
         </div>
       </div>
     );
@@ -383,14 +391,14 @@ export function BoothStripPreview({
           {["P", "A", "I", "R", "F", "E", "C", "T"].map((ch, idx) => (
             <span
               key={idx}
-              className="w-[14px] h-[14px] rounded-full bg-white border border-[#F3A8C1] text-[7px] font-heading font-extrabold text-[#821930] flex items-center justify-center shadow-2xs"
+              className="w-[14px] h-[14px] rounded-full bg-white border border-[#F3A8C1] text-[7px] font-heading font-extrabold text-[#D13D68] flex items-center justify-center shadow-2xs"
             >
               {ch}
             </span>
           ))}
         </div>
         <p className="mt-1 text-center font-mono text-[7.5px] text-[#7B5263]">
-          {filterLabel}
+          {dateLabel}
         </p>
       </div>
     );
@@ -437,7 +445,7 @@ export function BoothStripPreview({
           ))}
         </div>
 
-        <p className="mt-1 text-center font-mono text-[7.5px] text-[#C8BCD0]">{filterLabel}</p>
+        <p className="mt-1 text-center font-mono text-[7.5px] text-[#C8BCD0]">{dateLabel}</p>
       </div>
     );
   }
@@ -472,7 +480,7 @@ export function BoothStripPreview({
         <span className="font-heading text-[9.5px] font-bold tracking-[0.14em] text-[#3D2432] uppercase">
           Pairfect
         </span>
-        <span className="font-mono text-[8px] text-[#6B4E5D]">{filterLabel}</span>
+        <span className="font-mono text-[8px] text-[#6B4E5D]">{dateLabel}</span>
       </div>
     </div>
   );
@@ -482,7 +490,7 @@ export function BoothStripPreview({
 export function StripThemeMiniThumb({ styleKey }: { styleKey: StripStyleKey }) {
   if (styleKey === "strawberry_cafe") {
     return (
-      <div className="w-7 h-9 rounded-[4px] bg-[#F7F2EA] border border-[#F4A6BD] overflow-hidden flex flex-col shrink-0 shadow-2xs">
+      <div className="w-7 h-9 rounded-[4px] bg-[#FFF4F7] border border-[#F4A6BD] overflow-hidden flex flex-col shrink-0 shadow-2xs">
         <div className="h-1.5 flex">
           <span className="flex-1 bg-[#FF759B]" />
           <span className="flex-1 bg-white" />

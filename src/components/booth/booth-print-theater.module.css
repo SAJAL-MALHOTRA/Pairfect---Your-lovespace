@@ -122,7 +122,7 @@
   cursor: pointer;
 }
 
-.skip:hover { background: #F2EBE0; }
+.skip:hover { background: #FFE8F0; }
 
 .result[inert] { opacity: .65; }
 

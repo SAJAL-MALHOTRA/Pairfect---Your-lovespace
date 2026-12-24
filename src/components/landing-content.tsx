@@ -836,7 +836,7 @@ function ActivitiesCarousel() {
         <div className="space-y-3 max-w-2xl">
           <h2 className="text-3xl sm:text-5xl font-heading font-bold text-stone-900 tracking-[-0.03em]">
             Pick tonight&apos;s{" "}
-            <span className="text-[#9E213C]">
+            <span className="text-[#E8527D]">
               activity.
             </span>
           </h2>
@@ -1094,7 +1094,7 @@ function FreshOutOfTheBoothClothesline() {
         key={`${isMobile ? "mob" : "desk"}-${strip.id}-${idx}`}
         href="/photo-booth"
         aria-label={`Open photobooth with ${strip.label}`}
-        className={`relative flex flex-col items-center shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E213C] rounded-lg ${
+        className={`relative flex flex-col items-center shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] rounded-lg ${
           isMobile ? "snap-start" : ""
         }`}
       >
@@ -1135,7 +1135,7 @@ function FreshOutOfTheBoothClothesline() {
         <div className="space-y-3 max-w-xl">
           <h2 className="text-3xl sm:text-5xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
             Capture your moments in{" "}
-            <span className="text-[#9E213C]">
+            <span className="text-[#E8527D]">
               keepsake filmstrips
             </span>
             .
@@ -1150,7 +1150,7 @@ function FreshOutOfTheBoothClothesline() {
           <div className="flex items-center gap-2">
             <Link
               href="/photo-booth"
-              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-[#9E213C] hover:bg-[#821930] active:scale-[0.97] text-white font-heading text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.97] text-white font-heading text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <PikaIcon icon={CameraDuoStrokeIcon} size={14} />
               <span>Open photobooth</span>
@@ -1263,7 +1263,7 @@ function PrivateSanctuarySection() {
             <div className="space-y-2.5">
               <h2 className="text-2xl sm:text-4xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
                 Just the two of you,{" "}
-                <span className="text-[#9E213C]">
+                <span className="text-[#E8527D]">
                   no third wheels
                 </span>
                 .
@@ -1277,7 +1277,7 @@ function PrivateSanctuarySection() {
           <div className="flex flex-col items-start md:items-end gap-2 shrink-0 relative z-10">
             <Link
               href="/onboarding"
-              className="px-6 py-3.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] active:scale-[0.97] text-white font-heading text-sm font-bold shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
+              className="px-6 py-3.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.97] text-white font-heading text-sm font-bold shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
             >
               <span>Open Your Room</span>
               <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -1422,7 +1422,7 @@ export default function LandingContent() {
             </Link>
             <Link
               href="/play"
-              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] active:scale-[0.97] text-white font-heading text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.97] text-white font-heading text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <span><span className="hidden sm:inline">Browse </span>Activities</span>
               <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} />
@@ -1476,7 +1476,7 @@ export default function LandingContent() {
       {/* Hero Section with Clean Warm Blush Wash (Zero Grid) */}
       <section className="relative overflow-hidden pt-12 sm:pt-16 pb-16">
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[560px] bg-gradient-to-b from-[#EFE8DD] via-[#FAF6F0] to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-[560px] bg-gradient-to-b from-[#FFE8F0] via-[#FFF5F8] to-transparent" />
         </div>
 
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 relative z-10">
@@ -1494,7 +1494,7 @@ export default function LandingContent() {
               <div className="relative">
                 <h1 className="text-4xl sm:text-6xl md:text-[4.4rem] font-heading font-bold text-stone-900 tracking-[-0.035em] leading-[1.04]">
                   A Private Sanctuary for{" "}
-                  <span className="text-[#9E213C]">
+                  <span className="text-[#E8527D]">
                     Two Hearts
                   </span>
                 </h1>
@@ -1525,7 +1525,7 @@ export default function LandingContent() {
                 <div className="flex flex-wrap items-center gap-3">
                   <a
                     href="#activities"
-                    className="px-6 sm:px-7 py-3.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] active:scale-[0.97] text-white font-heading text-sm font-bold shadow-[0_10px_24px_-8px_rgba(158,33,60,0.55)] transition-all flex items-center gap-2 cursor-pointer"
+                    className="px-6 sm:px-7 py-3.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.97] text-white font-heading text-sm font-bold shadow-[0_10px_24px_-8px_rgba(232,82,125,0.55)] transition-all flex items-center gap-2 cursor-pointer"
                   >
                     <span>Pick an activity</span>
                     <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />

@@ -208,7 +208,7 @@ export default function ProfilePage() {
     : null;
 
   const ROTATIONS = ["-rotate-[1.8deg]", "rotate-[1.5deg]"];
-  const WASHI = ["rgba(158,33,60,0.22)", "rgba(196,164,130,0.38)"];
+  const WASHI = ["rgba(232,82,125,0.22)", "rgba(196,164,130,0.38)"];
 
   return (
     <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--background)" }}>
@@ -543,7 +543,7 @@ export default function ProfilePage() {
                           type="button"
                           onClick={() => startEdit(item)}
                           aria-label={`Edit ${item.text}`}
-                          className="min-h-8 min-w-8 flex items-center justify-center text-[#7A6A55] hover:text-[#9E213C] rounded-lg hover:bg-black/5 cursor-pointer"
+                          className="min-h-8 min-w-8 flex items-center justify-center text-[#7A6A55] hover:text-[#E8527D] rounded-lg hover:bg-black/5 cursor-pointer"
                           title="Edit item"
                         >
                           <Edit3 className="w-3.5 h-3.5" />

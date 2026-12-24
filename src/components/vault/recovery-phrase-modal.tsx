@@ -572,7 +572,7 @@ export function RecoveryPhraseModal({
         {/* Header */}
         <div className="p-5 border-b border-[var(--border)] flex items-center justify-between gap-3 bg-[var(--paper-warm)]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#FFE6EE] border border-[#E2D7C9] flex items-center justify-center text-[#9E213C] shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#FFE6EE] border border-[#F5CAD6] flex items-center justify-center text-[#E8527D] shrink-0">
               {hasLocalKey ? (
                 <Unlock className="w-4 h-4" />
               ) : (
@@ -630,7 +630,7 @@ export function RecoveryPhraseModal({
           </div>
         ) : checkingVault || hasLocalKey === null ? (
           <div className="p-10 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-5 h-5 text-[#9E213C] animate-spin" />
+            <Loader2 className="w-5 h-5 text-[#E8527D] animate-spin" />
             <p className="text-xs font-sans text-[var(--text-soft)]">
               Checking your vault on this device…
             </p>
@@ -720,7 +720,7 @@ export function RecoveryPhraseModal({
                         value={restoreInput}
                         onChange={(e) => setRestoreInput(e.target.value)}
                         placeholder="Paste or type your 12 words separated by spaces…"
-                        className="w-full p-3 rounded-2xl bg-white border border-[var(--border)] text-base sm:text-xs font-mono text-[var(--text)] placeholder:text-[var(--text-soft)]/70 focus:outline-none focus:ring-2 focus:ring-[#9E213C]/35 resize-none"
+                        className="w-full p-3 rounded-2xl bg-white border border-[var(--border)] text-base sm:text-xs font-mono text-[var(--text)] placeholder:text-[var(--text-soft)]/70 focus:outline-none focus:ring-2 focus:ring-[#E8527D]/35 resize-none"
                       />
                     </div>
 
@@ -747,7 +747,7 @@ export function RecoveryPhraseModal({
                     <button
                       type="submit"
                       disabled={isRestoring || !restoreInput.trim()}
-                      className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-[#9E213C] hover:bg-[#821930] disabled:opacity-50 text-white text-xs font-heading font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] disabled:opacity-50 text-white text-xs font-heading font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {isRestoring ? (
                         <>
@@ -831,7 +831,7 @@ export function RecoveryPhraseModal({
                             className={`min-h-9 px-3.5 py-1.5 rounded-xl text-white text-xs font-heading font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ${
                               needsTypedReset
                                 ? "bg-rose-600 hover:bg-rose-700"
-                                : "bg-[#9E213C] hover:bg-[#821930]"
+                                : "bg-[#E8527D] hover:bg-[#D13D68]"
                             }`}
                           >
                             {creatingFreshVault ? (
@@ -916,7 +916,7 @@ export function RecoveryPhraseModal({
                             onClick={() => setIsMasked(false)}
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[var(--border)] text-[var(--text)] text-xs font-heading font-bold shadow-xs hover:bg-[#FFF5F8] cursor-pointer"
                           >
-                            <Eye className="w-3.5 h-3.5 text-[#9E213C]" />
+                            <Eye className="w-3.5 h-3.5 text-[#E8527D]" />
                             <span>Reveal 12 words</span>
                           </button>
                         </div>
@@ -927,7 +927,7 @@ export function RecoveryPhraseModal({
                       <button
                         type="button"
                         onClick={() => setIsMasked((m) => !m)}
-                        className="inline-flex items-center gap-1.5 text-xs font-heading font-semibold text-[var(--text-soft)] hover:text-[var(--text)] py-2 px-3 rounded-xl hover:bg-[#F2EBE0] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-heading font-semibold text-[var(--text-soft)] hover:text-[var(--text)] py-2 px-3 rounded-xl hover:bg-[#FFE8F0] cursor-pointer"
                       >
                         {isMasked ? (
                           <Eye className="w-3.5 h-3.5" />
@@ -950,7 +950,7 @@ export function RecoveryPhraseModal({
                         <button
                           type="button"
                           onClick={() => void handleCopy()}
-                          className="inline-flex items-center gap-1.5 text-xs font-heading font-bold bg-[#9E213C] hover:bg-[#821930] text-white py-2 px-3.5 rounded-xl shadow-xs cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-heading font-bold bg-[#E8527D] hover:bg-[#D13D68] text-white py-2 px-3.5 rounded-xl shadow-xs cursor-pointer"
                         >
                           {copied ? (
                             <Check className="w-3.5 h-3.5" />
@@ -976,7 +976,7 @@ export function RecoveryPhraseModal({
                         type="button"
                         onClick={handleGenerateNewPhrase}
                         disabled={isSyncingEnvelope}
-                        className="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-xl bg-[#9E213C] hover:bg-[#821930] disabled:opacity-50 text-white text-xs font-heading font-bold shadow-xs cursor-pointer"
+                        className="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] disabled:opacity-50 text-white text-xs font-heading font-bold shadow-xs cursor-pointer"
                       >
                         {isSyncingEnvelope ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -995,7 +995,7 @@ export function RecoveryPhraseModal({
                       <button
                         type="button"
                         onClick={() => setActiveTab("restore")}
-                        className="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold shadow-xs cursor-pointer"
+                        className="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold shadow-xs cursor-pointer"
                       >
                         <Unlock className="w-3.5 h-3.5" />
                         <span>Open Unlock Tab</span>
@@ -1012,7 +1012,7 @@ export function RecoveryPhraseModal({
                         type="checkbox"
                         checked={backupConfirmed}
                         onChange={(e) => setBackupConfirmed(e.target.checked)}
-                        className="mt-0.5 rounded border-[var(--border)] text-[#9E213C] focus:ring-[#9E213C]"
+                        className="mt-0.5 rounded border-[var(--border)] text-[#E8527D] focus:ring-[#E8527D]"
                       />
                       <span>
                         I have saved my 12-word recovery phrase somewhere private.
@@ -1023,7 +1023,7 @@ export function RecoveryPhraseModal({
                       <div className="p-4 rounded-2xl bg-[var(--paper-warm)] border border-[var(--border)] space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <Sparkles className="w-4 h-4 text-[#9E213C]" />
+                            <Sparkles className="w-4 h-4 text-[#E8527D]" />
                             <span className="text-xs font-heading font-bold text-[var(--text)]">
                               Advanced: Remove cloud backup
                             </span>

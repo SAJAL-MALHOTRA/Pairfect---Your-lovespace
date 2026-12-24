@@ -30,6 +30,8 @@ export interface SharedWallPhotoStrip {
 export interface SharedWallLetter {
   id: string;
   pair_id: string;
+  sender_id?: string | null;
+  unseal_at?: string | null;
   content?: unknown;
   wax_color?: string | null;
   sent_at?: string | null;
@@ -129,7 +131,7 @@ export const PIN_CHARMS: Record<
   WallPinCharm,
   { label: string; glyph: string; bgClass: string }
 > = {
-  heart: { label: "Rose Heart", glyph: "♥", bgClass: "bg-[#9E213C]" },
+  heart: { label: "Rose Heart", glyph: "♥", bgClass: "bg-[#E8527D]" },
   star: { label: "Honey Star", glyph: "★", bgClass: "bg-[#F59E0B]" },
   moon: { label: "Twilight Moon", glyph: "☾", bgClass: "bg-[#7C3AED]" },
   clover: { label: "Lucky Bloom", glyph: "✿", bgClass: "bg-[#10B981]" },
@@ -149,12 +151,30 @@ export const MAGNET_CATALOG: Array<{
   { kind: "wax", label: "Wax Seal", preview: "✦" },
 ];
 
-/** Safely extract readable plain text from love letter content. */
-export function getLetterExcerpt(content: unknown, maxLen = 72): string {
-  if (!content) return "Sealed with love ♡";
+/** Extract readable opening text + sealed state from love letter content. */
+export function getLetterPreview(
+  content: unknown,
+  maxLen = 72
+): { text: string; isSealed: boolean } {
+  if (!content) {
+    return { text: "Wax-sealed note waiting to be opened", isSealed: true };
+  }
   let raw = "";
   if (typeof content === "string") {
-    raw = content;
+    const maybeTrimmed = content.trim();
+    if (maybeTrimmed.startsWith("enc:")) {
+      return { text: "Wax-sealed note waiting to be opened", isSealed: true };
+    }
+    if (maybeTrimmed.startsWith("[") || maybeTrimmed.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(maybeTrimmed);
+        return getLetterPreview(parsed, maxLen);
+      } catch {
+        raw = content;
+      }
+    } else {
+      raw = content;
+    }
   } else if (Array.isArray(content)) {
     const textObj = content.find(
       (item): item is { type?: string; value?: unknown } =>
@@ -174,15 +194,26 @@ export function getLetterExcerpt(content: unknown, maxLen = 72): string {
         .join(" ");
     }
   } else if (typeof content === "object") {
-    const obj = content as { content?: unknown; text?: unknown };
+    const obj = content as { content?: unknown; text?: unknown; blocks?: unknown };
+    if (Array.isArray(obj.blocks)) {
+      return getLetterPreview(obj.blocks, maxLen);
+    }
     raw = String(obj.content || obj.text || "");
   }
 
-  const trimmed = raw.trim();
+  const trimmed = raw.replace(/\s+/g, " ").trim();
   if (!trimmed || trimmed.startsWith("enc:")) {
-    return "Encrypted love letter ♡";
+    return { text: "Wax-sealed note waiting to be opened", isSealed: true };
   }
-  return trimmed.length > maxLen ? `${trimmed.slice(0, maxLen)}…` : trimmed;
+  return {
+    text: trimmed.length > maxLen ? `${trimmed.slice(0, maxLen)}…` : trimmed,
+    isSealed: false,
+  };
+}
+
+/** Safely extract readable plain text from love letter content. */
+export function getLetterExcerpt(content: unknown, maxLen = 72): string {
+  return getLetterPreview(content, maxLen).text;
 }
 
 /** Guard against broken legacy placeholder paths like "canvas-default.png". */

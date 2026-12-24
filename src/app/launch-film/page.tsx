@@ -230,7 +230,7 @@ export default function LaunchFilmPage() {
                 transition={{ duration: 0.8, delay: 0.2 }}
                 className="relative z-10 flex flex-col items-center text-center space-y-4 max-w-2xl"
               >
-                <p className="text-xs font-sans font-semibold tracking-[0.18em] uppercase text-[#9E213C]">
+                <p className="text-xs font-sans font-semibold tracking-[0.18em] uppercase text-[#E8527D]">
                   The Private Sanctuary For Two
                 </p>
 
@@ -290,7 +290,7 @@ export default function LaunchFilmPage() {
                     </motion.div>
 
                     {/* Center Hub */}
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#FF5C8A] via-[#9E213C] to-[#B82B54] text-white flex flex-col items-center justify-center shadow-md z-10">
+                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#FF5C8A] via-[#E8527D] to-[#B82B54] text-white flex flex-col items-center justify-center shadow-md z-10">
                       <span className="font-mono text-[9px] font-black tracking-widest">FATE</span>
                       <Heart className="w-3.5 h-3.5 fill-white mt-0.5" />
                     </div>
@@ -303,7 +303,7 @@ export default function LaunchFilmPage() {
                     initial={{ y: 10, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ delay: 1.8 }}
-                    className="p-3 px-6 rounded-2xl bg-white border border-[#E4D9CB] shadow-md"
+                    className="p-3 px-6 rounded-2xl bg-white border border-[#F5CAD6] shadow-md"
                   >
                     <p className="font-serif italic text-lg font-bold text-[#8E2B45]">
                       "Tonight's Decree: Steaming hot ramen together."
@@ -324,7 +324,7 @@ export default function LaunchFilmPage() {
                   transition={{ duration: 0.4 }}
                   className="flex flex-col items-center text-center space-y-4"
                 >
-                  <p className="text-xs font-mono font-semibold tracking-[0.16em] uppercase text-[#9E213C]">
+                  <p className="text-xs font-mono font-semibold tracking-[0.16em] uppercase text-[#E8527D]">
                     02 · Retro Photo Booth
                   </p>
 
@@ -482,7 +482,7 @@ export default function LaunchFilmPage() {
                 transition={{ duration: 0.8, delay: 0.2 }}
                 className="relative z-10 flex flex-col items-center text-center space-y-4 max-w-xl"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF5C8A] via-[#9E213C] to-[#B82B54] text-white flex items-center justify-center shadow-lg">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF5C8A] via-[#E8527D] to-[#B82B54] text-white flex items-center justify-center shadow-lg">
                   <Heart className="w-7 h-7 fill-white" />
                 </div>
 
