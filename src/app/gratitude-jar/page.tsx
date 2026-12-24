@@ -16,6 +16,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
 import { GratitudeRitual } from "@/components/rituals/gratitude-ritual";
 import { noteTint, paperTints, type GratitudeNote, type PaperTint } from "@/lib/gratitude-paper";
+import { trackRitualCompleted } from "@/lib/analytics";
 
 function GratitudeJarContent() {
   const { user, pair, partner, loading } = useAuth();
@@ -88,6 +89,7 @@ function GratitudeJarContent() {
     const result = await response.json();
     if (!response.ok || !result.note) throw new Error("Could not drop your note. Try again.");
     pending.current = null;
+    trackRitualCompleted("gratitude_dropped", { tint: paperTint });
     const note: GratitudeNote = result.note;
     if (!signal.aborted) {
       request.current++;
@@ -140,6 +142,7 @@ function GratitudeJarContent() {
         )}
         <GratitudeRitual key={pairId} notes={notes} userId={user?.id} partnerName={partner?.display_name || "your partner"}
           onSave={saveNote} onRead={(note) => {
+            trackRitualCompleted("gratitude_drawn", { is_partner_note: Boolean(user?.id && note.user_id !== user.id) });
             if (user?.id && note.user_id !== user.id) shareMoment("jar", note.id);
           }}
           onArchive={() => setArchiveOpen(true)} />

@@ -474,6 +474,11 @@ export function renderPairfectStripCanvas(
     ctx.font = `600 22px ${MONO_FONT}`;
     ctx.textAlign = "right";
     ctx.fillText(dateStr, W - marginX, H - 64, frameW * 0.44);
+
+    ctx.fillStyle = "rgba(140, 93, 111, 0.72)";
+    ctx.font = `600 16px ${MONO_FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("pairfect.site", W / 2, H - 22);
   } else if (style === "lilac_film") {
     ctx.fillStyle = "#9E92FA";
     ctx.fillRect(0, 0, W, H);
@@ -521,6 +526,11 @@ export function renderPairfectStripCanvas(
     ctx.fillStyle = "rgba(255,255,255,0.92)";
     ctx.textAlign = "right";
     ctx.fillText(dateStr, W - marginX, H - 106, frameW * 0.44);
+
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.font = `600 16px ${MONO_FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("pairfect.site", W / 2, H - 40);
   } else if (style === "doodle_beans") {
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, W, H);
@@ -556,6 +566,11 @@ export function renderPairfectStripCanvas(
     ctx.font = `600 22px ${MONO_FONT}`;
     ctx.textAlign = "right";
     ctx.fillText(dateStr, W - marginX, H - 112, frameW * 0.42);
+
+    ctx.fillStyle = "rgba(107, 78, 93, 0.72)";
+    ctx.font = `600 16px ${MONO_FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("pairfect.site", W / 2, H - 44);
   } else if (style === "blush_gingham") {
     ctx.fillStyle = "#FFF7FA";
     ctx.fillRect(0, 0, W, H);
@@ -617,7 +632,7 @@ export function renderPairfectStripCanvas(
     ctx.fillStyle = "#6B4E5D";
     ctx.font = `600 21px ${MONO_FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(dateStr, W / 2, H - 64);
+    ctx.fillText(`${dateStr}  ·  pairfect.site`, W / 2, H - 64);
   } else if (style === "retro_film") {
     ctx.fillStyle = "#161318";
     ctx.fillRect(0, 0, W, H);
@@ -661,7 +676,7 @@ export function renderPairfectStripCanvas(
     ctx.fillStyle = "#D4C8DA";
     ctx.font = `bold 21px ${MONO_FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(dateStr, W / 2, H - 64);
+    ctx.fillText(`${dateStr}  ·  pairfect.site`, W / 2, H - 64);
   } else {
     // Pure Ivory Minimal Blush Strip
     ctx.fillStyle = "#FFFDF9";
@@ -703,6 +718,11 @@ export function renderPairfectStripCanvas(
     ctx.font = `600 22px ${MONO_FONT}`;
     ctx.textAlign = "right";
     ctx.fillText(dateStr, W - marginX, H - 80, frameW * 0.44);
+
+    ctx.fillStyle = "rgba(107, 78, 93, 0.72)";
+    ctx.font = `600 16px ${MONO_FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("pairfect.site", W / 2, H - 30);
   }
 
   return canvas;

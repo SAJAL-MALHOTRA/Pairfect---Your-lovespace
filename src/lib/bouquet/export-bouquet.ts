@@ -36,11 +36,12 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function exportBouquetToPNG(
-  options: ExportBouquetOptions,
-  filename?: string
-): Promise<void> {
-  if (typeof window === "undefined") return;
+async function renderBouquetCanvas(
+  options: ExportBouquetOptions
+): Promise<HTMLCanvasElement> {
+  if (typeof window === "undefined") {
+    throw new Error("Canvas export is only available in the browser.");
+  }
 
   const {
     flowers,
@@ -283,7 +284,33 @@ export async function exportBouquetToPNG(
 
   ctx.restore();
 
-  // 10. Trigger Download
+  // Subtle archival domain stamp for organic keepsake sharing
+  ctx.fillStyle = "rgba(130, 25, 48, 0.48)";
+  ctx.font = "600 18px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("pairfect.site", width / 2, canvas.height - 22);
+
+  return canvas;
+}
+
+export async function renderBouquetToBlob(
+  options: ExportBouquetOptions
+): Promise<Blob> {
+  const canvas = await renderBouquetCanvas(options);
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Could not encode bouquet image."));
+    }, "image/png");
+  });
+}
+
+export async function exportBouquetToPNG(
+  options: ExportBouquetOptions,
+  filename?: string
+): Promise<void> {
+  if (typeof window === "undefined") return;
+  const canvas = await renderBouquetCanvas(options);
   const link = document.createElement("a");
   link.download = filename || `pairfect-bouquet-${Date.now()}.png`;
   link.href = canvas.toDataURL("image/png");

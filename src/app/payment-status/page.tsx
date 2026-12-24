@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/providers/auth-provider";
+import { trackPaymentConfirmed } from "@/lib/analytics";
 import {
   CheckCircle2,
   XCircle,
@@ -95,6 +96,11 @@ function PaymentStatusContent() {
         json?.order_status?.toUpperCase() === "PAID" ||
         json?.order_status?.toUpperCase() === "SUCCESS"
       ) {
+        trackPaymentConfirmed(
+          orderId,
+          json?.currency || "INR",
+          typeof json?.amount === "number" ? json.amount : Number(json?.amount) || undefined
+        );
         refreshSession(false).catch((e) =>
           console.warn("[payment-status] Failed to refresh session:", e)
         );

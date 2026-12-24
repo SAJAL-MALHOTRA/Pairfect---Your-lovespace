@@ -23,7 +23,8 @@ import {
   getFlowerById,
 } from "@/lib/bouquet/flowers-data";
 import { RenderFlowerIcon } from "@/components/bouquet/flower-illustrations";
-import { exportBouquetToPNG } from "@/lib/bouquet/export-bouquet";
+import { exportBouquetToPNG, renderBouquetToBlob } from "@/lib/bouquet/export-bouquet";
+import { trackRitualCompleted } from "@/lib/analytics";
 import { formatDisplayName } from "@/lib/utils";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { PikaIcon } from "@pikaicons/react";
@@ -359,6 +360,7 @@ export default function BouquetPage() {
       const url = getShareUrl();
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
+      trackRitualCompleted("bouquet_link_copied");
       toast.success("Bouquet share link copied!");
       setTimeout(() => setCopiedLink(false), 3000);
     } catch {
@@ -381,8 +383,49 @@ export default function BouquetPage() {
         fromName: fromName.trim() || "Always Yours",
         message: message.trim(),
       });
+      trackRitualCompleted("bouquet_downloaded", { blooms: flowerList.length });
     } catch (e) {
       toast.error("Could not save your bouquet. Please try again.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // 1-Tap Native Share (IG Stories / WhatsApp) with graceful PNG fallback
+  const handleShareKeepsake = async () => {
+    if (isDownloading) return;
+    setIsDownloading(true);
+    try {
+      const options = {
+        seed: arrangementSeed, positions: customPositions, isMono,
+        flowers: flowerList,
+        wrappingId,
+        ribbonId,
+        greeneryId: GREENERY_KEYS[greeneryIndex],
+        toName: toName.trim() || "My Favorite Person",
+        fromName: fromName.trim() || "Always Yours",
+        message: message.trim(),
+      };
+      const blob = await renderBouquetToBlob(options);
+      const file = new File([blob], "pairfect-bouquet.png", { type: "image/png" });
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({
+          title: "Botanical Bouquet from Pairfect",
+          text: "Handpicked on pairfect.site",
+          files: [file],
+        });
+        trackRitualCompleted("bouquet_shared", { blooms: flowerList.length });
+        return;
+      }
+      await exportBouquetToPNG(options);
+      trackRitualCompleted("bouquet_downloaded", { blooms: flowerList.length });
+      toast.success("Bouquet saved — ready to share on Stories or WhatsApp!");
+    } catch (e) {
+      if ((e as { name?: string })?.name === "AbortError") return;
+      toast.error("Could not share your bouquet. Please try Save Keepsake.");
     } finally {
       setIsDownloading(false);
     }
@@ -411,6 +454,7 @@ export default function BouquetPage() {
       if (result.memorySaved) pendingDelivery.current = null;
       celebrateBouquet();
       setSentSuccess(true);
+      trackRitualCompleted("bouquet_sent", { blooms: flowerList.length });
       if (result.memorySaved) toast.success("Bouquet delivered and pinned to your Shared Wall!");
       else toast.info("Delivered. Tap send again to retry pinning it without sending twice.");
       setTimeout(() => setSentSuccess(false), 5000);
@@ -544,11 +588,19 @@ export default function BouquetPage() {
               <span>Make a Bouquet in Return</span>
             </button>
             <button
+              onClick={handleShareKeepsake}
+              disabled={isDownloading}
+              className="px-5 py-3 rounded-xl border border-[var(--border)] bg-[var(--paper-warm)] text-xs font-mono flex items-center gap-1.5 hover:border-[#9E213C]/40 transition-colors cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-[#9E213C]" />
+              <span>Share Story</span>
+            </button>
+            <button
               onClick={handleDownloadPNG}
               disabled={isDownloading}
-              className="px-5 py-3 rounded-xl border border-[var(--border)] bg-[var(--paper-warm)] text-xs font-mono flex items-center gap-1.5 hover:border-rose-300 transition-colors cursor-pointer"
+              className="px-5 py-3 rounded-xl border border-[var(--border)] bg-[var(--paper-warm)] text-xs font-mono flex items-center gap-1.5 hover:border-[#9E213C]/40 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-rose-600" />
+              <Download className="w-3.5 h-3.5 text-[#9E213C]" />
               <span>Save Keepsake</span>
             </button>
           </div>

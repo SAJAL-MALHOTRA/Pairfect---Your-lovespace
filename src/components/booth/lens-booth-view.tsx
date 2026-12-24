@@ -48,7 +48,8 @@ import {
 import { useLensBoothMedia } from "@/hooks/use-lens-booth-media";
 import { useAuth } from "@/components/providers/auth-provider";
 import { BoothPrintTheater } from "./booth-print-theater";
-import { trackActivationEvent } from "@/lib/analytics";
+import { trackActivationEvent, trackPhotoboothDownload, trackRitualCompleted } from "@/lib/analytics";
+import { toast } from "@/components/ui/toast";
 import curtainStyles from "./booth-curtain.module.css";
 import { BOOTH_CODE_LENGTH, generateBoothCode, normalizeBoothCode } from "@/lib/booth/invite-code";
 
@@ -573,6 +574,35 @@ export default function LensBoothView({
       trackActivationEvent("first_duo_strip_created", pair.id);
     }
   }, [stripUrl, boothMode, pair?.id, pair?.status]);
+
+  const handleShareStrip = useCallback(async () => {
+    if (!printIsCurrent || !renderedStrip) return;
+    try {
+      const response = await fetch(renderedStrip.url);
+      const blob = await response.blob();
+      const file = new File([blob], "pairfect-photostrip.png", { type: "image/png" });
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({
+          title: "Our Pairfect Photo Strip",
+          text: "Made together on pairfect.site",
+          files: [file],
+        });
+        trackRitualCompleted("photobooth_shared", { style: selectedStripStyle, mode: boothMode });
+        return;
+      }
+      if (typeof navigator.clipboard?.writeText === "function") {
+        await navigator.clipboard.writeText("https://pairfect.site/photo-booth");
+        toast.success("Photo Booth link copied! Download your strip to post.");
+        trackRitualCompleted("photobooth_shared", { style: selectedStripStyle, mode: boothMode, method: "link" });
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === "AbortError") return;
+      toast.error("Couldn't open share sheet — tap Download Keepsake Strip instead.");
+    }
+  }, [boothMode, printIsCurrent, renderedStrip, selectedStripStyle]);
 
   const handleRetake = () => {
     setCaptureError(null);
@@ -1887,7 +1917,12 @@ export default function LensBoothView({
                   aria-disabled={!printIsCurrent}
                   aria-busy={!printIsCurrent}
                   onClick={(e) => {
-                    if (!printIsCurrent) e.preventDefault();
+                    if (!printIsCurrent) {
+                      e.preventDefault();
+                      return;
+                    }
+                    trackPhotoboothDownload(selectedStripStyle);
+                    trackRitualCompleted("photobooth_downloaded", { style: selectedStripStyle, mode: boothMode });
                   }}
                   className={`w-full min-h-12 px-4 rounded-2xl bg-[#9E213C] hover:bg-[#821930] text-white font-heading font-bold text-sm shadow-[0_10px_24px_-8px_rgba(158,33,60,0.55)] flex items-center justify-center gap-2 transition-[opacity,transform,background-color] duration-150 active:scale-[0.97] ${
                     !printIsCurrent ? "opacity-60 pointer-events-none" : ""
@@ -1896,6 +1931,15 @@ export default function LensBoothView({
                   <Download className="size-4" aria-hidden="true" />
                   <span>{printIsCurrent ? "Download Keepsake Strip" : "Updating strip…"}</span>
                 </a>
+                <button
+                  type="button"
+                  disabled={!printIsCurrent}
+                  onClick={() => void handleShareStrip()}
+                  className="mt-2.5 w-full min-h-11 px-4 rounded-2xl bg-[#FCF9F4] hover:bg-[#F2EBE0] border border-[#E2D7C9] text-[#1F1619] font-sans font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  <Share2 className="size-4 text-[#9E213C]" aria-hidden="true" />
+                  <span>Share to Story or WhatsApp</span>
+                </button>
             </div>
             {/* Title (H2 so page keeps single H1) */}
             <div>

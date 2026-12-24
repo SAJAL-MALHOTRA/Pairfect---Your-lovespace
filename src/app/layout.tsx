@@ -11,6 +11,7 @@ import { DevAgentation } from "@/components/dev-agentation";
 import { PairfectToaster } from "@/components/ui/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const SIDEBAR_PREF_HYDRATE_SCRIPT = `try{if(localStorage.getItem("pairfect_nav_collapsed")==="true"){document.documentElement.dataset.sidebarCollapsed="true";}}catch(e){}`;
@@ -126,7 +127,10 @@ export default function RootLayout({
           </AuthProvider>
         </ThemeProvider>
         {process.env.NODE_ENV === "production" && (
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || "G-NPQ65ZKZ0T"} />
+          <>
+            <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || "G-NPQ65ZKZ0T"} />
+            <Analytics />
+          </>
         )}
       </body>
     </html>

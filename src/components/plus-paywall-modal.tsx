@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { trackPaywallViewed, trackTrialStarted } from "@/lib/analytics";
 
 interface PlusPaywallModalProps {
   isOpen: boolean;
@@ -57,6 +58,12 @@ export default function PlusPaywallModal({
     };
   }, [isOpen, user]);
 
+  // Track paywall impressions cleanly
+  useEffect(() => {
+    if (!isOpen) return;
+    trackPaywallViewed(featureTitle || "plus_modal");
+  }, [isOpen, featureTitle]);
+
   // Escape key close + body scroll lock while open
   useEffect(() => {
     if (!isOpen) return;
@@ -96,6 +103,7 @@ export default function PlusPaywallModal({
       if (!res.ok || data.error) {
         throw new Error(data.error || "Failed to activate free trial.");
       }
+      trackTrialStarted();
       setTrialMessage("7-day Pairfect Plus trial activated for both of you! Refreshing…");
       reloadTimerRef.current = window.setTimeout(() => {
         window.location.reload();
