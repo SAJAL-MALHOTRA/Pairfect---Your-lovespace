@@ -39,7 +39,7 @@ export function CoupleBeanPortrait({
 
   // Always keep bright pastel sky/lavender canvas so the partner bean's arms & outlines pop cleanly day or night
   const ambientBg = isYou
-    ? "bg-gradient-to-b from-[#FFF1F5] to-[#FFE1EA]"
+    ? "bg-gradient-to-b from-[#F2EBE0] to-[#FFE1EA]"
     : isDay
     ? "bg-gradient-to-b from-[#EEF5FF] to-[#E3ECFF]"
     : "bg-gradient-to-b from-[#EFEFFF] to-[#E0E4FF]";
@@ -60,7 +60,7 @@ export function CoupleBeanPortrait({
           aria-hidden
           className={`absolute -inset-2 rounded-full blur-md opacity-45 group-hover:opacity-75 transition-opacity ${
             isYou
-              ? "bg-gradient-to-tr from-[#FF5E8E]/50 to-[#FFB3C6]/40"
+              ? "bg-gradient-to-tr from-[#FF5E8E]/50 to-[#DFB7C0]/40"
               : "bg-gradient-to-tr from-[#4F86F7]/50 to-[#C4B5FD]/40"
           }`}
           animate={{ scale: [0.96, 1.06, 0.96] }}
@@ -131,14 +131,14 @@ export function CoupleBeanPortrait({
                     <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
                     <stop
                       offset="100%"
-                      stopColor={isYou ? "#FFE4EC" : "#EEF2FF"}
+                      stopColor={isYou ? "#EBE2D5" : "#EEF2FF"}
                       stopOpacity="0.88"
                     />
                   </radialGradient>
                 </defs>
 
                 {/* Subtle ground shadow */}
-                <ellipse cx="50" cy="91" rx="22" ry="4" fill="#24141E" opacity="0.12" />
+                <ellipse cx="50" cy="91" rx="22" ry="4" fill="#1F1619" opacity="0.12" />
 
                 {/* Tiny floating heart above bean */}
                 <motion.path
@@ -152,7 +152,7 @@ export function CoupleBeanPortrait({
                 {/* Little bean arm reaching toward partner */}
                 <motion.path
                   d={isYou ? "M 73 58 Q 84 54 88 49" : "M 27 58 Q 16 54 12 49"}
-                  stroke="#24141E"
+                  stroke="#1F1619"
                   strokeWidth="3.2"
                   strokeLinecap="round"
                   fill="none"
@@ -164,7 +164,7 @@ export function CoupleBeanPortrait({
                 {/* Outer arm resting */}
                 <path
                   d={isYou ? "M 25 60 Q 19 67 24 72" : "M 75 60 Q 81 67 76 72"}
-                  stroke="#24141E"
+                  stroke="#1F1619"
                   strokeWidth="3"
                   strokeLinecap="round"
                   fill="none"
@@ -178,7 +178,7 @@ export function CoupleBeanPortrait({
                   height="64"
                   rx="25"
                   fill={`url(#beanBody-${variant})`}
-                  stroke="#24141E"
+                  stroke="#1F1619"
                   strokeWidth="3"
                 />
 
@@ -202,8 +202,8 @@ export function CoupleBeanPortrait({
                     }}
                     style={{ transformOrigin: "50px 51px" }}
                   >
-                    <circle cx="41" cy="51" r="3.4" fill="#24141E" />
-                    <circle cx="59" cy="51" r="3.4" fill="#24141E" />
+                    <circle cx="41" cy="51" r="3.4" fill="#1F1619" />
+                    <circle cx="59" cy="51" r="3.4" fill="#1F1619" />
                     <circle cx="42.1" cy="49.8" r="1.2" fill="#FFFFFF" />
                     <circle cx="60.1" cy="49.8" r="1.2" fill="#FFFFFF" />
                   </motion.g>
@@ -215,14 +215,14 @@ export function CoupleBeanPortrait({
                   >
                     <path
                       d="M 37 51 Q 41 46.5 45 51"
-                      stroke="#24141E"
+                      stroke="#1F1619"
                       strokeWidth="2.8"
                       strokeLinecap="round"
                       fill="none"
                     />
                     <path
                       d="M 55 51 Q 59 46.5 63 51"
-                      stroke="#24141E"
+                      stroke="#1F1619"
                       strokeWidth="2.8"
                       strokeLinecap="round"
                       fill="none"
@@ -250,7 +250,7 @@ export function CoupleBeanPortrait({
                 {isYou ? (
                   <path
                     d="M 46.5 57.5 Q 50 61 53.5 57.5"
-                    stroke="#24141E"
+                    stroke="#1F1619"
                     strokeWidth="2.3"
                     strokeLinecap="round"
                     fill="none"
@@ -259,7 +259,7 @@ export function CoupleBeanPortrait({
                   <path
                     d="M 46 57 Q 50 62 54 57 Z"
                     fill="#F43F5E"
-                    stroke="#24141E"
+                    stroke="#1F1619"
                     strokeWidth="1.8"
                     strokeLinejoin="round"
                   />
@@ -401,7 +401,7 @@ export function CoupleConnectionBridge({
           <motion.div
             animate={{ scale: [1, 1.07, 1] }}
             transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-            className="relative w-8 h-8 rounded-full bg-gradient-to-br from-[#FF5E8E] via-[#E8527D] to-[#5B86F7] border-[2.5px] border-white flex items-center justify-center shadow-[0_6px_16px_-3px_rgba(232,82,125,0.42)]"
+            className="relative w-8 h-8 rounded-full bg-gradient-to-br from-[#FF5E8E] via-[#9E213C] to-[#5B86F7] border-[2.5px] border-white flex items-center justify-center shadow-[0_6px_16px_-3px_rgba(158,33,60,0.42)]"
           >
             <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-white" aria-hidden="true">
               <path d="M12 20.6c-.35 0-8.2-5.15-8.2-10.2 0-3.05 2.4-5.2 5.15-5.2 1.65 0 2.7.9 3.05 1.85.35-.95 1.4-1.85 3.05-1.85 2.75 0 5.15 2.15 5.15 5.2 0 5.05-7.85 10.2-8.2 10.2Z" />
@@ -411,7 +411,7 @@ export function CoupleConnectionBridge({
       </div>
 
       {sublabel && (
-        <span className="-mt-1 text-[11px] font-medium text-[#6E495B] tracking-tight tabular-nums">
+        <span className="-mt-1 text-[11px] font-medium text-[#736065] tracking-tight tabular-nums">
           {sublabel}
         </span>
       )}

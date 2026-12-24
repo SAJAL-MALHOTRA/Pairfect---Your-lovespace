@@ -53,7 +53,8 @@ import { useSubscription } from "@/hooks/use-subscription";
 import PlusPaywallModal from "@/components/plus-paywall-modal";
 import { normalizeLetterBlocks, type LetterBlock } from "@/lib/love-letter/content";
 import { exportLetterToPNG } from "@/lib/love-letter/export-letter";
-import { decryptText, encryptText, getPairKey } from "@/lib/crypto/e2ee";
+import { decryptText, encryptText, resolvePairKey, VAULT_UNLOCKED_EVENT } from "@/lib/crypto/e2ee";
+import { RecoveryPhraseModal } from "@/components/vault/recovery-phrase-modal";
 
 // Giphy block
 function GiphyRenderer({ giphyId }: { giphyId: string }) {
@@ -293,19 +294,19 @@ function MiniEnvelopeEmblem({
       <svg viewBox="0 0 56 40" className="absolute inset-0 w-full h-full" fill="none">
         <path
           d="M 1 1 L 28 22 L 55 1"
-          stroke={isMine && !isSealed ? "rgba(232,82,125,0.28)" : "rgba(154,118,82,0.34)"}
+          stroke={isMine && !isSealed ? "rgba(158, 33, 60,0.28)" : "rgba(154,118,82,0.34)"}
           strokeWidth="1.3"
           fill={isSealed ? "#F6F2E9" : "rgba(255,255,255,0.45)"}
         />
         <path
           d="M 1 39 L 20 21 M 55 39 L 36 21"
-          stroke={isMine && !isSealed ? "rgba(232,82,125,0.18)" : "rgba(154,118,82,0.22)"}
+          stroke={isMine && !isSealed ? "rgba(158, 33, 60,0.18)" : "rgba(154,118,82,0.22)"}
           strokeWidth="1.1"
         />
       </svg>
 
       {isLocked ? (
-        <span className="relative z-10 w-5 h-5 rounded-full bg-[#24141E] text-amber-200 flex items-center justify-center shadow-xs">
+        <span className="relative z-10 w-5 h-5 rounded-full bg-[#1F1619] text-amber-200 flex items-center justify-center shadow-xs">
           <PikaIcon icon={LockCloseDuoStrokeIcon} size={11} />
         </span>
       ) : isSealed ? (
@@ -318,7 +319,7 @@ function MiniEnvelopeEmblem({
         <span
           className={`relative z-10 w-4 h-4 rounded-full border shadow-2xs flex items-center justify-center ${
             isMine
-              ? "bg-[#E8527D]/15 border-[#E8527D]/30 text-[#E8527D]"
+              ? "bg-[#9E213C]/15 border-[#9E213C]/30 text-[#9E213C]"
               : "bg-amber-800/10 border-amber-800/20 text-[#8A1C2D]"
           }`}
         >
@@ -345,6 +346,8 @@ function LoveLetterContent() {
   const [fetching, setFetching] = useState(true);
   const [inboxLoaded, setInboxLoaded] = useState(false);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
+  const [vaultLocked, setVaultLocked] = useState(false);
+  const [showVaultModal, setShowVaultModal] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
   const [draftReady, setDraftReady] = useState(false);
   const [legacyDraftAvailable, setLegacyDraftAvailable] = useState(false);
@@ -480,6 +483,28 @@ function LoveLetterContent() {
     }
   }, [user, profile, partner, toName, fromName]);
 
+  // Proactively check / auto-recover the couple's E2EE vault key on this device
+  useEffect(() => {
+    if (!pair?.id) return;
+    let cancelled = false;
+    const checkKey = async () => {
+      const key = await resolvePairKey(pair.id, pair.invite_code);
+      if (!cancelled) setVaultLocked(!key);
+    };
+    void checkKey();
+    const onUnlocked = (e: Event) => {
+      const detail = (e as CustomEvent<{ pairId?: string }>).detail;
+      if (detail?.pairId && detail.pairId !== pair.id) return;
+      setVaultLocked(false);
+      setPageError(null);
+    };
+    window.addEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
+    };
+  }, [pair?.id, pair?.invite_code]);
+
   // Drafts belong to this account and pair. Browser storage contains ciphertext only.
   useEffect(() => {
     let cancelled = false;
@@ -488,8 +513,9 @@ function LoveLetterContent() {
         if (!draftKey || !pair) return;
         const saved = localStorage.getItem(draftKey);
         if (!saved) { setLegacyDraftAvailable(Boolean(localStorage.getItem(`pairfect-letter-draft-${pair.id}`))); return; }
-        const key = await getPairKey(pair.id);
-        if (!key) throw new Error("Restore your vault key in Settings to recover the draft on this device.");
+        if (vaultLocked) return;
+        const key = await resolvePairKey(pair.id, pair.invite_code);
+        if (!key) { setVaultLocked(true); return; }
         const draft = JSON.parse(await decryptText(saved, key));
         if (cancelled) return;
         setBlocks(normalizeLetterBlocks(draft.blocks));
@@ -503,21 +529,21 @@ function LoveLetterContent() {
     };
     void restore();
     return () => { cancelled = true; };
-  }, [draftKey, pair]);
+  }, [draftKey, pair, vaultLocked]);
 
   useEffect(() => {
-    if (!draftKey || !pair || !isWriting || !draftReady || sending) return;
+    if (!draftKey || !pair || !isWriting || !draftReady || sending || vaultLocked) return;
     const revision = ++draftRevision.current;
     const timer = window.setTimeout(async () => {
       try {
-        const key = await getPairKey(pair.id);
-        if (!key) throw new Error("Your draft is kept on this screen. Restore your vault key to save it on this device.");
+        const key = await resolvePairKey(pair.id, pair.invite_code);
+        if (!key) { setVaultLocked(true); return; }
         const encrypted = await encryptText(JSON.stringify({ blocks, style, toName, fromName, scheduleUnseal, unsealDate, requestId: requestId.current, requestPayload: requestPayload.current }), key);
         if (revision === draftRevision.current) localStorage.setItem(draftKey, encrypted);
       } catch (error) { if (revision === draftRevision.current) setPageError(error instanceof Error ? error.message : "Your browser could not save this draft."); }
     }, 400);
     return () => { window.clearTimeout(timer); draftRevision.current += 1; };
-  }, [blocks, style, toName, fromName, scheduleUnseal, unsealDate, draftKey, pair, isWriting, draftReady, sending]);
+  }, [blocks, style, toName, fromName, scheduleUnseal, unsealDate, draftKey, pair, isWriting, draftReady, sending, vaultLocked]);
 
   const restoreOlderDraft = async () => {
     if (!pair || !draftKey) return;
@@ -527,8 +553,8 @@ function LoveLetterContent() {
       const draft = JSON.parse(saved);
       const content = normalizeLetterBlocks(draft.blocks);
       const recovered = { blocks: content, style: Object.hasOwn(STYLES, draft.style) ? draft.style : "classic", toName: String(draft.toName || "").slice(0, 100), fromName: String(draft.fromName || "").slice(0, 100) };
-      const key = await getPairKey(pair.id);
-      if (!key) throw new Error("Restore your vault key in Settings before recovering this draft.");
+      const key = await resolvePairKey(pair.id, pair.invite_code);
+      if (!key) { setVaultLocked(true); setShowVaultModal(true); return; }
       const encrypted = await encryptText(JSON.stringify(recovered), key);
       if (!sessionAlive.current) return;
       localStorage.setItem(draftKey, encrypted);
@@ -660,8 +686,12 @@ function LoveLetterContent() {
     setPageError(null);
     setSending(true);
     try {
-      const vaultKey = await getPairKey(pair.id);
-      if (!vaultKey) throw new Error("Your private key is unavailable on this device. Restore your vault key before sending.");
+      const vaultKey = await resolvePairKey(pair.id, pair.invite_code);
+      if (!vaultKey) {
+        setVaultLocked(true);
+        setShowVaultModal(true);
+        return;
+      }
       const encryptedContent = `enc:v1:${await encryptText(JSON.stringify(clean), vaultKey)}`;
       // Save the retry ID with the draft before sending, including when a response is lost.
       if (draftKey) {
@@ -728,8 +758,12 @@ function LoveLetterContent() {
     if (typeof letter.content === "string" && letter.content.startsWith("enc:v1:")) {
       try {
         if (!pair?.id) throw new Error("This letter needs its paired vault key.");
-        const key = await getPairKey(pair.id);
-        if (!key) throw new Error("Your private key is unavailable on this device. Restore your vault key to read this letter.");
+        const key = await resolvePairKey(pair.id, pair.invite_code);
+        if (!key) {
+          setVaultLocked(true);
+          setShowVaultModal(true);
+          return;
+        }
         const plaintext = await decryptText(letter.content.slice("enc:v1:".length), key);
         readableLetter = { ...letter, content: normalizeLetterBlocks(JSON.parse(plaintext)) };
       } catch (error) {
@@ -757,8 +791,50 @@ function LoveLetterContent() {
     return () => window.clearTimeout(timer);
   }, [lettersList, activeLetter, handleUnseal]);
 
-  const errorNotice = pageError ? <div role="alert" className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 z-[100] max-w-xl mx-auto rounded-xl border border-rose-300 bg-white p-4 text-sm text-rose-900 shadow-lg">
-    {pageError} <button type="button" className="ml-2 underline" onClick={() => { setPageError(null); if (!isWriting && !activeLetter) void fetchLetters(); }}>{isWriting || activeLetter ? "Dismiss" : "Try again"}</button>
+  const isVaultKeyError = Boolean(pageError && /vault|private key/i.test(pageError));
+  const vaultBanner = vaultLocked && pair ? (
+    <div className="mb-5 rounded-2xl border border-[#E2D7C9] bg-[#F8F3EC] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        <Lock className="w-4 h-4 text-[#9E213C] shrink-0 mt-0.5" />
+        <div className="text-xs leading-relaxed">
+          <p className="font-heading font-bold text-[#2D1B24]">Private Vault locked on this device</p>
+          <p className="text-[#6B4E5D]">
+            Your letters are end-to-end encrypted. Unlock once with your 12-word phrase to seal and read letters on this device.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => setShowVaultModal(true)}
+        className="min-h-9 px-3.5 py-1.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold shrink-0 cursor-pointer transition-colors"
+      >
+        Unlock Vault
+      </button>
+    </div>
+  ) : null;
+  const vaultModal = (
+    <RecoveryPhraseModal
+      isOpen={showVaultModal}
+      onClose={() => setShowVaultModal(false)}
+      pairId={pair?.id}
+      inviteCode={pair?.invite_code}
+      initialTab="restore"
+      onUnlocked={() => {
+        setVaultLocked(false);
+        setPageError(null);
+      }}
+    />
+  );
+  const errorNotice = pageError ? <div role="alert" className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 z-[100] max-w-xl mx-auto rounded-2xl border border-rose-300 bg-white p-4 text-sm text-rose-900 shadow-xl flex flex-wrap items-center justify-between gap-3">
+    <span className="flex-1 min-w-[200px] leading-snug">{pageError}</span>
+    <div className="flex items-center gap-2 shrink-0">
+      {isVaultKeyError && (
+        <button type="button" onClick={() => setShowVaultModal(true)} className="px-3 py-1.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold transition-colors cursor-pointer">
+          Unlock Vault
+        </button>
+      )}
+      <button type="button" className="px-2.5 py-1.5 text-xs font-semibold underline cursor-pointer" onClick={() => { setPageError(null); if (!isWriting && !activeLetter) void fetchLetters(); }}>{isWriting || activeLetter ? "Dismiss" : "Try again"}</button>
+    </div>
   </div> : null;
   const olderDraftNotice = legacyDraftAvailable && !blocks.some(block => block.type === "cat" || block.value?.trim()) ? <aside className="max-w-lg mx-auto my-4 rounded-xl border border-[var(--border-warm)] bg-white/80 p-4 text-xs text-[var(--ink-mid)]">
     <p>This device has a draft from an older version. It has no account label, so restore it only if it belongs to you.</p>
@@ -767,7 +843,7 @@ function LoveLetterContent() {
   if (loading || (pair && (fetching || !draftReady))) {
     return (
       <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center sanctuary-page-pane">
-        {errorNotice}
+        {errorNotice}{vaultModal}
         <Navigation />
         <Loader2 className="w-5 h-5 text-[var(--seal-red)] animate-spin" />
       </div>
@@ -795,7 +871,8 @@ function LoveLetterContent() {
         className="min-h-screen relative"
         style={{ background: "var(--bg)" }}
       >
-        <main className="max-w-xl mx-auto px-5 sm:px-8 py-10 pb-28">
+        <main id="main-content" tabIndex={-1} className="max-w-xl mx-auto px-5 sm:px-8 py-10 pb-28">
+          {vaultBanner}
           {/* Clean Top Bar + 3-Step Indicator (Zero monospace clutter) */}
           <div className="flex items-center justify-between gap-4 mb-8">
             <motion.button
@@ -805,7 +882,7 @@ function LoveLetterContent() {
                 setIsWriting(false);
                 setStep(1);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#573846] hover:text-[#24141E] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#59474C] hover:text-[#1F1619] cursor-pointer transition-colors"
             >
               <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} />
               <span>Cancel</span>
@@ -823,10 +900,10 @@ function LoveLetterContent() {
                     onClick={() => setStep(item.n)}
                     className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${
                       isCurrent
-                        ? "bg-[#E8527D] text-white shadow-2xs"
+                        ? "bg-[#9E213C] text-white shadow-2xs"
                         : isDone
-                        ? "bg-[#FFE4EC] text-[#C93563]"
-                        : "text-[#8C6878]"
+                        ? "bg-[#EBE2D5] text-[#821930]"
+                        : "text-[#857276]"
                     }`}
                   >
                     {item.label}
@@ -848,10 +925,10 @@ function LoveLetterContent() {
                 className="space-y-6"
               >
                 <div className="space-y-1">
-                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#24141E]">
+                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#1F1619]">
                     Write your letter
                   </h1>
-                  <p className="text-sm text-[#573846]">
+                  <p className="text-sm text-[#59474C]">
                     Pour your heart onto cotton paper, or start with a gentle prompt.
                   </p>
                 </div>
@@ -863,7 +940,7 @@ function LoveLetterContent() {
                       key={occ.label}
                       type="button"
                       onClick={() => handleApplyOccasion(occ.prompt)}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#F2C9D6] bg-white hover:border-[#E8527D] hover:text-[#E8527D] text-[#4A2E3B] cursor-pointer transition-all shadow-2xs"
+                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#DFD3C3] bg-white hover:border-[#9E213C] hover:text-[#9E213C] text-[#4A2E3B] cursor-pointer transition-all shadow-2xs"
                     >
                       {occ.label}
                     </button>
@@ -880,7 +957,7 @@ function LoveLetterContent() {
                   <div
                     className="absolute top-3.5 right-8 w-14 h-4 rounded-[2px] pointer-events-none"
                     style={{
-                      background: "rgba(232, 82, 125, 0.14)",
+                      background: "rgba(158, 33, 60, 0.14)",
                       transform: "rotate(-2deg)",
                     }}
                   />
@@ -939,7 +1016,7 @@ function LoveLetterContent() {
                         onClick={() =>
                           setBlocks([...blocks, { type: "text", value: "" }])
                         }
-                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#24141E] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
                         <span>Add paragraph</span>
@@ -947,7 +1024,7 @@ function LoveLetterContent() {
                       <button
                         type="button"
                         onClick={() => setGalleryOpen(true)}
-                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#E8527D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#9E213C] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} />
                         <span>Add sticker</span>
@@ -965,7 +1042,7 @@ function LoveLetterContent() {
                     disabled={blocks.every(
                       (b) => b.type === "text" && !b.value.trim()
                     )}
-                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span>Choose envelope</span>
                     <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -985,10 +1062,10 @@ function LoveLetterContent() {
                 className="space-y-6"
               >
                 <div className="space-y-1">
-                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#24141E]">
+                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#1F1619]">
                     Pick an envelope
                   </h1>
-                  <p className="text-sm text-[#573846]">
+                  <p className="text-sm text-[#59474C]">
                     Choose the paper finish and wax seal for your letter.
                   </p>
                 </div>
@@ -1006,8 +1083,8 @@ function LoveLetterContent() {
                         whileTap={{ scale: 0.98 }}
                         className={`relative rounded-[22px] p-4 text-left cursor-pointer transition-all border bg-white ${
                           sel
-                            ? "border-[#E8527D] ring-2 ring-[#E8527D]/20 shadow-[0_14px_28px_-10px_rgba(232,82,125,0.26)]"
-                            : "border-[#F5CAD6] hover:border-[#E8527D]/50 shadow-2xs"
+                            ? "border-[#9E213C] ring-2 ring-[#9E213C]/20 shadow-[0_14px_28px_-10px_rgba(158,33,60,0.26)]"
+                            : "border-[#E2D7C9] hover:border-[#9E213C]/50 shadow-2xs"
                         }`}
                       >
                         <div className="mb-3 px-1 py-2">
@@ -1015,10 +1092,10 @@ function LoveLetterContent() {
                         </div>
                         <div className="flex items-center justify-between gap-2 px-0.5">
                           <div>
-                            <p className="font-heading font-bold text-sm text-[#24141E]">
+                            <p className="font-heading font-bold text-sm text-[#1F1619]">
                               {itemCfg.name}
                             </p>
-                            <p className="text-xs text-[#6E495B]">
+                            <p className="text-xs text-[#736065]">
                               {styleSubtitles[key] || "Fine stationery"}
                             </p>
                           </div>
@@ -1026,7 +1103,7 @@ function LoveLetterContent() {
                             <PikaIcon
                               icon={CheckTickCircleDuoStrokeIcon}
                               size={18}
-                              className="text-[#E8527D] shrink-0"
+                              className="text-[#9E213C] shrink-0"
                             />
                           )}
                         </div>
@@ -1039,7 +1116,7 @@ function LoveLetterContent() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="px-5 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-xs font-semibold text-[#573846] hover:text-[#24141E] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="px-5 py-2.5 rounded-full bg-white border border-[#E2D7C9] text-xs font-semibold text-[#59474C] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
                     <span>Back</span>
@@ -1049,7 +1126,7 @@ function LoveLetterContent() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
                     onClick={() => setStep(3)}
-                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer"
+                    className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer"
                   >
                     <span>Seal &amp; address</span>
                     <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
@@ -1069,10 +1146,10 @@ function LoveLetterContent() {
                 className="space-y-5"
               >
                 <div className="space-y-1">
-                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#24141E]">
+                  <h1 className="font-heading font-bold text-3xl tracking-[-0.03em] text-[#1F1619]">
                     Seal &amp; deliver
                   </h1>
-                  <p className="text-sm text-[#573846]">
+                  <p className="text-sm text-[#59474C]">
                     Confirm the names on your envelope and send it straight to their inbox.
                   </p>
                 </div>
@@ -1083,12 +1160,12 @@ function LoveLetterContent() {
                   </div>
                   <div className="flex-1 min-w-0 space-y-1 self-stretch flex flex-col justify-center">
                     <p className="text-xs font-medium text-[#7C5A46]">{cfg.name} envelope</p>
-                    <p className="font-heading font-bold text-lg text-[#24141E] break-words">For {formatLetterName(toName, "My Love")}</p>
+                    <p className="font-heading font-bold text-lg text-[#1F1619] break-words">For {formatLetterName(toName, "My Love")}</p>
                     <p className="text-xs font-medium text-[#6E5240] break-words">From {formatLetterName(fromName, "Always Yours")}</p>
                   </div>
                 </div>
                 {/* Address Form + Clean Time-Capsule Toggle */}
-                <div className="bg-white border border-[#F5CAD6] rounded-[26px] p-6 space-y-4 shadow-2xs">
+                <div className="bg-white border border-[#E2D7C9] rounded-[26px] p-6 space-y-4 shadow-2xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {[
                       {
@@ -1105,7 +1182,7 @@ function LoveLetterContent() {
                       },
                     ].map((f) => (
                       <div key={f.label} className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#573846] block">
+                        <label className="text-xs font-semibold text-[#59474C] block">
                           {f.label}
                         </label>
                         <input
@@ -1115,7 +1192,7 @@ function LoveLetterContent() {
                           value={f.val}
                           onChange={(e) => f.set(e.target.value)}
                           placeholder={f.placeholder}
-                          className="w-full rounded-xl border border-[#F2C9D6] bg-[#FFF9FB] px-3.5 py-2.5 text-sm font-medium text-[#24141E] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#E8527D] transition-colors"
+                          className="w-full rounded-xl border border-[#DFD3C3] bg-[#FAF6F0] px-3.5 py-2.5 text-sm font-medium text-[#1F1619] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#9E213C] transition-colors"
                         />
                       </div>
                     ))}
@@ -1123,14 +1200,14 @@ function LoveLetterContent() {
 
                   {/* Future Time-Capsule Toggle (Clean tactile switch, no slop PLUS pill) */}
                   {pair && (
-                    <div className="pt-4 border-t border-[#F5CAD6]/70">
+                    <div className="pt-4 border-t border-[#E2D7C9]/70">
                       <div className="flex items-start justify-between gap-4">
                         <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5 text-sm font-semibold text-[#24141E]">
-                            <PikaIcon icon={LockCloseDuoStrokeIcon} size={15} className="text-[#E8527D]" />
+                          <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1F1619]">
+                            <PikaIcon icon={LockCloseDuoStrokeIcon} size={15} className="text-[#9E213C]" />
                             <span>Schedule future unseal date</span>
                           </div>
-                          <p className="text-xs text-[#6E495B] leading-relaxed">
+                          <p className="text-xs text-[#736065] leading-relaxed">
                             Seal this letter as a time-capsule that opens on a future anniversary or birthday.{!isPlus ? " Included with Pairfect Plus." : ""}
                           </p>
                         </div>
@@ -1148,7 +1225,7 @@ function LoveLetterContent() {
                             setScheduleUnseal((prev) => !prev);
                           }}
                           className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer mt-0.5 ${
-                            scheduleUnseal ? "bg-[#E8527D]" : "bg-[#EAD4DC]"
+                            scheduleUnseal ? "bg-[#9E213C]" : "bg-[#EAD4DC]"
                           }`}
                         >
                           <span
@@ -1168,7 +1245,7 @@ function LoveLetterContent() {
                             aria-label="Opening date"
                             min={scheduleBounds.min}
                             max={scheduleBounds.max}
-                            className="w-full rounded-xl border border-[#F2C9D6] bg-[#FFF9FB] px-3.5 py-2.5 text-sm font-medium text-[#24141E] focus:outline-none focus:border-[#E8527D]"
+                            className="w-full rounded-xl border border-[#DFD3C3] bg-[#FAF6F0] px-3.5 py-2.5 text-sm font-medium text-[#1F1619] focus:outline-none focus:border-[#9E213C]"
                           />
                         </div>
                       )}
@@ -1181,29 +1258,29 @@ function LoveLetterContent() {
                   type="button"
                   onClick={handleExportPNG}
                   disabled={isExporting}
-                  className="w-full p-4 rounded-2xl border border-[#F5CAD6] bg-white hover:border-[#E8527D]/55 text-left transition-all shadow-2xs cursor-pointer flex items-center justify-between gap-4"
+                  className="w-full p-4 rounded-2xl border border-[#E2D7C9] bg-white hover:border-[#9E213C]/55 text-left transition-all shadow-2xs cursor-pointer flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-[#FFF4F7] border border-[#F5CAD6] text-[#E8527D] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#F7F2EA] border border-[#E2D7C9] text-[#9E213C] flex items-center justify-center shrink-0">
                       <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={17} />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#24141E]">
+                      <p className="text-sm font-semibold text-[#1F1619]">
                         {isExporting ? "Rendering keepsake..." : "Download keepsake image"}
                       </p>
-                      <p className="text-xs text-[#6E495B]">
+                      <p className="text-xs text-[#736065]">
                         Save a 1200 px wide image with the full letter and stickers.
                       </p>
                     </div>
                   </div>
-                  <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} className="text-[#8C6878] shrink-0" />
+                  <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} className="text-[#857276] shrink-0" />
                 </button>
                 {!scheduleUnseal && (
-                  <div className="rounded-2xl border border-[#F5CAD6] bg-white p-4">
-                    <button type="button" onClick={handleCopyShareLink} className="font-semibold text-[#24141E] underline underline-offset-4">
+                  <div className="rounded-2xl border border-[#E2D7C9] bg-white p-4">
+                    <button type="button" onClick={handleCopyShareLink} className="font-semibold text-[#1F1619] underline underline-offset-4">
                       {copiedLink ? "Link copied" : "Copy letter link"}
                     </button>
-                    <p className="mt-1 text-xs text-[#6E495B]">Anyone with the link can read this letter.</p>
+                    <p className="mt-1 text-xs text-[#736065]">Anyone with the link can read this letter.</p>
                   </div>
                 )}
 
@@ -1212,7 +1289,7 @@ function LoveLetterContent() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="px-5 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-xs font-semibold text-[#573846] hover:text-[#24141E] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="px-5 py-2.5 rounded-full bg-white border border-[#E2D7C9] text-xs font-semibold text-[#59474C] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={14} />
                     <span>Back</span>
@@ -1225,7 +1302,7 @@ function LoveLetterContent() {
                       whileTap={{ scale: 0.97 }}
                       onClick={handleSend}
                       disabled={sending || !toName.trim()}
-                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
+                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
                     >
                       {sending ? (
                         <>
@@ -1242,7 +1319,7 @@ function LoveLetterContent() {
                   ) : (
                     <Link
                       href="/onboarding"
-                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2"
+                      className="px-7 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2"
                     >
                       <PikaIcon icon={EnvelopeDuoStrokeIcon} size={16} />
                       <span>Connect partner to send</span>
@@ -1254,7 +1331,7 @@ function LoveLetterContent() {
           </AnimatePresence>
         </main>
 
-        {errorNotice}
+        {errorNotice}{vaultModal}
         {olderDraftNotice}
         {/* Giphy sticker modal */}
         <AnimatePresence>
@@ -1411,8 +1488,8 @@ function LoveLetterContent() {
             : "var(--card)",
         }}
       >
-        {errorNotice}
-        <main className="mx-auto w-full max-w-[560px] px-5 pt-6 pb-28">
+        {errorNotice}{vaultModal}
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[560px] px-5 pt-6 pb-28">
           <button
             onClick={() => {
               setActiveLetter(null);
@@ -1474,12 +1551,12 @@ function LoveLetterContent() {
                       backgroundColor: active
                         ? candle
                           ? "rgba(245, 200, 120, 0.2)"
-                          : "#FFEBF0"
+                          : "#EFE8DD"
                         : "transparent",
                       color: active
                         ? candle
                           ? "#F7D59C"
-                          : "#C93563"
+                          : "#821930"
                         : candle
                         ? "rgba(245, 210, 150, 0.65)"
                         : "#745958",
@@ -1530,7 +1607,7 @@ function LoveLetterContent() {
                   type="button"
                   onClick={handleExportPNG}
                   disabled={isExporting}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5D5BC] bg-white/90 px-4 text-xs font-semibold text-[#24141E] hover:bg-white cursor-pointer shadow-2xs transition-colors"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5D5BC] bg-white/90 px-4 text-xs font-semibold text-[#1F1619] hover:bg-white cursor-pointer shadow-2xs transition-colors"
                 >
                   <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={15} className="text-[#8A1C2D]" />
                   <span>{isExporting ? "Saving…" : "Download keepsake"}</span>
@@ -1544,7 +1621,7 @@ function LoveLetterContent() {
                     setBlocks([{ type: "text", value: "" }]);
                     setActiveLetter(null);
                   }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] px-5 text-xs font-semibold text-white cursor-pointer shadow-[0_8px_20px_-6px_rgba(212,59,104,0.45)]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] px-5 text-xs font-semibold text-white cursor-pointer shadow-[0_8px_20px_-6px_rgba(130,25,48,0.45)]"
                 >
                   <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
                   <span>Write a reply</span>
@@ -1574,21 +1651,22 @@ function LoveLetterContent() {
 
   return (
     <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--bg)" }}>
-      {errorNotice}
+      {errorNotice}{vaultModal}
       <Navigation />
-      <main className="max-w-2xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20 space-y-8">
+      <main id="main-content" tabIndex={-1} className="max-w-2xl mx-auto px-5 sm:px-8 pt-20 pb-28 lg:pb-20 space-y-8">
+        {vaultBanner}
         {/* Clean Mode Switcher: Love Letters & Digital Bouquets (Pikaicons + Roobert, zero emojis) */}
         <div className="flex items-center justify-center">
-          <div className="inline-flex p-1 rounded-full bg-white/85 border border-[#F5CAD6] shadow-2xs">
-            <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#FFEBF0] text-[#24141E] inline-flex items-center gap-1.5">
-              <PikaIcon icon={EnvelopeDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+          <div className="inline-flex p-1 rounded-full bg-white/85 border border-[#E2D7C9] shadow-2xs">
+            <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#EFE8DD] text-[#1F1619] inline-flex items-center gap-1.5">
+              <PikaIcon icon={EnvelopeDuoStrokeIcon} size={14} className="text-[#9E213C]" />
               <span>Love Letters</span>
             </span>
             <Link
               href="/bouquet"
-              className="px-4 py-1.5 rounded-full text-xs font-medium text-[#6E495B] hover:text-[#24141E] transition-colors inline-flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded-full text-xs font-medium text-[#736065] hover:text-[#1F1619] transition-colors inline-flex items-center gap-1.5"
             >
-              <PikaIcon icon={GiftDuoStrokeIcon} size={14} className="text-[#E8527D]/70" />
+              <PikaIcon icon={GiftDuoStrokeIcon} size={14} className="text-[#9E213C]/70" />
               <span>Digital Bouquets</span>
             </Link>
           </div>
@@ -1604,10 +1682,10 @@ function LoveLetterContent() {
           <div className="flex items-center gap-4">
             <CoupleBeansMascot className="w-16 h-12 mx-0 shrink-0 hidden sm:flex" interactive />
             <div className="space-y-1 text-left">
-              <h1 className="font-heading font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-[#24141E] leading-tight">
+              <h1 className="font-heading font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-[#1F1619] leading-tight">
                 Love Letters
               </h1>
-              <p className="text-sm text-[#573846]">
+              <p className="text-sm text-[#59474C]">
                 Wax-sealed notes &amp; time-capsule letters kept privately between the two of you.
               </p>
             </div>
@@ -1621,7 +1699,7 @@ function LoveLetterContent() {
               setIsWriting(true);
               setStep(1);
             }}
-            className="self-start sm:self-center px-5 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] inline-flex items-center gap-2 cursor-pointer shrink-0"
+            className="self-start sm:self-center px-5 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold tracking-tight shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] inline-flex items-center gap-2 cursor-pointer shrink-0"
           >
             <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
             <span>Write a letter</span>
@@ -1634,14 +1712,14 @@ function LoveLetterContent() {
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-12 flex flex-col items-center gap-5 border border-[#F5CAD6] rounded-[28px] p-8 bg-white/80 shadow-xs"
+            className="text-center py-12 flex flex-col items-center gap-5 border border-[#E2D7C9] rounded-[28px] p-8 bg-white/80 shadow-xs"
           >
             <CoupleBeansMascot className="w-28 h-22 mx-auto" interactive />
             <div className="space-y-2 max-w-sm">
-              <h2 className="font-heading font-bold text-2xl tracking-[-0.025em] text-[#24141E]">
+              <h2 className="font-heading font-bold text-2xl tracking-[-0.025em] text-[#1F1619]">
                 Wax-Sealed Love Letters
               </h2>
-              <p className="text-sm text-[#573846] leading-relaxed">
+              <p className="text-sm text-[#59474C] leading-relaxed">
                 Write a letter on cotton stationery, seal it with wax, and download it or share a link. Connect with your partner to send letters to your shared inbox.
               </p>
             </div>
@@ -1652,33 +1730,33 @@ function LoveLetterContent() {
                   setIsWriting(true);
                   setStep(1);
                 }}
-                className="px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
               >
                 <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
                 <span>Write a letter</span>
               </button>
               <Link
                 href="/onboarding"
-                className="px-6 py-2.5 rounded-full bg-white border border-[#F5CAD6] text-sm font-semibold text-[#24141E] hover:border-[#E8527D]/60 transition-colors"
+                className="px-6 py-2.5 rounded-full bg-white border border-[#E2D7C9] text-sm font-semibold text-[#1F1619] hover:border-[#9E213C]/60 transition-colors"
               >
                 Connect partner
               </Link>
             </div>
           </motion.div>
         ) : !inboxLoaded ? (
-          <p className="py-10 text-center text-sm text-[#573846]">Your letters could not be loaded. Use Try again to reconnect.</p>
+          <p className="py-10 text-center text-sm text-[#59474C]">Your letters could not be loaded. Use Try again to reconnect.</p>
         ) : lettersList.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center py-14 px-6 rounded-[28px] bg-white/80 border border-[#F5CAD6] flex flex-col items-center gap-4 shadow-xs"
+            className="text-center py-14 px-6 rounded-[28px] bg-white/80 border border-[#E2D7C9] flex flex-col items-center gap-4 shadow-xs"
           >
             <MiniEnvelopeEmblem isSealed isLocked={false} isMine={false} />
             <div className="space-y-1 max-w-xs">
-              <p className="font-heading font-bold text-xl text-[#24141E]">
+              <p className="font-heading font-bold text-xl text-[#1F1619]">
                 Your letterbox is waiting
               </p>
-              <p className="text-sm text-[#573846]">
+              <p className="text-sm text-[#59474C]">
                 Write the first wax-sealed note for {formatLetterName(partner?.display_name, "your partner")} to open.
               </p>
             </div>
@@ -1688,7 +1766,7 @@ function LoveLetterContent() {
                 setIsWriting(true);
                 setStep(1);
               }}
-              className="mt-1 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
+              className="mt-1 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-sm font-semibold shadow-sm cursor-pointer inline-flex items-center gap-2"
             >
               <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
               <span>Write your first letter</span>
@@ -1698,7 +1776,7 @@ function LoveLetterContent() {
           <div className="space-y-5">
             {/* Quiet Filter Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center p-1 rounded-full bg-white border border-[#F5CAD6]">
+              <div className="inline-flex items-center p-1 rounded-full bg-white border border-[#E2D7C9]">
                 {(
                   [
                     { id: "all", label: `All (${lettersList.length})` },
@@ -1712,21 +1790,21 @@ function LoveLetterContent() {
                     onClick={() => setInboxFilter(tab.id)}
                     className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                       inboxFilter === tab.id
-                        ? "bg-[#E8527D] text-white"
-                        : "text-[#573846] hover:text-[#24141E]"
+                        ? "bg-[#9E213C] text-white"
+                        : "text-[#59474C] hover:text-[#1F1619]"
                     }`}
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
-              <p className="text-xs font-medium text-[#6E495B]">
+              <p className="text-xs font-medium text-[#736065]">
                 Tap any envelope to unseal &amp; read
               </p>
             </div>
 
             {filteredLetters.length === 0 ? (
-              <div className="rounded-3xl bg-white/75 border border-[#F5CAD6] py-10 px-6 text-center text-sm text-[#6E495B]">
+              <div className="rounded-3xl bg-white/75 border border-[#E2D7C9] py-10 px-6 text-center text-sm text-[#736065]">
                 No letters in this folder yet.
               </div>
             ) : (
@@ -1761,7 +1839,7 @@ function LoveLetterContent() {
                         <div className="flex items-center gap-4 min-w-0">
                           <MiniEnvelopeEmblem isSealed isLocked={isLocked} isMine={false} />
                           <div className="min-w-0">
-                            <p className="font-heading font-bold text-base text-[#24141E] truncate">
+                            <p className="font-heading font-bold text-base text-[#1F1619] truncate">
                               From {senderDisplay}
                             </p>
                             {isLocked ? (
@@ -1789,11 +1867,11 @@ function LoveLetterContent() {
 
                 {unread.length > 0 && read.length > 0 && (
                   <div className="flex items-center gap-3 py-1">
-                    <div className="flex-1 h-px bg-[#F5CAD6]/80" />
+                    <div className="flex-1 h-px bg-[#E2D7C9]/80" />
                     <span className="text-[11px] font-medium text-[#7A5665]">
                       Keepsake archive
                     </span>
-                    <div className="flex-1 h-px bg-[#F5CAD6]/80" />
+                    <div className="flex-1 h-px bg-[#E2D7C9]/80" />
                   </div>
                 )}
 
@@ -1817,7 +1895,7 @@ function LoveLetterContent() {
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.99 }}
                     >
-                      <div className="rounded-[22px] bg-white border border-[#F5CAD6]/90 px-5 py-4 flex items-center justify-between gap-4 shadow-[0_6px_18px_-10px_rgba(180,62,99,0.14)] group-hover:border-[#E8527D]/55 group-hover:shadow-[0_12px_26px_-10px_rgba(180,62,99,0.2)] transition-all">
+                      <div className="rounded-[22px] bg-white border border-[#E2D7C9]/90 px-5 py-4 flex items-center justify-between gap-4 shadow-[0_6px_18px_-10px_rgba(54,28,22,0.14)] group-hover:border-[#9E213C]/55 group-hover:shadow-[0_12px_26px_-10px_rgba(54,28,22,0.2)] transition-all">
                         <div className="flex items-center gap-4 min-w-0">
                           <MiniEnvelopeEmblem
                             isSealed={false}
@@ -1825,10 +1903,10 @@ function LoveLetterContent() {
                             isMine={isMine}
                           />
                           <div className="min-w-0">
-                            <p className="font-heading font-bold text-[15.5px] text-[#24141E] truncate">
+                            <p className="font-heading font-bold text-[15.5px] text-[#1F1619] truncate">
                               {titleName}
                             </p>
-                            <p className="text-xs font-medium text-[#6E495B] mt-0.5 tabular-nums">
+                            <p className="text-xs font-medium text-[#736065] mt-0.5 tabular-nums">
                               {format(parseISO(l.sent_at), "MMMM d, yyyy")}
                               {" · "}
                               {isFutureLocked
@@ -1842,7 +1920,7 @@ function LoveLetterContent() {
                           </div>
                         </div>
 
-                        <span className="shrink-0 w-8 h-8 rounded-full bg-[#FFF4F7] group-hover:bg-[#FFE4EC] text-[#E8527D] flex items-center justify-center transition-colors">
+                        <span className="shrink-0 w-8 h-8 rounded-full bg-[#F7F2EA] group-hover:bg-[#EBE2D5] text-[#9E213C] flex items-center justify-center transition-colors">
                           <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
                         </span>
                       </div>

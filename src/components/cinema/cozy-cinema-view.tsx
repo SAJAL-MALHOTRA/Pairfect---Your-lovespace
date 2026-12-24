@@ -384,8 +384,8 @@ export default function CozyCinemaView() {
     <div
       className={`min-h-dvh w-full flex flex-col transition-colors duration-500 ${
         dimLights
-          ? "bg-[#161014] text-[#FFF7FA]"
-          : "bg-[#FFF7FA] text-[#26161F]"
+          ? "bg-[#161014] text-[#FAF6F0]"
+          : "bg-[#F7F2EA] text-[#1F1619]"
       }`}
     >
       {/* Hidden remote audio element — single audio sink for Voice & Face-Cam */}
@@ -399,10 +399,10 @@ export default function CozyCinemaView() {
               type="button"
               onClick={handleLeaveTheater}
               aria-label="Return to cinema ticket booth"
-              className={`w-9 h-9 rounded-full border flex items-center justify-center shadow-2xs cursor-pointer transition-transform active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+              className={`w-9 h-9 rounded-full border flex items-center justify-center shadow-2xs cursor-pointer transition-transform active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                 dimLights
                   ? "bg-white/10 border-white/15 text-white hover:bg-white/15"
-                  : "bg-white border-[#F5CAD6] text-[#26161F] hover:border-[#E8527D]"
+                  : "bg-white border-[#E2D7C9] text-[#26161F] hover:border-[#9E213C]"
               }`}
               title="Back to Ticket Booth"
             >
@@ -412,7 +412,7 @@ export default function CozyCinemaView() {
             <Link
               href="/dashboard"
               aria-label="Back to dashboard"
-              className="w-9 h-9 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-[#26161F] flex items-center justify-center shadow-2xs transition-transform active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D]"
+              className="w-9 h-9 rounded-full bg-white border border-[#E2D7C9] hover:border-[#9E213C] text-[#26161F] flex items-center justify-center shadow-2xs transition-transform active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2]"
               title="Back to Dashboard"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -439,8 +439,8 @@ export default function CozyCinemaView() {
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {!seated ? (
             partner?.display_name ? (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF0F5] border border-[#F5CAD6] text-[#B8325C] text-xs font-sans font-semibold max-sm:hidden">
-                <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2EBE0] border border-[#E2D7C9] text-[#B8325C] text-xs font-sans font-semibold max-sm:hidden">
+                <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#9E213C]" />
                 <span>Seats reserved for {partner.display_name}</span>
               </div>
             ) : null
@@ -490,14 +490,14 @@ export default function CozyCinemaView() {
                     disabled={isConnecting}
                     onClick={() => void startCall("voice")}
                     aria-label="Join voice chat"
-                    className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                    className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                       dimLights
                         ? "bg-white/10 border-white/15 text-white hover:bg-white/15"
-                        : "bg-white border-[#F0CAD6] text-[#3D2432] hover:bg-[#FFF2F6]"
+                        : "bg-white border-[#E2D7C9] text-[#3D2432] hover:bg-[#EFE8DD]"
                     }`}
                     title="Join voice chat"
                   >
-                    <Mic className="w-3.5 h-3.5 text-[#E8527D]" />
+                    <Mic className="w-3.5 h-3.5 text-[#9E213C]" />
                     <span className="max-md:hidden">Voice</span>
                   </button>
                   <button
@@ -505,14 +505,14 @@ export default function CozyCinemaView() {
                     disabled={isConnecting}
                     onClick={() => void startCall("video")}
                     aria-label="Join mini face-cam"
-                    className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                    className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                       dimLights
                         ? "bg-white/10 border-white/15 text-white hover:bg-white/15"
-                        : "bg-white border-[#F0CAD6] text-[#3D2432] hover:bg-[#FFF2F6]"
+                        : "bg-white border-[#E2D7C9] text-[#3D2432] hover:bg-[#EFE8DD]"
                     }`}
                     title="Join mini face-cam"
                   >
-                    <Video className="w-3.5 h-3.5 text-[#E8527D]" />
+                    <Video className="w-3.5 h-3.5 text-[#9E213C]" />
                     <span className="max-md:hidden">Face-Cam</span>
                   </button>
                 </div>
@@ -523,12 +523,12 @@ export default function CozyCinemaView() {
                     onClick={toggleMicMute}
                     aria-label={micMuted ? "Unmute microphone" : "Mute microphone"}
                     aria-pressed={micMuted}
-                    className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                    className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                       micMuted
-                        ? "bg-[#E8527D] border-[#E8527D] text-white"
+                        ? "bg-[#9E213C] border-[#9E213C] text-white"
                         : dimLights
                         ? "bg-white/10 border-white/15 text-white"
-                        : "bg-white border-[#F0CAD6] text-[#26161F]"
+                        : "bg-white border-[#E2D7C9] text-[#26161F]"
                     }`}
                     title={micMuted ? "Unmute mic" : "Mute mic"}
                   >
@@ -539,14 +539,14 @@ export default function CozyCinemaView() {
                     onClick={() => void toggleCamera()}
                     aria-label={callMode === "video" ? "Turn camera off" : "Turn camera on"}
                     aria-pressed={callMode === "video"}
-                    className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                    className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                       callMode === "video"
                         ? dimLights
-                          ? "bg-[#E8527D]/25 border-[#E8527D]/50 text-[#FFD2E0]"
-                          : "bg-[#FFF0F5] border-[#E8527D] text-[#E8527D]"
+                          ? "bg-[#F29AB2]/18 border-[#F29AB2]/45 text-[#FFD2E0]"
+                          : "bg-[#F2EBE0] border-[#9E213C] text-[#9E213C]"
                         : dimLights
                         ? "bg-white/10 border-white/15 text-white"
-                        : "bg-white border-[#F0CAD6] text-[#26161F]"
+                        : "bg-white border-[#E2D7C9] text-[#26161F]"
                     }`}
                     title={callMode === "video" ? "Switch to voice only" : "Turn face-cam on"}
                   >
@@ -556,7 +556,7 @@ export default function CozyCinemaView() {
                     type="button"
                     onClick={leaveCall}
                     aria-label="Leave voice or face-cam"
-                    className="h-9 px-2.5 sm:px-3 rounded-full bg-[#E8527D] hover:bg-[#D8436E] text-white text-xs font-sans font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D]"
+                    className="h-9 px-2.5 sm:px-3 rounded-full bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-sans font-semibold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2]"
                   >
                     <PhoneOff className="w-3.5 h-3.5" />
                     <span className="max-sm:hidden">End</span>
@@ -570,17 +570,17 @@ export default function CozyCinemaView() {
                 onClick={() => setDimLights((d) => !d)}
                 aria-label={dimLights ? "Lights on" : "Dim lights"}
                 aria-pressed={dimLights}
-                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                   dimLights
-                    ? "bg-[#E8527D]/20 border-[#E8527D]/45 text-[#FFD2E0]"
-                    : "bg-white border-[#F0CAD6] text-[#3D2432] hover:bg-[#FFF2F6]"
+                    ? "bg-[#F29AB2]/15 border-[#F29AB2]/40 text-[#FFD2E0]"
+                    : "bg-white border-[#E2D7C9] text-[#3D2432] hover:bg-[#EFE8DD]"
                 }`}
                 title="Toggle cozy theater lighting"
               >
                 {dimLights ? (
                   <Sun className="w-3.5 h-3.5 text-[#FFD2E0]" />
                 ) : (
-                  <Moon className="w-3.5 h-3.5 text-[#E8527D]" />
+                  <Moon className="w-3.5 h-3.5 text-[#9E213C]" />
                 )}
                 <span className="max-md:hidden">{dimLights ? "Lights on" : "Dim lights"}</span>
               </button>
@@ -590,13 +590,13 @@ export default function CozyCinemaView() {
                 type="button"
                 onClick={() => setShowInviteModal(true)}
                 aria-label="Invite partner"
-                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                className={`h-9 w-9 sm:w-auto sm:px-3 rounded-full border text-xs font-sans font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                   dimLights
                     ? "bg-white/10 border-white/15 text-white hover:bg-white/15"
-                    : "bg-white border-[#F0CAD6] text-[#3D2432] hover:bg-[#FFF2F6]"
+                    : "bg-white border-[#E2D7C9] text-[#3D2432] hover:bg-[#EFE8DD]"
                 }`}
               >
-                <Share2 className="w-3.5 h-3.5 text-[#E8527D]" />
+                <Share2 className="w-3.5 h-3.5 text-[#9E213C]" />
                 <span className="max-sm:hidden">Invite</span>
               </button>
             </>
@@ -641,7 +641,7 @@ export default function CozyCinemaView() {
           STAGE 1: PAIRFECT TICKET BOOTH ENTRANCE (Unlocks Audio Cleanly!)
           ===================================================================== */}
       {!seated ? (
-        <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10 max-w-5xl mx-auto w-full">
+        <main id="main-content" className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10 max-w-5xl mx-auto w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center w-full">
             {/* Left: Physical Pairfect Cinema Ticket Stub */}
             <motion.section
@@ -650,14 +650,14 @@ export default function CozyCinemaView() {
               transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
               className="lg:col-span-6 w-full max-w-[440px] mx-auto"
             >
-              <div className="relative rounded-[30px] bg-[#FFFDFB] border border-[#ECCAD5] shadow-[0_24px_60px_-20px_rgba(61,28,44,0.16),0_4px_14px_rgba(61,28,44,0.05)] overflow-hidden">
-                {/* Cutesy Strawberry-Cream Cinema Awning */}
+              <div className="relative rounded-[18px] bg-[#FCF9F4] border border-[#E2D7C9] shadow-[0_24px_60px_-20px_rgba(36,20,18,0.18),0_4px_14px_rgba(36,20,18,0.06)] overflow-hidden">
+                {/* Vintage Oxblood & Cream Cinema Marquee Awning */}
                 <div aria-hidden="true" className="flex h-4 overflow-hidden">
                   {Array.from({ length: 11 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className={`flex-1 h-full rounded-b-full border-b border-[#F2A7BE] ${
-                        idx % 2 === 0 ? "bg-[#FF759B]" : "bg-[#FFF7FA]"
+                      className={`flex-1 h-full rounded-b-full border-b border-[#7D182F]/35 ${
+                        idx % 2 === 0 ? "bg-[#9E213C]" : "bg-[#FAF6F0]"
                       }`}
                     />
                   ))}
@@ -668,7 +668,7 @@ export default function CozyCinemaView() {
                   <div className="rounded-[18px] bg-[#1E171C] px-4 py-2.5 flex items-center justify-between border border-white/10">
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-[#FFD9A8] shadow-[0_0_8px_rgba(255,217,168,0.85)]" />
-                      <span className="font-heading text-[11px] font-bold tracking-[0.22em] text-[#FFF8FA] uppercase">
+                      <span className="font-heading text-[11px] font-bold tracking-[0.22em] text-[#FAF6F0] uppercase">
                         Now Showing
                       </span>
                     </div>
@@ -691,7 +691,7 @@ export default function CozyCinemaView() {
                     />
                     <div className="relative z-10 flex flex-col items-center">
                       <CoupleBeansMascot interactive={false} className="w-32 h-24" />
-                      <p className="mt-2 font-heading text-lg font-bold text-[#FFF7FA]">
+                      <p className="mt-2 font-heading text-lg font-bold text-[#F7F2EA]">
                         Row A · Seats 1 &amp; 2
                       </p>
                       <p className="mt-1 text-xs font-sans text-[#D9BCC9] max-w-[260px] leading-relaxed">
@@ -702,13 +702,13 @@ export default function CozyCinemaView() {
 
                   {/* Perforated Ticket Tear Line */}
                   <div className="relative my-5 flex items-center">
-                    <span className="absolute -left-7 sm:-left-8 w-5 h-5 rounded-full bg-[#FFF7FA] border-r border-[#ECCAD5]" />
-                    <div className="flex-1 border-t-2 border-dashed border-[#ECD5DF]" />
-                    <span className="absolute -right-7 sm:-right-8 w-5 h-5 rounded-full bg-[#FFF7FA] border-l border-[#ECCAD5]" />
+                    <span className="absolute -left-7 sm:-left-8 w-5 h-5 rounded-full bg-[#F7F2EA] border-r border-[#E2D7C9]" />
+                    <div className="flex-1 border-t-2 border-dashed border-[#DFD3C3]" />
+                    <span className="absolute -right-7 sm:-right-8 w-5 h-5 rounded-full bg-[#F7F2EA] border-l border-[#E2D7C9]" />
                   </div>
 
                   {/* Ticket Stub Details */}
-                  <div className="grid grid-cols-3 divide-x divide-[#F1DFE6] text-center">
+                  <div className="grid grid-cols-3 divide-x divide-[#E8DECF] text-center">
                     <div className="px-2">
                       <p className="text-[11px] font-sans text-[#6B4E5D]">Sources</p>
                       <p className="text-xs font-heading font-bold text-[#26161F] mt-0.5">
@@ -752,7 +752,7 @@ export default function CozyCinemaView() {
                 <button
                   type="button"
                   onClick={() => void handleTakeSeats()}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-[#E8527D] hover:bg-[#D8436E] text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] focus-visible:ring-offset-2"
+                  className="w-full py-3.5 px-5 rounded-2xl bg-[#9E213C] hover:bg-[#821930] text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(158,33,60,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] focus-visible:ring-offset-2"
                 >
                   <PikaIcon icon={UserLoveHeartDuoStrokeIcon} size={18} className="text-white" />
                   <span>
@@ -772,7 +772,7 @@ export default function CozyCinemaView() {
                 </div>
 
                 <form onSubmit={handleJoinWithCode} className="space-y-1.5">
-                  <div className="flex items-center gap-2 p-1.5 pl-3.5 rounded-2xl bg-[#FAF3F6] border border-[#ECD5DF] focus-within:border-[#E8527D] focus-within:ring-2 focus-within:ring-[#E8527D]/20 transition-all">
+                  <div className="flex items-center gap-2 p-1.5 pl-3.5 rounded-2xl bg-[#FAF3F6] border border-[#ECD5DF] focus-within:border-[#9E213C] focus-within:ring-2 focus-within:ring-[#9E213C]/20 transition-all">
                     <PikaIcon icon={KeyLeftDuoStrokeIcon} size={16} className="text-[#6B4E5D] shrink-0" />
                     <input
                       type="text"
@@ -796,7 +796,7 @@ export default function CozyCinemaView() {
                     </button>
                   </div>
                   {joinError && (
-                    <p role="alert" className="text-xs text-[#C93563] pl-1">
+                    <p role="alert" className="text-xs text-[#821930] pl-1">
                       {joinError}
                     </p>
                   )}
@@ -813,14 +813,14 @@ export default function CozyCinemaView() {
         /* =====================================================================
            STAGE 2: THE COZY SCREENING ROOM
            ===================================================================== */
-        <main className="flex-1 w-full max-w-[1320px] mx-auto px-3 sm:px-4 pb-8 pt-1">
+        <main id="main-content" className="flex-1 w-full max-w-[1320px] mx-auto px-3 sm:px-4 pb-8 pt-1">
           {callError && (
             <div
               role="alert"
               className={`mb-3 px-4 py-2.5 rounded-2xl border text-xs font-sans flex items-center justify-between gap-3 ${
                 dimLights
-                  ? "bg-[#2A1923] border-[#E8527D]/40 text-[#FFD2E0]"
-                  : "bg-[#FFF0F5] border-[#F5CAD6] text-[#B8325C]"
+                  ? "bg-[#2A1923] border-[#9E213C]/40 text-[#FFD2E0]"
+                  : "bg-[#F2EBE0] border-[#E2D7C9] text-[#B8325C]"
               }`}
             >
               <span>{callError}</span>
@@ -839,8 +839,8 @@ export default function CozyCinemaView() {
             <div
               className={`mb-3 px-4 py-2.5 rounded-2xl border flex items-center justify-between gap-3 ${
                 dimLights
-                  ? "bg-[#2A1923] border-[#E8527D]/40 text-[#FFE4EE]"
-                  : "bg-[#FFF0F5] border-[#F5CAD6] text-[#26161F]"
+                  ? "bg-[#2A1923] border-[#9E213C]/40 text-[#FFE4EE]"
+                  : "bg-[#F2EBE0] border-[#E2D7C9] text-[#26161F]"
               }`}
             >
               <span className="text-xs font-sans font-medium">
@@ -850,7 +850,7 @@ export default function CozyCinemaView() {
                 type="button"
                 disabled={isConnecting}
                 onClick={() => void startCall(sync.partnerCallMode === "video" ? "video" : "voice")}
-                className="px-3.5 py-1.5 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] text-white text-xs font-heading font-bold cursor-pointer shrink-0"
+                className="px-3.5 py-1.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold cursor-pointer shrink-0"
               >
                 Join {sync.partnerCallMode === "video" ? "Face-Cam" : "Voice"}
               </button>
@@ -903,7 +903,7 @@ export default function CozyCinemaView() {
                         type="button"
                         onClick={() => sync.sendReaction(r.type)}
                         aria-label={`Send ${r.label} reaction`}
-                        className={`h-9 w-9 sm:w-auto sm:px-2.5 rounded-xl border text-sm inline-flex items-center justify-center gap-1 cursor-pointer transition-transform active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                        className={`h-9 w-9 sm:w-auto sm:px-2.5 rounded-xl border text-sm inline-flex items-center justify-center gap-1 cursor-pointer transition-transform active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                           dimLights
                             ? "bg-white/6 border-white/10 hover:bg-white/12 text-white"
                             : "bg-[#FAF3F6] border-[#F0DCE4] hover:bg-[#F5E3EA] text-[#26161F]"
@@ -918,7 +918,7 @@ export default function CozyCinemaView() {
                   <button
                     type="button"
                     onClick={sync.sendHandSqueeze}
-                    className="h-9 px-3 sm:px-3.5 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] text-white text-xs font-heading font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs transition-[transform,background-color] duration-150 active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D]"
+                    className="h-9 px-3 sm:px-3.5 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold inline-flex items-center gap-1 cursor-pointer shadow-xs transition-[transform,background-color] duration-150 active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2]"
                   >
                     <span className="sm:hidden">Squeeze ♡</span>
                     <span className="hidden sm:inline">Squeeze hand ♡</span>
@@ -928,7 +928,7 @@ export default function CozyCinemaView() {
                 {/* Independent Partner Voice Volume Mixer OR Cozy Shortcut Hint */}
                 {callMode !== "off" ? (
                   <div className="flex items-center gap-2">
-                    <Volume2 className="w-3.5 h-3.5 text-[#E8527D] shrink-0" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#9E213C] shrink-0" />
                     <span className={`text-[11px] font-sans font-medium truncate max-w-[90px] ${dimLights ? "text-[#D9BCC9]" : "text-[#6B4E5D]"}`}>
                       {activePartnerName}
                     </span>
@@ -940,7 +940,7 @@ export default function CozyCinemaView() {
                       step={0.05}
                       value={partnerVolume}
                       onChange={(e) => setPartnerVolume(Number(e.target.value))}
-                      className="w-24 h-8 py-2.5 accent-[#E8527D] cursor-pointer"
+                      className="w-24 h-8 py-2.5 accent-[#9E213C] cursor-pointer"
                     />
                   </div>
                 ) : (
@@ -957,7 +957,7 @@ export default function CozyCinemaView() {
               aria-label="Cinema lounge"
               className={`lg:col-span-4 rounded-[26px] border flex flex-col overflow-hidden transition-colors duration-300 h-[520px] lg:h-[600px] ${
                 dimLights
-                  ? "bg-[#1E161C] border-white/10 text-[#FFF7FA]"
+                  ? "bg-[#1E161C] border-white/10 text-[#F7F2EA]"
                   : "bg-white/95 border-[#F0D5DF] text-[#26161F] shadow-[0_16px_44px_-22px_rgba(61,28,44,0.14)]"
               }`}
             >
@@ -999,10 +999,10 @@ export default function CozyCinemaView() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => handleSelectLoungeTab(tab.id)}
-                        className={`relative py-2 px-2 rounded-xl text-xs font-heading font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                        className={`relative py-2 px-2 rounded-xl text-xs font-heading font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] ${
                           active
                             ? dimLights
-                              ? "text-[#FFF7FA]"
+                              ? "text-[#F7F2EA]"
                               : "text-[#26161F]"
                             : dimLights
                             ? "text-[#D4B6C4] hover:text-white"
@@ -1019,7 +1019,7 @@ export default function CozyCinemaView() {
                             }
                             className={`absolute inset-0 rounded-xl shadow-2xs ${
                               dimLights
-                                ? "bg-[#352430] border border-[#E8527D]/35"
+                                ? "bg-[#352430] border border-[#9E213C]/35"
                                 : "bg-white"
                             }`}
                           />
@@ -1027,7 +1027,7 @@ export default function CozyCinemaView() {
                         <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
                         <span className="relative z-10">{tab.label}</span>
                         {tab.id === "chat" && unreadChatCount > 0 && (
-                          <span className="relative z-10 w-2 h-2 rounded-full bg-[#E8527D]" />
+                          <span className="relative z-10 w-2 h-2 rounded-full bg-[#9E213C]" />
                         )}
                       </button>
                     );
@@ -1048,7 +1048,7 @@ export default function CozyCinemaView() {
                         type="button"
                         onClick={() => handleSelectLoungeTab("add")}
                         className={`text-xs font-sans font-semibold hover:underline cursor-pointer ${
-                          dimLights ? "text-[#FF8FAB]" : "text-[#E8527D]"
+                          dimLights ? "text-[#FF8FAB]" : "text-[#9E213C]"
                         }`}
                       >
                         + Add link
@@ -1096,7 +1096,7 @@ export default function CozyCinemaView() {
                               type="button"
                               onClick={() => sync.playFromQueue(item.id)}
                               aria-label={`Play ${item.source.title} now`}
-                              className="w-8 h-8 rounded-lg bg-[#E8527D] hover:bg-[#D8436E] text-white flex items-center justify-center shrink-0 cursor-pointer"
+                              className="w-8 h-8 rounded-lg bg-[#9E213C] hover:bg-[#821930] text-white flex items-center justify-center shrink-0 cursor-pointer"
                             >
                               <Play className="w-3.5 h-3.5 fill-white" />
                             </button>
@@ -1139,11 +1139,11 @@ export default function CozyCinemaView() {
                             className={`rounded-2xl border p-2 flex items-center gap-2.5 transition-colors ${
                               isCurrentlyLoaded
                                 ? dimLights
-                                  ? "bg-[#E8527D]/15 border-[#E8527D]/50"
-                                  : "bg-[#FFF3F7] border-[#E8527D]/60"
+                                  ? "bg-[#9E213C]/15 border-[#9E213C]/50"
+                                  : "bg-[#FFF3F7] border-[#9E213C]/60"
                                 : dimLights
                                 ? "bg-white/5 border-white/10 hover:bg-white/8"
-                                : "bg-white border-[#F0DCE4] hover:border-[#E8527D]/60"
+                                : "bg-white border-[#F0DCE4] hover:border-[#9E213C]/60"
                             }`}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1162,7 +1162,7 @@ export default function CozyCinemaView() {
                               <span
                                 className={`h-8 px-2.5 rounded-lg text-[11px] font-heading font-bold inline-flex items-center shrink-0 ${
                                   dimLights
-                                    ? "bg-[#E8527D]/25 text-[#FFD2E0]"
+                                    ? "bg-[#9E213C]/25 text-[#FFD2E0]"
                                     : "bg-[#FFE6EE] text-[#B8325C]"
                                 }`}
                               >
@@ -1189,7 +1189,7 @@ export default function CozyCinemaView() {
                                   type="button"
                                   onClick={() => sync.loadSource(pickSource, true)}
                                   aria-label={`Play ${pick.title}`}
-                                  className="h-8 px-2.5 rounded-lg bg-[#E8527D] hover:bg-[#D8436E] text-white text-[11px] font-heading font-bold cursor-pointer"
+                                  className="h-8 px-2.5 rounded-lg bg-[#9E213C] hover:bg-[#821930] text-white text-[11px] font-heading font-bold cursor-pointer"
                                 >
                                   Play
                                 </button>
@@ -1230,7 +1230,7 @@ export default function CozyCinemaView() {
                             <div
                               className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-xs font-sans leading-relaxed ${
                                 isMine
-                                  ? "bg-[#E8527D] text-white rounded-br-sm"
+                                  ? "bg-[#9E213C] text-white rounded-br-sm"
                                   : dimLights
                                   ? "bg-white/10 text-white rounded-bl-sm"
                                   : "bg-[#FAF2F5] text-[#26161F] border border-[#F0DCE4] rounded-bl-sm"
@@ -1256,7 +1256,7 @@ export default function CozyCinemaView() {
                       onChange={(e) => setChatDraft(e.target.value)}
                       placeholder="Whisper to your partner…"
                       maxLength={400}
-                      className={`min-w-0 flex-1 px-3.5 py-2.5 rounded-xl text-base sm:text-xs font-sans focus:outline-none focus:ring-2 focus:ring-[#E8527D]/30 border ${
+                      className={`min-w-0 flex-1 px-3.5 py-2.5 rounded-xl text-base sm:text-xs font-sans focus:outline-none focus:ring-2 focus:ring-[#9E213C]/30 border ${
                         dimLights
                           ? "bg-white/8 border-white/12 text-white placeholder:text-[#C5A5B4]"
                           : "bg-[#FAF3F6] border-[#ECD5DF] text-[#26161F] placeholder:text-[#6B4E5D]/75"
@@ -1266,7 +1266,7 @@ export default function CozyCinemaView() {
                       type="submit"
                       disabled={!chatDraft.trim()}
                       aria-label="Send message"
-                      className="w-10 h-10 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] text-white flex items-center justify-center shrink-0 disabled:opacity-40 cursor-pointer"
+                      className="w-10 h-10 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white flex items-center justify-center shrink-0 disabled:opacity-40 cursor-pointer"
                     >
                       <Send className="w-4 h-4" />
                     </button>
@@ -1286,7 +1286,7 @@ export default function CozyCinemaView() {
                     className="space-y-2.5"
                   >
                     <div className="flex items-center gap-2">
-                      <Link2 className="w-4 h-4 text-[#E8527D]" />
+                      <Link2 className="w-4 h-4 text-[#9E213C]" />
                       <h3 className="font-heading text-sm font-bold">YouTube or Direct MP4</h3>
                     </div>
                     <p className={`text-xs font-sans leading-relaxed ${dimLights ? "text-[#D4B6C4]" : "text-[#6B4E5D]"}`}>
@@ -1300,14 +1300,14 @@ export default function CozyCinemaView() {
                         setUrlError(null);
                       }}
                       placeholder="https://youtube.com/watch?v=..."
-                      className={`w-full px-3.5 py-2.5 rounded-xl text-base sm:text-xs font-sans border focus:outline-none focus:ring-2 focus:ring-[#E8527D]/30 ${
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-base sm:text-xs font-sans border focus:outline-none focus:ring-2 focus:ring-[#9E213C]/30 ${
                         dimLights
                           ? "bg-white/8 border-white/12 text-white placeholder:text-[#C5A5B4]"
                           : "bg-[#FAF3F6] border-[#ECD5DF] text-[#26161F] placeholder:text-[#6B4E5D]/75"
                       }`}
                     />
                     {urlError && (
-                      <p role="alert" className={`text-xs ${dimLights ? "text-[#FF8FAB]" : "text-[#C93563]"}`}>
+                      <p role="alert" className={`text-xs ${dimLights ? "text-[#FF8FAB]" : "text-[#821930]"}`}>
                         {urlError}
                       </p>
                     )}
@@ -1315,7 +1315,7 @@ export default function CozyCinemaView() {
                       <button
                         type="submit"
                         disabled={isAddingUrl || !urlInput.trim()}
-                        className="py-2.5 px-3 rounded-xl bg-[#E8527D] hover:bg-[#D8436E] text-white text-xs font-heading font-bold cursor-pointer disabled:opacity-40"
+                        className="py-2.5 px-3 rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white text-xs font-heading font-bold cursor-pointer disabled:opacity-40"
                       >
                         {isAddingUrl ? "Loading…" : "Play Now"}
                       </button>
@@ -1326,7 +1326,7 @@ export default function CozyCinemaView() {
                         className={`py-2.5 px-3 rounded-xl border text-xs font-heading font-bold cursor-pointer disabled:opacity-40 ${
                           dimLights
                             ? "bg-white/8 border-white/15 text-white hover:bg-white/12"
-                            : "bg-white border-[#ECD5DF] text-[#26161F] hover:bg-[#FFF2F6]"
+                            : "bg-white border-[#ECD5DF] text-[#26161F] hover:bg-[#EFE8DD]"
                         }`}
                       >
                         + Up Next
@@ -1337,7 +1337,7 @@ export default function CozyCinemaView() {
                   {/* Local Movie File Sync (Zero server bandwidth, crisp full-HD) */}
                   <div className={`pt-4 border-t space-y-2.5 ${dimLights ? "border-white/10" : "border-[#F2DFE6]"}`}>
                     <div className="flex items-center gap-2">
-                      <FolderOpen className="w-4 h-4 text-[#E8527D]" />
+                      <FolderOpen className="w-4 h-4 text-[#9E213C]" />
                       <h3 className="font-heading text-sm font-bold">Local File Sync</h3>
                     </div>
                     <p className={`text-xs font-sans leading-relaxed ${dimLights ? "text-[#D4B6C4]" : "text-[#6B4E5D]"}`}>
@@ -1366,7 +1366,7 @@ export default function CozyCinemaView() {
                           : "border-[#E3B4C5] bg-[#FAF3F6] hover:bg-[#F5E3EA] text-[#26161F]"
                       }`}
                     >
-                      <FolderOpen className="w-4 h-4 text-[#E8527D] shrink-0" />
+                      <FolderOpen className="w-4 h-4 text-[#9E213C] shrink-0" />
                       <span className="truncate">
                         {localFileName ? `Change file (${localFileName})` : "Choose local movie (.mp4 / .webm)"}
                       </span>
@@ -1392,7 +1392,7 @@ export default function CozyCinemaView() {
         }}
         className={`fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-[28px] border p-5 shadow-[0_24px_60px_-18px_rgba(61,28,44,0.28)] backdrop:bg-black/55 sm:p-6 ${
           dimLights
-            ? "border-white/15 bg-[#221820] text-[#FFF7FA]"
+            ? "border-white/15 bg-[#221820] text-[#F7F2EA]"
             : "border-[#F0D5DF] bg-[#FFFDFB] text-[#26161F]"
         }`}
       >
@@ -1400,8 +1400,8 @@ export default function CozyCinemaView() {
           <div
             className={`grid size-10 shrink-0 place-items-center rounded-xl border ${
               dimLights
-                ? "bg-[#E8527D]/20 border-[#E8527D]/40 text-[#FF8FAB]"
-                : "bg-[#FFF0F5] border-[#F5CAD6] text-[#E8527D]"
+                ? "bg-[#9E213C]/20 border-[#9E213C]/40 text-[#FF8FAB]"
+                : "bg-[#F2EBE0] border-[#E2D7C9] text-[#9E213C]"
             }`}
           >
             <Film className="size-5" aria-hidden="true" />
@@ -1422,7 +1422,7 @@ export default function CozyCinemaView() {
 
         <h2
           id="cinema-invite-title"
-          className={`mt-2 font-heading text-xl font-bold ${dimLights ? "text-[#FFF7FA]" : "text-[#26161F]"}`}
+          className={`mt-2 font-heading text-xl font-bold ${dimLights ? "text-[#F7F2EA]" : "text-[#26161F]"}`}
         >
           Invite to Cozy Cinema
         </h2>
@@ -1446,7 +1446,7 @@ export default function CozyCinemaView() {
             onFocus={(e) => e.currentTarget.select()}
             className={`mt-1.5 block min-h-11 w-full rounded-xl border px-3 text-base sm:text-xs font-mono ${
               dimLights
-                ? "border-white/15 bg-black/30 text-[#FFF7FA]"
+                ? "border-white/15 bg-black/30 text-[#F7F2EA]"
                 : "border-[#ECD5DF] bg-[#FAF3F6] text-[#26161F]"
             }`}
           />
@@ -1455,7 +1455,7 @@ export default function CozyCinemaView() {
         <button
           type="button"
           onClick={() => void handleCopyInviteLink()}
-          className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#E8527D] hover:bg-[#D8436E] px-4 font-heading text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(232,82,125,0.55)] cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+          className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#9E213C] hover:bg-[#821930] px-4 font-heading text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(158,33,60,0.55)] cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
         >
           {copiedLink ? <Check className="size-4" /> : <Copy className="size-4" />}
           <span>{copiedLink ? "Link copied" : "Copy cinema link"}</span>
@@ -1471,7 +1471,7 @@ export default function CozyCinemaView() {
           <span className="shrink-0">Room code</span>
           <span
             className={`font-mono font-bold tracking-wider select-all truncate ${
-              dimLights ? "text-[#FFF7FA]" : "text-[#26161F]"
+              dimLights ? "text-[#F7F2EA]" : "text-[#26161F]"
             }`}
           >
             {roomId}

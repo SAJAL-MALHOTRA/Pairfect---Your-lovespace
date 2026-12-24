@@ -138,7 +138,7 @@ function CheckoutContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#3D2432] py-12 px-4 sm:px-6 lg:px-8 selection:bg-[#E8527D] selection:text-white">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#3D2432] py-12 px-4 sm:px-6 lg:px-8 selection:bg-[#9E213C] selection:text-white">
       <div className="max-w-5xl mx-auto space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
@@ -190,8 +190,8 @@ function CheckoutContent() {
 
         {/* Error Alert */}
         {lastError && (
-          <div className="p-4 rounded-2xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#802030] flex items-start gap-3 text-sm shadow-xs">
-            <AlertCircle className="w-5 h-5 text-[#E8527D] shrink-0 mt-0.5" />
+          <div className="p-4 rounded-2xl bg-[#FFF0F4] border border-[#E4D9CB] text-[#802030] flex items-start gap-3 text-sm shadow-xs">
+            <AlertCircle className="w-5 h-5 text-[#9E213C] shrink-0 mt-0.5" />
             <div className="flex-1">
               <span className="font-semibold block">Checkout Notice:</span>
               <span>{lastError}</span>
@@ -209,9 +209,9 @@ function CheckoutContent() {
 
         {/* 7-Day Free Trial Banner for Eligible Couples */}
         {!isPlus && trialEligible && (
-          <div className="p-6 rounded-3xl bg-gradient-to-r from-[#FFF5F8] via-[#FFF9F5] to-[#FFF3F6] border border-[#FFD9E3] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
+          <div className="p-6 rounded-3xl bg-gradient-to-r from-[#F7F2EA] via-[#FFF9F5] to-[#F5EFE6] border border-[#E4D9CB] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
             <div className="flex flex-col sm:flex-row items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#E8527D] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#E8527D]/20">
+              <div className="w-12 h-12 rounded-2xl bg-[#9E213C] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#9E213C]/20">
                 <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={22} />
               </div>
               <div>
@@ -242,14 +242,24 @@ function CheckoutContent() {
             return (
               <div
                 key={plan.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
                 onClick={() => {
                   setSelectedPlan(plan);
                   setLastError(null);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedPlan(plan);
+                    setLastError(null);
+                  }
+                }}
                 className={`relative cursor-pointer rounded-[28px] p-6 transition-all duration-300 flex flex-col justify-between group ${
                   isSelected
-                    ? "bg-gradient-to-b from-[#FFFDFE] to-[#FFF5F8] border-2 border-[#E8527D] shadow-[0_12px_36px_rgba(232,82,125,0.14)] ring-4 ring-[#E8527D]/10 sm:-translate-y-1 z-10"
-                    : "bg-white/90 hover:bg-white border border-[#FFD9E3] hover:border-[#E8527D]/50 shadow-[0_4px_20px_rgba(61,36,50,0.04)] hover:shadow-[0_8px_30px_rgba(232,82,125,0.08)] hover:-translate-y-0.5"
+                    ? "bg-gradient-to-b from-[#FFFDFE] to-[#F7F2EA] border-2 border-[#9E213C] shadow-[0_12px_36px_rgba(158,33,60,0.14)] ring-4 ring-[#9E213C]/10 sm:-translate-y-1 z-10"
+                    : "bg-white/90 hover:bg-white border border-[#E4D9CB] hover:border-[#9E213C]/50 shadow-[0_4px_20px_rgba(61,36,50,0.04)] hover:shadow-[0_8px_30px_rgba(158,33,60,0.08)] hover:-translate-y-0.5"
                 }`}
               >
                 <div className="space-y-4">
@@ -267,8 +277,8 @@ function CheckoutContent() {
                     <div
                       className={`w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0 mt-0.5 ${
                         isSelected
-                          ? "bg-[#E8527D] text-white shadow-xs scale-105"
-                          : "border-2 border-[#FFD9E3] bg-white group-hover:border-[#E8527D]/40"
+                          ? "bg-[#9E213C] text-white shadow-xs scale-105"
+                          : "border-2 border-[#E4D9CB] bg-white group-hover:border-[#9E213C]/40"
                       }`}
                     >
                       {isSelected ? (
@@ -287,7 +297,7 @@ function CheckoutContent() {
                         {getPeriodLabel(plan)}
                       </span>
                     </div>
-                    <div className="mt-1.5 inline-block text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded-md bg-[#FFF0F4] text-[#802030] border border-[#FFD9E3]/70">
+                    <div className="mt-1.5 inline-block text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded-md bg-[#FFF0F4] text-[#802030] border border-[#E4D9CB]/70">
                       {getPerMonthOrPartnerText(plan)}
                     </div>
                   </div>
@@ -298,14 +308,14 @@ function CheckoutContent() {
                   </p>
 
                   {/* Features List */}
-                  <div className="pt-3.5 border-t border-[#FFD9E3]/70 space-y-2.5">
+                  <div className="pt-3.5 border-t border-[#E4D9CB]/70 space-y-2.5">
                     <div className="text-xs font-sans font-semibold text-[#7A4B5D]">
                       Included for both of you:
                     </div>
                     <ul className="space-y-2 text-xs text-[#3D2432]">
                       {plan.features.slice(0, 4).map((feat, idx) => (
                         <li key={idx} className="flex items-start gap-2">
-                          <div className="w-4 h-4 rounded-full bg-[#FFF0F4] text-[#E8527D] flex items-center justify-center shrink-0 mt-0.5 border border-[#FFD9E3]/60">
+                          <div className="w-4 h-4 rounded-full bg-[#FFF0F4] text-[#9E213C] flex items-center justify-center shrink-0 mt-0.5 border border-[#E4D9CB]/60">
                             <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                           </div>
                           <span className="leading-snug">{feat}</span>
@@ -320,8 +330,8 @@ function CheckoutContent() {
                   <div
                     className={`w-full py-2.5 px-4 rounded-xl text-xs font-sans font-semibold text-center transition-all inline-flex items-center justify-center gap-1.5 ${
                       isSelected
-                        ? "bg-[#E8527D] text-white shadow-sm"
-                        : "bg-[#FFF0F4] text-[#802030] group-hover:bg-[#FFE3EB] border border-[#FFD9E3]"
+                        ? "bg-[#9E213C] text-white shadow-sm"
+                        : "bg-[#FFF0F4] text-[#802030] group-hover:bg-[#FFE3EB] border border-[#E4D9CB]"
                     }`}
                   >
                     {isSelected ? (
@@ -343,10 +353,10 @@ function CheckoutContent() {
         </div>
 
         {/* Checkout Execution Panel */}
-        <div className="p-6 sm:p-8 rounded-[32px] bg-white/95 border border-[#FFD9E3] shadow-[0_8px_32px_rgba(232,82,125,0.08)] paper-grain relative space-y-6 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#FFD9E3]/70 pb-6 gap-4">
+        <div className="p-6 sm:p-8 rounded-[32px] bg-white/95 border border-[#E4D9CB] shadow-[0_8px_32px_rgba(158,33,60,0.08)] paper-grain relative space-y-6 overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E4D9CB]/70 pb-6 gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#E8527D] flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-[#FFF0F4] border border-[#E4D9CB] text-[#9E213C] flex items-center justify-center shrink-0 shadow-xs">
                 <CreditCard className="w-6 h-6" />
               </div>
               <div>
@@ -358,7 +368,7 @@ function CheckoutContent() {
                 </p>
               </div>
             </div>
-            <div className="sm:text-right bg-[#FFF9FB] sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-[#FFD9E3]/60 flex sm:block items-center justify-between">
+            <div className="sm:text-right bg-[#FAF6F0] sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-[#E4D9CB]/60 flex sm:block items-center justify-between">
               <div>
                 <span className="text-xs font-sans font-medium text-[#7A4B5D] block">
                   Total Due ({selectedPlan.name})
@@ -380,7 +390,7 @@ function CheckoutContent() {
                 type="text"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full px-4 py-3 text-sm rounded-xl border border-[#FFD9E3] bg-[#FFF9FB] text-[#3D2432] placeholder:text-[#B392A0] focus:bg-white focus:border-[#E8527D] focus:ring-2 focus:ring-[#E8527D]/20 outline-none transition-all shadow-xs"
+                className="w-full px-4 py-3 text-sm rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-[#3D2432] placeholder:text-[#736065] focus:bg-white focus:border-[#9E213C] focus:ring-2 focus:ring-[#9E213C]/20 outline-none transition-all shadow-xs"
                 placeholder="Alex Smith"
               />
             </div>
@@ -392,7 +402,7 @@ function CheckoutContent() {
                 type="email"
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
-                className="w-full px-4 py-3 text-sm rounded-xl border border-[#FFD9E3] bg-[#FFF9FB] text-[#3D2432] placeholder:text-[#B392A0] focus:bg-white focus:border-[#E8527D] focus:ring-2 focus:ring-[#E8527D]/20 outline-none transition-all shadow-xs"
+                className="w-full px-4 py-3 text-sm rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-[#3D2432] placeholder:text-[#736065] focus:bg-white focus:border-[#9E213C] focus:ring-2 focus:ring-[#9E213C]/20 outline-none transition-all shadow-xs"
                 placeholder="alex@example.com"
               />
             </div>
@@ -404,7 +414,7 @@ function CheckoutContent() {
                 type="tel"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                className="w-full px-4 py-3 text-sm rounded-xl border border-[#FFD9E3] bg-[#FFF9FB] text-[#3D2432] placeholder:text-[#B392A0] focus:bg-white focus:border-[#E8527D] focus:ring-2 focus:ring-[#E8527D]/20 outline-none transition-all shadow-xs"
+                className="w-full px-4 py-3 text-sm rounded-xl border border-[#E4D9CB] bg-[#FAF6F0] text-[#3D2432] placeholder:text-[#736065] focus:bg-white focus:border-[#9E213C] focus:ring-2 focus:ring-[#9E213C]/20 outline-none transition-all shadow-xs"
                 placeholder="Leave blank for all UPI options"
               />
               <span className="text-[10px] text-[#7A4B5D]/70 mt-1 block">
@@ -414,18 +424,18 @@ function CheckoutContent() {
           </div>
 
           {/* Pay Button & Security Info */}
-          <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#FFD9E3]/70">
+          <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#E4D9CB]/70">
             <div className="flex flex-wrap items-center gap-4 text-xs font-sans text-[#7A4B5D]">
               <div className="flex items-center gap-1.5">
                 <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={15} className="text-emerald-600" />
                 <span>256-bit SSL Encrypted</span>
               </div>
-              <span className="text-[#FFD9E3]">·</span>
+              <span className="text-[#E4D9CB]">·</span>
               <div className="flex items-center gap-1.5">
-                <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[#E8527D]" />
+                <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[#9E213C]" />
                 <span>One Pass for Both Partners</span>
               </div>
-              <span className="text-[#FFD9E3]">·</span>
+              <span className="text-[#E4D9CB]">·</span>
               <div className="flex items-center gap-1.5">
                 <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-amber-500" />
                 <span>Instant Activation</span>
@@ -446,7 +456,7 @@ function CheckoutContent() {
                 onError={(err) => {
                   handleError(err);
                 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-8 rounded-xl font-sans text-sm font-semibold text-white bg-[#E8527D] hover:bg-[#D13D68] active:scale-[0.99] transition-all shadow-md hover:shadow-lg cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-8 rounded-xl font-sans text-sm font-semibold text-white bg-[#9E213C] hover:bg-[#821930] active:scale-[0.99] transition-all shadow-md hover:shadow-lg cursor-pointer whitespace-nowrap"
               />
             </div>
           </div>
@@ -454,8 +464,8 @@ function CheckoutContent() {
 
         {/* Feature Highlights Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-          <div className="p-5 rounded-2xl bg-white/80 border border-[#FFD9E3] space-y-2 shadow-xs hover:border-[#E8527D]/40 hover:bg-white transition-all">
-            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#E8527D] flex items-center justify-center">
+          <div className="p-5 rounded-2xl bg-white/80 border border-[#E4D9CB] space-y-2 shadow-xs hover:border-[#9E213C]/40 hover:bg-white transition-all">
+            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#E4D9CB] text-[#9E213C] flex items-center justify-center">
               <PikaIcon icon={CameraDuoStrokeIcon} size={17} />
             </div>
             <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
@@ -466,8 +476,8 @@ function CheckoutContent() {
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white/80 border border-[#FFD9E3] space-y-2 shadow-xs hover:border-[#E8527D]/40 hover:bg-white transition-all">
-            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-amber-600 flex items-center justify-center">
+          <div className="p-5 rounded-2xl bg-white/80 border border-[#E4D9CB] space-y-2 shadow-xs hover:border-[#9E213C]/40 hover:bg-white transition-all">
+            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#E4D9CB] text-amber-600 flex items-center justify-center">
               <Scale className="w-4 h-4" />
             </div>
             <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
@@ -478,8 +488,8 @@ function CheckoutContent() {
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white/80 border border-[#FFD9E3] space-y-2 shadow-xs hover:border-[#E8527D]/40 hover:bg-white transition-all">
-            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#E8527D] flex items-center justify-center">
+          <div className="p-5 rounded-2xl bg-white/80 border border-[#E4D9CB] space-y-2 shadow-xs hover:border-[#9E213C]/40 hover:bg-white transition-all">
+            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#E4D9CB] text-[#9E213C] flex items-center justify-center">
               <PikaIcon icon={BookmarkDuoStrokeIcon} size={17} />
             </div>
             <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
@@ -490,8 +500,8 @@ function CheckoutContent() {
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white/80 border border-[#FFD9E3] space-y-2 shadow-xs hover:border-[#E8527D]/40 hover:bg-white transition-all">
-            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FFD9E3] text-[#802030] flex items-center justify-center">
+          <div className="p-5 rounded-2xl bg-white/80 border border-[#E4D9CB] space-y-2 shadow-xs hover:border-[#9E213C]/40 hover:bg-white transition-all">
+            <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#E4D9CB] text-[#802030] flex items-center justify-center">
               <InfinityIcon className="w-4 h-4" />
             </div>
             <strong className="block font-heading font-bold tracking-tight text-[#3D2432] text-sm">
@@ -523,7 +533,7 @@ export default function CheckoutPage() {
       fallback={
         <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
-            <div className="w-8 h-8 rounded-full border-3 border-[#FFD9E3] border-t-[#E8527D] animate-spin" />
+            <div className="w-8 h-8 rounded-full border-3 border-[#E4D9CB] border-t-[#9E213C] animate-spin" />
             <p className="font-mono text-xs text-[#7A4B5D] uppercase tracking-wider">
               Loading passes...
             </p>

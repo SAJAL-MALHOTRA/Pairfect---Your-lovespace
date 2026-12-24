@@ -151,12 +151,12 @@ export function ConfirmDialog({
       />
       <div
         ref={dialogRef}
-        className={`t-modal ${stateClass} relative w-full max-w-sm rounded-3xl bg-[#FFFDFB] border border-[#F5CAD6] shadow-[0_24px_60px_-20px_rgba(45,27,36,0.35)] p-5 sm:p-6 space-y-4`}
+        className={`t-modal ${stateClass} relative w-full max-w-sm rounded-3xl bg-[#FFFDFB] border border-[#E2D7C9] shadow-[0_24px_60px_-20px_rgba(45,27,36,0.35)] p-5 sm:p-6 space-y-4`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             {destructive && (
-              <div className="w-9 h-9 rounded-2xl bg-[#FFF0F3] border border-[#F5CAD6] flex items-center justify-center shrink-0 text-[#E11D48]">
+              <div className="w-9 h-9 rounded-2xl bg-[#F2EBE0] border border-[#E2D7C9] flex items-center justify-center shrink-0 text-[#E11D48]">
                 <AlertTriangle className="w-4 h-4" />
               </div>
             )}
@@ -174,7 +174,7 @@ export function ConfirmDialog({
             }}
             disabled={busy}
             aria-label="Close dialog"
-            className="min-h-10 min-w-10 -mr-2 -mt-2 rounded-full flex items-center justify-center text-[#6B4E5D] hover:bg-[#FFF0F5] hover:text-[#2D1B24] transition-colors cursor-pointer disabled:opacity-40"
+            className="min-h-10 min-w-10 -mr-2 -mt-2 rounded-full flex items-center justify-center text-[#6B4E5D] hover:bg-[#F2EBE0] hover:text-[#2D1B24] transition-colors cursor-pointer disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -195,7 +195,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-10 px-4 py-2 rounded-xl border border-[#EEDCE3] bg-white hover:bg-[#FFF5F8] text-xs font-heading font-bold text-[#573846] transition-colors cursor-pointer disabled:opacity-50"
+            className="min-h-10 px-4 py-2 rounded-xl border border-[#E2D7C9] bg-white hover:bg-[#F7F2EA] text-xs font-heading font-bold text-[#59474C] transition-colors cursor-pointer disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -206,7 +206,7 @@ export function ConfirmDialog({
             className={`min-h-10 px-4 py-2 rounded-xl text-xs font-heading font-bold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
               destructive
                 ? "bg-[#E11D48] hover:bg-[#BE123C]"
-                : "bg-[#E8527D] hover:bg-[#D8436E]"
+                : "bg-[#9E213C] hover:bg-[#821930]"
             }`}
           >
             {busy ? "Working…" : confirmLabel}

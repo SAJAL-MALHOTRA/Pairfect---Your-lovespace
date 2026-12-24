@@ -125,7 +125,7 @@ export function WhisperRecorderModal({
       const barHeight = Math.max(4, (value / 255) * canvas.height * 0.9);
       const y = (canvas.height - barHeight) / 2;
 
-      ctx.fillStyle = "#E8527D";
+      ctx.fillStyle = "#9E213C";
       ctx.beginPath();
       ctx.roundRect(x, y, barWidth, barHeight, 3);
       ctx.fill();
@@ -504,7 +504,7 @@ export function WhisperRecorderModal({
               <button
                 onClick={handleStartRecording}
                 disabled={!pairId}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white font-semibold text-sm shadow-md transition-all active:scale-95 cursor-pointer"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--burgundy)] hover:bg-[#821930] text-white font-semibold text-sm shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 <Mic className="w-4 h-4" />
                 <span>Start Recording</span>
@@ -630,7 +630,7 @@ export function WhisperRecorderModal({
           <button
             onClick={handleBroadcast}
             disabled={recordState !== "preview" || !pairId}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] disabled:opacity-40 text-white font-semibold text-xs uppercase tracking-wider shadow-md transition-all active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--burgundy)] hover:bg-[#821930] disabled:opacity-40 text-white font-semibold text-xs uppercase tracking-wider shadow-md transition-all active:scale-95 cursor-pointer"
           >
             {recordState === "broadcasting" ? (
               <>

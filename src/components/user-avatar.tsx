@@ -108,7 +108,7 @@ export function UserAvatar({
         role="status"
         aria-label="Loading avatar"
         data-testid="user-avatar-skeleton"
-        className={`relative inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden bg-[#FFE4EA] border border-[#F5CAD6] animate-pulse ${sizeCls} ${className}`}
+        className={`relative inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden bg-[#FFE4EA] border border-[#E2D7C9] animate-pulse ${sizeCls} ${className}`}
       />
     );
   }
@@ -120,7 +120,7 @@ export function UserAvatar({
 
   return (
     <span
-      className={`relative inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden bg-[#FFF1F5] border border-[#F5CAD6] font-heading font-bold text-[#C83E67] shadow-2xs select-none ${sizeCls} ${className}`}
+      className={`relative inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden bg-[#F2EBE0] border border-[#E2D7C9] font-heading font-bold text-[#C83E67] shadow-2xs select-none ${sizeCls} ${className}`}
       data-avatar-kind={showPhoto ? "image" : resolved.kind === "chibi" ? "chibi" : "portrait"}
       data-avatar-img-state={imageState}
     >

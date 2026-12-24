@@ -164,27 +164,27 @@ function GratitudeJarContent() {
               {/* Drawer Header */}
               <div className="p-6 border-b border-[var(--border-mid)] flex items-center justify-between">
                 <div>
-                  <h2 className="font-heading text-xl font-bold text-[#24141E]">Jar Archive</h2>
-                  <p className="text-xs text-[#6E495B] mt-0.5">Every folded keepsake you two have saved</p>
+                  <h2 className="font-heading text-xl font-bold text-[#1F1619]">Jar Archive</h2>
+                  <p className="text-xs text-[#736065] mt-0.5">Every folded keepsake you two have saved</p>
                 </div>
                 <button
                   onClick={() => setArchiveOpen(false)}
                   aria-label="Close archive"
-                  className="p-2 rounded-full text-[#6E495B] hover:bg-black/5 cursor-pointer"
+                  className="p-2 rounded-full text-[#736065] hover:bg-black/5 cursor-pointer"
                 >
                   <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={16} />
                 </button>
               </div>
 
               {/* Filters */}
-              <div className="px-6 py-3.5 bg-[#FFF9FB] border-b border-[var(--border-mid)] flex items-center justify-between gap-3 text-xs">
+              <div className="px-6 py-3.5 bg-[#FAF6F0] border-b border-[var(--border-mid)] flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-[#6E495B]">From</span>
+                  <span className="text-xs font-medium text-[#736065]">From</span>
                   <select
                     value={filterAuthor}
                     onChange={(e) => setFilterAuthor(e.target.value as typeof filterAuthor)}
                     aria-label="Filter by author"
-                    className="bg-white border border-[#F5CAD6] rounded-full px-3 py-1 text-xs font-semibold text-[#24141E] focus:outline-none"
+                    className="bg-white border border-[#E2D7C9] rounded-full px-3 py-1 text-xs font-semibold text-[#1F1619] focus:outline-none"
                   >
                     <option value="all">Both of you</option>
                     <option value="me">Only you</option>
@@ -194,12 +194,12 @@ function GratitudeJarContent() {
 
                 {availableYears.length > 1 && (
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-[#6E495B]">Year</span>
+                    <span className="text-xs font-medium text-[#736065]">Year</span>
                     <select
                       value={filterYear}
                       onChange={(e) => setFilterYear(e.target.value)}
                       aria-label="Filter by year"
-                      className="bg-white border border-[#F5CAD6] rounded-full px-3 py-1 text-xs font-semibold text-[#24141E] focus:outline-none"
+                      className="bg-white border border-[#E2D7C9] rounded-full px-3 py-1 text-xs font-semibold text-[#1F1619] focus:outline-none"
                     >
                       <option value="all">All years</option>
                       {availableYears.map((y) => (
@@ -213,8 +213,8 @@ function GratitudeJarContent() {
               {/* Note Slips List (Preserving each note's chosen paper tint) */}
               <div className="p-6 overflow-y-auto flex-1 space-y-3.5">
                 {filteredNotes.length === 0 ? (
-                  <div className="text-center py-14 text-[#6E495B] space-y-2">
-                    <PikaIcon icon={BookmarkDuoStrokeIcon} size={28} className="mx-auto text-[#E8527D]/55" />
+                  <div className="text-center py-14 text-[#736065] space-y-2">
+                    <PikaIcon icon={BookmarkDuoStrokeIcon} size={28} className="mx-auto text-[#9E213C]/55" />
                     <p className="text-sm font-medium">No notes match this filter yet.</p>
                   </div>
                 ) : (
@@ -230,11 +230,11 @@ function GratitudeJarContent() {
                           borderColor: tint.edge,
                         }}
                       >
-                        <div className="flex items-center justify-between text-xs font-semibold text-[#6E495B]">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#736065]">
                           <span>{isMine ? "You" : (partner?.display_name || "Partner")}</span>
                           <span className="font-normal tabular-nums">{format(new Date(note.created_at), "MMM d, yyyy")}</span>
                         </div>
-                        <p className="font-sans text-[15px] text-[#24141E] leading-relaxed whitespace-pre-wrap">
+                        <p className="font-sans text-[15px] text-[#1F1619] leading-relaxed whitespace-pre-wrap">
                           {note.unavailable ? "This note is unavailable. Try again later." : note.content}
                         </p>
                       </div>

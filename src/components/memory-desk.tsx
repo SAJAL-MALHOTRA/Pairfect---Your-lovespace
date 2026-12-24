@@ -622,7 +622,7 @@ export default function MemoryDesk() {
             <motion.div
               className="relative p-5 rounded-full border-4 border-[#D4AF37] transition-all duration-500 paper-grain flex flex-col items-center justify-center text-center aspect-square mx-auto max-w-[165px]"
               style={{
-                backgroundColor: "#FBE9EE",
+                backgroundColor: "#EFE6DA",
                 boxShadow: WARM_SHADOW_REST,
                 rotate: 3.5,
               }}

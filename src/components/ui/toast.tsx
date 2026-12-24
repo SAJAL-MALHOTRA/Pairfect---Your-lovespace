@@ -195,7 +195,6 @@ export function PairfectToaster() {
 
   return (
     <div
-      aria-live="polite"
       aria-relevant="additions text"
       aria-label="Notifications"
       className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-[120] flex flex-col gap-2.5 sm:w-[360px] pointer-events-none"
@@ -213,10 +212,10 @@ export function PairfectToaster() {
             onBlurCapture={() => resumeToastTimer(t.id)}
             className={`t-toast ${t.open ? "is-open" : ""} pointer-events-auto flex items-start gap-2.5 rounded-2xl border pl-3.5 pr-1.5 py-2.5 shadow-[0_14px_34px_-12px_rgba(45,27,36,0.22)] backdrop-blur-md ${
               isError
-                ? "bg-[#FFF5F7]/95 border-[#F5B5C7] text-[#5C1A2F]"
+                ? "bg-[#F7F2EA]/95 border-[#9E213C/35] text-[#5C1A2F]"
                 : isSuccess
-                ? "bg-[#FFFDFB]/95 border-[#F5CAD6] text-[#2D1B24]"
-                : "bg-[#FFFDFB]/95 border-[#EEDCE3] text-[#2D1B24]"
+                ? "bg-[#FFFDFB]/95 border-[#E2D7C9] text-[#2D1B24]"
+                : "bg-[#FFFDFB]/95 border-[#E2D7C9] text-[#2D1B24]"
             }`}
           >
             <div className="shrink-0 mt-1">
@@ -225,7 +224,7 @@ export function PairfectToaster() {
               ) : isError ? (
                 <AlertCircle className="w-4 h-4 text-[#E11D48]" />
               ) : (
-                <Info className="w-4 h-4 text-[#E8527D]" />
+                <Info className="w-4 h-4 text-[#9E213C]" />
               )}
             </div>
             <div className="flex-1 min-w-0 py-0.5">
@@ -244,7 +243,7 @@ export function PairfectToaster() {
                     t.action?.onClick();
                     dismissToast(t.id);
                   }}
-                  className="mt-1.5 inline-flex items-center px-2.5 py-1 rounded-lg bg-[#E8527D] text-white text-[11px] font-heading font-bold hover:bg-[#D8436E] transition-colors cursor-pointer"
+                  className="mt-1.5 inline-flex items-center px-2.5 py-1 rounded-lg bg-[#9E213C] text-white text-[11px] font-heading font-bold hover:bg-[#821930] transition-colors cursor-pointer"
                 >
                   {t.action.label}
                 </button>
@@ -254,7 +253,7 @@ export function PairfectToaster() {
               type="button"
               onClick={() => dismissToast(t.id)}
               aria-label="Dismiss notification"
-              className="shrink-0 min-h-10 min-w-10 -my-1 flex items-center justify-center rounded-xl text-[#6B4E5D] hover:text-[#2D1B24] hover:bg-[#FFF0F5] transition-colors cursor-pointer"
+              className="shrink-0 min-h-10 min-w-10 -my-1 flex items-center justify-center rounded-xl text-[#6B4E5D] hover:text-[#2D1B24] hover:bg-[#F2EBE0] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

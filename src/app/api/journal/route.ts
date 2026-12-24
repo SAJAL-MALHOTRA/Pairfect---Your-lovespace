@@ -100,8 +100,8 @@ export async function GET(request: Request) {
     }
 
     const now = new Date();
-    const startOfYear = new Date(now.getFullYear(), 0, 0);
-    const diff = now.getTime() - startOfYear.getTime();
+    const startOfYearUtc = Date.UTC(now.getUTCFullYear(), 0, 0);
+    const diff = now.getTime() - startOfYearUtc;
     const dayOfYear = Math.floor(diff / 86_400_000);
 
     const { count, error: countErr } = await supabase
@@ -177,9 +177,9 @@ export async function POST(request: Request) {
     const content = typeof body?.content === "string" ? body.content.trim() : "";
     const promptId = body?.prompt_id;
 
-    if (!content || content.length > 5000) {
+    if (!content || content.length > 2000) {
       return NextResponse.json(
-        { error: "Journal entry must be between 1 and 5,000 characters." },
+        { error: "Journal entry must be between 1 and 2,000 characters." },
         { status: 400 }
       );
     }
@@ -213,9 +213,20 @@ export async function POST(request: Request) {
       .select()
       .single();
 
-    if (insertErr) throw insertErr;
+    if (insertErr) {
+      if ((insertErr as { code?: string }).code === "23505") {
+        return NextResponse.json(
+          { error: "You have already written today's journal entry." },
+          { status: 409, headers: { "Cache-Control": "private, no-store" } }
+        );
+      }
+      throw insertErr;
+    }
 
-    return NextResponse.json({ success: true, entry });
+    return NextResponse.json(
+      { success: true, entry },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (err) {
     console.error("POST journal error:", err);
     return NextResponse.json({ error: "Failed to save journal entry" }, { status: 500 });

@@ -255,7 +255,7 @@ function PaymentStatusContent() {
           {isPaid && (
             <Link
               href="/dashboard"
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-heading font-bold text-white bg-[#E8527D] hover:bg-[#D8436E] shadow-md transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-heading font-bold text-white bg-[#9E213C] hover:bg-[#821930] shadow-md transition-all"
             >
               <Heart className="w-4 h-4 fill-white" />
               <span>Continue to Pairfect Dashboard</span>

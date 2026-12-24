@@ -52,6 +52,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (pair.status !== "active" && pair.status !== "pending") {
+      return NextResponse.json(
+        { success: false, error: "Vault envelopes are only accessible for active or pending pairs." },
+        { status: 403 }
+      );
+    }
+
     let envelopeObj: Record<string, unknown> | null = null;
     try {
       const parsed = typeof envelope === "string" ? JSON.parse(envelope) : envelope;
@@ -85,6 +92,27 @@ export async function POST(req: Request) {
         return NextResponse.json(
           { success: false, error: "Recovery envelope exceeds 4 KB size limit." },
           { status: 413 }
+        );
+      }
+
+      const decodeB64Bytes = (val: unknown): number => {
+        if (typeof val !== "string" || val.length === 0 || val.length > 1024) return -1;
+        if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(val)) return -1;
+        const normalized = val.replace(/-/g, "+").replace(/_/g, "/");
+        return Buffer.from(normalized, "base64").byteLength;
+      };
+
+      const ivBytes = decodeB64Bytes(envelopeObj.iv);
+      const dataBytes = decodeB64Bytes(envelopeObj.data);
+      if (
+        envelopeObj.v !== 2 ||
+        envelopeObj.type !== "bip39_recovery_envelope" ||
+        ivBytes !== 12 ||
+        dataBytes < 48
+      ) {
+        return NextResponse.json(
+          { success: false, error: "Invalid v2 recovery envelope payload structure." },
+          { status: 400 }
         );
       }
     } else {
@@ -186,7 +214,7 @@ export async function GET(req: Request) {
 
     const { data: pair, error: pairErr } = await adminSupabase
       .from("pairs")
-      .select("id, user_a_id, user_b_id")
+      .select("id, user_a_id, user_b_id, status")
       .eq("id", pairId)
       .maybeSingle();
 
@@ -195,6 +223,10 @@ export async function GET(req: Request) {
     }
 
     if (pair.user_a_id !== user.id && pair.user_b_id !== user.id) {
+      return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
+    }
+
+    if (pair.status !== "active" && pair.status !== "pending") {
       return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
     }
 
@@ -207,7 +239,7 @@ export async function GET(req: Request) {
     let downloadResult = await bucket.download(storagePath);
 
     if (downloadResult.error || !downloadResult.data) {
-      if (!requestedType || requestedType === "recovery") {
+      if (!requestedType) {
         for (const p of [`${pairId}/transport-envelope.json`, `${pairId}/vault-envelope.json`]) {
           const fb = await bucket.download(p);
           if (fb.data && !fb.error) {
@@ -215,7 +247,7 @@ export async function GET(req: Request) {
             break;
           }
         }
-      } else if (requestedType === "transport") {
+      } else if (requestedType === "recovery" || requestedType === "transport") {
         const fb = await bucket.download(`${pairId}/vault-envelope.json`);
         if (fb.data && !fb.error) {
           downloadResult = fb;
@@ -257,7 +289,7 @@ export async function DELETE(req: Request) {
 
     const { data: pair, error: pairErr } = await adminSupabase
       .from("pairs")
-      .select("id, user_a_id, user_b_id")
+      .select("id, user_a_id, user_b_id, status")
       .eq("id", pairId)
       .maybeSingle();
 
@@ -269,14 +301,20 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
     }
 
+    if (pair.status !== "active" && pair.status !== "pending") {
+      return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
+    }
+
     const pathsToRemove =
       requestedType === "transport"
         ? [`${pairId}/transport-envelope.json`]
-        : [
-            `${pairId}/recovery-envelope.json`,
-            `${pairId}/vault-envelope.json`,
-            `${pairId}/transport-envelope.json`,
-          ];
+        : requestedType === "recovery"
+          ? [`${pairId}/recovery-envelope.json`, `${pairId}/vault-envelope.json`]
+          : [
+              `${pairId}/recovery-envelope.json`,
+              `${pairId}/vault-envelope.json`,
+              `${pairId}/transport-envelope.json`,
+            ];
 
     const { data: removeData, error: removeErr } = await adminSupabase.storage
       .from("memories")
@@ -287,11 +325,14 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ success: false, error: "Failed to purge vault envelope." }, { status: 500 });
     }
 
-    return NextResponse.json({
-      success: true,
-      message: "Vault envelope purged from server storage. Device-only mode active.",
-      deleted: removeData,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Vault envelope purged from server storage. Device-only mode active.",
+        deleted: removeData,
+      },
+      { headers: noStoreHeaders }
+    );
   } catch (err) {
     console.error("[Vault Envelope API] DELETE error:", err);
     return NextResponse.json({ success: false, error: "Server error." }, { status: 500 });

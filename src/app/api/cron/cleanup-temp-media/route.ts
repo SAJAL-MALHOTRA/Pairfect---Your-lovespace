@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyCronAuth } from "@/lib/server/auth";
 
-export async function POST(request: Request) {
+async function runCleanup(request: Request) {
   try {
     const auth = verifyCronAuth(request);
     if (!auth.ok) {
@@ -93,4 +93,12 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: Request) {
+  return runCleanup(request);
+}
+
+export async function POST(request: Request) {
+  return runCleanup(request);
 }

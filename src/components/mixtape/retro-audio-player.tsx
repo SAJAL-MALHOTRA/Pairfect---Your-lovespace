@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useImperativeHandle, useRef, useState, useCallback } from "react";
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, ExternalLink } from "lucide-react";
 import { PikaIcon } from "@pikaicons/react";
 import { MusicBeamNoteDuoStrokeIcon } from "@pikaicons/core-free";
@@ -16,11 +16,18 @@ export interface MixtapePlayerTrack {
   dedication?: string;
 }
 
+export interface RetroAudioPlayerHandle {
+  togglePlay: () => void;
+  prev: () => void;
+  next: () => void;
+}
+
 interface RetroAudioPlayerProps {
   tracks: MixtapePlayerTrack[];
   currentIndex: number;
   onTrackChange: (index: number) => void;
   onPlaybackStateChange?: (isPlaying: boolean) => void;
+  controlRef?: React.RefObject<RetroAudioPlayerHandle | null>;
   className?: string;
 }
 
@@ -36,6 +43,19 @@ export function extractYouTubeId(url?: string): string | null {
     if (m && m[1]) return m[1];
   }
   return null;
+}
+
+const ytApiListeners = new Set<() => void>();
+
+function sanitizeExternalUrl(url?: string, videoId?: string | null): string | null {
+  if (videoId) return `https://www.youtube.com/watch?v=${videoId}`;
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 function formatTime(seconds: number): string {
@@ -75,6 +95,7 @@ export function RetroAudioPlayer({
   currentIndex,
   onTrackChange,
   onPlaybackStateChange,
+  controlRef,
   className = "",
 }: RetroAudioPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -84,6 +105,8 @@ export function RetroAudioPlayer({
   const [playerReady, setPlayerReady] = useState(false);
   const [embedError, setEmbedError] = useState<string | null>(null);
   const [isApiLoaded, setIsApiLoaded] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const isScrubbingRef = useRef(false);
 
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const mountNodeRef = useRef<HTMLDivElement | null>(null);
@@ -112,7 +135,7 @@ export function RetroAudioPlayer({
     onPlaybackChangeRef.current?.(playing);
   }, []);
 
-  // Load YouTube IFrame API script once
+  // Load YouTube IFrame API script once with clean listener subscription
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.YT && window.YT.Player) {
@@ -120,17 +143,25 @@ export function RetroAudioPlayer({
       return;
     }
 
+    const onReady = () => setIsApiLoaded(true);
+    ytApiListeners.add(onReady);
+
+    if (!window.onYouTubeIframeAPIReady) {
+      window.onYouTubeIframeAPIReady = () => {
+        ytApiListeners.forEach((cb) => cb());
+      };
+    }
+
     const existing = document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
     if (!existing) {
       const tag = document.createElement("script");
       tag.src = "https://www.youtube.com/iframe_api";
+      tag.onerror = () => setEmbedError("Could not load the YouTube player. Check your connection or ad blocker.");
       document.head.appendChild(tag);
     }
 
-    const prevHandler = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prevHandler?.();
-      setIsApiLoaded(true);
+    return () => {
+      ytApiListeners.delete(onReady);
     };
   }, []);
 
@@ -199,6 +230,7 @@ export function RetroAudioPlayer({
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
+          origin: window.location.origin,
         },
         events: {
           onReady: () => {
@@ -209,6 +241,7 @@ export function RetroAudioPlayer({
               setEmbedError(null);
               updatePlayState(true);
             } else if (event.data === 2) {
+              shouldAutoPlayNextRef.current = false;
               updatePlayState(false);
             } else if (event.data === 0) {
               updatePlayState(false);
@@ -346,17 +379,30 @@ export function RetroAudioPlayer({
     }
   };
 
+  useImperativeHandle(controlRef, () => ({
+    togglePlay,
+    prev: handlePrev,
+    next: handleNext,
+  }));
+
   if (!currentTrack) return null;
 
   const thumbUrl =
     currentTrack.thumbnail_url ||
     (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
+  const safeYoutubeHref = sanitizeExternalUrl(currentTrack.youtube_url, videoId);
   const slotLabel = currentIndex < 3 ? `SIDE A · TRACK ${currentIndex + 1}` : `SIDE B · TRACK ${currentIndex - 2}`;
 
   return (
     <div
-      className={`relative mx-auto rounded-[24px] bg-white border border-[#F5CAD6] shadow-[0_14px_34px_-16px_rgba(180,62,99,0.18)] p-4 sm:p-5 select-none ${className}`}
-      style={{ maxWidth: 460, width: "100%" }}
+      className={`relative mx-auto rounded-[14px] border border-[#0E0D0E] text-[#F2EDE3] p-3.5 sm:p-4 select-none overflow-hidden ${className}`}
+      style={{
+        maxWidth: 560,
+        width: "100%",
+        background: "linear-gradient(180deg, #282628 0%, #1C1B1C 45%, #141314 100%)",
+        boxShadow:
+          "0 18px 38px -16px rgba(18, 4, 9, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.7)",
+      }}
     >
       {/* Hidden YouTube Iframe Mount */}
       <div
@@ -365,51 +411,60 @@ export function RetroAudioPlayer({
         aria-hidden="true"
       />
 
-      <div className="flex items-center gap-4">
-        {/* Track Thumbnail */}
-        <div className="relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl overflow-hidden bg-[#FFF4F7] flex-shrink-0 border border-[#F5CAD6] shadow-2xs flex items-center justify-center">
-          {thumbUrl ? (
+      <div className="flex items-center gap-3.5">
+        {/* Recessed Square Album Cover Window */}
+        <div
+          className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-[8px] overflow-hidden bg-[#100F10] flex-shrink-0 border border-black/80 flex items-center justify-center"
+          style={{
+            boxShadow:
+              "inset 0 2px 6px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.08)",
+          }}
+        >
+          {thumbUrl && !thumbFailed ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+              key={thumbUrl}
               src={thumbUrl}
               alt={currentTrack.title}
+              onError={() => setThumbFailed(true)}
               className="w-full h-full object-cover"
             />
           ) : (
-            <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={24} className="text-[#E8527D]" />
+            <PikaIcon icon={MusicBeamNoteDuoStrokeIcon} size={22} className="text-[#FFAD3C]/80" />
           )}
 
           {isPlaying && (
-            <div className="absolute inset-0 bg-[#24141E]/35 flex items-center justify-center">
-              <div className="flex items-end gap-1 h-4">
-                <span className="w-1 bg-white rounded-full animate-bounce [animation-delay:0.1s]" style={{ height: "60%" }} />
-                <span className="w-1 bg-white rounded-full animate-bounce [animation-delay:0.3s]" style={{ height: "100%" }} />
-                <span className="w-1 bg-white rounded-full animate-bounce [animation-delay:0.2s]" style={{ height: "80%" }} />
+            <div className="absolute inset-0 bg-black/45 flex items-end justify-center pb-2">
+              <div className="flex items-end gap-[3px] h-3.5" aria-hidden="true">
+                <span className="w-[3px] bg-[#FFAD3C] h-full origin-bottom motion-safe:animate-[pulse_0.65s_ease-in-out_infinite]" />
+                <span className="w-[3px] bg-[#FFAD3C] h-3/4 origin-bottom motion-safe:animate-[pulse_0.48s_ease-in-out_infinite_0.15s]" />
+                <span className="w-[3px] bg-[#FFAD3C] h-full origin-bottom motion-safe:animate-[pulse_0.55s_ease-in-out_infinite_0.28s]" />
+                <span className="w-[3px] bg-[#FFAD3C] h-1/2 origin-bottom motion-safe:animate-[pulse_0.72s_ease-in-out_infinite_0.1s]" />
               </div>
             </div>
           )}
         </div>
 
-        {/* Track Details & Scrubber */}
+        {/* Track Readout & Precision Scrubber Channel */}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <h4 className="font-heading font-bold text-[#24141E] text-sm sm:text-base truncate leading-snug">
+              <h4 className="font-heading font-semibold text-[#F6F1E9] text-sm sm:text-[15px] truncate leading-snug tracking-[-0.015em]">
                 {currentTrack.title}
               </h4>
               {currentTrack.artist && currentTrack.artist.toLowerCase() !== "unknown artist" && (
-                <p className="font-sans text-xs text-[#6E495B] truncate mt-0.5">
+                <p className="font-sans text-xs text-[#BEB6AC] truncate mt-0.5">
                   {currentTrack.artist}
                 </p>
               )}
             </div>
 
-            {currentTrack.youtube_url && (
+            {safeYoutubeHref && (
               <a
-                href={currentTrack.youtube_url}
+                href={safeYoutubeHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#8C6878] hover:text-[#E8527D] transition-colors p-1 shrink-0"
+                className="text-[#A89F95] hover:text-[#FFAD3C] transition-colors p-1 shrink-0"
                 title="Open on YouTube"
                 aria-label="Open track on YouTube"
               >
@@ -418,8 +473,8 @@ export function RetroAudioPlayer({
             )}
           </div>
 
-          {/* Scrubber Bar */}
-          <div className="mt-3">
+          {/* Recessed Linear Scrubber */}
+          <div className="mt-2.5">
             <input
               type="range"
               aria-label="Track progress"
@@ -427,10 +482,13 @@ export function RetroAudioPlayer({
               max={duration || 100}
               value={currentTime}
               onChange={handleSeek}
+              onPointerDown={() => { isScrubbingRef.current = true; }}
+              onPointerUp={() => { isScrubbingRef.current = false; }}
+              onBlur={() => { isScrubbingRef.current = false; }}
               disabled={!playerReady || Boolean(embedError)}
-              className="w-full h-1.5 bg-[#FFE4EC] rounded-lg appearance-none cursor-pointer accent-[#E8527D] focus:outline-none disabled:opacity-45"
+              className="w-full h-1 bg-[#0C0B0C] rounded-sm appearance-none cursor-pointer accent-[#FFAD3C] focus-visible:outline-2 focus-visible:outline-[#FFAD3C] disabled:opacity-40"
             />
-            <div className="flex items-center justify-between text-[11px] font-mono text-[#8C6878] tabular-nums mt-1">
+            <div className="flex items-center justify-between text-[10px] font-mono text-[#A89F95] tabular-nums mt-1.5 tracking-wider">
               <span>{formatTime(currentTime)}</span>
               <span>{formatTime(duration)}</span>
             </div>
@@ -442,15 +500,15 @@ export function RetroAudioPlayer({
       {embedError && (
         <div
           role="status"
-          className="mt-3 rounded-xl bg-[#FFF6F9] border border-[#F5CAD6] px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-[#6E495B]"
+          className="mt-3 rounded-[8px] bg-[#120F10] border border-[#FFAD3C]/25 px-3 py-2 flex items-center justify-between gap-3 text-xs text-[#E8D8C4]"
         >
           <span>{embedError}</span>
-          {currentTrack.youtube_url && (
-            <a
-              href={currentTrack.youtube_url}
+          {safeYoutubeHref && (
+              <a
+                href={safeYoutubeHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-[#C93563] hover:underline shrink-0"
+              className="inline-flex items-center gap-1 font-semibold text-[#FFAD3C] hover:underline shrink-0"
             >
               <span>Open</span>
               <ExternalLink className="w-3 h-3" />
@@ -459,35 +517,35 @@ export function RetroAudioPlayer({
         </div>
       )}
 
-      {/* Control Buttons */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#F5CAD6]/70">
-        <div className="text-[10px] font-mono font-semibold text-[#8C6878] tracking-wide">
+      {/* Tactile Transport Deck Strip */}
+      <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/8">
+        <div className="text-[10px] font-mono font-semibold text-[#9A9188] tracking-[0.12em] uppercase">
           {slotLabel}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handlePrev}
             disabled={currentIndex === 0 && currentTime < 3}
-            className="p-2 text-[#573846] hover:text-[#24141E] disabled:opacity-30 transition-colors rounded-full hover:bg-[#FFF4F7] cursor-pointer"
+            className="w-9 h-8 rounded-[6px] bg-[#222022] hover:bg-[#2C2A2C] active:translate-y-[1px] border border-black/70 text-[#E8E2D8] disabled:opacity-30 transition-all flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
             title="Previous track"
             aria-label="Previous track"
           >
-            <SkipBack className="w-4 h-4 sm:w-5 sm:h-5" />
+            <SkipBack className="w-3.5 h-3.5 fill-current" />
           </button>
 
           <button
             type="button"
             onClick={togglePlay}
-            className="w-11 h-11 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(212,59,104,0.55)] transition-transform active:scale-95 cursor-pointer"
+            className="w-12 h-8 rounded-[6px] bg-[#2C292A] hover:bg-[#363234] active:translate-y-[1px] border border-black/80 text-[#FFAD3C] flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_4px_rgba(0,0,0,0.4)] transition-all cursor-pointer"
             title={isPlaying ? "Pause" : "Play"}
             aria-label={isPlaying ? "Pause" : "Play"}
           >
             {isPlaying ? (
-              <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+              <Pause className="w-3.5 h-3.5 fill-current" />
             ) : (
-              <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current ml-0.5" />
+              <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
             )}
           </button>
 
@@ -495,22 +553,22 @@ export function RetroAudioPlayer({
             type="button"
             onClick={handleNext}
             disabled={currentIndex >= tracks.length - 1}
-            className="p-2 text-[#573846] hover:text-[#24141E] disabled:opacity-30 transition-colors rounded-full hover:bg-[#FFF4F7] cursor-pointer"
+            className="w-9 h-8 rounded-[6px] bg-[#222022] hover:bg-[#2C2A2C] active:translate-y-[1px] border border-black/70 text-[#E8E2D8] disabled:opacity-30 transition-all flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
             title="Next track"
             aria-label="Next track"
           >
-            <SkipForward className="w-4 h-4 sm:w-5 sm:h-5" />
+            <SkipForward className="w-3.5 h-3.5 fill-current" />
           </button>
         </div>
 
         <button
           type="button"
           onClick={toggleMute}
-          className="p-2 text-[#8C6878] hover:text-[#24141E] transition-colors rounded-full hover:bg-[#FFF4F7] cursor-pointer"
+          className="w-8 h-8 rounded-[6px] bg-[#1F1E1F] hover:bg-[#2A282A] border border-black/60 text-[#B8AFA4] hover:text-[#F6F1E9] transition-colors flex items-center justify-center cursor-pointer"
           title={isMuted ? "Unmute" : "Mute"}
           aria-label={isMuted ? "Unmute" : "Mute"}
         >
-          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
         </button>
       </div>
     </div>

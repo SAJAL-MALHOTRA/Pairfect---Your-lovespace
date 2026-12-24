@@ -181,6 +181,13 @@ export async function hasPairKey(pairId: string): Promise<boolean> {
  * Permanently delete couple key from IndexedDB on unlink or account deletion
  */
 export async function deletePairKey(pairId: string): Promise<void> {
+  clearDecryptedBlobCache();
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem(`pairfect_invite_secret_${pairId}`);
+      sessionStorage.removeItem(`pairfect_invite_secret_${pairId}`);
+    } catch {}
+  }
   try {
     const db = await openVaultDB();
     await new Promise<void>((resolve, reject) => {
@@ -660,7 +667,7 @@ export async function autoRecoverVaultKeyIfMissing(pairId: string, inviteCode?: 
     const exists = await hasPairKey(pairId);
     if (exists) return true;
 
-    const res = await fetch(`/api/vault/envelope?pairId=${encodeURIComponent(pairId)}`);
+    const res = await fetch(`/api/vault/envelope?pairId=${encodeURIComponent(pairId)}&type=transport`);
     if (!res.ok) return false;
 
     const data = await res.json();
@@ -691,6 +698,7 @@ export async function autoRecoverVaultKeyIfMissing(pairId: string, inviteCode?: 
             if (parsed && typeof parsed === "object" && parsed.secret) {
               if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
                 localStorage.removeItem(`pairfect_invite_secret_${pairId}`);
+                sessionStorage.removeItem(`pairfect_invite_secret_${pairId}`);
               } else {
                 storedSecretB32 = parsed.secret;
               }
@@ -712,6 +720,7 @@ export async function autoRecoverVaultKeyIfMissing(pairId: string, inviteCode?: 
           console.warn("[E2EE] Auto-recovery with stored secret failed:", e);
         }
       }
+      return false;
     }
 
     if (inviteCode) {
@@ -910,7 +919,7 @@ export function dataUrlToBlob(dataUrl: string): Blob {
  */
 export function isEncryptedPhotoUrl(url: string | null | undefined): boolean {
   if (!url) return false;
-  return url.includes(".enc") || url.startsWith("enc:v1:");
+  return /\.enc(?:\?|$)/i.test(url) || url.startsWith("enc:v1:");
 }
 
 /**
@@ -935,4 +944,67 @@ export function setCachedDecryptedBlob(storagePathOrUrl: string, blob: Blob): vo
 
 export function clearDecryptedBlobCache(): void {
   sessionDecryptedBlobCache.clear();
+}
+
+
+export const VAULT_UNLOCKED_EVENT = "pairfect-vault-unlocked";
+
+export function notifyVaultUnlocked(pairId: string): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(VAULT_UNLOCKED_EVENT, { detail: { pairId } }));
+}
+
+const inFlightRecoveries = new Map<
+  string,
+  { hasInviteCode: boolean; promise: Promise<boolean> }
+>();
+
+/**
+ * Retrieve the local AES-256-GCM couple key, automatically attempting one
+ * deduplicated background recovery if missing from IndexedDB.
+ * If a caller with inviteCode arrives while a codeless attempt fails, retries once with inviteCode.
+ */
+export async function resolvePairKey(
+  pairId: string,
+  inviteCode?: string
+): Promise<CryptoKey | null> {
+  try {
+    const existing = await getPairKey(pairId);
+    if (existing) return existing;
+  } catch {
+    return null;
+  }
+
+  let entry = inFlightRecoveries.get(pairId);
+  if (entry) {
+    const firstOk = await entry.promise;
+    if (firstOk) {
+      try {
+        return await getPairKey(pairId);
+      } catch {
+        return null;
+      }
+    }
+    if (!inviteCode || entry.hasInviteCode) return null;
+  }
+
+  const runPromise = autoRecoverVaultKeyIfMissing(pairId, inviteCode).finally(() => {
+    const current = inFlightRecoveries.get(pairId);
+    if (current?.promise === runPromise) {
+      inFlightRecoveries.delete(pairId);
+    }
+  });
+  inFlightRecoveries.set(pairId, {
+    hasInviteCode: Boolean(inviteCode),
+    promise: runPromise,
+  });
+
+  const ok = await runPromise;
+  if (!ok) return null;
+  notifyVaultUnlocked(pairId);
+  try {
+    return await getPairKey(pairId);
+  } catch {
+    return null;
+  }
 }

@@ -1,0 +1,506 @@
+.pld-deck {
+  container-type: inline-size;
+  isolation: isolate;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  color: #fff4e8;
+  font-family: var(--font-sans, "Roobert", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.pld-deck *,
+.pld-deck *::before,
+.pld-deck *::after {
+  box-sizing: border-box;
+}
+
+.pld-deck button {
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pld-deck button:focus-visible {
+  outline: 2px solid #fff4e8;
+  outline-offset: 2px;
+}
+
+.pld-deck .pld-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 3.2cqw;
+  overflow: hidden;
+  background: #550e1a;
+  user-select: none;
+  box-shadow: 0 24px 52px -20px rgba(24, 2, 7, 0.56);
+}
+
+.pld-deck .pld-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+}
+
+.pld-deck .pld-cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Flush-recessed backlit LCD panel mapped to exact plate bezel coordinates */
+.pld-deck .pld-screen {
+  display: flex;
+  flex-flow: column;
+  text-align: left;
+  border-radius: 1.5cqw;
+  color: #281809;
+  background-color: var(--pld-light);
+  overflow: hidden;
+  padding: 2.2cqw 2.65cqw;
+  background-image:
+    linear-gradient(163deg, rgba(255, 255, 255, 0.22), transparent 38%, rgba(112, 57, 0, 0.09)),
+    repeating-linear-gradient(0deg, rgba(57, 34, 14, 0.035) 0 1px, transparent 1px 3px);
+  box-shadow:
+    inset 0 0.6cqw 1.5cqw rgba(53, 24, 4, 0.34),
+    inset 0 0 0.7cqw rgba(48, 20, 0, 0.26),
+    0 0 2.8cqw color-mix(in srgb, var(--pld-light) 26%, transparent);
+  transition: background-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pld-deck .pld-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6cqw;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+  font-weight: 700;
+  font-size: clamp(9px, 2.4cqw, 13px);
+  line-height: 1.16;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(40, 24, 9, 0.28);
+  padding-bottom: 1.2cqw;
+}
+
+.pld-deck .pld-state {
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  flex: none;
+}
+
+.pld-deck .pld-level {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3cqw;
+  height: 2.35cqw;
+}
+
+.pld-deck .pld-level i {
+  background: currentColor;
+  width: 0.49cqw;
+  height: 100%;
+  transform-origin: bottom;
+  animation: pld-meter 0.63s ease-in-out infinite alternate;
+  transform: scaleY(0.2);
+}
+
+.pld-deck .pld-level i:nth-child(2) {
+  animation-delay: -0.49s;
+  animation-duration: 0.47s;
+}
+
+.pld-deck .pld-level i:nth-child(3) {
+  animation-delay: -0.32s;
+  animation-duration: 0.38s;
+}
+
+.pld-deck .pld-level i:nth-child(4) {
+  animation-delay: -0.73s;
+  animation-duration: 0.9s;
+}
+
+.pld-deck .pld-level i:nth-child(5) {
+  animation-delay: -0.12s;
+  animation-duration: 0.56s;
+}
+
+.pld-deck[data-playing="false"] .pld-level {
+  display: none;
+}
+
+.pld-deck .pld-song {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1cqw;
+  padding-top: 1cqw;
+}
+
+.pld-deck .pld-title {
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.pld-deck .pld-artist {
+  font-size: clamp(10px, 3.1cqw, 16px);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  opacity: 0.84;
+}
+
+.pld-deck .pld-engraving {
+  color: rgba(212, 212, 206, 0.88);
+  font-weight: 600;
+  font-size: max(8px, 2.15cqw);
+  line-height: 3.75cqw;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.155em;
+  text-shadow: 0 1px 0 #000;
+  pointer-events: none;
+}
+
+/* Recessed turntable well + vinyl micro-grooves + acrylic conic sheen */
+.pld-deck .pld-record {
+  border-radius: 50%;
+  overflow: hidden;
+  background: repeating-radial-gradient(
+    circle at center,
+    #0d0d0f 0 0.29cqw,
+    #2a2a2b 0.39cqw,
+    #111113 0.53cqw
+  );
+  box-shadow:
+    0 0.6cqw 1.25cqw rgba(0, 0, 0, 0.65),
+    0 0 0 0.28cqw #111;
+}
+
+.pld-deck .pld-record::after,
+.pld-deck .pld-rotor {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.pld-deck .pld-record::after {
+  background: conic-gradient(
+    from -42deg,
+    rgba(235, 241, 255, 0.23),
+    transparent 25deg,
+    transparent 121deg,
+    rgba(164, 182, 198, 0.09) 151deg,
+    rgba(255, 231, 214, 0.16) 179deg,
+    transparent 208deg,
+    transparent 300deg,
+    rgba(235, 241, 255, 0.23)
+  );
+  mask-image: radial-gradient(circle, transparent 32%, #000 33%);
+  box-shadow:
+    inset 0 0 0 0.3cqw rgba(255, 255, 255, 0.14),
+    inset 0 0 0.9cqw #000;
+  pointer-events: none;
+}
+
+.pld-deck .pld-rotor {
+  animation: pld-turn 9s linear infinite;
+  animation-play-state: paused;
+}
+
+.pld-deck[data-playing="true"] .pld-rotor {
+  animation-play-state: running;
+}
+
+.pld-deck .pld-label {
+  position: absolute;
+  inset: 27%;
+  border-radius: 100%;
+  overflow: hidden;
+  color: #fff0cb;
+  background: linear-gradient(
+    155deg,
+    #e1653a 0 45%,
+    #fab454 45% 51%,
+    #fbe8b9 51% 57%,
+    #b13322 57%
+  );
+  box-shadow: 0 0 0 0.5cqw #0c0c0c;
+}
+
+.pld-deck .pld-label b {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font: bold 4cqw Georgia, serif;
+}
+
+.pld-deck .pld-label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pld-deck .pld-pin {
+  position: absolute;
+  inset: 46.3%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff, #666 56%, #dedad7);
+  box-shadow:
+    0 0 0 0.24cqw #161615,
+    0 0.26cqw 0.46cqw rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+/* Tactile molded lower push keys */
+.pld-deck .pld-key {
+  display: grid;
+  place-items: center;
+  border-radius: 1.8cqw;
+  color: #f2ede3;
+  transition: background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.pld-deck .pld-key::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: max(44px, 100%);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pld-deck .pld-key svg {
+  width: 4.35cqw;
+  height: 4.35cqw;
+  filter: drop-shadow(0 1px 1px #050505);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .pld-deck .pld-key:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
+}
+
+.pld-deck .pld-key:active {
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0.65cqw 1cqw rgba(0, 0, 0, 0.54);
+}
+
+.pld-deck .pld-key:active svg {
+  transform: translateY(0.3cqw) scale(0.95);
+}
+
+/* Bottom studio footer: L/R channel legend + LCD backlight tint dots */
+.pld-deck .pld-bottom,
+.pld-deck .pld-people,
+.pld-deck .pld-colors {
+  display: flex;
+  align-items: center;
+}
+
+.pld-deck .pld-bottom {
+  position: absolute;
+  bottom: 0.7%;
+  left: 4%;
+  right: 2.2%;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+
+.pld-deck .pld-people {
+  gap: 1.2cqw;
+  min-width: 0;
+  font-size: max(11px, 2.75cqw);
+}
+
+.pld-deck .pld-channel {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: max(10px, 2.35cqw);
+  color: #ecc4b9;
+  flex-shrink: 0;
+}
+
+.pld-deck .pld-channel:nth-child(3) {
+  margin-left: 1.5cqw;
+}
+
+.pld-deck .pld-live {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 0.87em;
+  color: #f3c5ba;
+}
+
+.pld-deck .pld-colors {
+  flex-shrink: 0;
+}
+
+.pld-deck .pld-live::before {
+  content: "";
+  display: inline-block;
+  width: 0.48em;
+  height: 0.48em;
+  border-radius: 50%;
+  background: #a8e7b6;
+  margin: 0 0.45em 0.09em 0;
+}
+
+.pld-deck .pld-colors button {
+  display: grid;
+  place-items: center;
+  width: max(29px, 7.3cqw);
+  height: max(29px, 7.3cqw);
+  border-radius: 50%;
+}
+
+.pld-deck .pld-colors span {
+  display: block;
+  width: max(10px, 2.7cqw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition: transform 0.16s ease;
+}
+
+.pld-deck .pld-colors button:hover span {
+  transform: scale(1.12);
+}
+
+.pld-deck .pld-colors [aria-pressed="true"] span {
+  outline: 1.5px solid #fff0dc;
+  outline-offset: 3px;
+}
+
+/* Native LCD Track Details Dialog */
+.pld-deck .pld-details {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(90vw, 370px);
+  max-height: 85dvh;
+  overflow: auto;
+  border: 3px solid #1e1d1e;
+  color: #241709;
+  background: var(--pld-light);
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 28px 60px -16px rgba(10, 2, 5, 0.72);
+}
+
+.pld-deck .pld-details::backdrop {
+  background: rgba(19, 5, 9, 0.66);
+  backdrop-filter: blur(3px);
+}
+
+.pld-deck .pld-details > div {
+  padding: 23px;
+}
+
+.pld-deck .pld-details small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.pld-deck .pld-details h2 {
+  margin: 18px 0 4px;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: inherit;
+}
+
+.pld-deck .pld-details p,
+.pld-deck .pld-details blockquote {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.48;
+}
+
+.pld-deck .pld-details blockquote {
+  border-top: 1px solid rgba(40, 24, 9, 0.32);
+  padding-top: 14px;
+  margin-top: 16px;
+  white-space: pre-wrap;
+}
+
+.pld-deck .pld-details button {
+  margin-top: 20px;
+  border: 1px solid rgba(36, 23, 9, 0.6);
+  padding: 10px 20px;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.pld-deck .pld-details button:hover {
+  background: rgba(36, 23, 9, 0.08);
+}
+
+.pld-deck .pld-details button:focus-visible {
+  outline-color: #241709;
+}
+
+@keyframes pld-meter {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pld-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pld-deck .pld-rotor,
+  .pld-deck .pld-level i {
+    animation: none;
+  }
+  .pld-deck .pld-key,
+  .pld-deck .pld-screen,
+  .pld-deck .pld-key svg,
+  .pld-deck .pld-colors span {
+    transition: none;
+  }
+}

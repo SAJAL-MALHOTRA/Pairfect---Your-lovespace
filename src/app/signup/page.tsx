@@ -253,7 +253,7 @@ function SignupFormContent() {
   };
 
   return (
-    <div className={`${connection.page} relative min-h-screen flex flex-col justify-center py-10 sm:px-6 lg:px-8`}>
+    <main id="main-content" className={`${connection.page} relative min-h-screen flex flex-col justify-center py-10 sm:px-6 lg:px-8`}>
 
       {/* ── HEADER ── */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-5">
@@ -572,7 +572,7 @@ function SignupFormContent() {
 
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

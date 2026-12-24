@@ -62,3 +62,6 @@ next-env.d.ts
 /temp_video_raw_30s
 /pairfect-one-shape*.mp4
 scripts/test_session.json
+
+# Local design critique tooling
+/.impeccable/

@@ -100,8 +100,8 @@ export default function SEOPageRenderer({ page }: { page: SEOPage }) {
 
       {/* CTA */}
       <div className="rounded-2xl p-6 text-center space-y-3" style={{
-        background: "linear-gradient(135deg, rgba(232,82,125,0.06) 0%, rgba(255,107,149,0.04) 100%)",
-        border: "1px solid rgba(232,82,125,0.12)",
+        background: "linear-gradient(135deg, rgba(158, 33, 60,0.06) 0%, rgba(255,107,149,0.04) 100%)",
+        border: "1px solid rgba(158, 33, 60,0.12)",
       }}>
         <p className="text-sm text-[var(--ink-mid)] leading-relaxed">{page.callToAction}</p>
         <Link

@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/expire-trials",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/cleanup-transport-envelopes",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/cleanup-temp-media",
+      "schedule": "0 4 * * *"
+    }
+  ]
+}

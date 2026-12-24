@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
 import { PikaIcon } from "@pikaicons/react";
 import {
@@ -16,8 +16,15 @@ const WARM_PROMPTS = [
   "You made me smile when…",
   "I love how you always…",
 ];
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
+
+function formatNoteDate(value?: string | null): string {
+  if (!value) return "";
+  const d = new Date(value);
+  return isValid(d) ? format(d, "MMMM d, yyyy") : "";
+}
 import { noteTint, paperTints, tintNames, type GratitudeNote, type PaperTint } from "@/lib/gratitude-paper";
+import { pickNextGratitudeNote } from "@/lib/gratitude-draw";
 import { beginMaterialSound } from "./ritual-audio";
 import { paperSpring, useRitualMotion } from "./ritual-motion";
 import { JarAdornment } from "./keepsake-previews";
@@ -111,6 +118,10 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const busy = useRef(false);
+  const mountedRef = useRef(true);
+  const jarPressedRef = useRef(false);
+  const drawnIdsRef = useRef<Set<string>>(new Set());
+  const lastDrawnIdRef = useRef<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const neck = useRef<HTMLDivElement>(null);
   const pile = useRef<HTMLDivElement>(null);
@@ -137,6 +148,25 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
   const pileX = useMotionValue(0);
   const jarBusy = phase !== "idle";
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!openNote) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenNote(null);
+        requestAnimationFrame(() => textInput.current?.focus({ preventScroll: true }));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openNote]);
+
   useLayoutEffect(() => {
     if (!openNote) return;
     if (focusMemory.current) memory.current?.focus({ preventScroll: true });
@@ -151,6 +181,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     if (!stage.current || !neck.current || !pile.current || !paper.current) return;
     const anchor = stage.current.getBoundingClientRect();
     const paperRect = paper.current.getBoundingClientRect();
+    if (paperRect.width <= 0 || paperRect.height <= 0) return;
     const pileRect = pile.current.getBoundingClientRect();
     const pileStyle = getComputedStyle(pile.current);
     const point = (rect: DOMRect): Point => ({
@@ -259,6 +290,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     let scene = measure();
     if (!scene) return;
     busy.current = true;
+    try {
     setError(null);
     setAnnouncement("");
     setOpenNote(null);
@@ -303,9 +335,12 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     } else {
       sound("glass");
     }
+    if (!mountedRef.current) return;
     setMessage("");
     setAnnouncement("Your note is in the jar.");
-    finish();
+    } finally {
+      if (mountedRef.current) finish();
+    }
   }
 
   async function draw(keyboard: boolean) {
@@ -313,14 +348,18 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     let scene = measure();
     if (!scene) return;
     busy.current = true;
+    try {
     setError(null);
     setAnnouncement("");
     setOpenNote(null);
     setDrawing(true);
     setPileSnapshot(notes);
-    const partners = notes.filter((note) => note.user_id !== userId);
-    const candidates = partners.length ? partners : notes;
-    const note = candidates[Math.floor(Math.random() * candidates.length)];
+    const picked = pickNextGratitudeNote(notes, userId, drawnIdsRef.current, lastDrawnIdRef.current);
+    if (!picked.note) {
+      finish();
+      return;
+    }
+    const note = picked.note;
     const sound = beginMaterialSound();
 
     if (!reduced) {
@@ -340,7 +379,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
         height: scene.height,
         memory: {
           author: note.user_id === userId ? "you" : partnerName,
-          date: format(new Date(note.created_at), "MMMM d, yyyy"),
+          date: formatNoteDate(note.created_at),
         },
       });
       setPhase("rising");
@@ -356,11 +395,16 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
     } else {
       sound("paper");
     }
-    finish();
+    if (!mountedRef.current) return;
+    drawnIdsRef.current = picked.nextDrawnIds;
+    lastDrawnIdRef.current = picked.nextLastDrawnId;
     focusMemory.current = keyboard;
     setOpenNote(note);
     onRead(note);
     setAnnouncement("Your memory is open.");
+    } finally {
+      if (mountedRef.current) finish();
+    }
   }
 
   return (
@@ -387,20 +431,23 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
           <button ref={jarHitbox} className={styles.jarHitbox} type="button"
             aria-label="Draw a memory from the jar" disabled={!notes.length || jarBusy}
             onPointerDown={(event) => {
-              if (event.isPrimary && event.button === 0 && !reduced) jarScale.jump(0.984);
+              if (event.isPrimary && event.button === 0) {
+                jarPressedRef.current = true;
+                if (!reduced) jarScale.jump(0.984);
+              }
             }}
-            onPointerUp={() => void move(jarScale, 1)}
-            onPointerLeave={() => void move(jarScale, 1)}
-            onPointerCancel={() => void move(jarScale, 1)}
+            onPointerUp={() => { if (jarPressedRef.current) { jarPressedRef.current = false; void move(jarScale, 1); } }}
+            onPointerLeave={() => { if (jarPressedRef.current) { jarPressedRef.current = false; void move(jarScale, 1); } }}
+            onPointerCancel={() => { if (jarPressedRef.current) { jarPressedRef.current = false; void move(jarScale, 1); } }}
             onClick={(event) => void draw(event.detail === 0)} />
         </div>
         <div className={styles.jarControls}>
           <button type="button" className="btn-secondary" disabled={!notes.length || jarBusy}
             onClick={(event) => void draw(event.detail === 0)}>
-            <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#E8527D]" /> Draw a memory
+            <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={15} className="text-[#9E213C]" /> Draw a memory
           </button>
           <button type="button" className="btn-secondary" onClick={onArchive} disabled={jarBusy}>
-            <PikaIcon icon={BookmarkDuoStrokeIcon} size={15} className="text-[#E8527D]" /> Archive ({(pileSnapshot ?? notes).length})
+            <PikaIcon icon={BookmarkDuoStrokeIcon} size={15} className="text-[#9E213C]" /> Archive ({(pileSnapshot ?? notes).length})
           </button>
         </div>
       </section>
@@ -421,13 +468,13 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
             <article ref={memory} tabIndex={-1} className={styles.memory} style={tintStyle(noteTint(openNote))}>
               <header>
                 <span>From {openNote.user_id === userId ? "you" : partnerName}</span>
-                <button type="button" aria-label="Put the note away" title="Put the note away" onClick={() => setOpenNote(null)}>
+                <button type="button" aria-label="Put the note away" title="Put the note away" onClick={() => { setOpenNote(null); requestAnimationFrame(() => textInput.current?.focus({ preventScroll: true })); }}>
                   <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={15} />
                 </button>
               </header>
               <p>{openNote.unavailable ? "This note is unavailable. Try again later." : openNote.content}</p>
               <footer>
-                <time dateTime={openNote.created_at}>{format(new Date(openNote.created_at), "MMMM d, yyyy")}</time>
+                <time dateTime={openNote.created_at}>{formatNoteDate(openNote.created_at)}</time>
                 {notes.length > 1 && (
                   <button
                     type="button"

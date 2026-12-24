@@ -11,6 +11,8 @@
     "test:bouquet": "node --test src/scripts/test-bouquet-api.mjs",
     "test:letters": "node --test src/scripts/test-love-letters-api.mjs",
     "test:security": "node --test src/scripts/test-security-routes.mjs",
+    "test:gratitude": "node --test src/scripts/test-gratitude-draw.mjs",
+    "test:vault": "node --test src/scripts/test-e2ee-vault.mjs",
     "validate-seo": "npx tsx scripts/validate-seo.mjs"
   },
   "dependencies": {

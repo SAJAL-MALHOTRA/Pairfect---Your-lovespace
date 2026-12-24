@@ -959,7 +959,7 @@ export default function OnboardingPage() {
         {currentStep === 2 && (
           <div className={connection.card}>
             <div className="mb-6">
-              <p className="text-xs font-sans font-semibold text-[#E8527D] mb-1.5">
+              <p className="text-xs font-sans font-semibold text-[#9E213C] mb-1.5">
                 Step 2 of 4
               </p>
               <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">

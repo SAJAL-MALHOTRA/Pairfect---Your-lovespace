@@ -208,7 +208,7 @@ export default function ProfilePage() {
     : null;
 
   const ROTATIONS = ["-rotate-[1.8deg]", "rotate-[1.5deg]"];
-  const WASHI = ["rgba(232,82,125,0.22)", "rgba(196,164,130,0.38)"];
+  const WASHI = ["rgba(158,33,60,0.22)", "rgba(196,164,130,0.38)"];
 
   return (
     <div className="relative min-h-screen sanctuary-page-pane" style={{ background: "var(--background)" }}>
@@ -357,7 +357,7 @@ export default function ProfilePage() {
                 href="/onboarding"
                 className="btn-journal-ghost inline-flex items-center gap-2 px-5 py-2 text-xs font-mono font-bold uppercase tracking-wider"
               >
-                <span>Manage invite ?</span>
+                <span>Manage invite →</span>
               </Link>
             </div>
           ) : (
@@ -430,7 +430,7 @@ export default function ProfilePage() {
                   <Link
                     href="/profile/avatar-builder"
                     aria-label="Customize your avatar"
-                    className="absolute inset-x-0 bottom-0 sm:inset-0 bg-[#24141E]/65 sm:bg-[#24141E]/45 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 py-1 sm:py-0 flex items-center justify-center transition-opacity text-white text-[10px] uppercase tracking-wider font-mono font-bold"
+                    className="absolute inset-x-0 bottom-0 sm:inset-0 bg-[#1F1619]/65 sm:bg-[#1F1619]/45 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 py-1 sm:py-0 flex items-center justify-center transition-opacity text-white text-[10px] uppercase tracking-wider font-mono font-bold"
                   >
                     Customize
                   </Link>
@@ -543,7 +543,7 @@ export default function ProfilePage() {
                           type="button"
                           onClick={() => startEdit(item)}
                           aria-label={`Edit ${item.text}`}
-                          className="min-h-8 min-w-8 flex items-center justify-center text-[#7A6A55] hover:text-[#E8527D] rounded-lg hover:bg-black/5 cursor-pointer"
+                          className="min-h-8 min-w-8 flex items-center justify-center text-[#7A6A55] hover:text-[#9E213C] rounded-lg hover:bg-black/5 cursor-pointer"
                           title="Edit item"
                         >
                           <Edit3 className="w-3.5 h-3.5" />

@@ -1,0 +1,492 @@
+.rr-deck {
+  container-type: inline-size;
+  isolation: isolate;
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+  color: #f7ece4;
+  font-family: var(--font-sans, "Roobert", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  user-select: none;
+}
+
+.rr-deck *,
+.rr-deck *::before,
+.rr-deck *::after {
+  box-sizing: border-box;
+}
+
+.rr-deck button {
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rr-deck button:focus-visible,
+.rr-deck [role="slider"]:focus-visible {
+  outline: 2px solid #ffe4b8;
+  outline-offset: 2px;
+}
+
+.rr-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 2.6cqw;
+  overflow: hidden;
+  background: #2c0810;
+  box-shadow: 0 28px 60px -22px rgba(24, 4, 8, 0.62);
+}
+
+.rr-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+}
+
+/* Subtle warm acoustic cabinet illumination behind speaker perforations when playing */
+.rr-speaker-glow {
+  position: absolute;
+  left: 19%;
+  top: 42%;
+  width: 30%;
+  height: 41%;
+  border-radius: 1.4cqw;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 196, 112, 0.24) 0%,
+    rgba(255, 152, 64, 0.08) 45%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.rr-deck[data-playing="true"] .rr-speaker-glow {
+  opacity: 1;
+  animation: rr-acoustic 1.8s ease-in-out infinite alternate;
+}
+
+/* ─── BACKLIT VERNIER ANALOG DIAL WINDOW (mapped to inner brass bezel) ─── */
+.rr-dial {
+  position: absolute;
+  left: 53.5%;
+  top: 42.89%;
+  width: 26.5%;
+  height: 15.78%;
+  border-radius: 0.7cqw;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.95cqw 1.35cqw 0.85cqw;
+  cursor: ew-resize;
+  touch-action: none;
+  background:
+    radial-gradient(ellipse at 50% 10%, rgba(255, 206, 128, 0.24) 0%, rgba(255, 166, 74, 0.06) 52%, transparent 80%),
+    linear-gradient(180deg, #161411 0%, #0e0c0a 56%, #14120f 100%);
+  box-shadow:
+    inset 0 0.5cqw 1.3cqw rgba(0, 0, 0, 0.92),
+    inset 0 0 0.9cqw rgba(255, 188, 92, 0.16);
+}
+
+/* Warm curved glass reflection over dial */
+.rr-dial-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    168deg,
+    rgba(255, 250, 240, 0.14) 0%,
+    rgba(255, 250, 240, 0.03) 34%,
+    transparent 42%,
+    rgba(0, 0, 0, 0.25) 100%
+  );
+}
+
+.rr-dial-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: clamp(6px, 1.3cqw, 10px);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(246, 222, 178, 0.74);
+}
+
+.rr-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  font-weight: 700;
+  color: #f9d99a;
+}
+
+.rr-led {
+  width: clamp(4px, 0.9cqw, 7px);
+  height: clamp(4px, 0.9cqw, 7px);
+  border-radius: 50%;
+  background: #44332a;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rr-deck[data-locked="true"] .rr-led {
+  background: #5ef29d;
+  box-shadow: 0 0 0.8cqw rgba(94, 242, 157, 0.95), inset 0 0 2px #fff;
+}
+
+.rr-scale {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45cqw;
+}
+
+.rr-scale-row {
+  position: relative;
+  height: 1.6cqw;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: clamp(6px, 1.25cqw, 9.5px);
+  line-height: 1;
+  color: #f6dfb2;
+  text-shadow: 0 0 0.6cqw rgba(255, 198, 108, 0.4);
+}
+
+.rr-scale-num {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.rr-scale-ticks {
+  position: relative;
+  height: 2.2cqw;
+  border-top: 1px solid rgba(246, 223, 178, 0.28);
+  border-bottom: 1px solid rgba(246, 223, 178, 0.2);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(246, 223, 178, 0.55) 0 1px,
+      transparent 1px 3.125%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(246, 223, 178, 0.88) 0 1.2px,
+      transparent 1.2px 12.5%
+    );
+  background-size: 100% 45%, 100% 100%;
+  background-position: left bottom, left top;
+  background-repeat: no-repeat;
+}
+
+.rr-scale-am {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: clamp(5.5px, 1.05cqw, 8px);
+  line-height: 1;
+  color: rgba(214, 184, 138, 0.55);
+}
+
+.rr-marker {
+  position: absolute;
+  top: 50%;
+  width: max(5px, 0.9cqw);
+  height: max(5px, 0.9cqw);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #ff6b8b;
+  box-shadow: 0 0 0.65cqw rgba(255, 107, 139, 0.9);
+  pointer-events: none;
+}
+
+/* Glowing analog red tuning needle */
+.rr-needle {
+  position: absolute;
+  top: 14%;
+  bottom: 8%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #ff705c 0%, #ef2323 55%, #b31212 100%);
+  box-shadow: 0 0 0.85cqw rgba(255, 58, 42, 0.95);
+  z-index: 4;
+  pointer-events: none;
+  transition: left 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rr-needle::before {
+  content: "";
+  position: absolute;
+  top: -0.35cqw;
+  left: 50%;
+  width: 0.9cqw;
+  height: 0.9cqw;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #ff5640;
+  box-shadow: 0 0 0.6cqw rgba(255, 86, 64, 0.95);
+}
+
+.rr-deck[data-dragging="true"] .rr-needle {
+  transition: none;
+}
+
+/* ─── 4 PHYSICAL BAKELITE PUSH-BUTTON SWITCHES ─── */
+.rr-switch {
+  position: absolute;
+  top: 64.44%;
+  height: 2.67%;
+  border-radius: 0.35cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+/* Vertical touch expansion without horizontal bleed into adjacent switches */
+.rr-switch::before {
+  content: "";
+  position: absolute;
+  inset: -12px 0;
+}
+
+@media (hover: hover) {
+  .rr-switch:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+.rr-switch:active,
+.rr-switch[data-pressed="true"] {
+  transform: translateY(0.22cqw) scaleY(0.92);
+  background: rgba(28, 16, 10, 0.24);
+  box-shadow: inset 0 0.35cqw 0.65cqw rgba(0, 0, 0, 0.55);
+}
+
+.rr-switch-dot {
+  width: max(4px, 0.72cqw);
+  height: max(4px, 0.72cqw);
+  border-radius: 50%;
+  background: #2f231d;
+  opacity: 0.55;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.rr-switch[data-accent="record"] .rr-switch-dot {
+  background: #c81e2b;
+  opacity: 0.95;
+  box-shadow: 0 0 0.45cqw rgba(200, 30, 43, 0.65);
+}
+
+.rr-switch[data-active="true"] .rr-switch-dot {
+  background: #149e58;
+  opacity: 1;
+  box-shadow: 0 0 0.55cqw rgba(20, 158, 88, 0.85);
+}
+
+.rr-switch-labels {
+  position: absolute;
+  left: 56.8%;
+  top: 67.55%;
+  width: 20.1%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: max(6px, 0.95cqw);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(244, 224, 212, 0.78);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+}
+
+/* ─── DUAL MACHINED KNURLED BRUSHED-BRASS ROTARY KNOBS ─── */
+.rr-knob-slot {
+  position: absolute;
+  top: 71.67%;
+  width: 8.5%;
+  height: 11.22%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.rr-knob-slot:active {
+  cursor: grabbing;
+}
+
+.rr-knob-cap {
+  position: relative;
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  /* Stationary anisotropic brushed-brass studio sheen locked to upper-left key light */
+  background:
+    conic-gradient(
+      from 215deg,
+      #d4b476 0deg,
+      #f3dfae 42deg,
+      #9a7a42 108deg,
+      #cbb074 176deg,
+      #7c5e2c 245deg,
+      #e9d198 310deg,
+      #d4b476 360deg
+    );
+  box-shadow:
+    inset 0 0.2cqw 0.35cqw rgba(255, 250, 232, 0.72),
+    inset 0 -0.25cqw 0.45cqw rgba(46, 30, 8, 0.78),
+    0 0.35cqw 0.7cqw rgba(0, 0, 0, 0.65);
+}
+
+.rr-knob-rotor {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rr-deck[data-dragging="true"] .rr-knob-rotor {
+  transition: none;
+}
+
+.rr-knob-notch {
+  position: absolute;
+  top: 11%;
+  left: 50%;
+  width: max(2.5px, 0.42cqw);
+  height: 28%;
+  transform: translateX(-50%);
+  border-radius: 99px;
+  background: #23170b;
+  box-shadow: 0 0 0 0.5px rgba(255, 240, 200, 0.45);
+}
+
+.rr-knob-legend {
+  position: absolute;
+  top: 83.25%;
+  width: 11%;
+  text-align: center;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: max(6.5px, 1.05cqw);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(246, 224, 212, 0.72);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+}
+
+/* ─── GROUNDED STUDIO TELEMETRY FOOTER BAR ─── */
+.rr-footer {
+  position: absolute;
+  left: 3.6%;
+  right: 3.6%;
+  bottom: 2.2%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5cqw;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: max(10px, 1.65cqw);
+  color: rgba(247, 232, 222, 0.84);
+}
+
+.rr-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2cqw;
+  min-width: 0;
+}
+
+.rr-freq {
+  font-weight: 700;
+  color: #ffd596;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rr-station {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(247, 232, 222, 0.68);
+}
+
+.rr-nudge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8cqw;
+  flex: none;
+}
+
+.rr-nudge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(28px, 4.2cqw);
+  height: max(26px, 3.6cqw);
+  border-radius: 0.6cqw;
+  border: 1px solid rgba(255, 224, 206, 0.2);
+  background: rgba(18, 4, 8, 0.45);
+  color: #f7e6da;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.rr-nudge:hover {
+  background: rgba(255, 224, 206, 0.12);
+  border-color: rgba(255, 213, 150, 0.48);
+}
+
+.rr-nudge:active {
+  transform: translateY(1px);
+}
+
+@keyframes rr-acoustic {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-deck[data-playing="true"] .rr-speaker-glow {
+    animation: none;
+    opacity: 0.65;
+  }
+  .rr-needle,
+  .rr-knob-rotor,
+  .rr-switch {
+    transition: none;
+  }
+}

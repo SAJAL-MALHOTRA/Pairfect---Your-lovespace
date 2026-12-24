@@ -1,14 +1,14 @@
 .page {
   position: relative;
   z-index: 1;
-  background: #fff7f6;
+  background: #F7F2EA;
   color: #321d28;
 }
 
 .card {
-  border: 1px solid #eadbd9;
+  border: 1px solid #E2D7C9;
   border-radius: 24px;
-  background: #fffdfb;
+  background: #FCF9F4;
   padding: 28px;
   box-shadow: 0 8px 32px #59354308;
 }
@@ -51,24 +51,24 @@
 }
 
 .primary {
-  background: #9d3656;
+  background: #9E213C;
   color: #fff;
-  border: 1px solid #9d3656;
+  border: 1px solid #9E213C;
 }
 
 .primary:hover {
-  background: #832a49;
-  border-color: #832a49;
+  background: #821930;
+  border-color: #821930;
 }
 
 .secondary {
-  background: #fffdfb;
+  background: #FCF9F4;
   color: #8e2945;
-  border: 1px solid #dab3be;
+  border: 1px solid #D7C9B8;
 }
 
 .secondary:hover {
-  background: #fbefef;
+  background: #F2EBE0;
 }
 
 .primary:disabled,
@@ -80,7 +80,7 @@
 .primary:focus-visible,
 .secondary:focus-visible,
 .details summary:focus-visible {
-  outline: 2px solid #9d3656;
+  outline: 2px solid #9E213C;
   outline-offset: 4px;
 }
 
@@ -90,7 +90,7 @@
   align-items: flex-start;
   padding: 14px;
   border-radius: 12px;
-  background: #f9ecee;
+  background: #EFE8DD;
   color: #80334c;
   font-size: 13px;
   line-height: 1.5;
@@ -100,7 +100,7 @@
   width: 100%;
   min-height: 48px;
   padding: 12px;
-  border: 1px solid #dab3be;
+  border: 1px solid #D7C9B8;
   border-radius: 12px;
   background: white;
   color: #49323b;
@@ -108,12 +108,12 @@
 }
 
 .field:focus {
-  outline: 2px solid #9d3656;
+  outline: 2px solid #9E213C;
   outline-offset: 2px;
 }
 
 .details {
-  border-top: 1px solid #eadbd9;
+  border-top: 1px solid #E2D7C9;
   padding-top: 12px;
   text-align: left;
 }
@@ -146,10 +146,10 @@
 }
 
 .authCard button[type="submit"] {
-  background: #9d3656;
+  background: #9E213C;
   color: #fff;
   border-radius: 12px;
-  border-color: #9d3656;
+  border-color: #9E213C;
   font-family: var(--font-sans), sans-serif;
   font-size: 14px;
   font-weight: 600;
@@ -159,7 +159,7 @@
 }
 
 .authCard button[type="submit"]:hover {
-  background: #832a49;
+  background: #821930;
 }
 
 @media (max-width: 400px) {

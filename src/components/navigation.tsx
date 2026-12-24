@@ -250,12 +250,12 @@ export default function Navigation() {
           aria-busy="true"
           aria-label="Loading profile status"
           data-testid={`${testId}-skeleton`}
-          className="p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/70 flex items-center justify-between gap-2.5"
+          className="p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#E2D7C9]/70 flex items-center justify-between gap-2.5"
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <UserAvatar isLoading size="md" />
             <div className="space-y-1.5 flex-1 min-w-0">
-              <div className="h-3 w-24 rounded-full bg-[#FFE4EA] animate-pulse" />
+              <div className="h-3 w-24 rounded-full bg-[#E8DFD2] animate-pulse" />
               <div className="h-2.5 w-16 rounded-full bg-stone-100 animate-pulse" />
             </div>
           </div>
@@ -273,7 +273,7 @@ export default function Navigation() {
         data-presence-status={presenceStatus}
         data-profile-state={profilePresence.key}
         aria-label={`${profileTitleName} - ${profilePresence.accessibleStatus}`}
-        className="group p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/80 hover:bg-[#FFF5F7] hover:border-rose-300 hover:-translate-y-0.5 active:translate-y-0 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+        className="group p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#E2D7C9]/80 hover:bg-[#F7F2EA] hover:border-rose-300 hover:-translate-y-0.5 active:translate-y-0 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <UserAvatar
@@ -283,10 +283,10 @@ export default function Navigation() {
             size="md"
           />
           <div className="min-w-0">
-            <p className="font-heading font-bold text-xs text-[#24141E] truncate">
+            <p className="font-heading font-bold text-xs text-[#1F1619] truncate">
               {profileTitleName}
             </p>
-            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#573846] truncate">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#59474C] truncate">
               <PresenceDot
                 tone={profilePresence.dotTone}
                 showPulse={profilePresence.showOnlinePulse}
@@ -297,11 +297,11 @@ export default function Navigation() {
         </div>
 
         {isSignedOut ? (
-          <span className="px-2.5 py-1 rounded-lg bg-[#24141E] group-hover:bg-rose-700 text-white font-mono text-[10px] font-bold transition-colors shrink-0">
+          <span className="px-2.5 py-1 rounded-lg bg-[#1F1619] group-hover:bg-rose-700 text-white font-mono text-[10px] font-bold transition-colors shrink-0">
             Sign in
           </span>
         ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-rose-300 group-hover:text-rose-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+          <ChevronRight className="w-3.5 h-3.5 text-[#736065] group-hover:text-rose-500 group-hover:translate-x-0.5 transition-all shrink-0" />
         )}
       </Link>
     );
@@ -326,7 +326,7 @@ export default function Navigation() {
             onNavigate?.();
             window.dispatchEvent(new Event(COMMAND_PALETTE_EVENT));
           }}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#EADBD9] hover:border-[#E8527D]/50 text-xs font-sans text-[#79616A] hover:text-[#24141E] transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#EADBD9] hover:border-[#9E213C]/50 text-xs font-sans text-[#79616A] hover:text-[#1F1619] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-[#A35168]" />
@@ -416,7 +416,7 @@ export default function Navigation() {
                 : "text-[#49323B] hover:text-[#8E2945] hover:bg-[#FAF0EF]"
             }`}
           >
-            <Settings className="w-4 h-4 shrink-0 text-stone-400" />
+            <Settings className="w-4 h-4 shrink-0 text-[#59474C]" />
             <span>Settings</span>
           </Link>
 
@@ -429,7 +429,7 @@ export default function Navigation() {
               }}
               aria-label="Log out"
               title="Log out"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#59474C] hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -622,7 +622,7 @@ export default function Navigation() {
 
           <div className="flex items-center gap-2">
             {isAuthLoading ? (
-              <div className="w-8 h-8 rounded-full bg-[#FFE4EA] animate-pulse border border-[var(--border)]" />
+              <div className="w-8 h-8 rounded-full bg-[#E8DFD2] animate-pulse border border-[var(--border)]" />
             ) : (
               <Link
                 href={isSignedOut ? "/login" : "/profile"}
@@ -637,7 +637,7 @@ export default function Navigation() {
                   size="sm"
                 />
                 {!isSignedOut && (
-                  <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-white p-[1.5px] border border-[#F5CAD6] shadow-2xs">
+                  <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-white p-[1.5px] border border-[#E2D7C9] shadow-2xs">
                     <PresenceDot
                       tone={profilePresence.dotTone}
                       showPulse={profilePresence.showOnlinePulse}

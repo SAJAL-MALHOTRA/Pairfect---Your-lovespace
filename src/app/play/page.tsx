@@ -75,7 +75,7 @@ const REAL_EXPERIENCES: RealExperienceItem[] = [
     href: "/cinema",
     icon: Film,
     iconBg: "bg-rose-50",
-    iconColor: "text-[#E8527D]",
+    iconColor: "text-[#9E213C]",
     accentBorder: "hover:border-rose-300",
     moods: ["romantic", "coop"],
     timeEstimate: "Movie night",

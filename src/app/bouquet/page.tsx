@@ -668,18 +668,18 @@ export default function BouquetPage() {
             )}
 
             {!isLoadingBouquets && unwrapNeedsSignIn && (
-              <div className="p-10 sm:p-14 rounded-3xl bg-white border border-[#F5CAD6] text-center space-y-4 shadow-sm">
+              <div className="p-10 sm:p-14 rounded-3xl bg-white border border-[#E2D7C9] text-center space-y-4 shadow-sm">
                 <div className="space-y-1.5 max-w-md mx-auto">
-                  <h3 className="font-heading text-xl font-bold tracking-tight text-[#24141E]">
+                  <h3 className="font-heading text-xl font-bold tracking-tight text-[#1F1619]">
                     Sign in to unwrap this bouquet
                   </h3>
-                  <p className="text-xs text-[#6E495B] font-sans leading-relaxed">
+                  <p className="text-xs text-[#736065] font-sans leading-relaxed">
                     This botanical delivery is private to your shared sanctuary. Sign in to open it and read the personal note inside.
                   </p>
                 </div>
                 <Link
                   href={`/login?redirect=${encodeURIComponent(`/bouquet?unwrap=${unwrapNeedsSignIn}`)}`}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-xs font-semibold shadow-sm"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-xs font-semibold shadow-sm"
                 >
                   Sign in to unwrap
                 </Link>
@@ -738,7 +738,7 @@ export default function BouquetPage() {
                       </div>
 
                       {!bq.read ? (
-                        <span className="px-2.5 py-1 rounded-full bg-[#E8527D] text-white text-[11px] font-sans font-semibold flex items-center gap-1 shadow-xs">
+                        <span className="px-2.5 py-1 rounded-full bg-[#9E213C] text-white text-[11px] font-sans font-semibold flex items-center gap-1 shadow-xs">
                           <span>Ready to unwrap</span>
                         </span>
                       ) : (
@@ -1285,9 +1285,9 @@ export default function BouquetPage() {
                       <button
                         type="button"
                         onClick={() => void handleCopyShareLink()}
-                        className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#FFF4F7] border border-[#F0D5DF] text-xs font-mono font-bold text-[#24141E] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F7F2EA] border border-[#F0D5DF] text-xs font-mono font-bold text-[#1F1619] flex items-center justify-center gap-2 cursor-pointer transition-colors"
                       >
-                        {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4 text-[#E8527D]" />}
+                        {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4 text-[#9E213C]" />}
                         <span>{copiedLink ? "Share link copied!" : "Copy shareable bouquet link"}</span>
                       </button>
 

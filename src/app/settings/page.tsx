@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { RecoveryPhraseModal } from "@/components/vault/recovery-phrase-modal";
 import { useSubscription } from "@/hooks/use-subscription";
-import { deletePairKey } from "@/lib/crypto/e2ee";
+import { deletePairKey, resolvePairKey, VAULT_UNLOCKED_EVENT } from "@/lib/crypto/e2ee";
 
 const APP_VERSION = "0.1.0";
 const DEFAULT_NOTIFICATION_SETTINGS = {
@@ -128,12 +128,22 @@ export default function SettingsPage() {
 
   const [anniversaryDate, setAnniversaryDate] = useState("");
   const [showRecoveryModal, setShowRecoveryModal] = useState(false);
+  const [recoveryInitialTab, setRecoveryInitialTab] = useState<"backup" | "restore" | undefined>(undefined);
+  const [vaultUnlockedHere, setVaultUnlockedHere] = useState<boolean | null>(null);
   const [updatingAnniversary, setUpdatingAnniversary] = useState(false);
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    if (params.get("vault") === "restore") {
+      setRecoveryInitialTab("restore");
+      setShowRecoveryModal(true);
+      params.delete("vault");
+      const nextSearch = params.toString();
+      const nextUrl = window.location.pathname + (nextSearch ? "?" + nextSearch : "") + window.location.hash;
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
     if (params.get("recovery") === "1") {
       setIsRecoveryMode(true);
       requestAnimationFrame(() => {
@@ -155,6 +165,30 @@ export default function SettingsPage() {
       setAnniversaryDate(pair.started_dating_date);
     }
   }, [profile, pair]);
+
+  useEffect(() => {
+    if (!pair?.id) {
+      queueMicrotask(() => setVaultUnlockedHere(null));
+      return;
+    }
+    let cancelled = false;
+    const activePairId = pair.id;
+    const check = async () => {
+      const k = await resolvePairKey(activePairId, pair.invite_code);
+      if (!cancelled) setVaultUnlockedHere(Boolean(k));
+    };
+    void check();
+    const onUnlocked = (e: Event) => {
+      const detail = (e as CustomEvent<{ pairId?: string }>).detail;
+      if (detail?.pairId && detail.pairId !== activePairId) return;
+      setVaultUnlockedHere(true);
+    };
+    window.addEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
+    };
+  }, [pair?.id, pair?.invite_code]);
 
   const canChangePassword = Boolean(
     user && (user.identities?.some((id: any) => id.provider === "email") || user.app_metadata?.provider !== "google")
@@ -269,12 +303,16 @@ export default function SettingsPage() {
     setUnlinkingPair(true); setError(null);
     try {
       const res = await fetch("/api/auth/unlink-pair", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pairId: pair.id }),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pairId: pair.id }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || "Failed to unlink");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to unlink");
+      }
 
-      // Purge the local AES key from IndexedDB so no stale key remains on this device
+      // Purge the local AES key strictly AFTER server unlink succeeds
       await deletePairKey(pair.id);
 
       await refreshSession();
@@ -291,12 +329,15 @@ export default function SettingsPage() {
     setDeletingAccount(true); setError(null);
     try {
       const res = await fetch("/api/auth/delete-account", { method: "POST" });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to delete account");
       }
 
-      if (pair?.id) await deletePairKey(pair.id);
+      // Purge the local AES key strictly AFTER account deletion succeeds
+      if (pair?.id) {
+        await deletePairKey(pair.id);
+      }
       await signOut();
       setShowDeleteModal(false);
       router.push("/login");
@@ -396,7 +437,7 @@ export default function SettingsPage() {
             <form id="password" onSubmit={handleUpdatePassword}>
               <SettingsRow label="Password" description="Change your account password" />
               {isRecoveryMode && (
-                <div className="mb-3 rounded-xl border border-[#F5CAD6] bg-[#FFF0F5] px-3.5 py-2.5 text-xs text-[#8E2945] font-medium">
+                <div className="mb-3 rounded-xl border border-[#E2D7C9] bg-[#F2EBE0] px-3.5 py-2.5 text-xs text-[#8E2945] font-medium">
                   Choose a new password below to finish resetting your account.
                 </div>
               )}
@@ -449,7 +490,7 @@ export default function SettingsPage() {
 
               <Link
                 href="/checkout"
-                className="py-2 px-4 text-xs font-heading font-bold flex items-center gap-1.5 cursor-pointer rounded-xl bg-[#E8527D] hover:bg-[#D8436E] text-white transition-colors"
+                className="py-2 px-4 text-xs font-heading font-bold flex items-center gap-1.5 cursor-pointer rounded-xl bg-[#9E213C] hover:bg-[#821930] text-white transition-colors"
               >
                 <span>{isPlus ? "Extend / Upgrade" : "View Plans"}</span>
               </Link>
@@ -582,6 +623,7 @@ export default function SettingsPage() {
         )}
 
         {/* Encryption & Vault Recovery */}
+        {pair?.status === "active" && (
         <Section title="Encryption & Vault Recovery">
           <button
             type="button"
@@ -595,8 +637,14 @@ export default function SettingsPage() {
               <div className="min-w-0">
                 <p className="text-sm font-medium leading-tight text-[var(--text)] flex items-center gap-2">
                   <span>Vault &amp; Recovery Phrase</span>
-                  <span className="text-[9px] font-mono uppercase bg-[#FFEBF0] text-[var(--burgundy)] border border-[#F5CAD6] px-2 py-0.5 rounded-full font-bold">
-                    12 Words
+                  <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold border ${
+                    vaultUnlockedHere === true
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : vaultUnlockedHere === false
+                      ? "bg-amber-50 text-amber-800 border-amber-200"
+                      : "bg-[#EFE8DD] text-[var(--burgundy)] border-[#E2D7C9]"
+                  }`}>
+                    {vaultUnlockedHere === true ? "Unlocked" : vaultUnlockedHere === false ? "Unlock Needed" : "12 Words"}
                   </span>
                 </p>
                 <p className="text-[10px] text-[var(--text-soft)] font-mono mt-0.5 leading-relaxed">
@@ -607,6 +655,7 @@ export default function SettingsPage() {
             <ChevronRight className="w-4 h-4 text-[var(--text-soft)] group-hover:text-[var(--burgundy)] group-hover:translate-x-0.5 transition-all shrink-0" />
           </button>
         </Section>
+        )}
 
         {/* Session & Account */}
         <Section title="Session">
@@ -813,8 +862,14 @@ export default function SettingsPage() {
       {/* BIP-39 Recovery Phrase Modal */}
       <RecoveryPhraseModal
         isOpen={showRecoveryModal}
-        onClose={() => setShowRecoveryModal(false)}
+        onClose={() => {
+          setShowRecoveryModal(false);
+          setRecoveryInitialTab(undefined);
+        }}
         pairId={pair?.id}
+        inviteCode={pair?.invite_code}
+        initialTab={recoveryInitialTab}
+        onUnlocked={() => setVaultUnlockedHere(true)}
       />
     </div>
   );

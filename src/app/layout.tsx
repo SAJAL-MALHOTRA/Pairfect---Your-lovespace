@@ -19,7 +19,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FFF4F7",
+  themeColor: "#F7F2EA",
   interactiveWidget: "resizes-content",
 };
 
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
       "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
     images: [
       {
-        url: "/ghibli-hero.jpg",
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "Pairfect — Private Relationship Sanctuary for Two",
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
     title: "Pairfect — Private Relationship Sanctuary for Two",
     description:
       "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
-    images: ["/ghibli-hero.jpg"],
+    images: ["/og-image.jpg"],
   },
   icons: {
     icon: [
@@ -99,14 +99,10 @@ export default function RootLayout({
       style={{ colorScheme: "light" }}
       className={`${roobertFallback.variable} ${silkscreen.variable} h-full antialiased`}
     >
-      <head>
-        <link rel="preconnect" href="https://fonts.cdnfonts.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/roobert" />
-      </head>
       <body className="min-h-full flex flex-col font-sans bg-[var(--bg)] text-[var(--text)]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#E8527D] focus:text-white focus:text-xs focus:font-heading focus:font-bold focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#9E213C] focus:text-[#FCF9F4] focus:text-xs focus:font-heading focus:font-bold focus:shadow-lg"
         >
           Skip to main content
         </a>
@@ -129,7 +125,9 @@ export default function RootLayout({
             </PartnerPresenceProvider>
           </AuthProvider>
         </ThemeProvider>
-        <GoogleAnalytics gaId="G-NPQ65ZKZ0T" />
+        {process.env.NODE_ENV === "production" && (
+          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || "G-NPQ65ZKZ0T"} />
+        )}
       </body>
     </html>
   );

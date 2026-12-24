@@ -1,0 +1,270 @@
+.cs-deck {
+  container-type: inline-size;
+  isolation: isolate;
+  width: 100%;
+  margin-inline: auto;
+  user-select: none;
+  font-family: var(--font-sans, "Roobert", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+}
+
+.cs-deck[data-size="sm"] {
+  max-width: 360px;
+}
+
+.cs-deck[data-size="md"] {
+  max-width: 480px;
+}
+
+.cs-deck[data-size="lg"] {
+  max-width: 560px;
+}
+
+.cs-deck *,
+.cs-deck *::before,
+.cs-deck *::after {
+  box-sizing: border-box;
+}
+
+.cs-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 3cqw;
+  overflow: hidden;
+  background: #2b0810;
+  box-shadow: 0 24px 52px -20px rgba(24, 4, 8, 0.56);
+}
+
+.cs-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+}
+
+/* Top shell embossed stamp just above label bay */
+.cs-shell-stamp {
+  position: absolute;
+  left: 22%;
+  top: 16.5%;
+  width: 56%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: max(6.5px, 1.45cqw);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(88, 76, 62, 0.65);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+}
+
+/* Recessed notched printed paper label mapped to exact molded bay */
+.cs-label-bay {
+  position: absolute;
+  left: 18.83%;
+  top: 20.93%;
+  width: 61.58%;
+  height: 45.07%;
+  clip-path: polygon(4.6% 0, 95.4% 0, 100% 10.5%, 100% 100%, 0 100%, 0 10.5%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: inset 0 1px 3px rgba(32, 22, 14, 0.18);
+  transition: background-color 0.3s ease;
+}
+
+.cs-paper-grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("/cotton-fibers.png");
+  background-size: 160px 160px;
+  opacity: 0.32;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cs-label-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5cqw;
+  padding: 1.7cqw 3.8cqw 1.3cqw;
+  border-bottom: 1px solid rgba(36, 20, 30, 0.12);
+}
+
+.cs-label-title {
+  font-weight: 700;
+  font-size: max(10px, 2.75cqw);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-label-recipient {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: max(7px, 1.5cqw);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.45cqw 1.1cqw;
+  border-radius: 0.6cqw;
+  border: 1px solid currentColor;
+  flex: none;
+  max-width: 38%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-label-footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1cqw 2.8cqw;
+  border-top: 1px solid rgba(36, 20, 30, 0.1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: max(6.5px, 1.35cqw);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Central smoked-acrylic tape window locked directly above the cutout */
+.cs-window {
+  position: absolute;
+  left: 30.7%;
+  top: 40%;
+  width: 38.4%;
+  height: 14.5%;
+  border-radius: 0.7cqw;
+  overflow: hidden;
+  background: linear-gradient(180deg, #161311 0%, #0a0908 100%);
+  box-shadow:
+    inset 0 0.6cqw 1.5cqw rgba(0, 0, 0, 0.92),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3.2cqw;
+  z-index: 6;
+}
+
+/* Magnetic brown oxide tape pack visible behind the reels */
+.cs-tape-pack {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 50%;
+  height: 44%;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, #4b3120 0%, #2f1e13 55%, #3d2719 100%);
+  border-top: 1px solid rgba(138, 96, 66, 0.45);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.6);
+}
+
+.cs-reel {
+  position: relative;
+  z-index: 2;
+  width: 7.4cqw;
+  height: 7.4cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #f4efe6 0%, #d9d1c5 72%, #a89f92 100%);
+  box-shadow:
+    0 0 0 0.35cqw #28211c,
+    0 0.4cqw 0.9cqw rgba(0, 0, 0, 0.72),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  display: grid;
+  place-items: center;
+}
+
+.cs-reel-rotor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  animation: cs-spin 2.2s linear infinite;
+  animation-play-state: paused;
+}
+
+.cs-deck[data-playing="true"] .cs-reel-rotor {
+  animation-play-state: running;
+}
+
+.cs-reel-core {
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  background: #14100d;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(120, 106, 90, 0.65);
+}
+
+.cs-reel-tooth {
+  position: absolute;
+  width: 0.7cqw;
+  height: 1.55cqw;
+  border-radius: 1px;
+  background: #6c5f51;
+}
+
+.cs-window-gauge {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35cqw;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: max(6px, 1.15cqw);
+  letter-spacing: 0.1em;
+  color: rgba(246, 224, 184, 0.78);
+}
+
+.cs-window-ticks {
+  display: flex;
+  gap: 0.75cqw;
+  opacity: 0.55;
+}
+
+.cs-window-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.03) 36%,
+    transparent 45%,
+    rgba(0, 0, 0, 0.3) 100%
+  );
+}
+
+@keyframes cs-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-reel-rotor {
+    animation: none;
+  }
+}

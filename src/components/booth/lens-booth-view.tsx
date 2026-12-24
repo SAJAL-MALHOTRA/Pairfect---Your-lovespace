@@ -110,7 +110,7 @@ interface BackgroundOption {
 const BACKGROUND_OPTIONS: BackgroundOption[] = [
   { key: "grid", label: "Pairfect Grid", className: "booth-grid-canvas paper-grain" },
   { key: "parchment", label: "Cozy Paper", className: "bg-[#FAF6F0] paper-grain" },
-  { key: "blush", label: "Rose Sanctuary", className: "bg-[#FFEBF0] paper-grain" },
+  { key: "blush", label: "Rose Sanctuary", className: "bg-[#EFE8DD] paper-grain" },
   { key: "pastel", label: "Candy Pink", className: "bg-[#FFF0F4] paper-grain" },
 ];
 
@@ -184,10 +184,10 @@ interface LensBoothViewProps {
 }
 
 const BACKGROUND_SWATCHES: Record<BackgroundTheme, string> = {
-  grid: "bg-[#FFF8FA] border-[#F0C8D6]",
+  grid: "bg-[#FAF6F0] border-[#DFD3C3]",
   parchment: "bg-[#FAF6F0] border-[#E4D8CA]",
-  blush: "bg-[#FFEBF0] border-[#F3C2D0]",
-  pastel: "bg-[#FFF0F4] border-[#F4CAD7]",
+  blush: "bg-[#EFE8DD] border-[#DDD0C0]",
+  pastel: "bg-[#FFF0F4] border-[#E2D7C9]",
 };
 
 const PEEK_STRIP_PHOTOS_ALT = [
@@ -725,7 +725,7 @@ export default function LensBoothView({
               type="button"
               onClick={handleBackToLobby}
               aria-label="Return to photo booth lobby"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-[#26161F] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#E2D7C9] hover:border-[#9E213C] text-[#26161F] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9E213C]"
               title="Return to lobby"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -735,7 +735,7 @@ export default function LensBoothView({
               type="button"
               onClick={onExit}
               aria-label="Back to dashboard"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-[#26161F] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#E2D7C9] hover:border-[#9E213C] text-[#26161F] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9E213C]"
               title="Back to Dashboard"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -744,7 +744,7 @@ export default function LensBoothView({
             <Link
               href="/dashboard"
               aria-label="Back to dashboard"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#F5CAD6] hover:border-[#E8527D] text-[#26161F] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-[#E2D7C9] hover:border-[#9E213C] text-[#26161F] flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9E213C]"
               title="Back to Dashboard"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -760,8 +760,8 @@ export default function LensBoothView({
         <div className="flex items-center gap-2">
           {boothMode === "lobby" ? (
             partner?.display_name ? (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF0F5] border border-[#F5CAD6] text-[#B8325C] text-xs font-sans font-semibold max-sm:hidden">
-                <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2EBE0] border border-[#E2D7C9] text-[#B8325C] text-xs font-sans font-semibold max-sm:hidden">
+                <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#9E213C]" />
                 <span>Paired with {partner.display_name}</span>
               </div>
             ) : null
@@ -775,7 +775,7 @@ export default function LensBoothView({
                 onClick={handleStartDuoWithCode}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF5F8] border border-[#F0CAD6] text-xs font-semibold text-[#3D2432] shadow-xs cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
               >
-                <Users className="w-3.5 h-3.5 text-[#E8527D]" />
+                <Users className="w-3.5 h-3.5 text-[#9E213C]" />
                 <span>Switch to Duo</span>
               </button>
             </>
@@ -798,9 +798,9 @@ export default function LensBoothView({
               <button
                 type="button"
                 onClick={() => setShowShareModal(true)}
-                className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-white hover:bg-[#FFF5F8] border border-[#F0CAD6] text-xs font-semibold text-[#3D2432] shadow-xs cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-white hover:bg-[#FFF5F8] border border-[#F0CAD6] text-xs font-semibold text-[#3D2432] shadow-xs cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#9E213C]"
               >
-                <Share2 className="w-3.5 h-3.5 text-[#E8527D]" />
+                <Share2 className="w-3.5 h-3.5 text-[#9E213C]" />
                 <span>Invite</span>
               </button>
             </>
@@ -813,12 +813,12 @@ export default function LensBoothView({
               onClick={() => {
                 setShowBgTray(!showBgTray);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/95 hover:bg-[#FFF5F8] border border-[#F0CAD6] text-[#4C2F3E] text-xs font-sans font-medium shadow-xs cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/95 hover:bg-[#FFF5F8] border border-[#F0CAD6] text-[#4C2F3E] text-xs font-sans font-medium shadow-xs cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#9E213C]"
               title="Canvas backdrop"
               aria-label="Canvas backdrop"
               aria-expanded={showBgTray}
             >
-              <PikaIcon icon={LayerTwoDuoStrokeIcon} size={15} className="text-[#E8527D]" />
+              <PikaIcon icon={LayerTwoDuoStrokeIcon} size={15} className="text-[#9E213C]" />
               <span className="max-sm:hidden">Backdrop</span>
             </button>
 
@@ -916,7 +916,7 @@ export default function LensBoothView({
                   <div className="rounded-[20px] bg-[#1E171C] px-4 py-2.5 flex items-center justify-between border border-white/10 shadow-inner">
                     <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-[#FFD9A8] shadow-[0_0_8px_rgba(255,217,168,0.85)]" />
-                      <span className="font-heading text-[11px] font-bold tracking-[0.22em] text-[#FFF8FA] uppercase">
+                      <span className="font-heading text-[11px] font-bold tracking-[0.22em] text-[#FAF6F0] uppercase">
                         Photo Booth
                       </span>
                     </div>
@@ -952,7 +952,7 @@ export default function LensBoothView({
                     {/* Flash bar + camera lens */}
                     <div className="relative z-10 flex items-center justify-center mb-3.5">
                       <div className="flex items-center gap-2.5 px-3 py-1 rounded-full bg-black/35 border border-white/10">
-                        <span className="w-2 h-2 rounded-full bg-[#E8527D] shadow-[0_0_8px_#E8527D]" />
+                        <span className="w-2 h-2 rounded-full bg-[#9E213C] shadow-[0_0_8px_#9E213C]" />
                         <div className="w-12 h-1.5 rounded-full bg-gradient-to-r from-[#FFF3E4]/35 via-[#FFFDF9]/95 to-[#FFF3E4]/35 shadow-[0_0_14px_rgba(255,244,228,0.65)]" />
                         <span className="w-2.5 h-2.5 rounded-full bg-[#141013] border border-white/25 shadow-inner" />
                       </div>
@@ -1099,7 +1099,7 @@ export default function LensBoothView({
                           role="tab"
                           aria-selected={lobbyDeckTab === "frame"}
                           onClick={() => setLobbyDeckTab("frame")}
-                          className={`relative px-3.5 py-2 min-h-9 rounded-[10px] text-xs font-sans font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                          className={`relative px-3.5 py-2 min-h-9 rounded-[10px] text-xs font-sans font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E213C] ${
                             lobbyDeckTab === "frame" ? "text-[#26161F]" : "text-[#806070] hover:text-[#3D2432]"
                           }`}
                         >
@@ -1121,7 +1121,7 @@ export default function LensBoothView({
                           role="tab"
                           aria-selected={lobbyDeckTab === "film"}
                           onClick={() => setLobbyDeckTab("film")}
-                          className={`relative px-3.5 py-2 min-h-9 rounded-[10px] text-xs font-sans font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
+                          className={`relative px-3.5 py-2 min-h-9 rounded-[10px] text-xs font-sans font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E213C] ${
                             lobbyDeckTab === "film" ? "text-[#26161F]" : "text-[#806070] hover:text-[#3D2432]"
                           }`}
                         >
@@ -1171,7 +1171,7 @@ export default function LensBoothView({
                               onClick={() => setSelectedStripStyle(opt.key)}
                               className={`flex items-center gap-2 px-2 py-1.5 rounded-xl border text-left cursor-pointer transition-[transform,border-color,background-color] duration-150 active:scale-[0.97] ${
                                 isSelected
-                                  ? "bg-[#FFF2F6] border-[#E8527D] text-[#26161F] shadow-2xs"
+                                  ? "bg-[#FFF2F6] border-[#9E213C] text-[#26161F] shadow-2xs"
                                   : "bg-[#FAF4F6] border-transparent hover:border-[#ECCAD5] text-[#5C3D4C]"
                               }`}
                             >
@@ -1294,7 +1294,7 @@ export default function LensBoothView({
                       <PikaIcon
                         icon={UserLoveHeartDuoStrokeIcon}
                         size={17}
-                        className={`relative z-10 ${lobbyTab === "duo" ? "text-[#E8527D]" : "text-[#8E6D7C]"}`}
+                        className={`relative z-10 ${lobbyTab === "duo" ? "text-[#9E213C]" : "text-[#8E6D7C]"}`}
                       />
                       <span className="relative z-10">Duo Booth</span>
                     </button>
@@ -1346,7 +1346,7 @@ export default function LensBoothView({
                         <button
                           type="button"
                           onClick={handleStartDuoWithCode}
-                          className="w-full py-3.5 px-5 rounded-2xl bg-[#E8527D] hover:bg-[#D8436E] text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          className="w-full py-3.5 px-5 rounded-2xl bg-[#9E213C] hover:bg-[#821930] text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(158,33,60,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97]"
                         >
                           <PikaIcon icon={CameraDuoStrokeIcon} size={18} className="text-white" />
                           <span>
@@ -1368,7 +1368,7 @@ export default function LensBoothView({
 
                         {/* Recessed Join-Code Bar */}
                         <form onSubmit={handleJoinDuoWithCode} className="space-y-1.5">
-                          <div className="flex items-center gap-2 p-1.5 pl-3.5 rounded-2xl bg-[#FAF3F6] border border-[#ECD5DF] focus-within:border-[#E8527D] focus-within:ring-2 focus-within:ring-[#E8527D]/20 transition-all">
+                          <div className="flex items-center gap-2 p-1.5 pl-3.5 rounded-2xl bg-[#FAF3F6] border border-[#ECD5DF] focus-within:border-[#9E213C] focus-within:ring-2 focus-within:ring-[#9E213C]/20 transition-all">
                             <PikaIcon
                               icon={KeyLeftDuoStrokeIcon}
                               size={16}
@@ -1390,7 +1390,7 @@ export default function LensBoothView({
                             <button
                               type="submit"
                               disabled={!normalizeBoothCode(joinCodeInput)}
-                              className="px-4 py-2 rounded-xl bg-[#1E171C] hover:bg-[#32262E] text-white text-xs font-sans font-semibold disabled:opacity-35 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                              className="px-4 py-2 rounded-xl bg-[#1E171C] hover:bg-[#32262E] text-white text-xs font-sans font-semibold disabled:opacity-35 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#9E213C]"
                             >
                               Join
                             </button>
@@ -1401,7 +1401,7 @@ export default function LensBoothView({
                             </p>
                           )}
                           {joinError && (
-                            <p role="alert" className="text-xs text-[#C93563] pl-1">
+                            <p role="alert" className="text-xs text-[#821930] pl-1">
                               {joinError}
                             </p>
                           )}
@@ -1543,7 +1543,7 @@ export default function LensBoothView({
 
                     {!partnerCameraReady && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center p-2.5 sm:p-4 text-center bg-gradient-to-b from-[#251A22]/95 via-[#1D141B]/92 to-[#140E13]/95 text-white">
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#E8527D]/20 border border-[#E8527D]/35 flex items-center justify-center mb-2 motion-safe:animate-pulse">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#9E213C]/20 border border-[#9E213C]/35 flex items-center justify-center mb-2 motion-safe:animate-pulse">
                           <Heart className="w-5 h-5 sm:w-6 sm:h-6 text-[#FF8FAB] fill-[#FF8FAB]" />
                         </div>
                         <p className="text-[11px] sm:text-sm font-semibold text-white/95 leading-snug">
@@ -1565,7 +1565,7 @@ export default function LensBoothView({
                               </>
                             ) : (
                               <>
-                                <Copy className="w-3.5 h-3.5 text-[#E8527D]" /> Copy Link
+                                <Copy className="w-3.5 h-3.5 text-[#9E213C]" /> Copy Link
                               </>
                             )}
                           </button>
@@ -1623,7 +1623,7 @@ export default function LensBoothView({
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                className="absolute bottom-3 right-3 bg-white hover:bg-[#FFF2F6] text-[#26161F] p-2 rounded-xl shadow-md z-20 cursor-pointer transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                className="absolute bottom-3 right-3 bg-white hover:bg-[#FFF2F6] text-[#26161F] p-2 rounded-xl shadow-md z-20 cursor-pointer transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-[#9E213C]"
                 title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
               >
                 {isFullscreen ? (
@@ -1662,7 +1662,7 @@ export default function LensBoothView({
                 onClick={() => setIsMuted(!isMuted)}
                 aria-label={isMuted ? "Unmute shutter sound" : "Mute shutter sound"}
                 aria-pressed={isMuted}
-                className="w-10 h-10 rounded-full bg-white hover:bg-[#FFF2F6] border border-[#EAD4DC] text-[#3D2432] flex items-center justify-center shadow-2xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                className="w-10 h-10 rounded-full bg-white hover:bg-[#FFF2F6] border border-[#EAD4DC] text-[#3D2432] flex items-center justify-center shadow-2xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9E213C]"
                 title={isMuted ? "Unmute sound" : "Mute sound"}
               >
                 {isMuted ? <VolumeX className="w-4 h-4 text-[#8E6D7C]" /> : <Volume2 className="w-4 h-4 text-[#3D2432]" />}
@@ -1675,9 +1675,9 @@ export default function LensBoothView({
                   disabled={microphoneState === "waiting"}
                   aria-label="Booth audio"
                   aria-pressed={microphoneState === "on"}
-                  className="w-10 h-10 rounded-full bg-white hover:bg-[#FFF2F6] border border-[#EAD4DC] text-[#3D2432] flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                  className="w-10 h-10 rounded-full bg-white hover:bg-[#FFF2F6] border border-[#EAD4DC] text-[#3D2432] flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9E213C]"
                 >
-                  {microphoneState === "on" ? <Mic className="size-4 text-[#3D2432]" /> : <MicOff className="size-4 text-[#E8527D]" />}
+                  {microphoneState === "on" ? <Mic className="size-4 text-[#3D2432]" /> : <MicOff className="size-4 text-[#9E213C]" />}
                 </button>
               )}
 
@@ -1686,7 +1686,7 @@ export default function LensBoothView({
                 type="button"
                 disabled={isCapturing || !canCapture}
                 onClick={() => void runCaptureFlow(true)}
-                className="h-12 px-5 sm:px-6 rounded-full bg-[#E8527D] hover:bg-[#D8436E] text-white font-heading font-bold text-sm shadow-[0_8px_22px_-6px_rgba(232,82,125,0.6)] flex items-center justify-center gap-2 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] ring-4 ring-[#E8527D]/15 disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                className="h-12 px-5 sm:px-6 rounded-full bg-[#9E213C] hover:bg-[#821930] text-white font-heading font-bold text-sm shadow-[0_8px_22px_-6px_rgba(158,33,60,0.6)] flex items-center justify-center gap-2 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] ring-4 ring-[#9E213C]/15 disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-[#9E213C]"
               >
                 <Camera className="w-4 h-4" />
                 <span>Capture 3 Snaps</span>
@@ -1698,7 +1698,7 @@ export default function LensBoothView({
                 onClick={() => setFlashEnabled(!flashEnabled)}
                 aria-label={flashEnabled ? "Disable screen flash" : "Enable screen flash"}
                 aria-pressed={flashEnabled}
-                className="w-10 h-10 rounded-full bg-white hover:bg-[#FFF2F6] border border-[#EAD4DC] text-[#3D2432] flex items-center justify-center shadow-2xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                className="w-10 h-10 rounded-full bg-white hover:bg-[#FFF2F6] border border-[#EAD4DC] text-[#3D2432] flex items-center justify-center shadow-2xs transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9E213C]"
                 title={flashEnabled ? "Screen flash enabled" : "Screen flash disabled"}
               >
                 {flashEnabled ? (
@@ -1756,7 +1756,7 @@ export default function LensBoothView({
                       className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-sans font-semibold cursor-pointer transition-colors border ${
                         isActive
                           ? "bg-[#1E171C] text-white border-[#1E171C] shadow-xs"
-                          : "bg-white/90 text-[#4C2F3E] border-[#EED6DF] hover:border-[#E8527D]"
+                          : "bg-white/90 text-[#4C2F3E] border-[#EED6DF] hover:border-[#9E213C]"
                       }`}
                     >
                       {f.label}
@@ -1814,7 +1814,7 @@ export default function LensBoothView({
               <div
                 className="w-full rounded-xl p-2.5 shadow-xs flex flex-col items-center gap-2 border"
                 style={{
-                  backgroundColor: STRIP_STYLE_OPTIONS.find((o) => o.key === selectedStripStyle)?.swatchBg ?? "#FFF5F7",
+                  backgroundColor: STRIP_STYLE_OPTIONS.find((o) => o.key === selectedStripStyle)?.swatchBg ?? "#F7F2EA",
                   borderColor: STRIP_STYLE_OPTIONS.find((o) => o.key === selectedStripStyle)?.swatchBorder ?? "#F7B9CB",
                 }}
               >
@@ -1889,7 +1889,7 @@ export default function LensBoothView({
                   onClick={(e) => {
                     if (!printIsCurrent) e.preventDefault();
                   }}
-                  className={`w-full min-h-12 px-4 rounded-2xl bg-[#E8527D] hover:bg-[#D8436E] text-white font-heading font-bold text-sm shadow-[0_10px_24px_-8px_rgba(232,82,125,0.55)] flex items-center justify-center gap-2 transition-[opacity,transform,background-color] duration-150 active:scale-[0.97] ${
+                  className={`w-full min-h-12 px-4 rounded-2xl bg-[#9E213C] hover:bg-[#821930] text-white font-heading font-bold text-sm shadow-[0_10px_24px_-8px_rgba(158,33,60,0.55)] flex items-center justify-center gap-2 transition-[opacity,transform,background-color] duration-150 active:scale-[0.97] ${
                     !printIsCurrent ? "opacity-60 pointer-events-none" : ""
                   }`}
                 >
@@ -1929,7 +1929,7 @@ export default function LensBoothView({
                         onClick={() => { setPrintError(false); setResultFilter(f.key); }}
                         className={`relative w-14 h-14 rounded-full overflow-hidden border-2 cursor-pointer transition-[transform,border-color] duration-150 active:scale-95 ${
                           isSelected
-                            ? "border-[#E8527D] ring-2 ring-[#E8527D]/25 shadow-xs"
+                            ? "border-[#9E213C] ring-2 ring-[#9E213C]/25 shadow-xs"
                             : "border-[#EED6DF] hover:border-[#D9A7BA]"
                         }`}
                       >
@@ -1943,7 +1943,7 @@ export default function LensBoothView({
                       </button>
                       <span
                         className={`text-[11px] font-sans mt-1.5 ${
-                          isSelected ? "font-bold text-[#C93563]" : "font-medium text-[#6B4E5D]"
+                          isSelected ? "font-bold text-[#821930]" : "font-medium text-[#6B4E5D]"
                         }`}
                       >
                         {f.label}
@@ -1960,7 +1960,7 @@ export default function LensBoothView({
                 <span className="text-xs font-sans font-semibold text-[#7B5D6B]">
                   Strip frame
                 </span>
-                <span className="text-xs font-sans font-semibold text-[#E8527D]">
+                <span className="text-xs font-sans font-semibold text-[#9E213C]">
                   {STRIP_STYLE_OPTIONS.find((opt) => opt.key === selectedStripStyle)?.label ?? "Berry Café"}
                 </span>
               </div>
@@ -1978,14 +1978,14 @@ export default function LensBoothView({
                       }}
                       className={`rounded-2xl border-2 p-2.5 flex flex-col items-center gap-2 cursor-pointer transition-[transform,border-color,background-color] duration-150 active:scale-[0.97] ${
                         isSelected
-                          ? "border-[#E8527D] bg-[#FFF4F7] shadow-xs"
+                          ? "border-[#9E213C] bg-[#F7F2EA] shadow-xs"
                           : "border-[#EED8E1] bg-white hover:border-[#E2B4C5]"
                       }`}
                     >
                       <StripThemeMiniThumb styleKey={opt.key} />
                       <span
                         className={`text-xs font-sans font-semibold leading-tight text-center ${
-                          isSelected ? "text-[#C93563]" : "text-[#4C2F3E]"
+                          isSelected ? "text-[#821930]" : "text-[#4C2F3E]"
                         }`}
                       >
                         {opt.shortLabel}
@@ -2003,7 +2003,7 @@ export default function LensBoothView({
                   onClick={() => setPrintTake(take => take + 1)}
                   className="w-full min-h-11 px-4 rounded-2xl bg-white hover:bg-[#FFF2F6] border border-[#EED6DF] text-[#3D2432] font-sans font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
                 >
-                  <Printer className="size-4 text-[#E8527D]" aria-hidden="true" />
+                  <Printer className="size-4 text-[#9E213C]" aria-hidden="true" />
                   <span>Replay Print Animation</span>
                 </button>
                 <div className="flex flex-wrap items-center justify-center gap-4 text-sm font-sans text-[#6B4E5D]">
@@ -2039,7 +2039,7 @@ export default function LensBoothView({
           className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-[28px] border border-[#F0D5DF] bg-[#FFFDFB] p-5 text-[#26161F] shadow-[0_24px_60px_-18px_rgba(61,28,44,0.28)] backdrop:bg-black/40 sm:p-6"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFF0F5] border border-[#F5CAD6] text-[#E8527D]">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F2EBE0] border border-[#E2D7C9] text-[#9E213C]">
               <Users className="size-5" aria-hidden="true" />
             </div>
             <button
@@ -2072,7 +2072,7 @@ export default function LensBoothView({
             ref={copyLinkRef}
             type="button"
             onClick={handleCopyShareLink}
-            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#E8527D] hover:bg-[#D8436E] px-4 font-heading text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(232,82,125,0.55)] cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#9E213C] hover:bg-[#821930] px-4 font-heading text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(158,33,60,0.55)] cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
           >
             {isCopied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
             <span>{isCopied ? "Link copied" : "Copy booth link"}</span>

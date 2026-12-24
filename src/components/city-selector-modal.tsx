@@ -250,7 +250,7 @@ export default function CitySelectorModal({
               }`}
               style={{
                 scrollbarWidth: "thin",
-                scrollbarColor: "rgba(232, 82, 125, 0.25) transparent",
+                scrollbarColor: "rgba(158, 33, 60, 0.25) transparent",
               }}
             >
               {displayList.map((city, idx) => {

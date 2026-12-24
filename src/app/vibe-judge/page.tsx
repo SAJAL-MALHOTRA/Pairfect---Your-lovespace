@@ -360,10 +360,10 @@ export default function VibeJudgePage() {
             <div className="flex items-center gap-4 border-b border-[var(--border)]/60 pb-6">
               <CoupleBeansMascot className="w-16 h-12 mx-0 shrink-0 hidden sm:flex" interactive />
               <div className="space-y-1">
-                <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-[-0.03em] text-[#24141E]">
+                <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-[-0.03em] text-[#1F1619]">
                   AI Vibe Judge
                 </h1>
-                <p className="text-sm text-[#573846] max-w-2xl leading-relaxed">
+                <p className="text-sm text-[#59474C] max-w-2xl leading-relaxed">
                   Settle playful debates fairly. Both of you lock in your side privately, then let our couples judge deliver a warm, lighthearted ruling.
                 </p>
               </div>
@@ -379,12 +379,12 @@ export default function VibeJudgePage() {
               borderRadius={24}
               className="w-full"
             >
-              <div className="rounded-[24px] border border-[#F5CAD6] bg-white p-6 space-y-4 shadow-[0_12px_30px_-14px_rgba(180,62,99,0.16)]">
+              <div className="rounded-[24px] border border-[#E2D7C9] bg-white p-6 space-y-4 shadow-[0_12px_30px_-14px_rgba(54,28,22,0.16)]">
                 <div className="space-y-0.5">
-                  <h2 className="font-heading font-bold text-lg text-[#24141E]">
+                  <h2 className="font-heading font-bold text-lg text-[#1F1619]">
                     Bring a case to court
                   </h2>
-                  <p className="text-xs text-[#6E495B]">
+                  <p className="text-xs text-[#736065]">
                     Pick a playful prompt or write your own debate topic below.
                   </p>
                 </div>
@@ -396,12 +396,12 @@ export default function VibeJudgePage() {
                     value={newTopic}
                     onChange={(e) => setNewTopic(e.target.value)}
                     placeholder="e.g. Who picks tonight's movie? or Who is washing the dishes?"
-                    className="block flex-1 px-4 py-3 rounded-2xl bg-[#FFF9FB] border border-[#F2C9D6] text-sm font-medium text-[#24141E] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#E8527D] transition-colors"
+                    className="block flex-1 px-4 py-3 rounded-2xl bg-[#FAF6F0] border border-[#DFD3C3] text-sm font-medium text-[#1F1619] placeholder:text-[#9A7A88] focus:outline-none focus:border-[#9E213C] transition-colors"
                   />
                   <button
                     type="submit"
                     disabled={submittingDispute}
-                    className="inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full text-sm font-semibold text-white bg-gradient-to-b from-[#EC5884] to-[#D43B68] shadow-[0_10px_24px_-8px_rgba(212,59,104,0.48)] hover:opacity-95 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer shrink-0"
+                    className="inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full text-sm font-semibold text-white bg-gradient-to-b from-[#A62541] to-[#821930] shadow-[0_10px_24px_-8px_rgba(130,25,48,0.48)] hover:opacity-95 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer shrink-0"
                   >
                     {submittingDispute ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -422,7 +422,7 @@ export default function VibeJudgePage() {
                       key={prompt}
                       type="button"
                       onClick={() => setNewTopic(prompt)}
-                      className="text-xs font-medium text-[#6E495B] hover:text-[#E8527D] bg-[#FFF4F7] hover:bg-[#FFEBF0] px-3 py-1.5 rounded-full border border-[#F5CAD6]/70 transition-colors cursor-pointer"
+                      className="text-xs font-medium text-[#736065] hover:text-[#9E213C] bg-[#F7F2EA] hover:bg-[#EFE8DD] px-3 py-1.5 rounded-full border border-[#E2D7C9]/70 transition-colors cursor-pointer"
                     >
                       {prompt}
                     </button>
@@ -433,16 +433,16 @@ export default function VibeJudgePage() {
 
             {/* Past cases list */}
             <div className="space-y-4">
-              <h2 className="font-heading font-bold text-lg text-[#24141E]">
+              <h2 className="font-heading font-bold text-lg text-[#1F1619]">
                 Past cases ({disputes.length})
               </h2>
 
               {fetching ? (
                 <div className="text-center py-8">
-                  <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin mx-auto" />
+                  <Loader2 className="w-6 h-6 text-[#9E213C] animate-spin mx-auto" />
                 </div>
               ) : disputes.length === 0 ? (
-                <div className="rounded-[24px] border border-[#F5CAD6] bg-white/80 p-10 text-center text-sm text-[#6E495B]">
+                <div className="rounded-[24px] border border-[#E2D7C9] bg-white/80 p-10 text-center text-sm text-[#736065]">
                   No cases yet. Open your first lighthearted debate above.
                 </div>
               ) : (
@@ -457,32 +457,32 @@ export default function VibeJudgePage() {
                         type="button"
                         key={d.id}
                         onClick={() => loadDisputeDetails(d.id)}
-                        className="text-left rounded-[22px] border border-[#F5CAD6] bg-white p-5 shadow-2xs hover:border-[#E8527D]/60 hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-4"
+                        className="text-left rounded-[22px] border border-[#E2D7C9] bg-white p-5 shadow-2xs hover:border-[#9E213C]/60 hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-4"
                       >
                         <div className="space-y-2">
                           <div className="flex justify-between items-center text-xs">
                             <span className={`font-semibold ${d.status === "judged" ? "text-emerald-700" : "text-amber-700"}`}>
                               {d.status === "judged" ? "Verdict issued" : "Awaiting cases"}
                             </span>
-                            <span className="text-[#8C6878] tabular-nums">
+                            <span className="text-[#857276] tabular-nums">
                               {format(new Date(d.created_at), "MMM d, h:mm a")}
                             </span>
                           </div>
 
-                          <h3 className="font-heading font-bold text-base text-[#24141E] line-clamp-2">
+                          <h3 className="font-heading font-bold text-base text-[#1F1619] line-clamp-2">
                             &ldquo;{d.topic}&rdquo;
                           </h3>
 
                           {d.status === "judged" && verdictText && (
-                            <p className="text-xs text-[#573846] line-clamp-2 leading-relaxed">
+                            <p className="text-xs text-[#59474C] line-clamp-2 leading-relaxed">
                               {verdictText}
                             </p>
                           )}
                         </div>
 
                         {d.status === "judged" && (
-                          <div className="pt-3 border-t border-[#F5CAD6]/70 flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#24141E]">
+                          <div className="pt-3 border-t border-[#E2D7C9]/70 flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F1619]">
                               <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={14} className="text-amber-500" />
                               {winnerId
                                 ? isWinnerMe
@@ -490,7 +490,7 @@ export default function VibeJudgePage() {
                                   : `${partnerName} won`
                                 : "Draw verdict"}
                             </span>
-                            <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                            <PikaIcon icon={ArrowRightDuoStrokeIcon} size={14} className="text-[#9E213C]" />
                           </div>
                         )}
                       </button>
@@ -608,7 +608,7 @@ export default function VibeJudgePage() {
                       <p className="text-xl font-bold text-[var(--text)]">
                         {verdict.winner_user_id === user.id ? "Victory is yours" : (verdict.winner_user_id === partner?.id ? `${partnerName} wins` : "A playful draw")}
                       </p>
-                      <p className="text-sm text-[#24141E] leading-relaxed">
+                      <p className="text-sm text-[#1F1619] leading-relaxed">
                         &ldquo;{verdict.verdict_text}&rdquo;
                       </p>
                     </div>

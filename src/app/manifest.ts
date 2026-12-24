@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Your private digital sanctuary for two — shared wall, love letters, gratitude jar, cozy cinema, photobooth, and daily rituals.",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#FFF4F7",
-    theme_color: "#FFF4F7",
+    background_color: "#F7F2EA",
+    theme_color: "#F7F2EA",
     orientation: "portrait-primary",
     icons: [
       {

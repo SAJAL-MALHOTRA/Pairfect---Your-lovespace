@@ -241,7 +241,7 @@ const DATE_CARD_DECK: Array<{
     subtitle: "5 min · Synced cam",
     description: "Snap a three-shot film strip synced live together across the distance.",
     href: "/photo-booth",
-    cta: "Open booth ->",
+    cta: "Open booth →",
   },
   {
     id: "know-me",
@@ -251,7 +251,7 @@ const DATE_CARD_DECK: Array<{
     subtitle: "3 min · Live match",
     description: "Answer at the exact same moment and flip cards together to compare.",
     href: "/play/love-match",
-    cta: "Start match ->",
+    cta: "Start match →",
   },
   {
     id: "roulette",
@@ -261,7 +261,7 @@ const DATE_CARD_DECK: Array<{
     subtitle: "4 min · Date decider",
     description: "Spin the wheel when neither of you wants to pick tonight's plan.",
     href: "/roulette",
-    cta: "Spin wheel ->",
+    cta: "Spin wheel →",
   },
   {
     id: "court",
@@ -271,7 +271,7 @@ const DATE_CARD_DECK: Array<{
     subtitle: "5 min · Verdict",
     description: "Pitch your most dramatic minor disagreement and get a playful ruling.",
     href: "/vibe-judge",
-    cta: "Open court ->",
+    cta: "Open court →",
   },
 ];
 
@@ -454,57 +454,17 @@ export default function DashboardPage() {
       ? "Presence unavailable"
       : profilePresence.label;
 
-  const glassHearts = [
-    { size: 68, left: "82%", top: "11%", color: "#FFD3E2", glow: 0.26, duration: 32, delay: 0, dx: [-16, 16, -16], dy: [-10, 10, -10], rot: [0, 8, 0] },
-    { size: 54, left: "12%", top: "70%", color: "#FFE8E2", glow: 0.24, duration: 38, delay: 2, dx: [-14, 14, -14], dy: [-16, 16, -16], rot: [0, -10, 0] },
-  ];
-
   return (
-    <div
-      className="relative min-h-[100dvh] flex flex-col items-center overflow-x-hidden sanctuary-page-pane"
-      style={{ backgroundColor: "var(--bg)" }}
-    >
-      {/* Subtle Ambient Sanctuary Hearts */}
-      <div
-        className="absolute inset-0 pointer-events-none overflow-hidden select-none"
-        style={{ zIndex: 1 }}
-        aria-hidden="true"
-      >
-        {glassHearts.map((p, idx) => (
-          <motion.div
-            key={`heart-${idx}`}
-            className="absolute select-none pointer-events-none"
-            style={{ left: p.left, top: p.top, width: `${p.size}px`, height: `${p.size}px` }}
-            animate={
-              reducedMotion || !tabActive
-                ? { opacity: p.glow * 0.45 }
-                : { x: p.dx, y: p.dy, rotate: p.rot, opacity: [p.glow * 0.35, p.glow * 0.85, p.glow * 0.35] }
-            }
-            transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <svg viewBox="0 0 100 100" className="w-full h-full" fill="none">
-              <path
-                d="M 50 84 C 25 61, 8 41, 8 26 C 8 11, 25 4, 50 29 C 75 4, 92 11, 92 26 C 92 41, 75 61, 50 84 Z"
-                fill={p.color}
-                fillOpacity="0.35"
-                stroke="#FFFFFF"
-                strokeOpacity="0.65"
-                strokeWidth="1.2"
-              />
-            </svg>
-          </motion.div>
-        ))}
-      </div>
-
+    <div className="relative min-h-[100dvh] flex flex-col items-center overflow-x-hidden sanctuary-page-pane">
       <Navigation />
 
       {showInitialLoading ? (
-        <main role="status" aria-label="Loading your space" className="flex-1 flex items-center justify-center pt-20 relative z-10">
+        <main id="main-content" role="status" aria-label="Loading your space" className="flex-1 flex items-center justify-center pt-20 relative z-10">
           <Loader2 aria-hidden="true" className="w-5 h-5 text-[var(--burgundy)] motion-safe:animate-spin" />
           <span className="sr-only">Loading your space…</span>
         </main>
       ) : accessFailed || !user ? (
-        <main className="relative z-10 max-w-6xl mx-auto w-full px-5 sm:px-8 pt-20 pb-28">
+        <main id="main-content" className="relative z-10 max-w-6xl mx-auto w-full px-5 sm:px-8 pt-20 pb-28">
           <div className="max-w-md rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-5 sm:p-7 shadow-sm">
             <h1 className="font-display text-2xl text-[var(--text)]">
               {accessFailed ? "Your space couldn’t load" : "Sign in to open your space"}
@@ -525,6 +485,7 @@ export default function DashboardPage() {
         </main>
       ) : (
         <motion.main
+          id="main-content"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.35 }}
@@ -591,7 +552,7 @@ export default function DashboardPage() {
 
             <Link
               href="/profile"
-              className="hidden sm:flex items-center justify-center w-16 h-16 rounded-2xl bg-[#FFF7F9] border border-[#F5CAD6] hover:border-[var(--burgundy)]/55 shadow-xs flex-shrink-0 transition-all hover:scale-[1.05] active:scale-[0.96] p-1"
+              className="hidden sm:flex items-center justify-center w-16 h-16 rounded-2xl bg-[#FFF7F9] border border-[#E2D7C9] hover:border-[var(--burgundy)]/55 shadow-xs flex-shrink-0 transition-all hover:scale-[1.05] active:scale-[0.96] p-1"
               title="Customize Us / Profile"
             >
               <CoupleBeansMascot interactive={false} className="w-14 h-12 mx-0" />
@@ -643,7 +604,7 @@ export default function DashboardPage() {
                 className="py-3 px-8 text-xs font-mono uppercase tracking-widest text-white rounded-full shadow-sm cursor-pointer motion-safe:transition-transform motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.98]"
                 style={{
                   backgroundColor: "var(--burgundy)",
-                  boxShadow: "0 4px 14px rgba(232, 82, 125, 0.25)",
+                  boxShadow: "0 4px 14px rgba(158, 33, 60, 0.25)",
                 }}
               >
                 {lettersCount === 0 ? "Write a letter" : "Open letters"} &rarr;
@@ -810,9 +771,9 @@ export default function DashboardPage() {
           <PushOptInBanner />
 
           {needsRecovery && (
-            <div className="rounded-2xl border border-[#FFD9E3] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+            <div className="rounded-2xl border border-[#E4D9CB] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
               <div className="flex items-center gap-3 text-left">
-                <div className="w-10 h-10 rounded-xl bg-[#FFEBF0] border border-[#F5CAD6] text-[var(--burgundy)] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#EFE8DD] border border-[#E2D7C9] text-[var(--burgundy)] flex items-center justify-center shrink-0">
                   <PikaIcon icon={KeyLeftDuoStrokeIcon} size={20} />
                 </div>
                 <div>
@@ -843,11 +804,11 @@ export default function DashboardPage() {
               borderRadius={24}
               className="w-full"
             >
-              <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#FFFDF9] via-[#FFF6F8] to-[#FCEAF0] border border-[#F0B8C9] p-5 sm:p-7 text-[#24141E] shadow-[0_18px_42px_-16px_rgba(180,62,99,0.2),inset_0_1px_0_rgba(255,255,255,0.92)]">
+              <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#FFFDF9] via-[#FFF6F8] to-[#FCEAF0] border border-[#F0B8C9] p-5 sm:p-7 text-[#1F1619] shadow-[0_18px_42px_-16px_rgba(54,28,22,0.2),inset_0_1px_0_rgba(255,255,255,0.92)]">
                 {/* Soft warm rose & champagne blooms */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-20 -left-16 w-64 h-64 rounded-full bg-[#FFB3C6]/25 blur-3xl"
+                  className="pointer-events-none absolute -top-20 -left-16 w-64 h-64 rounded-full bg-[#DFB7C0]/25 blur-3xl"
                 />
                 <div
                   aria-hidden="true"
@@ -911,30 +872,30 @@ export default function DashboardPage() {
 
                     {/* Warm Sentimental Copy */}
                     <div className="space-y-2 min-w-0">
-                      <p className="text-xs font-semibold text-[#C93563] tracking-tight">
+                      <p className="text-xs font-semibold text-[#821930] tracking-tight">
                         Pairfect Plus · One membership for both of you
                       </p>
 
                       <div className="space-y-1">
-                        <h3 className="font-heading font-bold text-xl sm:text-[23px] tracking-[-0.025em] text-[#24141E] leading-snug">
+                        <h3 className="font-heading font-bold text-xl sm:text-[23px] tracking-[-0.025em] text-[#1F1619] leading-snug">
                           Plan your next surprise together
                         </h3>
-                        <p className="text-xs sm:text-sm text-[#573846] max-w-xl leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#59474C] max-w-xl leading-relaxed">
                           Preserve every photo and letter on your Shared Wall, seal time-capsule notes for future dates, and unlock unlimited bouquets, mixtapes, and all 14 quiz packs for both you and {partnerName}.
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-[#573846]">
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-[#59474C]">
                         <span className="inline-flex items-center gap-1.5">
-                          <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                          <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-[#9E213C]" />
                           One pass for both of you
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <PikaIcon icon={LockCloseDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                          <PikaIcon icon={LockCloseDuoStrokeIcon} size={14} className="text-[#9E213C]" />
                           Time-capsule letters
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+                          <PikaIcon icon={HeartDuoStrokeIcon} size={14} className="text-[#9E213C]" />
                           Unlimited bouquets, mixtapes &amp; 14 quiz packs
                         </span>
                       </div>
@@ -949,12 +910,12 @@ export default function DashboardPage() {
                       whileHover={{ scale: 1.025, y: -1 }}
                       whileTap={{ scale: 0.97 }}
                       transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                      className="w-full sm:w-auto px-6 py-3 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white font-sans text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(212,59,104,0.52),inset_0_1px_0_rgba(255,255,255,0.28)] border border-[#C6305D]/30 inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-6 py-3 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white font-sans text-sm font-semibold tracking-tight shadow-[0_12px_26px_-8px_rgba(130,25,48,0.52),inset_0_1px_0_rgba(255,255,255,0.28)] border border-[#C6305D]/30 inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>Try 7 days free</span>
                       <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
                     </motion.button>
-                    <p className="text-[11.5px] font-medium text-[#6E495B] text-center sm:text-right">
+                    <p className="text-[11.5px] font-medium text-[#736065] text-center sm:text-right">
                       No auto-debit · Passes from ₹129 for both
                     </p>
                   </div>
@@ -964,16 +925,16 @@ export default function DashboardPage() {
           )}
 
           {isPlus && isTrial && (
-            <div className="rounded-2xl border border-[#F5CAD6] bg-[#FFEBF0]/70 p-3.5 px-5 flex items-center justify-between gap-3 text-xs text-[var(--text)]">
+            <div className="rounded-2xl border border-[#E2D7C9] bg-[#EFE8DD]/70 p-3.5 px-5 flex items-center justify-between gap-3 text-xs text-[var(--text)]">
               <div className="flex items-center gap-2.5">
-                <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={16} className="text-[#E8527D] shrink-0" />
+                <PikaIcon icon={CrownWinnerKingDuoStrokeIcon} size={16} className="text-[#9E213C] shrink-0" />
                 <span>
                   <strong>Pairfect Plus 7-Day Free Trial Active:</strong> {daysRemaining ?? 7} days left across both partners.
                 </span>
               </div>
               <Link
                 href="/checkout?plan=plus-quarterly"
-                className="text-[11px] font-mono font-bold text-[#E8527D] hover:underline shrink-0"
+                className="text-[11px] font-mono font-bold text-[#9E213C] hover:underline shrink-0"
               >
                 Keep Plus Permanent -&gt;
               </Link>
@@ -1033,7 +994,7 @@ export default function DashboardPage() {
                   </div>
                 }
                 back={
-                  <div className="h-full w-full p-4 flex flex-col justify-between bg-gradient-to-b from-white to-[#FFF4F7] text-left">
+                  <div className="h-full w-full p-4 flex flex-col justify-between bg-gradient-to-b from-white to-[#F7F2EA] text-left">
                     <div className="space-y-2">
                       <p className="text-[11px] font-medium text-[var(--text-soft)]">
                         {card.subtitle}
@@ -1068,7 +1029,7 @@ export default function DashboardPage() {
               href="/moments"
               className="text-xs font-mono font-bold text-[var(--burgundy)] hover:underline"
             >
-              Shared Wall ?
+              Shared Wall →
             </Link>
           </div>
 

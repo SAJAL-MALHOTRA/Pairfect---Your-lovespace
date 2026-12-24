@@ -129,7 +129,7 @@ export const PIN_CHARMS: Record<
   WallPinCharm,
   { label: string; glyph: string; bgClass: string }
 > = {
-  heart: { label: "Rose Heart", glyph: "♥", bgClass: "bg-[#E8527D]" },
+  heart: { label: "Rose Heart", glyph: "♥", bgClass: "bg-[#9E213C]" },
   star: { label: "Honey Star", glyph: "★", bgClass: "bg-[#F59E0B]" },
   moon: { label: "Twilight Moon", glyph: "☾", bgClass: "bg-[#7C3AED]" },
   clover: { label: "Lucky Bloom", glyph: "✿", bgClass: "bg-[#10B981]" },

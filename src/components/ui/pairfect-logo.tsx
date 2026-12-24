@@ -134,7 +134,7 @@ export function PairfectLogo({
       />
       {showWordmark && (
         <span
-          className={`font-heading font-bold leading-none tracking-[-0.04em] text-[#1F1219] group-hover:text-[#E8527D] transition-colors ${spec.text} ${wordmarkClassName}`}
+          className={`font-heading font-bold leading-none tracking-[-0.04em] text-[#1F1219] group-hover:text-[#9E213C] transition-colors ${spec.text} ${wordmarkClassName}`}
         >
           pairfect
         </span>

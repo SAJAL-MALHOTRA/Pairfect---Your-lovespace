@@ -35,7 +35,7 @@ function sanitizeWhisper(raw: Record<string, unknown>): WhisperNote | null {
       typeof raw.pair_id !== "string") return null;
   return {
     id: raw.id, pair_id: raw.pair_id, sender_id: String(raw.sender_id || ""),
-    sender_name: String(raw.sender_name || "Partner"), frequency: Number(raw.frequency),
+    sender_name: String(raw.sender_name || "Partner"), frequency: Number.isFinite(Number(raw.frequency)) ? Math.round(Number(raw.frequency) * 10) / 10 : DEFAULT_FREQUENCY,
     title: String(raw.title || "Whisper"), audio_url: raw.audio_url, duration: Number(raw.duration) || 0,
     mood_tag: Object.hasOwn(MOOD_TAG_LABELS, String(raw.mood_tag)) ? raw.mood_tag as WhisperNote["mood_tag"] : "romantic",
     listened_at: typeof raw.listened_at === "string" ? raw.listened_at : null,
@@ -44,7 +44,7 @@ function sanitizeWhisper(raw: Record<string, unknown>): WhisperNote | null {
 }
 
 function WhisperContent() {
-  const { user, profile, pair } = useAuth();
+  const { user, profile, pair, loading: authLoading } = useAuth();
   const pairId = user && pair?.status === "active" && (pair.user_a_id === user.id || pair.user_b_id === user.id) ? pair.id : undefined;
   const [frequency, setFrequency] = useState(DEFAULT_FREQUENCY);
   const [whispers, setWhispers] = useState<WhisperNote[]>([]);
@@ -113,7 +113,7 @@ function WhisperContent() {
   };
   const handleSelectWhisper = (note: WhisperNote) => {
     setSelectedId(note.id);
-    setFrequency(note.frequency);
+    if (Number.isFinite(note.frequency)) setFrequency(note.frequency);
   };
   const handleMarkListened = useCallback(async (note: WhisperNote) => {
     if (note.sender_id === user?.id || note.listened_at) return;
@@ -181,7 +181,10 @@ function WhisperContent() {
           if (!url.startsWith("https://") && !url.startsWith("data:audio/")) throw new Error("Invalid audio source");
           audio.src = url;
         }
-        if (!cancelled) audio.load();
+        if (!cancelled) {
+          audio.load();
+          setAudioState("ready");
+        }
       } catch { onFailure(); }
     };
     const timer = window.setTimeout(() => {
@@ -211,7 +214,10 @@ function WhisperContent() {
     if (!audio || audioState !== "ready") return;
     if (restart) audio.currentTime = 0;
     try { await audio.play(); }
-    catch { if (audioRef.current === audio) setAudioState("error"); }
+    catch (err: unknown) {
+      if ((err as { name?: string })?.name === "AbortError") return;
+      if (audioRef.current === audio) setAudioState("error");
+    }
   };
   const handleTogglePlay = () => {
     if (isPlaying) audioRef.current?.pause();
@@ -264,12 +270,12 @@ function WhisperContent() {
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-36 sm:pb-40 paper-grain">
       {/* Clean Sanctuary Sticky Header with PairfectLogo */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-[#F5CAD6]/80 px-4 py-3 sm:px-8">
+      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-[#E2D7C9]/80 px-4 py-3 sm:px-8">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/dashboard"
-              className="w-9 h-9 rounded-full bg-[#FFF4F7] border border-[#F5CAD6] hover:border-[#E8527D]/60 text-[#573846] hover:text-[#24141E] flex items-center justify-center transition-colors shrink-0"
+              className="w-9 h-9 rounded-full bg-[#F7F2EA] border border-[#E2D7C9] hover:border-[#9E213C]/60 text-[#59474C] hover:text-[#1F1619] flex items-center justify-center transition-colors shrink-0"
               title="Back to Dashboard"
               aria-label="Back to Dashboard"
             >
@@ -277,8 +283,8 @@ function WhisperContent() {
             </Link>
             <Link href="/dashboard" className="group inline-flex items-center gap-2.5 min-w-0">
               <PairfectLogo size="sm" />
-              <span className="hidden sm:inline-block h-4 w-px bg-[#F5CAD6]" />
-              <span className="hidden sm:inline text-xs font-semibold text-[#6E495B] tracking-tight truncate">
+              <span className="hidden sm:inline-block h-4 w-px bg-[#E2D7C9]" />
+              <span className="hidden sm:inline text-xs font-semibold text-[#736065] tracking-tight truncate">
                 Whisper Radio
               </span>
             </Link>
@@ -291,9 +297,9 @@ function WhisperContent() {
                 playRadioClick();
                 setIsArchiveOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#FFF4F7] text-xs font-semibold text-[#24141E] shadow-2xs border border-[#F5CAD6] hover:border-[#E8527D]/60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#F7F2EA] text-xs font-semibold text-[#1F1619] shadow-2xs border border-[#E2D7C9] hover:border-[#9E213C]/60 transition-colors cursor-pointer"
             >
-              <PikaIcon icon={BookmarkDuoStrokeIcon} size={14} className="text-[#E8527D]" />
+              <PikaIcon icon={BookmarkDuoStrokeIcon} size={14} className="text-[#9E213C]" />
               <span>Whispers ({scopedWhispers.length})</span>
             </button>
 
@@ -303,7 +309,7 @@ function WhisperContent() {
                 playRadioClick();
                 openRecorder();
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-xs font-semibold shadow-xs transition-transform active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-xs font-semibold shadow-xs transition-transform active:scale-95 cursor-pointer"
             >
               <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
               <span>Drop whisper</span>
@@ -321,10 +327,10 @@ function WhisperContent() {
       <main className="max-w-3xl mx-auto px-4 pt-6 sm:pt-10 flex flex-col items-center">
         {/* Clean Intro */}
         <div className="text-center mb-6 space-y-1.5">
-          <h2 className="font-heading font-bold text-2xl sm:text-3xl tracking-[-0.03em] text-[#24141E]">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl tracking-[-0.03em] text-[#1F1619]">
             Tune in to your loved one&apos;s voice
           </h2>
-          <p className="text-xs sm:text-sm text-[#573846] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#59474C] max-w-md mx-auto leading-relaxed">
             Turn the dial to find a whisper, then press play to hear your partner.
           </p>
         </div>
@@ -348,7 +354,7 @@ function WhisperContent() {
         {/* ─── ACTIVE FREQUENCY STATUS & AUDIO CONTROLS CAPSULE ─── */}
         <div className="w-full max-w-[560px] mt-6">
           {activeWhisper ? (
-            <div className="p-5 sm:p-6 rounded-[32px] bg-white/95 backdrop-blur-xl border border-[#F5CAD6]/70 shadow-[0_16px_40px_rgba(232,82,125,0.1)] transition-all">
+            <div className="p-5 sm:p-6 rounded-[32px] bg-white/95 backdrop-blur-xl border border-[#E2D7C9]/70 shadow-[0_16px_40px_rgba(158,33,60,0.1)] transition-all">
               {/* Header Info */}
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
@@ -393,24 +399,28 @@ function WhisperContent() {
               {/* Playback Actions Bar */}
               <div className="flex items-center justify-between mt-4 pt-3.5 border-t border-[var(--border)]/70">
                 <div className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <div className={`w-1.5 h-1.5 rounded-full ${audioState === "error" ? "bg-red-500" : "bg-emerald-500 motion-safe:animate-pulse"}`} />
                   <span>Recording selected</span>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <button
+                    type="button"
+                    aria-label="Replay recording from start"
                     onClick={handleReplay}
                     disabled={audioState !== "ready"}
-                    className="w-9 h-9 rounded-full bg-white border border-[#F5CAD6] text-zinc-600 hover:text-[var(--text)] hover:bg-rose-50/50 flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-xs"
+                    className="w-9 h-9 rounded-full bg-white border border-[#E2D7C9] text-zinc-600 hover:text-[var(--text)] hover:bg-[#EFE8DD] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-xs"
                     title="Replay from start"
                   >
                     <RotateCcw className="w-4 h-4" />
                   </button>
 
                   <button
+                    type="button"
+                    aria-label={isPlaying ? "Pause recording" : "Play recording"}
                     onClick={handleTogglePlay}
                     disabled={audioState !== "ready"}
-                    className="w-12 h-12 rounded-full bg-[var(--burgundy)] hover:bg-[#D13D68] text-white flex items-center justify-center transition-transform active:scale-95 shadow-md shadow-rose-300/40 cursor-pointer"
+                    className="w-12 h-12 rounded-full bg-[var(--burgundy)] hover:bg-[#821930] disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center transition-transform active:scale-95 shadow-md cursor-pointer"
                     title={isPlaying ? "Pause" : "Play"}
                   >
                     {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
@@ -418,6 +428,7 @@ function WhisperContent() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={openRecorder}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100/70 border border-rose-200 text-xs font-semibold text-[var(--burgundy)] transition-all cursor-pointer"
                 >
@@ -427,18 +438,18 @@ function WhisperContent() {
               </div>
             </div>
           ) : (
-            <div className="p-6 sm:p-7 rounded-[26px] bg-white border border-[#F5CAD6] text-center shadow-2xs space-y-2.5">
-              <h3 className="font-heading font-bold text-base text-[#24141E] tabular-nums">
+            <div className="p-6 sm:p-7 rounded-[26px] bg-white border border-[#E2D7C9] text-center shadow-2xs space-y-2.5">
+              <h3 className="font-heading font-bold text-base text-[#1F1619] tabular-nums">
                 {(Number(frequency) || 91.7).toFixed(1)} FM · {currentStation ? currentStation.name : "Open Airwave"}
               </h3>
-              <p className="text-xs sm:text-sm text-[#573846] max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#59474C] max-w-sm mx-auto leading-relaxed">
                 No whispers on this frequency yet. Record a voice note for your partner or dial another station.
               </p>
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={openRecorder}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#EC5884] to-[#D43B68] text-white text-xs font-semibold shadow-[0_10px_22px_-8px_rgba(212,59,104,0.48)] transition-transform hover:scale-[1.02] active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-b from-[#A62541] to-[#821930] text-white text-xs font-semibold shadow-[0_10px_22px_-8px_rgba(130,25,48,0.48)] transition-transform hover:scale-[1.02] active:scale-95 cursor-pointer"
                 >
                   <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
                   <span>Record on {(Number(frequency) || 91.7).toFixed(1)} FM</span>
@@ -501,7 +512,7 @@ class WhisperErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center p-4">
-          <div className="max-w-md w-full p-8 rounded-3xl bg-white border border-[#F5CAD6] shadow-xl text-center space-y-4">
+          <div className="max-w-md w-full p-8 rounded-3xl bg-white border border-[#E2D7C9] shadow-xl text-center space-y-4">
             <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-[var(--burgundy)] mx-auto">
               <Radio className="w-6 h-6" />
             </div>

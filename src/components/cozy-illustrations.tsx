@@ -25,7 +25,7 @@ export function LoveLetterEnvelope({ title, className = "h-40 w-40", ...props }:
       <path d="M46 82 120 139 194 82" fill={`url(#${id}-flap)`} stroke="#e86cab" strokeWidth="3" strokeLinejoin="round"/>
       <path d="m46 177 55-48c11-9 27-9 38 0l55 48" fill="#fce7f3" stroke="#e86cab" strokeWidth="3" strokeLinejoin="round"/>
       <path d="m46 177 61-53c8-7 18-7 26 0l61 53" fill="none" stroke="#f9a8d4" strokeWidth="2"/>
-      <circle cx="120" cy="139" r="23" fill="#fff5f7" stroke="#d85c99" strokeWidth="2"/>
+      <circle cx="120" cy="139" r="23" fill="#F7F2EA" stroke="#d85c99" strokeWidth="2"/>
       <path d="M120 153c-3-5-15-11-15-21 0-10 12-13 15-5 4-8 16-5 16 5 0 10-13 17-16 21Z" fill="#f472b6"/>
     </g>
     <g fill="#f7c35f"><path d="m38 67 2.7 7.2L48 77l-7.3 2.8L38 87l-2.7-7.2L28 77l7.3-2.8Z"/><path d="m203 120 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></g>

@@ -46,14 +46,14 @@ export function PhotoboothStripPreview() {
   const activeStock = FILM_STOCK_GRADES[grade];
 
   return (
-    <div className="h-full flex flex-col justify-between p-3 bg-[#FFF8F9] text-[#24141E] font-sans text-xs select-none relative overflow-hidden">
+    <div className="h-full flex flex-col justify-between p-3 bg-[#FFF8F9] text-[#1F1619] font-sans text-xs select-none relative overflow-hidden">
       {/* Studio desk header */}
-      <div className="flex items-center justify-between text-[10px] font-mono text-[#573846] pb-1.5 border-b border-[#F5CAD6]/80">
-        <span className="font-bold text-[#E8527D] flex items-center gap-1.5">
+      <div className="flex items-center justify-between text-[10px] font-mono text-[#59474C] pb-1.5 border-b border-[#E2D7C9]/80">
+        <span className="font-bold text-[#9E213C] flex items-center gap-1.5">
           <PikaIcon icon={CameraDuoStrokeIcon} size={13} />
           STUDIO 35MM
         </span>
-        <span className="tabular-nums text-[9px] text-[#6E495B] font-semibold">
+        <span className="tabular-nums text-[9px] text-[#736065] font-semibold">
           4-CUT STRIP
         </span>
       </div>
@@ -126,10 +126,10 @@ export function PhotoboothStripPreview() {
       </motion.div>
 
       {/* Interactive Film Stock Selector */}
-      <div className="pt-1.5 border-t border-[#F5CAD6]/70 space-y-1">
-        <div className="flex items-center justify-between text-[8.5px] font-mono text-[#6E495B]">
+      <div className="pt-1.5 border-t border-[#E2D7C9]/70 space-y-1">
+        <div className="flex items-center justify-between text-[8.5px] font-mono text-[#736065]">
           <span>FILM STOCK</span>
-          <span className="font-bold text-[#24141E]">{activeStock.label}</span>
+          <span className="font-bold text-[#1F1619]">{activeStock.label}</span>
         </div>
         <div className="grid grid-cols-4 gap-1">
           {BOOTH_STOCK_KEYS.map((key) => {
@@ -149,8 +149,8 @@ export function PhotoboothStripPreview() {
                 onClick={() => setGrade(key)}
                 className={`py-1 rounded-lg font-mono text-[8.5px] font-bold transition-transform active:scale-95 cursor-pointer border ${
                   isSelected
-                    ? "bg-[#24141E] text-white border-[#24141E]"
-                    : "bg-white text-[#573846] border-[#F5CAD6] hover:border-[#E8527D]/60"
+                    ? "bg-[#1F1619] text-white border-[#1F1619]"
+                    : "bg-white text-[#59474C] border-[#E2D7C9] hover:border-[#9E213C]/60"
                 }`}
               >
                 {shortLabel}
@@ -182,14 +182,14 @@ export function IqDuelPreview() {
   const dash = circ * (seconds / total);
 
   return (
-    <div className="h-full flex flex-col justify-between p-3.5 bg-[#FFF4F7] text-[#24141E] font-sans text-xs select-none">
+    <div className="h-full flex flex-col justify-between p-3.5 bg-[#F7F2EA] text-[#1F1619] font-sans text-xs select-none">
       {/* Header matching src/app/iq-duel/page.tsx */}
-      <div className="flex items-center justify-between pb-2 border-b border-[#F5CAD6]/80">
+      <div className="flex items-center justify-between pb-2 border-b border-[#E2D7C9]/80">
         <div className="space-y-0.5">
-          <p className="text-[10px] font-semibold text-[#E8527D] tracking-tight">
+          <p className="text-[10px] font-semibold text-[#9E213C] tracking-tight">
             Pattern Sprint
           </p>
-          <p className="font-mono text-[9px] text-[#6E495B] tabular-nums">
+          <p className="font-mono text-[9px] text-[#736065] tabular-nums">
             Round 3 of 5
           </p>
         </div>
@@ -202,7 +202,7 @@ export function IqDuelPreview() {
               cy="21"
               r={r}
               fill="none"
-              stroke="#F5CAD6"
+              stroke="#E2D7C9"
               strokeWidth="3.2"
             />
             <circle
@@ -217,12 +217,12 @@ export function IqDuelPreview() {
             />
             <defs>
               <linearGradient id="landing-iq-timer" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#E8527D" />
+                <stop offset="0%" stopColor="#9E213C" />
                 <stop offset="100%" stopColor="#4F86F7" />
               </linearGradient>
             </defs>
           </svg>
-          <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-black text-[#24141E] tabular-nums">
+          <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-black text-[#1F1619] tabular-nums">
             {seconds}
           </span>
         </div>
@@ -230,8 +230,8 @@ export function IqDuelPreview() {
 
       {/* Question Card */}
       <div className="my-auto space-y-2.5">
-        <div className="rounded-2xl bg-white border border-[#F5CAD6] p-3 shadow-[0_6px_18px_-8px_rgba(232,82,125,0.18)] space-y-2">
-          <p className="text-[10.5px] font-semibold text-[#573846]">
+        <div className="rounded-2xl bg-white border border-[#E2D7C9] p-3 shadow-[0_6px_18px_-8px_rgba(158,33,60,0.18)] space-y-2">
+          <p className="text-[10.5px] font-semibold text-[#59474C]">
             Complete the sequence:
           </p>
           <div className="grid grid-cols-5 gap-1.5 text-center font-mono">
@@ -240,8 +240,8 @@ export function IqDuelPreview() {
                 key={idx}
                 className={`py-1.5 rounded-lg text-xs font-black tabular-nums border ${
                   n === "?"
-                    ? "bg-[#FFF0F4] border-[#E8527D] text-[#E8527D]"
-                    : "bg-[#FAF8F5] border-stone-200 text-[#24141E]"
+                    ? "bg-[#FFF0F4] border-[#9E213C] text-[#9E213C]"
+                    : "bg-[#FAF8F5] border-stone-200 text-[#1F1619]"
                 }`}
               >
                 {n}
@@ -266,11 +266,11 @@ export function IqDuelPreview() {
                     ? "bg-emerald-50 border-emerald-500 text-emerald-950"
                     : showWrong
                     ? "bg-rose-50 border-rose-400 text-rose-900"
-                    : "bg-white border-[#F5CAD6] text-[#24141E] hover:border-[#E8527D]/60"
+                    : "bg-white border-[#E2D7C9] text-[#1F1619] hover:border-[#9E213C]/60"
                 }`}
               >
                 <span className="font-mono text-[10px] font-bold tabular-nums">
-                  <span className="text-[#6E495B] mr-1">{opt.key}.</span>
+                  <span className="text-[#736065] mr-1">{opt.key}.</span>
                   {opt.value}
                 </span>
                 {showCorrect && (
@@ -287,13 +287,13 @@ export function IqDuelPreview() {
       </div>
 
       {/* Live Couple Estimate Footer */}
-      <div className="pt-2 border-t border-[#F5CAD6]/80 space-y-1.5">
+      <div className="pt-2 border-t border-[#E2D7C9]/80 space-y-1.5">
         <div className="flex items-center justify-between font-mono text-[9px] tabular-nums">
-          <span className="font-bold text-[#E8527D]">You · 138 IQ</span>
+          <span className="font-bold text-[#9E213C]">You · 138 IQ</span>
           <span className="font-bold text-[#4F86F7]">Partner · 132 IQ</span>
         </div>
-        <div className="w-full h-1.5 rounded-full bg-white border border-[#F5CAD6]/70 overflow-hidden flex">
-          <div className="h-full bg-[#E8527D] w-[54%]" />
+        <div className="w-full h-1.5 rounded-full bg-white border border-[#E2D7C9]/70 overflow-hidden flex">
+          <div className="h-full bg-[#9E213C] w-[54%]" />
           <div className="h-full bg-[#4F86F7] w-[46%]" />
         </div>
       </div>
@@ -342,9 +342,9 @@ export function RealBouquetPreview() {
   const active = BOUQUET_PRESETS[presetIdx];
 
   return (
-    <div className="h-full flex flex-col justify-between p-2.5 bg-[#FBF8F3] text-[#24141E] font-sans text-xs select-none overflow-hidden">
+    <div className="h-full flex flex-col justify-between p-2.5 bg-[#FBF8F3] text-[#1F1619] font-sans text-xs select-none overflow-hidden">
       {/* Studio Bar */}
-      <div className="flex items-center justify-between text-[9.5px] font-mono text-[#573846] px-1 pb-1">
+      <div className="flex items-center justify-between text-[9.5px] font-mono text-[#59474C] px-1 pb-1">
         <span className="flex items-center gap-1 font-bold text-emerald-800">
           <PikaIcon icon={GiftDuoStrokeIcon} size={13} className="text-emerald-600" />
           Floral Studio
@@ -391,8 +391,8 @@ export function RealBouquetPreview() {
               onClick={() => setPresetIdx(idx)}
               className={`py-1 rounded-lg font-mono text-[8.5px] font-bold border transition-transform active:scale-95 cursor-pointer ${
                 presetIdx === idx
-                  ? "bg-[#24141E] text-white border-[#24141E]"
-                  : "bg-white text-[#573846] border-stone-200 hover:border-emerald-400"
+                  ? "bg-[#1F1619] text-white border-[#1F1619]"
+                  : "bg-white text-[#59474C] border-stone-200 hover:border-emerald-400"
               }`}
             >
               {preset.label}
@@ -462,7 +462,7 @@ export function LoveLetterTransitionPreview() {
   };
 
   return (
-    <div className="h-full flex flex-col justify-between p-3 bg-[#FAF6EE] text-[#24141E] font-sans text-xs select-none relative overflow-hidden">
+    <div className="h-full flex flex-col justify-between p-3 bg-[#FAF6EE] text-[#1F1619] font-sans text-xs select-none relative overflow-hidden">
       {/* Archival header */}
       <div className="flex items-center justify-between text-[9.5px] font-mono text-[#7C5A46] border-b border-[#E5D5BC] pb-1.5">
         <span className="font-bold tracking-wider uppercase text-[#8A1C2D]">
@@ -649,7 +649,7 @@ export function LoveLetterTransitionPreview() {
         <button
           type="button"
           onClick={handleToggle}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#24141E] text-white font-mono text-[8.5px] font-bold active:scale-95 transition-transform cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1F1619] text-white font-mono text-[8.5px] font-bold active:scale-95 transition-transform cursor-pointer"
         >
           {phase === "open" ? (
             <>
@@ -670,7 +670,7 @@ export function LoveLetterTransitionPreview() {
    ════════════════════════════════════════════════════════════════════════ */
 const MIXTAPE_SWATCHES = [
   { id: "clover", label: "Clover", dot: "#44754E" },
-  { id: "gingham-red", label: "Rose", dot: "#E8527D" },
+  { id: "gingham-red", label: "Rose", dot: "#9E213C" },
   { id: "blue-floral", label: "Sky", dot: "#4F86F7" },
   { id: "dark-star", label: "Nocturne", dot: "#2E1F18" },
 ];
@@ -687,11 +687,11 @@ export function RealMixtapePreview() {
   const [activeTrack, setActiveTrack] = useState(0);
 
   return (
-    <div className="h-full flex flex-col justify-between p-3 bg-[#FAF7F2] text-[#24141E] font-sans text-xs select-none overflow-hidden">
+    <div className="h-full flex flex-col justify-between p-3 bg-[#FAF7F2] text-[#1F1619] font-sans text-xs select-none overflow-hidden">
       {/* Studio Deck Header */}
       <div className="flex items-center justify-between text-[9.5px] font-mono text-stone-600 border-b border-stone-200/90 pb-1.5">
-        <span className="font-bold text-[#24141E] flex items-center gap-1">
-          <PikaIcon icon={VolumeTwoDuoStrokeIcon} size={13} className="text-[#E8527D]" />
+        <span className="font-bold text-[#1F1619] flex items-center gap-1">
+          <PikaIcon icon={VolumeTwoDuoStrokeIcon} size={13} className="text-[#9E213C]" />
           SIDE A · MIXTAPE
         </span>
         <span className="inline-flex items-center gap-1 text-[8.5px] font-bold text-emerald-700">
@@ -720,7 +720,7 @@ export function RealMixtapePreview() {
 
       {/* Authentic Ruled J-Card Tracklist */}
       <div className="rounded-xl bg-[#FFFDF9] border border-amber-900/15 shadow-2xs overflow-hidden">
-        <div className="divide-y divide-[#F5CAD6]/70">
+        <div className="divide-y divide-[#E2D7C9]/70">
           {MIXTAPE_TRACKS.map((track, idx) => {
             const active = activeTrack === idx;
             return (
@@ -732,7 +732,7 @@ export function RealMixtapePreview() {
                   setIsPlaying(true);
                 }}
                 className={`w-full px-2.5 py-1.5 flex items-center justify-between text-left transition-colors cursor-pointer ${
-                  active ? "bg-[#FFF4F7]" : "hover:bg-stone-50"
+                  active ? "bg-[#F7F2EA]" : "hover:bg-stone-50"
                 }`}
               >
                 <div className="flex items-baseline gap-1.5 min-w-0">
@@ -741,7 +741,7 @@ export function RealMixtapePreview() {
                   </span>
                   <span
                     className={`font-sans text-[12px] leading-tight truncate ${
-                      active ? "text-[#E8527D] font-semibold" : "text-[#24141E] font-medium"
+                      active ? "text-[#9E213C] font-semibold" : "text-[#1F1619] font-medium"
                     }`}
                   >
                     {track.title}
@@ -767,7 +767,7 @@ export function RealMixtapePreview() {
               aria-label={`Use ${swatch.label} cassette pattern`}
               className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${
                 patternId === swatch.id
-                  ? "ring-2 ring-[#24141E] ring-offset-1 scale-110"
+                  ? "ring-2 ring-[#1F1619] ring-offset-1 scale-110"
                   : "opacity-75 hover:opacity-100"
               }`}
               style={{ backgroundColor: swatch.dot }}
@@ -778,7 +778,7 @@ export function RealMixtapePreview() {
         <button
           type="button"
           onClick={() => setIsPlaying((p) => !p)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#24141E] text-white font-mono text-[8.5px] font-bold active:scale-95 transition-transform cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1F1619] text-white font-mono text-[8.5px] font-bold active:scale-95 transition-transform cursor-pointer"
         >
           {isPlaying ? (
             <>
@@ -975,7 +975,7 @@ export function GratitudeJarPreview() {
   const active = GRATITUDE_SLIPS[idx];
 
   return (
-    <div className="h-full flex flex-col justify-between p-3.5 bg-[#FFFBF4] text-[#24141E] font-sans text-xs select-none">
+    <div className="h-full flex flex-col justify-between p-3.5 bg-[#FFFBF4] text-[#1F1619] font-sans text-xs select-none">
       <div className="flex items-center justify-between text-[10px] font-mono text-amber-900 border-b border-amber-200/70 pb-1.5">
         <span className="font-bold flex items-center gap-1.5">
           <PikaIcon icon={StarDuoStrokeIcon} size={13} className="text-amber-600" />
@@ -1021,10 +1021,10 @@ export function GratitudeJarPreview() {
             transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
             className={`p-3 rounded-2xl border shadow-2xs space-y-1 ${active.tint}`}
           >
-            <span className="text-[8.5px] font-mono uppercase tracking-wider font-bold text-[#6E495B] block">
+            <span className="text-[8.5px] font-mono uppercase tracking-wider font-bold text-[#736065] block">
               {active.author}
             </span>
-            <p className="font-sans font-medium text-[12px] leading-[1.45] text-[#24141E]">
+            <p className="font-sans font-medium text-[12px] leading-[1.45] text-[#1F1619]">
               &ldquo;{active.note}&rdquo;
             </p>
           </motion.div>
@@ -1050,8 +1050,8 @@ export function GratitudeJarPreview() {
    ════════════════════════════════════════════════════════════════════════ */
 export function DailySanctuaryPreview() {
   return (
-    <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#F4FAFF] via-[#EEF7FF] to-[#FFF4F7] text-[#24141E] font-sans text-xs select-none">
-      <div className="flex items-center justify-between text-[10px] font-mono text-[#573846] border-b border-sky-200/70 pb-1.5">
+    <div className="h-full flex flex-col justify-between p-3.5 bg-gradient-to-b from-[#F4FAFF] via-[#EEF7FF] to-[#F7F2EA] text-[#1F1619] font-sans text-xs select-none">
+      <div className="flex items-center justify-between text-[10px] font-mono text-[#59474C] border-b border-sky-200/70 pb-1.5">
         <span className="font-bold flex items-center gap-1.5 text-sky-800">
           <PikaIcon icon={MapPinDuoStrokeIcon} size={13} className="text-[#4F86F7]" />
           Two Cities
@@ -1062,19 +1062,19 @@ export function DailySanctuaryPreview() {
       </div>
 
       <div className="my-auto space-y-2">
-        <div className="p-2.5 rounded-2xl bg-white border border-[#F5CAD6]/80 shadow-2xs space-y-1.5">
+        <div className="p-2.5 rounded-2xl bg-white border border-[#E2D7C9]/80 shadow-2xs space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="font-heading font-bold text-xs text-[#24141E] flex items-center gap-1.5">
+            <span className="font-heading font-bold text-xs text-[#1F1619] flex items-center gap-1.5">
               <PikaIcon icon={SunDuoStrokeIcon} size={14} className="text-amber-500" />
               Your City
             </span>
-            <span className="text-[10px] font-mono font-bold text-[#573846] tabular-nums">
+            <span className="text-[10px] font-mono font-bold text-[#59474C] tabular-nums">
               31°C · Sunny
             </span>
           </div>
           <div className="flex items-center justify-between text-[9px] font-mono">
             <span className="text-stone-500">Current mood</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] text-[#E8527D] font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] text-[#9E213C] font-bold">
               Missing you
             </span>
           </div>
@@ -1082,11 +1082,11 @@ export function DailySanctuaryPreview() {
 
         <div className="p-2.5 rounded-2xl bg-white border border-sky-200/80 shadow-2xs space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="font-heading font-bold text-xs text-[#24141E] flex items-center gap-1.5">
+            <span className="font-heading font-bold text-xs text-[#1F1619] flex items-center gap-1.5">
               <PikaIcon icon={SnowflakeDuoStrokeIcon} size={14} className="text-[#4F86F7]" />
               Partner&apos;s City
             </span>
-            <span className="text-[10px] font-mono font-bold text-[#573846] tabular-nums">
+            <span className="text-[10px] font-mono font-bold text-[#59474C] tabular-nums">
               18°C · Clear
             </span>
           </div>
@@ -1099,16 +1099,16 @@ export function DailySanctuaryPreview() {
         </div>
 
         <div className="p-2.5 rounded-xl bg-white border border-stone-200/90 space-y-1.5">
-          <div className="flex items-center justify-between text-[9px] font-mono font-bold text-[#24141E]">
+          <div className="flex items-center justify-between text-[9px] font-mono font-bold text-[#1F1619]">
             <span className="flex items-center gap-1">
               <PikaIcon
                 icon={BatteryThreeCellDuoStrokeIcon}
                 size={13}
-                className="text-[#E8527D]"
+                className="text-[#9E213C]"
               />
               Emotional Battery
             </span>
-            <span className="text-[#E8527D] tabular-nums">100%</span>
+            <span className="text-[#9E213C] tabular-nums">100%</span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-stone-100 overflow-hidden">
             <div className="w-full h-full bg-gradient-to-r from-[#FF5E8E] to-[#4F86F7] rounded-full" />
@@ -1116,7 +1116,7 @@ export function DailySanctuaryPreview() {
         </div>
       </div>
 
-      <div className="text-center text-[9px] font-mono text-[#6E495B] font-semibold">
+      <div className="text-center text-[9px] font-mono text-[#736065] font-semibold">
         Synced across both timezones
       </div>
     </div>

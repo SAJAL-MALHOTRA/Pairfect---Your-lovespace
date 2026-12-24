@@ -591,7 +591,23 @@ test("/api/vault/envelope caps oversized recovery envelopes (413) and preserves 
   );
   assert.equal(hugeRes.status, 413);
 
-  // Normal recovery upload must NOT delete transport-envelope.json (avoids Partner B join race)
+  // Malformed recovery payload {} -> 400 (cannot brick couple recovery)
+  const badRes = await route.POST(
+    new Request("https://pairfect.site/api/vault/envelope", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pairId,
+        type: "recovery",
+        envelope: {},
+      }),
+    })
+  );
+  assert.equal(badRes.status, 400);
+
+  // Normal valid v2 recovery upload must NOT delete transport-envelope.json (avoids Partner B join race)
+  const validIv = Buffer.alloc(12, 7).toString("base64");
+  const validData = Buffer.alloc(48, 9).toString("base64");
   const okRes = await route.POST(
     new Request("https://pairfect.site/api/vault/envelope", {
       method: "POST",
@@ -599,7 +615,7 @@ test("/api/vault/envelope caps oversized recovery envelopes (413) and preserves 
       body: JSON.stringify({
         pairId,
         type: "recovery",
-        envelope: { v: 2, type: "bip39_recovery_envelope", ct: "abc" },
+        envelope: { v: 2, type: "bip39_recovery_envelope", iv: validIv, data: validData },
       }),
     })
   );

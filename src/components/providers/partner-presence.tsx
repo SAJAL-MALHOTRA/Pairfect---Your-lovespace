@@ -181,7 +181,7 @@ export function PartnerPresenceProvider({ children }: { children: ReactNode }) {
                   }}
                   onBlur={() => setHeld(null)}
                 >
-                  <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="shrink-0 text-[#E8527D]" />
+                  <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="shrink-0 text-[#9E213C]" />
                   <span>
                     {together
                       ? "Holding hands"

@@ -120,8 +120,8 @@ function AtmosphericBg() {
             <stop offset="100%" stopColor="#EFF6FF" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="meanwhileRoseGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFD9E3" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#FFF3F6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#E4D9CB" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#F5EFE6" stopOpacity="0" />
           </radialGradient>
         </defs>
       </svg>

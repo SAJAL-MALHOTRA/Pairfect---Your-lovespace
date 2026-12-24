@@ -157,7 +157,7 @@ export function WhisperArchiveDrawer({
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer ${
                             isTunedIn
                               ? "bg-emerald-600 text-white"
-                              : "bg-[var(--burgundy)] hover:bg-[#D13D68] text-white"
+                              : "bg-[var(--burgundy)] hover:bg-[#821930] text-white"
                           }`}
                         >
                           <Play className="w-3 h-3 fill-current ml-0.5" />

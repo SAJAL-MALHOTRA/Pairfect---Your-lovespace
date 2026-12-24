@@ -27,8 +27,8 @@ export default function GlobalError({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#FFF9FB",
-          color: "#24141E",
+          backgroundColor: "#FAF6F0",
+          color: "#1F1619",
           fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
           padding: "24px",
           colorScheme: "light",
@@ -39,11 +39,11 @@ export default function GlobalError({
             maxWidth: "420px",
             width: "100%",
             backgroundColor: "#FFFFFF",
-            border: "1px solid #F5CAD6",
+            border: "1px solid #E2D7C9",
             borderRadius: "28px",
             padding: "36px 28px",
             textAlign: "center",
-            boxShadow: "0 20px 50px -20px rgba(180, 62, 99, 0.22)",
+            boxShadow: "0 20px 50px -20px rgba(54, 28, 22, 0.22)",
           }}
         >
           <p
@@ -61,7 +61,7 @@ export default function GlobalError({
           <h1 style={{ fontSize: "22px", fontWeight: 700, margin: "0 0 10px" }}>
             Something went sideways
           </h1>
-          <p style={{ fontSize: "14px", color: "#573846", lineHeight: 1.55, margin: "0 0 24px" }}>
+          <p style={{ fontSize: "14px", color: "#59474C", lineHeight: 1.55, margin: "0 0 24px" }}>
             We hit an unexpected snag loading Pairfect. Your memories are safe—try again or reload this screen.
           </p>
           {error.digest && (
@@ -69,7 +69,7 @@ export default function GlobalError({
               style={{
                 fontSize: "11px",
                 fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                color: "#6E495B",
+                color: "#736065",
                 margin: "0 0 20px",
               }}
             >
@@ -84,7 +84,7 @@ export default function GlobalError({
                 padding: "11px 22px",
                 borderRadius: "9999px",
                 border: "none",
-                background: "linear-gradient(180deg, #C93563 0%, #B42854 100%)",
+                background: "linear-gradient(180deg, #821930 0%, #B42854 100%)",
                 color: "#FFFFFF",
                 fontWeight: 600,
                 fontSize: "13px",
@@ -99,9 +99,9 @@ export default function GlobalError({
               style={{
                 padding: "11px 18px",
                 borderRadius: "9999px",
-                border: "1px solid #F5CAD6",
-                backgroundColor: "#FFF4F7",
-                color: "#24141E",
+                border: "1px solid #E2D7C9",
+                backgroundColor: "#F7F2EA",
+                color: "#1F1619",
                 fontWeight: 600,
                 fontSize: "13px",
                 cursor: "pointer",
@@ -116,9 +116,9 @@ export default function GlobalError({
               style={{
                 padding: "11px 18px",
                 borderRadius: "9999px",
-                border: "1px solid #F5CAD6",
+                border: "1px solid #E2D7C9",
                 backgroundColor: "#FFFFFF",
-                color: "#24141E",
+                color: "#1F1619",
                 fontWeight: 600,
                 fontSize: "13px",
                 textDecoration: "none",
