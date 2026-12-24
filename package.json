@@ -18,6 +18,7 @@
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
     "@fontsource/silkscreen": "^5.3.1",
     "@google/generative-ai": "^0.24.1",
     "@next/third-parties": "^16.3.1",

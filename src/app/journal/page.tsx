@@ -136,7 +136,8 @@ export default function JournalHistoryPage() {
         ) : (
           <div className="space-y-6">
             {history.map((day) => {
-              const formattedDate = new Date(day.date).toLocaleDateString("en-US", {
+              const normalizedDate = /^\d{4}-\d{2}-\d{2}$/.test(day.date) ? `${day.date}T00:00:00` : day.date;
+              const formattedDate = new Date(normalizedDate).toLocaleDateString("en-US", {
                 weekday: "long",
                 month: "long",
                 day: "numeric",
@@ -174,7 +175,7 @@ export default function JournalHistoryPage() {
                   {day.prompt && (
                     <div className="space-y-1">
                       <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
-                        Prompt #{day.prompt.category ? `· ${day.prompt.category}` : ""}
+                        {day.prompt.category ? `Daily Prompt · ${day.prompt.category}` : "Daily Prompt"}
                       </p>
                       <h3 className="font-heading font-bold tracking-tight text-2xl sm:text-3xl text-[var(--text)] leading-snug">
                         {day.prompt.prompt_text}

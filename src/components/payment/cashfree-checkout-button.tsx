@@ -86,7 +86,7 @@ export function CashfreeCheckoutButton({
 
       if (!res.ok || !data?.payment_session_id) {
         const errorMsg =
-          data?.error || "Failed to initialize Cashfree payment order.";
+          data?.error || "Couldn't start checkout right now. Please try again.";
         setError(errorMsg);
         onError?.(errorMsg);
         setLoading(false);
@@ -105,7 +105,7 @@ export function CashfreeCheckoutButton({
       });
 
       if (!cashfree) {
-        throw new Error("Failed to load Cashfree checkout SDK.");
+        throw new Error("Couldn't open the payment sheet. Please try again.");
       }
 
       const checkoutResult = await cashfree.checkout({
@@ -122,10 +122,10 @@ export function CashfreeCheckoutButton({
         onSuccess?.(data.order_id);
       }
       setLoading(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[Cashfree Checkout Exception]:", err);
       const msg =
-        err?.message || "An unexpected error occurred during checkout.";
+        err instanceof Error ? err.message : "Something went wrong opening checkout.";
       setError(msg);
       onError?.(msg);
       setLoading(false);
@@ -146,7 +146,7 @@ export function CashfreeCheckoutButton({
         {loading ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin text-white" />
-            <span>Connecting to Cashfree...</span>
+            <span>Opening checkout…</span>
           </>
         ) : (
           <>

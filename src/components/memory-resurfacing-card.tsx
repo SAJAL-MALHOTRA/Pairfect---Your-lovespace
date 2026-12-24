@@ -162,7 +162,7 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
                   </span>
                 </div>
                 <p className="font-sans font-medium text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
-                  &ldquo;{topMemory.preview_text || "A special moment between you two"}&rdquo;
+                  {topMemory.preview_text ? `“${topMemory.preview_text}”` : <span className="italic text-[var(--text-soft)]">A special moment between you two</span>}
                 </p>
               </div>
             </div>
@@ -202,7 +202,7 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="font-sans font-medium text-[11px] text-[var(--text)] truncate">
-                              &ldquo;{mem.preview_text || "A special moment"}&rdquo;
+                              {mem.preview_text ? `“${mem.preview_text}”` : <span className="italic text-[var(--text-soft)]">A special moment</span>}
                             </p>
                           </div>
                           <span className="text-[8px] font-mono text-[var(--text-soft)] flex-shrink-0">

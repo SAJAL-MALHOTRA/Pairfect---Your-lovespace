@@ -994,7 +994,7 @@ export function CinemaPlayer({
               onError={() => {
                 localBufferingRef.current = false;
                 onBufferingChange(false);
-                setDirectError("This video couldn't play in your browser (unsupported codec or blocked CORS).");
+                setDirectError("This video couldn't play in your browser. Try a YouTube link or a standard MP4 file.");
               }}
               className="w-full h-full object-contain cursor-pointer"
             />

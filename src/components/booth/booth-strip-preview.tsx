@@ -268,7 +268,7 @@ export function BoothStripPreview({
         </span>
 
         <div className="space-y-2">
-          {photos.map((photo) => (
+          {safePhotos.map((photo) => (
             <div
               key={photo.frame}
               className="relative aspect-[14/10] w-full overflow-hidden rounded-[4px] bg-[#241A20]"
@@ -302,7 +302,7 @@ export function BoothStripPreview({
         className={`relative ${widthClass} rounded-[8px] bg-white p-2.5 pb-3 shadow-[0_20px_42px_rgba(0,0,0,0.46)] border border-[#EFE3E8] overflow-hidden select-none ${className}`}
       >
         <div className="relative space-y-2">
-          {photos.map((photo) => (
+          {safePhotos.map((photo) => (
             <div
               key={photo.frame}
               className="relative aspect-[14/10] w-full overflow-hidden rounded-[5px] bg-[#241A20]"
@@ -366,7 +366,7 @@ export function BoothStripPreview({
         </motion.div>
 
         <div className="space-y-1.5 pt-1">
-          {photos.map((photo) => (
+          {safePhotos.map((photo) => (
             <div
               key={photo.frame}
               className="p-[2px] rounded-[7px] bg-white border border-[#F5B8CC] shadow-2xs"
@@ -425,7 +425,7 @@ export function BoothStripPreview({
         </p>
 
         <div className="space-y-1.5">
-          {photos.map((photo, idx) => (
+          {safePhotos.map((photo, idx) => (
             <div key={photo.frame}>
               <div className="relative aspect-[145/100] w-full overflow-hidden rounded-[2px] bg-[#23191F]">
                 <NextImage
@@ -456,7 +456,7 @@ export function BoothStripPreview({
       className={`relative ${widthClass} rounded-[7px] bg-[#FFFDF9] p-2.5 pb-3 shadow-[0_20px_42px_rgba(0,0,0,0.46)] border border-[#F2D5DF] select-none ${className}`}
     >
       <div className="space-y-2">
-        {photos.map((photo) => (
+        {safePhotos.map((photo) => (
           <div
             key={photo.frame}
             className="relative aspect-[14/10] w-full overflow-hidden rounded-[3px] bg-[#23191F]"

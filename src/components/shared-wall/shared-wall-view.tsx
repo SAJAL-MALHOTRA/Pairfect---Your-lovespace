@@ -1081,7 +1081,7 @@ export function SharedWallView({
                   <p className="text-xs sm:text-sm text-[#6B4E5D] leading-relaxed">
                     {activeFilter !== "all" || searchQuery.trim()
                       ? "Clear your filter or search to see all your pinned keepsakes."
-                      : "Stick a handwritten note, snap a 4-cut strip in the Photobooth, or drop a cute magnet to make this wall yours."}
+                      : "Stick a handwritten note, snap a photo strip in the Photobooth, or drop a cute magnet to make this wall yours."}
                   </p>
                   <div className="flex flex-wrap justify-center gap-2.5 pt-1">
                     {activeFilter !== "all" || searchQuery.trim() ? (
@@ -1489,7 +1489,7 @@ export function SharedWallView({
               <p className="text-sm text-[#6B4E5D] font-sans max-w-md mx-auto">
                 {activeFilter !== "all" || searchQuery.trim()
                   ? "Try another keyword or clear your filters to browse everything."
-                  : "Pin a note, write a love letter, or snap a 4-cut strip to begin your shared keepsake archive."}
+                  : "Pin a note, write a love letter, or snap a photo strip to begin your shared keepsake archive."}
               </p>
               <div className="flex flex-wrap gap-3 justify-center pt-2">
                 {activeFilter !== "all" || searchQuery.trim() ? (
@@ -1873,7 +1873,7 @@ export function SharedWallView({
         }
         description={
           pendingDelete?.type === "photo"
-            ? "This photo strip and its encrypted files will be permanently deleted from your Shared Wall."
+            ? "This photo strip will be permanently removed from your Shared Wall for both of you."
             : "This pinned note or moment will be permanently deleted for both of you."
         }
         confirmLabel="Remove"

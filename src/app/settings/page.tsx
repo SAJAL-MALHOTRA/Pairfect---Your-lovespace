@@ -648,7 +648,7 @@ export default function SettingsPage() {
                   </span>
                 </p>
                 <p className="text-[10px] text-[var(--text-soft)] font-mono mt-0.5 leading-relaxed">
-                  Client-side encrypted vault backup &amp; key recovery
+                  Back up or restore your 12-word recovery phrase
                 </p>
               </div>
             </div>

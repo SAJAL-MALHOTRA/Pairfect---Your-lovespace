@@ -1502,7 +1502,7 @@ export default function LandingContent() {
                 {/* Live Partner Cursor 1: "You" (Rose/Pink) with Expanding Heart Ripples */}
                 <HeroLiveCursor
                   name="You"
-                  label="Preview"
+                  label="online"
                   color="#FF5E8E"
                   textColor="text-rose-700"
                   bgColor="bg-white/95"
@@ -1542,7 +1542,7 @@ export default function LandingContent() {
                 {/* Live Partner Cursor 2: "Partner" (Sky Blue) with Expanding Heart Ripples */}
                 <HeroLiveCursor
                   name="Partner"
-                  label="Preview"
+                  label="online"
                   color="#4F86F7"
                   textColor="text-sky-700"
                   bgColor="bg-white/95"
@@ -1645,7 +1645,7 @@ export default function LandingContent() {
               &copy; 2026 pairfect.site &middot; private room for two
             </p>
             <p className="text-[11px] text-stone-400 font-mono">
-              No public feeds &middot; No data selling &middot; AES-256 E2EE
+              No public feeds &middot; No data selling &middot; End-to-end private
             </p>
           </div>
         </div>

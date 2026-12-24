@@ -185,7 +185,7 @@ export default function PlusPaywallModal({
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span>
-                  <strong>One pass for two</strong> — both partners get Plus access
+                  <strong>No auto-debit</strong> — pay once and renew only when you want
                 </span>
               </div>
               <div className="flex items-center gap-2.5">

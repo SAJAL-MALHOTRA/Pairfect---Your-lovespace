@@ -4,6 +4,11 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePartnerPresence } from "@/components/providers/partner-presence";
 import { LetterEnvelope } from "@/components/rituals/letter-envelope";
+import {
+  LetterStationerySheet,
+  STATIONERY_THEMES,
+  resolveStationeryVariant,
+} from "@/components/rituals/letter-stationery-sheet";
 import { EnvelopePreview } from "@/components/rituals/keepsake-previews";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
@@ -86,6 +91,37 @@ function GiphyRenderer({ giphyId }: { giphyId: string }) {
       src={url}
       alt="Sticker"
       className="rounded-xl max-h-44 object-contain w-full"
+    />
+  );
+}
+
+function AutoResizeLetterArea({
+  value,
+  onChange,
+  placeholder,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  className: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(196, el.scrollHeight)}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      rows={5}
+      className={`${className} overflow-hidden`}
     />
   );
 }
@@ -218,10 +254,10 @@ function Sprig({ className = "" }: { className?: string }) {
 }
 
 const STYLES: Record<string, { name: string }> = {
-  classic: { name: "Parchment" },
-  velvet: { name: "Velvet Rose" },
-  midnight: { name: "Midnight" },
-  kraft: { name: "Kraft" },
+  classic: { name: "Ribbon Heirloom" },
+  velvet: { name: "Pressed Rose" },
+  kraft: { name: "Vintage Linen" },
+  midnight: { name: "Candlelight" },
 };
 // Heartfelt Occasion Starters
 const OCCASIONS = [
@@ -940,36 +976,55 @@ function LoveLetterContent() {
                       key={occ.label}
                       type="button"
                       onClick={() => handleApplyOccasion(occ.prompt)}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#DFD3C3] bg-white hover:border-[#E8527D] hover:text-[#E8527D] text-[#4A2E3B] cursor-pointer transition-all shadow-2xs"
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[#F5CAD6] bg-white hover:border-[#E8527D] hover:text-[#E8527D] text-[#4A2E3B] cursor-pointer transition-all shadow-2xs"
                     >
                       {occ.label}
                     </button>
                   ))}
                 </div>
 
-                {/* Seamless Cotton Paper Sheet (No boxed white textarea or browser resize handle) */}
-                <div
-                  className="relative rounded-[28px] overflow-hidden border border-[#E6D3B8] shadow-[0_16px_44px_-16px_rgba(92,56,34,0.18)]"
-                  style={{
-                    background: "linear-gradient(180deg, #FFFDF9 0%, #FAF3E6 100%)",
-                  }}
-                >
-                  <div
-                    className="absolute top-3.5 right-8 w-14 h-4 rounded-[2px] pointer-events-none"
-                    style={{
-                      background: "rgba(232, 82, 125, 0.14)",
-                      transform: "rotate(-2deg)",
-                    }}
-                  />
-                  <Sprig className="absolute bottom-3 right-3 w-10 h-16 opacity-35 pointer-events-none" />
+                {/* Live Stationery Swatch Picker */}
+                <div className="grid grid-cols-2 sm:flex sm:flex-nowrap sm:items-center gap-2" role="group" aria-label="Stationery template">
+                  {(Object.keys(STATIONERY_THEMES) as Array<keyof typeof STATIONERY_THEMES>).map((key) => {
+                    const theme = STATIONERY_THEMES[key];
+                    const active = resolveStationeryVariant(style) === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setStyle(key)}
+                        aria-pressed={active}
+                        className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-full text-[11px] font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                          active
+                            ? "border-[#E8527D] bg-[#FFE8F0] text-[#D13D68] shadow-2xs"
+                            : "border-[#F5CAD6] bg-white/90 text-[#59474C] hover:border-[#E8527D]/60"
+                        }`}
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full border shrink-0"
+                          style={{ backgroundColor: theme.swatchBg, borderColor: theme.swatchBorder }}
+                        />
+                        <span>{theme.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                  <div className="px-7 sm:px-9 pt-9 pb-6 space-y-4">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#8C6D56] border-b border-[#E8D8C2] pb-3">
-                      <span>Dearest {formatLetterName(toName || partner?.display_name, "My Love")},</span>
-                      <span className="tabular-nums">{format(new Date(), "MMMM d, yyyy")}</span>
+                {/* Handmade Illustrated Stationery Paper Sheet */}
+                <LetterStationerySheet variant={style}>
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
+                      <span className="font-handwriting text-[28px] sm:text-[32px] font-medium leading-tight">
+                        Dear {formatLetterName(toName || partner?.display_name, "My Love")},
+                      </span>
+                      <span
+                        className="text-xs font-serif tracking-wide tabular-nums opacity-65"
+                      >
+                        {format(new Date(), "MMMM d, yyyy")}
+                      </span>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                       {blocks.map((block, idx) => (
                         <div key={idx} className="relative group">
                           {(blocks.length > 1 || block.type === "cat") && (
@@ -980,56 +1035,67 @@ function LoveLetterContent() {
                                 const remaining = current.filter((_, index) => index !== idx);
                                 return remaining.length ? remaining : [{ type: "text", value: "" }];
                               })}
-                              className="absolute right-0 top-0 bg-white rounded-full p-2 text-[#8C6D56] hover:text-rose-600 cursor-pointer z-10"
+                              className="absolute right-0 top-0 bg-white/90 rounded-full p-2 text-[#8C6D56] hover:text-rose-600 cursor-pointer z-10 shadow-xs"
                             >
                               <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={14} />
                             </button>
                           )}
                           {block.type === "text" ? (
-                            <textarea
+                            <AutoResizeLetterArea
                               value={block.value}
-                              onChange={(e) => {
+                              onChange={(nextVal) => {
                                 const u = [...blocks];
-                                u[idx].value = e.target.value;
+                                u[idx].value = nextVal;
                                 setBlocks(u);
                               }}
                               placeholder={
                                 idx === 0
-                                  ? "Write what you've been wanting to tell them..."
-                                  : "Add another paragraph..."
+                                  ? "Remember when we laughed until we couldn't breathe…"
+                                  : "Add another thought…"
                               }
-                              rows={6}
-                              className={`w-full bg-transparent border-0 p-0 resize-none font-sans text-[16px] leading-[1.85] text-[#2A1D17] placeholder:text-[#9A7E68]/75 focus:outline-none ${blocks.length > 1 ? "pr-9" : ""}`}
+                              className={`w-full bg-transparent border-0 p-0 resize-none font-handwriting text-[25px] sm:text-[28px] leading-[1.48] placeholder:opacity-45 focus:outline-none ${blocks.length > 1 ? "pr-10" : ""}`}
                             />
                           ) : (
-                            <div className="rounded-2xl overflow-hidden border border-[#E5D5BC] max-w-xs p-2 bg-white/75">
-                              {block.giphy_id ? <GiphyRenderer key={block.giphy_id} giphyId={block.giphy_id} /> : <img src={block.media_url} alt="Letter sticker" className="max-h-44 object-contain" />}
+                            <div className="flex justify-center py-2">
+                              <div className="max-w-[220px] drop-shadow-[0_8px_16px_rgba(45,25,30,0.16)]">
+                                {block.giphy_id ? <GiphyRenderer key={block.giphy_id} giphyId={block.giphy_id} /> : <img src={block.media_url} alt="Letter sticker" className="max-h-44 object-contain rounded-lg" />}
+                              </div>
                             </div>
                           )}
                         </div>
                       ))}
                     </div>
 
-                    <div className="flex items-center gap-4 pt-3 border-t border-[#E8D8C2]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setBlocks([...blocks, { type: "text", value: "" }])
-                        }
-                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
-                        <span>Add paragraph</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setGalleryOpen(true)}
-                        className="text-xs font-semibold text-[#7C5A46] hover:text-[#E8527D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} />
-                        <span>Add sticker</span>
-                      </button>
+                    <div className="flex items-center justify-between pt-2 text-xs opacity-65 font-serif tabular-nums">
+                      <span>With love, {formatLetterName(fromName || profile?.display_name, "Always Yours")}</span>
+                      <span>
+                        {blocks.reduce((sum, b) => sum + (b.type === "text" ? b.value.length : 0), 0)} / 2000
+                      </span>
                     </div>
+                  </div>
+                </LetterStationerySheet>
+
+                {/* Quiet Paper Tools (Outside the Stationery Sheet) */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBlocks([...blocks, { type: "text", value: "" }])
+                      }
+                      className="text-xs font-semibold text-[#59474C] hover:text-[#1F1619] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <PikaIcon icon={PlusDuoStrokeIcon} size={14} />
+                      <span>Add paragraph</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGalleryOpen(true)}
+                      className="text-xs font-semibold text-[#59474C] hover:text-[#E8527D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={14} />
+                      <span>Add sticker</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1438,31 +1504,35 @@ function LoveLetterContent() {
     const content = activeLetter.content as LetterBlock[];
     const to = formatLetterName(activeLetter.recipient_name, "My Love");
     const from = formatLetterName(activeLetter.sender_name, "Always Yours");
+    const letterDate = format(parseISO(activeLetter.sent_at), "MMMM d, yyyy");
     const letterHeader = (
-      <header
-        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-4"
-        style={{ borderColor: candle ? "rgba(245, 210, 150, 0.16)" : "#a5815438" }}
-      >
-        <h1 className="font-heading text-xl font-semibold">To {to}</h1>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="font-handwriting text-[30px] sm:text-[34px] font-medium leading-tight">
+          Dear {to},
+        </h1>
         <time
-          className="text-sm tabular-nums"
-          style={{ color: candle ? "rgba(245, 210, 150, 0.65)" : "#745958" }}
+          className="text-xs font-serif tracking-wide tabular-nums opacity-65"
           dateTime={activeLetter.sent_at}
         >
-          {format(parseISO(activeLetter.sent_at), "MMMM d, yyyy")}
+          {letterDate}
         </time>
       </header>
     );
-    const signature = <p className="text-right font-medium text-lg">With love, {from}</p>;
+    const signature = (
+      <p className="pt-4 text-right font-handwriting text-[26px] sm:text-[29px] font-medium leading-tight">
+        With love, {from}
+      </p>
+    );
     const firstMedia = content.findIndex((block) => block.type !== "text");
     const preview = content.slice(0, firstMedia < 0 ? 12 : Math.min(firstMedia, 12));
     const unfoldInk = (
-      <div className="px-6 py-7 sm:px-10 sm:py-9 text-[#362a2c]">
-        <div className="mb-4 h-11" />
+      <div className="px-7 py-10 sm:px-10 sm:py-12 text-[#4A181F]">
         {letterHeader}
-        <div className="space-y-5 py-6">
+        <div className="space-y-4 py-5">
           {preview.map((block, index) => (
-            <p className="text-base leading-7 whitespace-pre-wrap" key={index}>{block.type === "text" ? block.value.slice(0, 2500) : null}</p>
+            <p className="font-handwriting text-[24px] sm:text-[27px] leading-[1.45] whitespace-pre-wrap" key={index}>
+              {block.type === "text" ? block.value.slice(0, 2500) : null}
+            </p>
           ))}
         </div>
         {preview.length === content.length && signature}
@@ -1489,21 +1559,65 @@ function LoveLetterContent() {
         }}
       >
         {errorNotice}{vaultModal}
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[560px] px-5 pt-6 pb-28">
-          <button
-            onClick={() => {
-              setActiveLetter(null);
-              setReplayNonce(0);
-              setPageError(null);
-              fetchLetters();
-            }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm cursor-pointer transition-colors"
-            style={{
-              color: candle ? "rgba(245, 210, 150, 0.78)" : "var(--ink-mid)",
-            }}
-          >
-            <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} /> Inbox
-          </button>
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[580px] px-4 sm:px-6 pt-5 pb-32">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <button
+              onClick={() => {
+                setActiveLetter(null);
+                setReplayNonce(0);
+                setPageError(null);
+                fetchLetters();
+              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium cursor-pointer transition-colors"
+              style={{
+                color: candle ? "rgba(245, 210, 150, 0.84)" : "#59474C",
+              }}
+            >
+              <PikaIcon icon={ArrowLeftDuoStrokeIcon} size={15} /> Inbox
+            </button>
+            <div className="flex items-center gap-1">
+              {readToggles.map(({ icon: Icon, label, active, toggle }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={toggle}
+                  aria-label={label}
+                  aria-pressed={active}
+                  title={label}
+                  className="grid size-9 place-items-center rounded-full cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: active
+                      ? candle
+                        ? "rgba(245, 200, 120, 0.2)"
+                        : "#FFE8F0"
+                      : "transparent",
+                    color: active
+                      ? candle
+                        ? "#F7D59C"
+                        : "#D13D68"
+                      : candle
+                      ? "rgba(245, 210, 150, 0.72)"
+                      : "#6B4E5D",
+                  }}
+                >
+                  <Icon className="size-4" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setReplayNonce((n) => n + 1)}
+                aria-label="Replay opening animation"
+                title="Re-seal and unfold again"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer transition-colors"
+                style={{
+                  color: candle ? "rgba(245, 210, 150, 0.8)" : "#6B4E5D",
+                }}
+              >
+                <PikaIcon icon={RefreshDuoStrokeIcon} size={14} />
+                <span>Replay</span>
+              </button>
+            </div>
+          </div>
           <LetterEnvelope
             key={`${activeLetter.id}:${replayNonce}`}
             to={to}
@@ -1536,81 +1650,57 @@ function LoveLetterContent() {
               }
             }}
           >
-            <article className="relative px-6 py-7 sm:px-10 sm:py-9">
-              <div className="flex items-center justify-end gap-1 mb-4">
-                {readToggles.map(({ icon: Icon, label, active, toggle }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={toggle}
-                    aria-label={label}
-                    aria-pressed={active}
-                    title={label}
-                    className="grid size-10 place-items-center rounded-full cursor-pointer transition-colors"
-                    style={{
-                      backgroundColor: active
-                        ? candle
-                          ? "rgba(245, 200, 120, 0.2)"
-                          : "#FFE8F0"
-                        : "transparent",
-                      color: active
-                        ? candle
-                          ? "#F7D59C"
-                          : "#D13D68"
-                        : candle
-                        ? "rgba(245, 210, 150, 0.65)"
-                        : "#745958",
-                    }}
-                  >
-                    <Icon className="size-4" />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setReplayNonce((n) => n + 1)}
-                  aria-label="Replay opening animation"
-                  title="Re-seal and unfold again"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer transition-colors"
-                  style={{
-                    color: candle ? "rgba(245, 210, 150, 0.75)" : "#745958",
-                  }}
-                >
-                  <PikaIcon icon={RefreshDuoStrokeIcon} size={14} />
-                  <span>Replay</span>
-                </button>
-              </div>
-              {letterHeader}
-              <div className="space-y-5 py-6">
-                {content.map((block, index: number) => (
-                  block.type === "text" ? (
-                    <p className="text-base leading-7 whitespace-pre-wrap" key={index}>
-                      {typewriter && !reduceReadingMotion
-                        ? <TypewriterText text={block.value || ""} sound={typeSound} />
-                        : block.value}
-                    </p>
-                  ) : (
-                    <div key={index} className="max-w-xs rounded-xl overflow-hidden border border-[#a5815444]">
-                      {block.giphy_id ? <GiphyRenderer giphyId={block.giphy_id} /> : block.media_url && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={block.media_url} alt="Letter attachment" className="max-w-full" />
-                      )}
-                    </div>
-                  )
-                ))}
-              </div>
-              {signature}
-              <div
-                className="flex flex-wrap items-center justify-center gap-2.5 border-t mt-7 pt-5"
-                style={{ borderColor: candle ? "rgba(245, 210, 150, 0.16)" : "#a5815438" }}
-              >
+            <div>
+              <LetterStationerySheet variant={activeLetter.envelope_style} candle={candle}>
+                <article className="space-y-5">
+                  {letterHeader}
+                  <div className="space-y-6 py-2">
+                    {content.map((block, index: number) =>
+                      block.type === "text" ? (
+                        <p
+                          className="font-handwriting text-[25px] sm:text-[28px] leading-[1.46] whitespace-pre-wrap break-words"
+                          key={index}
+                        >
+                          {typewriter && !reduceReadingMotion ? (
+                            <TypewriterText text={block.value || ""} sound={typeSound} />
+                          ) : (
+                            block.value
+                          )}
+                        </p>
+                      ) : (
+                        <div key={index} className="flex justify-center py-2">
+                          <div className="max-w-[230px] drop-shadow-[0_10px_18px_rgba(45,25,30,0.18)]">
+                            {block.giphy_id ? (
+                              <GiphyRenderer giphyId={block.giphy_id} />
+                            ) : (
+                              block.media_url && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={block.media_url}
+                                  alt="Letter attachment"
+                                  className="max-w-full rounded-lg"
+                                />
+                              )
+                            )}
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                  {signature}
+                </article>
+              </LetterStationerySheet>
+
+              {/* Quiet Actions Outside the Stationery Sheet */}
+              <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
                 <button
                   type="button"
                   onClick={handleExportPNG}
                   disabled={isExporting}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5D5BC] bg-white/90 px-4 text-xs font-semibold text-[#1F1619] hover:bg-white cursor-pointer shadow-2xs transition-colors"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#F5CAD6] bg-white/95 px-5 text-xs font-semibold text-[#1F1619] hover:bg-white cursor-pointer shadow-xs transition-colors"
                 >
-                  <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={15} className="text-[#8A1C2D]" />
-                  <span>{isExporting ? "Saving…" : "Download keepsake"}</span>
+                  <PikaIcon icon={DownloadBarDownDuoStrokeIcon} size={15} className="text-[#E8527D]" />
+                  <span>{isExporting ? "Saving…" : "Save keepsake"}</span>
                 </button>
                 <button
                   type="button"
@@ -1621,13 +1711,13 @@ function LoveLetterContent() {
                     setBlocks([{ type: "text", value: "" }]);
                     setActiveLetter(null);
                   }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] px-5 text-xs font-semibold text-white cursor-pointer shadow-[0_8px_20px_-6px_rgba(209,61,104,0.45)]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] px-6 text-xs font-semibold text-white cursor-pointer shadow-[0_8px_20px_-6px_rgba(209,61,104,0.45)]"
                 >
                   <PikaIcon icon={PencilEditDuoStrokeIcon} size={15} />
                   <span>Write a reply</span>
                 </button>
               </div>
-            </article>
+            </div>
           </LetterEnvelope>
         </main>
       </div>

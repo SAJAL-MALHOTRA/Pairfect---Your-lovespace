@@ -6,7 +6,7 @@
   --font-display: "Roobert", var(--font-roobert-fallback), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-heading: "Roobert", var(--font-roobert-fallback), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-quote: "Roobert", var(--font-roobert-fallback), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-handwriting: "Roobert", var(--font-roobert-fallback), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-handwriting: var(--font-caveat), "Caveat", cursive;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -311,7 +311,7 @@
   .font-display     { font-family: var(--font-roobert); font-style: normal; }
   .font-heading     { font-family: var(--font-roobert); font-style: normal; }
   .font-quote       { font-family: var(--font-roobert); font-style: normal; }
-  .font-handwriting { font-family: var(--font-roobert); font-style: normal; }
+  .font-handwriting { font-family: var(--font-handwriting); font-style: normal; }
 }
 
 .font-display.italic,

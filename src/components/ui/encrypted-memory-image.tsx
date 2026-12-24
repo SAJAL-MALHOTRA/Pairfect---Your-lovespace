@@ -160,7 +160,7 @@ export function EncryptedMemoryImage({
         <div className="flex flex-col items-center gap-2 p-3 text-center">
           <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
           <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-soft)]">
-            Decrypting…
+            Developing…
           </span>
         </div>
       </div>
@@ -177,7 +177,7 @@ export function EncryptedMemoryImage({
             <Lock className="w-4 h-4" />
           </div>
           <p className="text-xs font-bold text-[var(--text)] font-sans">
-            Encrypted photo
+            Private photo
           </p>
           <p className="text-[10px] text-[var(--text-soft)] leading-tight">
             Unlock your vault on this device to view.
@@ -208,7 +208,7 @@ export function EncryptedMemoryImage({
             Locked photo
           </p>
           <p className="text-[10px] text-[var(--text-soft)] leading-tight">
-            This photo was encrypted with a different vault key.
+            This photo was sealed with an older recovery phrase.
           </p>
         </div>
       </div>

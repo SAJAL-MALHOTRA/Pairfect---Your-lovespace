@@ -346,40 +346,29 @@
 
 .readLetter {
   position: relative;
-  width: 92%;
-  margin: 17px auto 0;
-  min-height: calc(3 * clamp(132px, 38vw, 174px));
-  border-radius: 16px;
-  box-shadow: 0 24px 48px -24px #63493258;
-  color: #362a2c;
+  width: 100%;
+  margin: 8px auto 0;
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
   isolation: isolate;
   overflow-wrap: anywhere;
   outline-offset: 5px;
-  transition: background-color 280ms ease, color 280ms ease, border-color 280ms ease;
 }
 
 .readLetter[data-candle="true"] {
-  background-color: #1e160d;
-  background-image: radial-gradient(ellipse at 85% 6%, rgba(255, 210, 128, 0.14), transparent 58%);
-  border-color: rgba(245, 210, 150, 0.18);
-  box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.65), 0 0 60px rgba(235, 165, 72, 0.08);
+  background: transparent;
+  background-image: none;
+  border: 0;
+  box-shadow: none;
   color: #f4dfc0;
-}
-
-.readLetter[data-candle="true"]::before,
-.readLetter[data-candle="true"]::after {
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.36) 52%, rgba(245, 210, 150, 0.06) 58%, transparent);
 }
 
 .readLetter::before,
 .readLetter::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset-inline: 0;
-  height: 4px;
-  background: linear-gradient(transparent, #96795223 55%, #fff9 60%, transparent);
-  pointer-events: none;
+  display: none;
 }
 
 .readLetter::before { top: 33.333%; }

@@ -519,7 +519,7 @@ export default function VibeJudgePage() {
               </button>
 
               <span className="bg-[var(--burgundy)]/10 text-[var(--burgundy)] text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--burgundy)]/20">
-                Dispute status: {activeDispute.status}
+                {activeDispute.status === "judged" ? "Verdict issued" : "In session"}
               </span>
             </div>
 
@@ -632,7 +632,7 @@ export default function VibeJudgePage() {
                         Your Case
                       </p>
                       <p className="text-xs font-medium text-[var(--text)] leading-relaxed">
-                        "{myArgSubmitted?.argument_text || "No argument provided"}"
+                        {myArgSubmitted?.argument_text ? `“${myArgSubmitted.argument_text}”` : <span className="italic text-[var(--text-soft)]">No argument submitted</span>}
                       </p>
                     </div>
                     <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4 space-y-1">
@@ -640,7 +640,7 @@ export default function VibeJudgePage() {
                         {partnerName}'s Case
                       </p>
                       <p className="text-xs font-medium text-[var(--text)] leading-relaxed">
-                        "{partnerArgSubmitted?.argument_text || "No argument provided"}"
+                        {partnerArgSubmitted?.argument_text ? `“${partnerArgSubmitted.argument_text}”` : <span className="italic text-[var(--text-soft)]">No argument submitted</span>}
                       </p>
                     </div>
                   </div>

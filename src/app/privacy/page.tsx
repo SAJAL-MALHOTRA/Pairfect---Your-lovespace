@@ -135,7 +135,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc list-inside space-y-2 text-xs text-[var(--ink-mid)] pl-2">
               <li><strong>Encryption in Transit:</strong> All HTTP traffic between your browser and our servers is encrypted using modern TLS 1.3 / HTTPS.</li>
-              <li><strong>Encryption at Rest:</strong> Sensitive content (including Love Letters, Gratitude Jar notes, and Vibe Dispute arguments) is encrypted on the server using <strong>AES-256-CBC encryption</strong> before being written to PostgreSQL.</li>
+              <li><strong>End-to-End Encryption:</strong> Private keepsakes (including Love Letters, Gratitude Jar notes, Voice Whispers, and Shared Photos) are encrypted directly on your device using <strong>AES-256-GCM</strong> with your couple&apos;s private key before leaving your browser.</li>
               <li><strong>Row Level Security (RLS):</strong> Database tables enforce Row Level Security policies, restricting read/write access strictly to authenticated pair members.</li>
               <li><strong>Private Storage Buckets:</strong> Shared memory files are stored in access-restricted storage buckets.</li>
             </ul>

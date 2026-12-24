@@ -1213,7 +1213,7 @@ export default function CozyCinemaView() {
                           Whisper during the movie
                         </p>
                         <p className={`mt-1 text-xs font-sans ${dimLights ? "text-[#CFAFBE]" : "text-[#6B4E5D]"}`}>
-                          Messages stay here for your whole screening — nothing vanishes after 10 seconds.
+                          Chat quietly here for your whole movie night.
                         </p>
                       </div>
                     ) : (

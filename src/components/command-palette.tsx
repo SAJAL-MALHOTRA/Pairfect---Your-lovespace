@@ -43,7 +43,7 @@ const ITEMS: PaletteItem[] = [
   { id: "dashboard", label: "Home Dashboard", hint: "Your shared couple space", href: "/dashboard", group: "Sanctuary", keywords: "home main overview", icon: Home },
   { id: "shared-wall", label: "Shared Wall", hint: "Living keepsakes, photos & letters", href: "/moments", group: "Sanctuary", keywords: "shared wall memories vault archive gallery moments", icon: BookOpen },
   { id: "shared-wall-board", label: "Shared Wall · Pinboard", hint: "Whimsical magnetic pinboard & sticky notes", href: "/moments?view=board", group: "Sanctuary", keywords: "fridge sticky notes magnets pinboard board corkboard", icon: Pin },
-  { id: "photo-booth", label: "Photobooth", hint: "4-cut frames & live partner booth", href: "/photo-booth", group: "Sanctuary", keywords: "camera strip photos snaps", icon: Camera },
+  { id: "photo-booth", label: "Photobooth", hint: "3-pose photo strips & live partner booth", href: "/photo-booth", group: "Sanctuary", keywords: "camera strip photos snaps", icon: Camera },
   { id: "cinema", label: "Cozy Cinema", hint: "Watch YouTube or local movies together", href: "/cinema", group: "Sanctuary", keywords: "watch movie youtube film call", icon: Film },
   { id: "love-letter", label: "Love Letters", hint: "Wax-sealed letters & time capsules", href: "/love-letter", group: "Sanctuary", keywords: "mail write envelope capsule", icon: Mail },
   { id: "bouquet", label: "Floral Studio", hint: "Arrange & gift a digital bouquet", href: "/bouquet", group: "Sanctuary", keywords: "flowers roses petals gift", icon: Flower2 },

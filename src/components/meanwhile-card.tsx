@@ -23,6 +23,8 @@ import {
   CoupleConnectionBridge,
 } from "@/components/meanwhile-connection";
 import { getTimeOfDay } from "@/lib/weather-codes";
+import { useNotifications } from "@/components/providers/notification-provider";
+import { toast } from "@/components/ui/toast";
 
 interface MeanwhileData {
   state: "no_city" | "waiting_partner" | "no_pair" | "complete";
@@ -136,6 +138,8 @@ export default function MeanwhileCard({
 }: MeanwhileCardProps) {
   const [data, setData] = useState<MeanwhileData | null>(null);
   const [loading, setLoading] = useState(true);
+  const { sendPing } = useNotifications();
+  const [sendingPing, setSendingPing] = useState(false);
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [partnerTime, setPartnerTime] = useState<string>("");
 
@@ -284,12 +288,15 @@ export default function MeanwhileCard({
   }
 
   // STATE 4: FULL MEANWHILE EXPERIENCE
-  const youCity = data?.you?.city || "Jalandhar";
-  const partnerCity = data?.partner?.city || "Delhi";
-  const distanceLabel = data?.distance?.label || "86 miles apart";
-  const pWeather = data?.partnerWeather;
-  const yWeather = data?.yourWeather;
-  const timeInfo = getTimeOfDay(data?.partner?.timezone || "Asia/Kolkata");
+  if (!data?.you?.city || !data?.partner?.city) {
+    return null;
+  }
+  const youCity = data.you.city;
+  const partnerCity = data.partner.city;
+  const distanceLabel = data.distance?.label || "Connected across the map";
+  const pWeather = data.partnerWeather;
+  const yWeather = data.yourWeather;
+  const timeInfo = getTimeOfDay(data.partner.timezone || "UTC");
   const isYourDay = new Date().getHours() >= 6 && new Date().getHours() < 19;
   const timezoneDeltaLabel = getTimezoneOffsetLabel(data?.you?.timezone, data?.partner?.timezone);
 
@@ -367,28 +374,30 @@ export default function MeanwhileCard({
           <div className="flex items-baseline justify-between">
             <div>
               <div className="font-heading font-black text-4xl sm:text-5xl text-[var(--text)] leading-none tabular-nums">
-                {pWeather?.temperature ?? 24}°C
+                {pWeather ? `${pWeather.temperature}°C` : "—"}
               </div>
               <p className="font-sans font-medium text-xs text-[var(--text-soft)] mt-1">
-                {pWeather?.description || "Cloudy"} · Feels like {pWeather?.feelsLike ?? 25}°
+                {pWeather ? `${pWeather.description} · Feels like ${pWeather.feelsLike}°` : "Live weather unavailable"}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-[10px] font-mono text-[var(--text-soft)] tabular-nums">
-            <div className="flex items-center gap-1.5">
-              <PikaIcon icon={WaterDropletDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
-              <span>Hum {pWeather?.humidity ?? 68}%</span>
+          {pWeather && (
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-[10px] font-mono text-[var(--text-soft)] tabular-nums">
+              <div className="flex items-center gap-1.5">
+                <PikaIcon icon={WaterDropletDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
+                <span>Hum {pWeather.humidity}%</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <PikaIcon icon={CloudSunDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
+                <span>Wind {pWeather.windSpeed}km/h</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <PikaIcon icon={CloudRainDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
+                <span>Rain {pWeather.precipitation}%</span>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <PikaIcon icon={CloudSunDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
-              <span>Wind {pWeather?.windSpeed ?? 12}km/h</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <PikaIcon icon={CloudRainDuoStrokeIcon} size={13} className="text-[var(--burgundy)]" />
-              <span>Rain {pWeather?.precipitation ?? 0}%</span>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Partner Local Time Card */}
@@ -406,7 +415,7 @@ export default function MeanwhileCard({
 
           <div>
             <div className="font-heading font-black text-4xl sm:text-5xl text-[var(--text)] leading-none tabular-nums">
-              {partnerTime || "8:42 PM"}
+              {partnerTime || "—"}
             </div>
             <p className="font-sans font-medium text-sm text-[var(--burgundy)] mt-1.5">
               {timeInfo.label}
@@ -431,20 +440,25 @@ export default function MeanwhileCard({
         </p>
 
         <div className="flex items-center gap-3 flex-wrap justify-center">
-          <Link
-            href="/dashboard"
-            onClick={(e) => {
-              const pingBtn = document.querySelector<HTMLButtonElement>("button[title*='Thinking of You']");
-              if (pingBtn) {
-                e.preventDefault();
-                pingBtn.click();
+          <button
+            type="button"
+            disabled={sendingPing}
+            onClick={async () => {
+              if (sendingPing) return;
+              setSendingPing(true);
+              try {
+                const res = await sendPing("Thinking of you from across the map");
+                if (res.success) toast.success("Sent a gentle nudge to your partner!");
+                else toast.error(res.message || "Couldn't send nudge right now.");
+              } finally {
+                setSendingPing(false);
               }
             }}
-            className="btn-primary py-3 px-7 text-xs font-mono uppercase tracking-widest inline-flex items-center gap-2 rounded-full shadow-md transition-transform hover:scale-[1.02] active:scale-[0.97]"
+            className="btn-primary py-3 px-7 text-xs font-mono uppercase tracking-widest inline-flex items-center gap-2 rounded-full shadow-md transition-transform hover:scale-[1.02] active:scale-[0.97] disabled:opacity-60 cursor-pointer"
           >
             <PikaIcon icon={SendPlaneHorizontalDuoStrokeIcon} size={14} />
-            <span>Send a Ping</span>
-          </Link>
+            <span>{sendingPing ? "Sending…" : "Send a Ping"}</span>
+          </button>
 
           <Link
             href="/love-letter"

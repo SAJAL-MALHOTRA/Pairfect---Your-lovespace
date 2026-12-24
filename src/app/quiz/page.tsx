@@ -817,7 +817,7 @@ export default function QuizPage() {
               
               {/* Question Text */}
               <div className="space-y-2">
-                <p className="text-[10px] font-mono font-bold text-[#f472b6] uppercase tracking-wider">
+                <p className="text-[10px] font-mono font-bold text-[var(--burgundy)] uppercase tracking-wider">
                   {gameState.turnOwnerId === user.id 
                     ? "Answer about yourself!" 
                     : `Guess about ${partnerName}`}
@@ -892,8 +892,10 @@ export default function QuizPage() {
                     {/* Polaroid A: Subject's actual answer */}
                     <div className="flex-1 max-w-xs bg-[var(--paper-warm)] p-4 border border-stone-200 shadow-md rotate-[-1deg] text-center flex flex-col justify-between">
                       <div className="aspect-square bg-stone-100 border border-stone-300 flex flex-col items-center justify-center p-4">
-                        <p className="text-stone-800 text-lg font-bold italic font-mono break-all leading-normal">
-                          "{gameState.answers[gameState.currentQuestionIndex]?.[gameState.turnOwnerId] || ""}"
+                        <p className="text-stone-800 text-lg font-bold italic font-mono break-words leading-normal">
+                          {gameState.answers[gameState.currentQuestionIndex]?.[gameState.turnOwnerId]
+                            ? `“${gameState.answers[gameState.currentQuestionIndex]?.[gameState.turnOwnerId]}”`
+                            : <span className="text-sm font-normal text-stone-400">No answer submitted</span>}
                         </p>
                       </div>
                       <div className="mt-3.5">
@@ -906,8 +908,10 @@ export default function QuizPage() {
                     {/* Polaroid B: Guesser's Guess */}
                     <div className="flex-1 max-w-xs bg-[var(--paper-warm)] p-4 border border-stone-200 shadow-md rotate-[1deg] text-center flex flex-col justify-between">
                       <div className="aspect-square bg-stone-100 border border-stone-300 flex flex-col items-center justify-center p-4">
-                        <p className="text-stone-800 text-lg font-bold italic font-mono break-all leading-normal">
-                          "{gameState.answers[gameState.currentQuestionIndex]?.[gameState.turnOwnerId === user.id ? (partner?.id || "") : user.id] || ""}"
+                        <p className="text-stone-800 text-lg font-bold italic font-mono break-words leading-normal">
+                          {gameState.answers[gameState.currentQuestionIndex]?.[gameState.turnOwnerId === user.id ? (partner?.id || "") : user.id]
+                            ? `“${gameState.answers[gameState.currentQuestionIndex]?.[gameState.turnOwnerId === user.id ? (partner?.id || "") : user.id]}”`
+                            : <span className="text-sm font-normal text-stone-400">No guess submitted</span>}
                         </p>
                       </div>
                       <div className="mt-3.5">

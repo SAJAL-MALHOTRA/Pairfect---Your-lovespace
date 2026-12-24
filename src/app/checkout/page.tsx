@@ -418,7 +418,7 @@ function CheckoutContent() {
                 placeholder="Leave blank for all UPI options"
               />
               <span className="text-[10px] text-[#7A4B5D]/70 mt-1 block">
-                Leave blank to prevent 1-click saved method lock-in.
+                Optional — leave blank to choose from all UPI apps at checkout.
               </span>
             </div>
           </div>

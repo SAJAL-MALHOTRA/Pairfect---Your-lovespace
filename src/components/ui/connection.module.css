@@ -6,6 +6,7 @@
 }
 
 .card {
+  position: relative;
   border: 1px solid #F5CAD6;
   border-radius: 24px;
   background: #FFFDFB;

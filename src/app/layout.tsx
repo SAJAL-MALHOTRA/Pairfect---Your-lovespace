@@ -40,6 +40,17 @@ const silkscreen = localFont({
   display: "swap",
 });
 
+const caveat = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-500-normal.woff2", weight: "500" },
+    { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2", weight: "600" },
+    { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--font-caveat",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://pairfect.site"),
   title: {
@@ -98,7 +109,7 @@ export default function RootLayout({
       data-theme="light"
       suppressHydrationWarning
       style={{ colorScheme: "light" }}
-      className={`${roobertFallback.variable} ${silkscreen.variable} h-full antialiased`}
+      className={`${roobertFallback.variable} ${silkscreen.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-[var(--bg)] text-[var(--text)]">
         <a

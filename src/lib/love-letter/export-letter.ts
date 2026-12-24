@@ -1,9 +1,7 @@
 /**
- * High-Resolution Canvas Exporter for Love Letters.
- * 
- * Renders parchment paper, calligraphy/handwritten typography,
- * botanical sprigs, and wax seal into a downloadable keepsake PNG.
- * 
+ * High-Resolution Handmade Stationery Canvas Exporter for Love Letters.
+ * Renders textured cotton paper, hand-drawn ribbon-bow / botanical border,
+ * handwritten Caveat ink typography, stickers, and subtle archival mark.
  */
 
 export interface ExportLetterOptions {
@@ -12,6 +10,122 @@ export interface ExportLetterOptions {
   content: Array<{ type: string; value?: string; giphy_id?: string; media_url?: string }>;
   envelopeStyle?: string;
   dateStr?: string;
+}
+
+function resolveHandwritingFont(): string {
+  if (typeof window === "undefined") return '"Caveat", Georgia, serif';
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue("--font-caveat")
+    .trim();
+  return raw ? `${raw}, "Caveat", Georgia, serif` : '"Caveat", Georgia, serif';
+}
+
+function drawStationeryFrame(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  style: string,
+  stroke: string
+) {
+  const pad = 42;
+  const inner = 58;
+  const midX = width / 2;
+
+  ctx.save();
+  ctx.strokeStyle = stroke;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (style === "classic" || style === "velvet") {
+    // Hand-drawn wavy outer border with top-center gap for the tied ribbon bow
+    const gapHalf = 92;
+    const drawWavySegment = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      amp: number,
+      waves: number
+    ) => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const nx = -dy / len;
+      const ny = dx / len;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      const steps = Math.max(4, waves * 2);
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const prevT = (i - 0.5) / steps;
+        const sign = i % 2 === 0 ? 1 : -1;
+        const cx = x1 + dx * prevT + nx * amp * sign;
+        const cy = y1 + dy * prevT + ny * amp * sign;
+        const px = x1 + dx * t;
+        const py = y1 + dy * t;
+        ctx.quadraticCurveTo(cx, cy, px, py);
+      }
+      ctx.stroke();
+    };
+
+    ctx.lineWidth = 5;
+    drawWavySegment(midX - gapHalf, pad, pad, pad, 5, 3);
+    drawWavySegment(pad, pad, pad, height - pad, 6, 7);
+    drawWavySegment(pad, height - pad, width - pad, height - pad, 6, 5);
+    drawWavySegment(width - pad, height - pad, width - pad, pad, 6, 7);
+    drawWavySegment(width - pad, pad, midX + gapHalf, pad, 5, 3);
+
+    // Intertwined finer inner wavy line
+    ctx.lineWidth = 2.6;
+    ctx.globalAlpha = 0.78;
+    drawWavySegment(midX - gapHalf + 8, inner, inner, inner, -4, 3);
+    drawWavySegment(inner, inner, inner, height - inner, -5, 7);
+    drawWavySegment(inner, height - inner, width - inner, height - inner, -5, 5);
+    drawWavySegment(width - inner, height - inner, width - inner, inner, -5, 7);
+    drawWavySegment(width - inner, inner, midX + gapHalf - 8, inner, -4, 3);
+    ctx.globalAlpha = 1;
+
+    // Hand-drawn tied bow centered at top
+    const bowY = pad + 6;
+    ctx.lineWidth = 5;
+    ctx.fillStyle = stroke;
+    // Left loop
+    ctx.beginPath();
+    ctx.moveTo(midX, bowY);
+    ctx.bezierCurveTo(midX - 24, bowY - 34, midX - 78, bowY - 36, midX - 80, bowY - 4);
+    ctx.bezierCurveTo(midX - 82, bowY + 22, midX - 34, bowY + 20, midX, bowY + 3);
+    ctx.stroke();
+    // Right loop
+    ctx.beginPath();
+    ctx.moveTo(midX, bowY);
+    ctx.bezierCurveTo(midX + 24, bowY - 34, midX + 78, bowY - 36, midX + 80, bowY - 4);
+    ctx.bezierCurveTo(midX + 82, bowY + 22, midX + 34, bowY + 20, midX, bowY + 3);
+    ctx.stroke();
+    // Hanging ribbon tails
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(midX - 8, bowY + 8);
+    ctx.quadraticCurveTo(midX - 28, bowY + 38, midX - 52, bowY + 66);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(midX + 8, bowY + 8);
+    ctx.quadraticCurveTo(midX + 28, bowY + 38, midX + 52, bowY + 66);
+    ctx.stroke();
+    // Knot
+    ctx.beginPath();
+    ctx.ellipse(midX, bowY + 2, 12, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Vintage Linen or Candlelight crisp double stationery border
+    ctx.lineWidth = 4;
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.55;
+    ctx.strokeRect(inner, inner, width - inner * 2, height - inner * 2);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
 }
 
 export async function exportLetterToPNG(
@@ -35,200 +149,202 @@ export async function exportLetterToPNG(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Your browser could not create the letter image.");
   await document.fonts.ready;
-  type LayoutItem = { type: "text"; value: string; y: number } | { type: "image"; image: HTMLImageElement; width: number; height: number; y: number };
+
+  const HAND_FONT = resolveHandwritingFont();
+
+  type LayoutItem =
+    | { type: "text"; value: string; y: number }
+    | { type: "image"; image: HTMLImageElement; width: number; height: number; y: number };
   const layout: LayoutItem[] = [];
-  let currentY = 310;
-  ctx.font = "30px Georgia, serif";
+  let currentY = 330;
+  ctx.font = `500 50px ${HAND_FONT}`;
+  const maxTextWidth = width - 250;
+
   for (const block of content) {
     if (block.type === "text" && block.value?.trim()) {
       for (const paragraph of block.value.split("\n")) {
+        const words = paragraph.split(/(\s+)/);
         let line = "";
-        for (const character of Array.from(paragraph)) {
-          if (line && ctx.measureText(line + character).width > width - 220) {
-            layout.push({ type: "text", value: line, y: currentY }); currentY += 42; line = "";
+        for (const word of words) {
+          if (ctx.measureText(line + word).width <= maxTextWidth) {
+            line += word;
+          } else if (line.trim()) {
+            layout.push({ type: "text", value: line.trimEnd(), y: currentY });
+            currentY += 66;
+            line = word.trimStart();
+          } else {
+            for (const ch of Array.from(word)) {
+              if (line && ctx.measureText(line + ch).width > maxTextWidth) {
+                layout.push({ type: "text", value: line, y: currentY });
+                currentY += 66;
+                line = "";
+              }
+              line += ch;
+            }
           }
-          line += character;
         }
-        layout.push({ type: "text", value: line, y: currentY }); currentY += 42;
+        layout.push({ type: "text", value: line.trimEnd(), y: currentY });
+        currentY += 66;
       }
-      currentY += 16;
+      currentY += 22;
     } else if (block.type === "cat") {
       let url = block.media_url;
       if (block.giphy_id) {
         const controller = new AbortController();
         const timer = window.setTimeout(() => controller.abort(), 15000);
         try {
-          const response = await fetch(`/api/giphy/resolve?id=${encodeURIComponent(block.giphy_id)}`, { signal: controller.signal });
+          const response = await fetch(`/api/giphy/resolve?id=${encodeURIComponent(block.giphy_id)}`, {
+            signal: controller.signal,
+          });
           const data = await response.json();
           if (!response.ok || !data.url) throw new Error("Sticker unavailable");
           url = data.url;
-        } catch { throw new Error("A sticker could not be loaded. Try exporting again."); }
-        finally { window.clearTimeout(timer); }
+        } catch {
+          throw new Error("A sticker could not be loaded. Try exporting again.");
+        } finally {
+          window.clearTimeout(timer);
+        }
       }
-      if (!url || !url.startsWith("https://")) throw new Error("This letter contains an unavailable attachment.");
+      if (!url || !url.startsWith("https://")) {
+        throw new Error("This letter contains an unavailable attachment.");
+      }
       const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const image = new Image(); image.crossOrigin = "anonymous";
-        const timer = window.setTimeout(() => { image.src = ""; reject(new Error("A sticker took too long to load. Please try exporting again.")); }, 15000);
-        image.onload = () => { window.clearTimeout(timer); resolve(image); };
-        image.onerror = () => { window.clearTimeout(timer); reject(new Error("A sticker could not be included in the image. Please try again.")); };
-        image.src = url;
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        const timer = window.setTimeout(() => {
+          img.src = "";
+          reject(new Error("A sticker took too long to load. Please try exporting again."));
+        }, 15000);
+        img.onload = () => {
+          window.clearTimeout(timer);
+          resolve(img);
+        };
+        img.onerror = () => {
+          window.clearTimeout(timer);
+          reject(new Error("A sticker could not be included in the image. Please try again."));
+        };
+        img.src = url;
       });
-      const scale = Math.min(420 / image.naturalWidth, 300 / image.naturalHeight, 1);
-      layout.push({ type: "image", image, width: image.naturalWidth * scale, height: image.naturalHeight * scale, y: currentY });
-      currentY += image.naturalHeight * scale + 28;
+      const scale = Math.min(420 / image.naturalWidth, 320 / image.naturalHeight, 1);
+      layout.push({
+        type: "image",
+        image,
+        width: image.naturalWidth * scale,
+        height: image.naturalHeight * scale,
+        y: currentY,
+      });
+      currentY += image.naturalHeight * scale + 40;
     }
   }
+
   if (!layout.length) throw new Error("Write a letter or add a sticker before downloading.");
-  height = Math.max(1600, Math.ceil(currentY + 430));
-  if (height > 30000) throw new Error("This letter is too long to export as one image. Download a shorter version.");
+  height = Math.max(1520, Math.ceil(currentY + 340));
+  if (height > 30000) {
+    throw new Error("This letter is too long to export as one image. Download a shorter version.");
+  }
   canvas.height = height;
 
-  // Color schemes based on envelope style
-  let bgColors = ["#FFFDF5", "#FAF4E8", "#F5ECE0"];
-  let textColor = "#2A2016";
-  let inkMid = "#7A6855";
-  let sealColor = "#9E2A2B";
-  let borderColor = "rgba(196, 168, 130, 0.35)";
+  // Stationery palette synced with LetterStationerySheet
+  let bgColors = ["#F6F0E4", "#EFE6D5", "#E9DEC9"];
+  let textColor = "#4A181F";
+  let inkMid = "#8A6B5C";
+  let borderInk = "#A61C2B";
 
   if (envelopeStyle === "velvet") {
-    bgColors = ["#FFF9FA", "#FDF0F2", "#F6DADE"];
-    textColor = "#381E26";
-    inkMid = "#8B4B5A";
-    sealColor = "#9B2E4B";
-    borderColor = "rgba(220, 160, 175, 0.4)";
+    bgColors = ["#FFF9FB", "#FFF0F4", "#FCE6EE"];
+    textColor = "#4C1A2B";
+    inkMid = "#945B71";
+    borderInk = "#E8527D";
   } else if (envelopeStyle === "midnight") {
-    bgColors = ["#16202E", "#0E1520", "#080D14"];
-    textColor = "#EDE4D8";
-    inkMid = "#9BA3AF";
-    sealColor = "#6366F1";
-    borderColor = "rgba(255, 255, 255, 0.15)";
+    bgColors = ["#24191D", "#1B1216", "#140D10"];
+    textColor = "#F6E9D2";
+    inkMid = "rgba(235, 210, 172, 0.72)";
+    borderInk = "#DAB57A";
   } else if (envelopeStyle === "kraft") {
-    bgColors = ["#FAF4E7", "#EFE5CE", "#DECDB0"];
-    textColor = "#302213";
-    inkMid = "#755D42";
-    sealColor = "#6B4F2C";
-    borderColor = "rgba(160, 130, 90, 0.4)";
+    bgColors = ["#F3E9D6", "#ECDEC3", "#E2CFAF"];
+    textColor = "#3A2315";
+    inkMid = "#7B5D45";
+    borderInk = "#8C5432";
   }
 
-  // 1. Background gradient
-  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  // 1. Handmade Cotton Paper Background
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
   bgGrad.addColorStop(0, bgColors[0]);
-  bgGrad.addColorStop(0.5, bgColors[1]);
+  bgGrad.addColorStop(0.55, bgColors[1]);
   bgGrad.addColorStop(1, bgColors[2]);
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Soft border frame
-  ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 14;
-  ctx.strokeRect(28, 28, width - 56, height - 56);
+  // Subtle organic paper grain speckles
+  ctx.save();
+  ctx.fillStyle = envelopeStyle === "midnight" ? "rgba(255,245,230,0.025)" : "rgba(110,80,55,0.035)";
+  for (let i = 0; i < 900; i++) {
+    const gx = ((i * 7919) % width);
+    const gy = ((i * 104729) % height);
+    ctx.fillRect(gx, gy, 2, 2);
+  }
+  ctx.restore();
 
-  ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(44, 44, width - 88, height - 88);
+  // 2. Illustrated Stationery Border + Ribbon Bow
+  drawStationeryFrame(ctx, width, height, envelopeStyle, borderInk);
 
-  // 2. Lined paper subtle rules (unless midnight)
-  if (envelopeStyle !== "midnight") {
-    ctx.strokeStyle = "rgba(196, 168, 130, 0.16)";
-    ctx.lineWidth = 1.5;
-    const lineSpacing = 42;
-    for (let y = 280; y < height - 260; y += lineSpacing) {
-      ctx.beginPath();
-      ctx.moveTo(110, y);
-      ctx.lineTo(width - 110, y);
-      ctx.stroke();
+  // 3. Handwritten Salutation & Date
+  ctx.fillStyle = textColor;
+  ctx.textAlign = "left";
+  ctx.font = `600 62px ${HAND_FONT}`;
+  ctx.fillText(`Dear ${recipientName || "My Love"},`, 125, 236, width - 250);
+
+  const displayDate =
+    dateStr ||
+    new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  ctx.fillStyle = inkMid;
+  ctx.textAlign = "right";
+  ctx.font = "22px Georgia, serif";
+  ctx.fillText(displayDate, width - 125, 224);
+
+  // 4. Letter Body + Stickers (organic drop shadow, no sterile box)
+  ctx.font = `500 50px ${HAND_FONT}`;
+  ctx.fillStyle = textColor;
+  ctx.textAlign = "left";
+  for (const item of layout) {
+    if (item.type === "text") {
+      ctx.fillText(item.value, 125, item.y);
+    } else {
+      ctx.save();
+      ctx.shadowColor = "rgba(45, 25, 30, 0.2)";
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 10;
+      ctx.drawImage(item.image, (width - item.width) / 2, item.y, item.width, item.height);
+      ctx.restore();
     }
   }
 
-  // 3. Top Watermark
-  ctx.fillStyle = inkMid;
-  ctx.font = "italic 26px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Pairfect Handwritten Letter", width / 2, 95);
-
-  const displayDate = dateStr || new Date().toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  ctx.font = "18px Georgia, serif";
-  ctx.fillText(displayDate, width / 2, 130);
-
-  // 4. Salutation
-  ctx.fillStyle = textColor;
-  ctx.textAlign = "left";
-  ctx.font = "italic bold 44px Georgia, serif";
-  ctx.fillText(`Dearest ${recipientName || "My Love"},`, 110, 220, width - 220);
-
-  // Render the complete measured content, including a still frame of each sticker.
-  ctx.font = "30px Georgia, serif";
-  ctx.fillStyle = textColor;
-  for (const item of layout) {
-    if (item.type === "text") ctx.fillText(item.value, 110, item.y);
-    else ctx.drawImage(item.image, (width - item.width) / 2, item.y, item.width, item.height);
-  }
-
-  // 6. Signature
-  const signY = Math.max(currentY + 50, height - 300);
-  ctx.font = "italic 32px Georgia, serif";
+  // 5. Handwritten Signature
+  const signY = Math.max(currentY + 55, height - 210);
+  ctx.font = `600 56px ${HAND_FONT}`;
   ctx.textAlign = "right";
-  ctx.fillStyle = inkMid;
-  ctx.fillText("With all my love,", width - 110, signY);
-
-  ctx.font = "italic bold 46px Georgia, serif";
   ctx.fillStyle = textColor;
-  ctx.fillText(senderName || "Always Yours", width - 110, signY + 60, width - 220);
+  ctx.fillText(`With love, ${senderName || "Always Yours"}`, width - 125, signY, width - 250);
 
-  // 7. Wax Seal Emblem (Bottom Left)
-  const sealX = 180;
-  const sealY = height - 160;
-  const sealRadius = 55;
-
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.2)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-
-  ctx.fillStyle = sealColor;
-  ctx.beginPath();
-  ctx.arc(sealX, sealY, sealRadius, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(sealX, sealY, sealRadius - 10, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-  ctx.font = "bold 36px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("P", sealX, sealY);
-  ctx.restore();
-
-  // 8. Bottom Tagline
-  ctx.font = "18px Georgia, serif";
+  // 6. Quiet archival domain mark
+  ctx.font = "600 18px monospace";
   ctx.fillStyle = inkMid;
   ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText("Pairfect.site · Forever sealed in your heart", width / 2, height - 60);
+  ctx.fillText("pairfect.site", width / 2, height - 82);
 
-  // 9. Export image download
+  // 7. Export PNG Download
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png")
   );
-  if (!blob) throw new Error("Your browser could not export this letter.");
-
+  if (!blob) throw new Error("Your browser could not save the letter image.");
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  const safeName = (recipientName || "love")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "-");
-  anchor.download = filename || `pairfect-love-letter-${safeName}-${Date.now()}.png`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const link = document.createElement("a");
+  link.download = filename || `pairfect-letter-${Date.now()}.png`;
+  link.href = url;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }

@@ -190,11 +190,26 @@ interface TextBlock {
   value?: unknown;
 }
 
-function getExcerpt(text: unknown, maxLen = 75): string {
-  if (!text) return "";
+function getReadablePreview(
+  text: unknown,
+  fallback: string,
+  maxLen = 75
+): { text: string; isSealed: boolean } {
+  if (!text) return { text: fallback, isSealed: true };
   let raw = "";
-  if (typeof text === "string") raw = text;
-  else if (Array.isArray(text)) {
+  if (typeof text === "string") {
+    const trimmed = text.trim();
+    if (trimmed.startsWith("enc:")) return { text: fallback, isSealed: true };
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+      try {
+        return getReadablePreview(JSON.parse(trimmed), fallback, maxLen);
+      } catch {
+        raw = trimmed;
+      }
+    } else {
+      raw = trimmed;
+    }
+  } else if (Array.isArray(text)) {
     const blocks = text as Array<string | TextBlock>;
     const textObj = blocks.find(
       (item): item is TextBlock =>
@@ -207,13 +222,18 @@ function getExcerpt(text: unknown, maxLen = 75): string {
         .join(" ");
   } else if (typeof text === "object") {
     const t = text as Record<string, unknown>;
+    if (Array.isArray(t.blocks)) return getReadablePreview(t.blocks, fallback, maxLen);
     raw = String(t.content || t.text || "");
   }
 
-  if (!raw || raw.startsWith("enc:")) {
-    return "A handwritten letter for you ♡";
+  const clean = raw.replace(/\s+/g, " ").trim();
+  if (!clean || clean.startsWith("enc:")) {
+    return { text: fallback, isSealed: true };
   }
-  return raw.slice(0, maxLen);
+  return {
+    text: clean.length > maxLen ? `${clean.slice(0, maxLen)}…` : clean,
+    isSealed: false,
+  };
 }
 
 interface RecentActivityItem {
@@ -683,7 +703,7 @@ export default function DashboardPage() {
                     href="/settings"
                     className="py-2 px-4 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-white bg-[var(--burgundy)] hover:opacity-90 transition-all"
                   >
-                    Set Date in Settings -&gt;
+                    Set Date in Settings →
                   </Link>
                 ) : (
                   <>
@@ -715,7 +735,7 @@ export default function DashboardPage() {
                 </div>
                 <GratitudeJarPreview count={gratitudeCount} />
                 <span className="text-[11px] font-mono font-bold text-[var(--burgundy)]">
-                  Drop a note -&gt;
+                  Drop a note →
                 </span>
               </Link>
 
@@ -749,7 +769,7 @@ export default function DashboardPage() {
                         }
                         className="text-xs text-[var(--text-soft)] flex items-start gap-1.5 leading-snug hover:text-[var(--burgundy)] transition-colors"
                       >
-                        <span className="text-[var(--burgundy)]">*</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--burgundy)] inline-block shrink-0" />
                         <span className="text-[var(--text)] font-medium line-clamp-2">{act.text}</span>
                       </Link>
                     ))
@@ -778,18 +798,18 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <p className="font-heading font-bold text-xs sm:text-sm text-[var(--text)]">
-                    Restore Vault Key Required
+                    Unlock your private space on this device
                   </p>
                   <p className="text-xs text-[var(--text-soft)] mt-0.5">
-                    Enter your 12-word recovery phrase in Settings to unlock encrypted photos and love letters on this device.
+                    Enter your 12-word recovery phrase in Settings to read your private letters and view shared photos here.
                   </p>
                 </div>
               </div>
               <Link
-                href="/settings"
+                href="/settings?vault=restore"
                 className="btn-journal py-2 px-4 text-xs font-mono font-bold shrink-0 w-full sm:w-auto text-center"
               >
-                Open Vault Recovery -&gt;
+                Restore in Settings →
               </Link>
             </div>
           )}
@@ -936,7 +956,7 @@ export default function DashboardPage() {
                 href="/checkout?plan=plus-quarterly"
                 className="text-[11px] font-mono font-bold text-[#E8527D] hover:underline shrink-0"
               >
-                Keep Plus Permanent -&gt;
+                Keep Plus Permanent →
               </Link>
             </div>
           )}
@@ -970,7 +990,7 @@ export default function DashboardPage() {
               href="/play"
               className="text-xs font-mono font-bold text-[var(--burgundy)] hover:underline shrink-0"
             >
-              See all -&gt;
+              See all →
             </Link>
           </div>
 
@@ -1115,7 +1135,7 @@ export default function DashboardPage() {
                 </p>
               </div>
               <span className="text-xs font-mono font-bold text-[var(--burgundy)] pt-4">
-                Open Photobooth -&gt;
+                Open Photobooth →
               </span>
             </Link>
           </div>
@@ -1176,9 +1196,14 @@ export default function DashboardPage() {
               <p className="typo-chapter">Latest</p>
               {latestLetter ? (
                 <div className="p-3 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] space-y-1 shadow-xs">
-                  <p className="text-xs font-medium text-[var(--text)] line-clamp-2 leading-relaxed">
-                    &quot;{getExcerpt(latestLetter.content)}&quot;
-                  </p>
+                  {(() => {
+                    const p = getReadablePreview(latestLetter.content, "Wax-sealed note waiting for you");
+                    return p.isSealed ? (
+                      <p className="text-xs italic text-[var(--text-soft)] line-clamp-2 leading-relaxed">{p.text}</p>
+                    ) : (
+                      <p className="text-xs font-medium text-[var(--text)] line-clamp-2 leading-relaxed">&ldquo;{p.text}&rdquo;</p>
+                    );
+                  })()}
                   <span className="text-[9px] font-mono text-[var(--text-soft)]">
                     {latestLetter.sent_at
                       ? new Date(latestLetter.sent_at).toLocaleDateString("en-US", {
@@ -1202,16 +1227,22 @@ export default function DashboardPage() {
             <div className="space-y-1.5">
               <p className="typo-chapter">Gratitude</p>
               <h3 className="typo-display text-2xl">
-                {gratitudeCount ?? "—"} <span className="text-lg">notes</span>
+                {gratitudeCount ?? "—"}{" "}
+                <span className="text-lg">{gratitudeCount === 1 ? "note" : "notes"}</span>
               </h3>
             </div>
             <div className="pt-3 border-t border-[rgba(196,168,130,0.2)] space-y-2">
               <p className="typo-chapter">Today</p>
               {latestGratitude ? (
                 <div className="p-3 rounded-xl space-y-1">
-                  <p className="text-xs font-medium text-[var(--text)] line-clamp-2 leading-relaxed">
-                    &quot;{getExcerpt(latestGratitude.content)}&quot;
-                  </p>
+                  {(() => {
+                    const p = getReadablePreview(latestGratitude.content, "Folded gratitude note in your jar");
+                    return p.isSealed ? (
+                      <p className="text-xs italic text-[var(--text-soft)] line-clamp-2 leading-relaxed">{p.text}</p>
+                    ) : (
+                      <p className="text-xs font-medium text-[var(--text)] line-clamp-2 leading-relaxed">&ldquo;{p.text}&rdquo;</p>
+                    );
+                  })()}
                   <span className="text-[9px] font-mono text-[var(--text-soft)]">
                     {latestGratitude.created_at
                       ? new Date(latestGratitude.created_at).toLocaleDateString("en-US", {
@@ -1222,7 +1253,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
               ) : (
-                <p className="typo-supporting text-sm">Leave a note of thanks -&gt;</p>
+                <p className="typo-supporting text-sm">Leave a note of thanks →</p>
               )}
             </div>
           </Link>
@@ -1264,7 +1295,7 @@ export default function DashboardPage() {
                 </h3>
               </div>
               <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] text-[var(--burgundy)] shrink-0">
-                {mixtapeCount === undefined ? "Mixtapes" : `${mixtapeCount} Tapes`}
+                {mixtapeCount === undefined ? "Mixtapes" : `${mixtapeCount} ${mixtapeCount === 1 ? "Tape" : "Tapes"}`}
               </span>
             </div>
           </Link>
@@ -1276,17 +1307,17 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between gap-2">
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
-                  <Radio className="w-3.5 h-3.5 text-teal-700" />
+                  <Radio className="w-3.5 h-3.5 text-[var(--burgundy)]" />
                   <span>Whisper Radio</span>
                 </div>
                 <h3 className="font-heading font-bold text-xl text-[var(--text)] truncate">
                   {latestWhisper
-                    ? `${Number(latestWhisper.frequency || 91.7).toFixed(1)} FM: ${latestWhisper.title}`
+                    ? `${Number(latestWhisper.frequency || 91.7).toFixed(1)} FM · ${latestWhisper.title || "Voice whisper"}`
                     : "Private Airwaves ♡"}
                 </h3>
               </div>
-              <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 shrink-0">
-                {whisperCount > 0 ? `${whisperCount} Notes` : "Tune In"}
+              <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] text-[var(--burgundy)] shrink-0">
+                {whisperCount > 0 ? `${whisperCount} ${whisperCount === 1 ? "Note" : "Notes"}` : "Tune In"}
               </span>
             </div>
           </Link>
@@ -1302,7 +1333,7 @@ export default function DashboardPage() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="typo-supporting text-sm sm:text-base">{ritual.text}</p>
-            <span className="typo-chapter mt-1 inline-block">{ritual.label} -&gt;</span>
+            <span className="typo-chapter mt-1 inline-block">{ritual.label} →</span>
           </div>
         </Link>
 

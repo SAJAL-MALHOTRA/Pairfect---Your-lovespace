@@ -509,9 +509,9 @@ export default function FocusZonePage() {
           <div className="mb-6 p-4 rounded-[20px] bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs sm:text-sm flex items-start space-x-3">
             <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-500 mt-0.5" />
             <div className="space-y-1">
-              <p className="font-bold">Focus History Persistence Offline</p>
+              <p className="font-bold">Saving on this device</p>
               <p className="leading-relaxed opacity-90">
-                Study sessions are currently only saving in your local browser storage. To share focus history across devices, copy-paste the SQL script inside <code className="bg-[var(--bg)] dark:bg-zinc-800 px-1.5 py-0.5 rounded font-mono text-amber-600 dark:text-amber-400 border border-[var(--border)]">supabase/focus_zone.sql</code> into your Supabase SQL Editor and execute it!
+                Your focus sessions are being saved locally right now and will stay safe here while syncing catches up.
               </p>
             </div>
           </div>

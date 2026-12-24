@@ -469,7 +469,7 @@ export default function RiddlePage() {
                                 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" 
                                 : "bg-amber-500/10 text-amber-500 border-amber-500/20 animate-pulse"
                             }`}>
-                              {s.status}
+                              {s.status === "revealed" ? "Solved" : "In progress"}
                             </span>
                             <span className="text-[9px] text-[var(--text-soft)] font-mono">
                               {format(parseISO(s.started_at), "MMM d, h:mm a")}
@@ -517,7 +517,7 @@ export default function RiddlePage() {
 
               <div className="text-right">
                 <span className="bg-[var(--burgundy)]/10 text-[var(--burgundy)] text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--burgundy)]/20">
-                  RIDDLE #{activeSession.riddle_id.slice(0, 8).toUpperCase()}
+                  {activeSession.riddles?.category || "Riddle Round"}
                 </span>
                 <p className="text-[10px] text-[var(--text-soft)] uppercase font-mono mt-1 font-bold">
                   {activeSession.riddles?.difficulty} • {activeSession.riddles?.category}
@@ -655,7 +655,7 @@ export default function RiddlePage() {
                           )}
                         </div>
                         <p className="text-base font-bold text-[var(--text)]">
-                          "{myAnswerSubmitted?.answer_text || "No submission"}"
+                          {myAnswerSubmitted?.answer_text ? `“${myAnswerSubmitted.answer_text}”` : <span className="font-normal italic text-[var(--text-soft)]">No guess submitted</span>}
                         </p>
                       </div>
                     </div>
@@ -684,7 +684,7 @@ export default function RiddlePage() {
                           )}
                         </div>
                         <p className="text-base font-bold text-[var(--text)]">
-                          "{partnerAnswerSubmitted?.answer_text || "No submission"}"
+                          {partnerAnswerSubmitted?.answer_text ? `“${partnerAnswerSubmitted.answer_text}”` : <span className="font-normal italic text-[var(--text-soft)]">No guess submitted</span>}
                         </p>
                       </div>
                     </div>

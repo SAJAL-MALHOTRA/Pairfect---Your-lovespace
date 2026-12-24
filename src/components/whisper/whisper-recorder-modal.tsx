@@ -357,7 +357,7 @@ export function WhisperRecorderModal({
           // ignore recovery fallback error
         }
       }
-      if (!vaultKey) throw new Error("Your private key is unavailable on this device. Restore it in Settings -> Vault before sending.");
+      if (!vaultKey) throw new Error("Your private key is unavailable on this device. Unlock your vault in Settings before sending.");
       const encryptedBlob = await encryptAudioBlob(recordedBlobRef.current, vaultKey);
 
       // Convert Blob to base64 Data URL

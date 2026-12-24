@@ -299,7 +299,7 @@ export function MemoryKeepsakeArtwork({
         <g transform="translate(52, 24) rotate(-3 128 110)">
           <rect x="0" y="0" width="256" height="218" rx="16" fill="#FFFFFF" stroke="#E8527D" strokeWidth="2.5" />
           <text x="128" y="24" textAnchor="middle" fontSize="10" fontWeight="800" fill="#E11D48" letterSpacing="2">
-            PAIRFECT STUDIO · 4-CUT
+            PAIRFECT STUDIO · 3-CUT
           </text>
 
           {/* 4 Pose Panels (2x2) */}
