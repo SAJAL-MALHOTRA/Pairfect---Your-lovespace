@@ -32,16 +32,18 @@ export async function GET(request: Request) {
     const session = await access(new URL(request.url).searchParams.get("pairId"));
     if (session.response) return session.response;
     const { db, pair } = session;
+    const offset = Number(new URL(request.url).searchParams.get("offset") ?? 0);
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return json({ error: "Invalid page." }, 400);
     const { data: notes, error } = await db.from("gratitude_entries")
       .select("*")
       .eq("pair_id", pair.id)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false }).order("id").range(offset, offset + 99);
     if (error) throw error;
     return json((notes ?? []).map((note: { content: string }) => {
       try {
         return { ...note, content: decrypt(note.content, { strict: true }) };
       } catch {
-        return { ...note, content: "This note could not be read." };
+        return { ...note, content: null, unavailable: true };
       }
     }));
   } catch (error) {
@@ -59,12 +61,16 @@ export async function POST(request: Request) {
     const content = typeof body.content === "string" ? body.content.trim() : "";
     if (!content) return json({ error: "Write something before dropping your note." }, 400);
 
+    if (content.length > 2000) return json({ error: "Keep your note under 2,001 characters." }, 400);
+    const id = body.requestId ?? crypto.randomUUID();
+    if (typeof id !== "string" || !UUID.test(id)) return json({ error: "Invalid note ID." }, 400);
     const paperTint = body.paperTint;
     if (paperTint !== undefined && !isGratitudePaperTint(paperTint)) {
       return json({ error: "Choose a valid paper color." }, 400);
     }
     const { data: note, error } = await db.from("gratitude_entries")
       .insert({
+        id,
         pair_id: pair.id,
         user_id: user.id,
         content: encrypt(content, { force: true }),
@@ -72,7 +78,15 @@ export async function POST(request: Request) {
       })
       .select()
       .single();
-    if (error || !note) throw error || new Error("The note was not saved.");
+    if (error || !note) {
+      const saved = await db.from("gratitude_entries").select("*").eq("id", id)
+        .eq("user_id", user.id).eq("pair_id", pair.id).maybeSingle();
+      if (saved.error || !saved.data) throw error || saved.error;
+      if (decrypt(saved.data.content, { strict: true }) !== content || saved.data.paper_tint !== paperTint && paperTint !== undefined) {
+        return json({ error: "This note ID was already used." }, 409);
+      }
+      return json({ success: true, note: { ...saved.data, content } });
+    }
 
     const partnerId = pair.user_a_id === user.id ? pair.user_b_id : pair.user_a_id;
     const notifyPartner = async () => {

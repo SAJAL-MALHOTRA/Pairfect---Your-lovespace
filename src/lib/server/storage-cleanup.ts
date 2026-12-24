@@ -9,7 +9,7 @@ async function collectPrefixPaths(
   outFiles: string[],
   depth = 0
 ): Promise<void> {
-  if (depth > 4) return;
+  if (depth > 32) throw new Error("Unexpected storage depth");
   let offset = 0;
 
   while (true) {
@@ -19,7 +19,7 @@ async function collectPrefixPaths(
 
     if (error) {
       console.warn(`[StorageCleanup] Failed to list ${bucket}/${prefix} (offset ${offset}):`, error.message);
-      break;
+      throw error;
     }
 
     if (!entries || entries.length === 0) break;
@@ -59,12 +59,40 @@ export async function purgePairStorage(
 
     for (let i = 0; i < allFilePaths.length; i += 50) {
       const batch = allFilePaths.slice(i, i + 50);
-      const { error } = await admin.storage.from("memories").remove(batch);
+      const { data, error } = await admin.storage.from("memories").remove(batch);
+      if (!error && data?.length !== batch.length) throw new Error("Incomplete cleanup");
       if (error) {
-        console.warn(`[StorageCleanup] Failed to remove batch under memories/${pairId}:`, error.message);
+        throw error;
       }
     }
   } catch (err) {
-    console.warn(`[StorageCleanup] Failed to purge memories/${pairId}:`, err);
+    throw err;
+  }
+}
+
+export async function deletePair(admin: SupabaseClient, pairId: string, actor: string, soleOnly = false) {
+  const result = await admin.rpc("queue_pair_deletion", { target: pairId, actor, sole_only: soleOnly });
+  if (result.error?.code === "PGRST202") {
+    // Compatibility before the cleanup queue exists.
+    const query = admin.from("pairs").delete().eq("id", pairId).or(`user_a_id.eq.${actor},user_b_id.eq.${actor}`);
+    if (soleOnly) query.is("user_b_id", null);
+    const { error } = await query.select("id").single();
+    if (error) throw error;
+    await purgePairStorage(admin, pairId);
+    return true;
+  }
+  if (result.error || !result.data) throw result.error || new Error("Space unavailable.");
+  return finishCleanup(admin, pairId);
+}
+
+export async function finishCleanup(admin: SupabaseClient, pairId: string) {
+  try {
+    await purgePairStorage(admin, pairId);
+    const { error } = await admin.from("pair_cleanup_queue").delete().eq("pair_id", pairId);
+    if (error) throw error;
+    return true;
+  } catch (error) {
+    console.error("Pair cleanup needs retry", error);
+    return false;
   }
 }

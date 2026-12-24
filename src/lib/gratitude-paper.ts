@@ -22,6 +22,7 @@ export type GratitudeNote = {
   user_id: string;
   created_at: string;
   content: string;
+  unavailable?: boolean;
   paper_tint?: PaperTint | "rose" | "ivory" | null;
 };
 

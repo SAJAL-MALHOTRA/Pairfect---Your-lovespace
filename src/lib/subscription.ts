@@ -49,6 +49,16 @@ export async function grantPairSubscription({
 
     const admin = createAdminClient();
 
+    const result = await admin.rpc("fulfil_pair_order", {
+      order_ref: orderId, actor: userId, plan_ref: plan.id,
+      days: plan.durationDays, lifetime: plan.tier === "forever",
+    });
+    if (result.error?.code !== "PGRST202") {
+      return result.data === true && !result.error
+        ? { success: true, message: "Subscription confirmed." }
+        : { success: false, message: "Subscription pending." };
+    }
+    // Compatibility until migration 53 is installed.
     const { data: pairs, error: pairLookupErr } = await admin
       .from("pairs")
       .select("*")
@@ -84,12 +94,15 @@ export async function grantPairSubscription({
     }
 
     // Strict idempotency check #2: check payment metadata
-    const { data: paymentRecord } = await admin
+    const { data: paymentRecord, error: paymentError } = await admin
       .from("payments")
       .select("id, metadata")
       .eq("order_id", orderId)
       .maybeSingle();
 
+    if (paymentError || !paymentRecord || (paymentRecord.metadata?.pair_id && paymentRecord.metadata.pair_id !== pair.id)) {
+      return { success: false, message: "Cannot confirm this order." };
+    }
     if (paymentRecord?.metadata?.subscription_granted) {
       return {
         success: true,
@@ -153,7 +166,7 @@ export async function grantPairSubscription({
     }
 
     // Record grant metadata on payments table
-    await admin
+    const { error: stampError } = await admin
       .from("payments")
       .update({
         metadata: {
@@ -166,6 +179,7 @@ export async function grantPairSubscription({
         },
       })
       .eq("order_id", orderId);
+    if (stampError) return { success: false, message: "Subscription pending." };
 
     return {
       success: true,

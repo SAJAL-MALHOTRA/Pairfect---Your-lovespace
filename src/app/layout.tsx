@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { PARTNER_INVITE_GUARD_SCRIPT } from "@/lib/partner-invite";
-import { Plus_Jakarta_Sans, Silkscreen } from "next/font/google";
+import localFont from "next/font/local";
 import { PartnerPresenceProvider } from "@/components/providers/partner-presence";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -23,16 +23,18 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 
-const roobertFallback = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+const roobertFallback = localFont({
+  src: "../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
   variable: "--font-roobert-fallback",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "200 800",
   display: "swap",
 });
 
-const silkscreen = Silkscreen({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const silkscreen = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2", weight: "700" },
+  ],
   variable: "--font-pixel",
   display: "swap",
 });

@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     }
 
     const orderStatus =
-      cashfreeData?.order_status || paymentRecord.status || "PENDING";
+      paymentRecord.status === "paid" ? "PAID" : cashfreeData?.order_status || paymentRecord.status || "PENDING";
     let subscriptionGranted = Boolean(paymentRecord.metadata?.subscription_granted);
 
     if (orderStatus === "PAID" || orderStatus === "SUCCESS") {
@@ -78,15 +78,15 @@ export async function GET(request: Request) {
       const expectedCurrency = String(paymentRecord.currency || "INR").toUpperCase();
 
       const amountValid =
-        !cashfreeData?.order_amount ||
+        paymentRecord.status === "paid" ||
         (Number.isFinite(incomingAmount) &&
           expectedAmount > 0 &&
-          incomingAmount >= expectedAmount);
+          incomingAmount === expectedAmount);
       const currencyValid = !expectedCurrency || incomingCurrency === expectedCurrency;
 
       if (amountValid && currencyValid) {
         if (paymentRecord.status !== "paid") {
-          await admin
+          const { error } = await admin
             .from("payments")
             .update({
               status: "paid",
@@ -95,6 +95,7 @@ export async function GET(request: Request) {
             })
             .eq("order_id", orderId)
             .or("status.neq.paid,status.is.null");
+          if (error) throw error;
         }
 
         let planId: string | undefined = paymentRecord.metadata?.plan_id;
@@ -124,6 +125,9 @@ export async function GET(request: Request) {
       }
     }
 
+    if (["PAID", "SUCCESS"].includes(orderStatus) && !subscriptionGranted) {
+      return NextResponse.json({ error: "Payment received. Access is pending. Check again shortly." }, { status: 503 });
+    }
     return NextResponse.json(
       {
         order_id: orderId,

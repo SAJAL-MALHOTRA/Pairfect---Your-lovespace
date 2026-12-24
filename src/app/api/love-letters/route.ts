@@ -78,6 +78,7 @@ export async function GET(request: Request) {
     if (scheduleError) throw scheduleError;
     const available = (letters || []).map((letter: Record<string, unknown>) => ({
       ...readableLetter(letter),
+      sent_at: letter.sent_at,
       scheduled: typeof letter.unseal_at === "string" && Date.parse(letter.unseal_at) > Date.parse(now),
     }));
     const result = [...available, ...(scheduled || []).map(letter => ({ ...letter, content: null, locked: true }))];

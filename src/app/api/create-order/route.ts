@@ -78,7 +78,9 @@ export async function POST(request: Request) {
     }
 
     // 2. Per-user Rate Limiting
-    if (isRateLimited(user.id)) {
+    const slot = await createAdminClient().rpc("take_request_slot", { actor: user.id, purpose: "order" });
+    if (slot.error && slot.error.code !== "PGRST202") return NextResponse.json({ error: "Please try again shortly." }, { status: 503 });
+    if (slot.error ? isRateLimited(user.id) : slot.data !== true) {
       return NextResponse.json(
         {
           error:
@@ -261,10 +263,7 @@ export async function POST(request: Request) {
       .eq("order_id", orderId);
 
     if (sessionUpdateErr) {
-      console.warn(
-        `[create-order] Could not stamp payment_session_id on ${orderId}:`,
-        sessionUpdateErr
-      );
+      return NextResponse.json({ error: "Could not confirm checkout." }, { status: 503 });
     }
 
     const { mode: cfMode } = getResolvedCashfreeEnv();

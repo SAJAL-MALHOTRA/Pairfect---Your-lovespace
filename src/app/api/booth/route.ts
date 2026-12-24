@@ -98,6 +98,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Booth session not found" }, { status: 404 });
     }
 
+    if (session.status === "EXPIRED" || Date.parse(session.expires_at) < Date.now()) return NextResponse.json({ error: "This booth has expired." }, { status: 410 });
     const isParticipant =
       session.host_user_id === user.id || session.guest_user_id === user.id;
 
@@ -132,34 +133,25 @@ export async function GET(req: Request) {
       });
     }
 
-    const { data: shots } = await admin
+    const { data: shots, error: shotsError } = await admin
       .from("photo_booth_shots")
       .select("*")
       .eq("session_id", session.id)
       .order("shot_number", { ascending: true });
 
-    const refreshedShots = await Promise.all(
-      (shots || []).map(async (shot: { image_url?: string; [k: string]: unknown }) => {
-        const url = shot.image_url || "";
-        if (url.includes("/storage/v1/") && url.includes("/memories/")) {
-          try {
-            const pathMatch = url.match(/\/memories\/(.+?)(\?|$)/);
-            if (pathMatch?.[1]) {
-              const storagePath = decodeURIComponent(pathMatch[1]);
-              const { data: signedData, error: signErr } = await admin.storage
-                .from("memories")
-                .createSignedUrl(storagePath, 60 * 60 * 24 * 7);
-              if (!signErr && signedData?.signedUrl) {
-                return { ...shot, image_url: signedData.signedUrl };
-              }
-            }
-          } catch {
-            // Fall through to original
-          }
-        }
-        return shot;
-      })
-    );
+    if (shotsError) throw shotsError;
+    const prefix = session.pair_id ? `${session.pair_id}/booth/${session.id}/` : `unpaired/${session.id}/booth/`;
+    const refreshedShots = await Promise.all((shots ?? []).map(async (shot) => {
+      const unavailable = { ...shot, image_url: null, unavailable: true };
+      const ref = shot.image_url;
+      if (typeof ref !== "string" || !shot.user_id || ![session.host_user_id, session.guest_user_id].includes(shot.user_id)) return unavailable;
+      const path = ref.startsWith(prefix) ? ref : ref.match(/\/memories\/([^?]+)(?:\?|$)/)?.[1];
+      if (!path?.startsWith(prefix)) return unavailable;
+      const name = path.slice(prefix.length);
+      if (!/^shot_\d+_[a-f0-9-]+_\d+\.(jpg|png|webp)$/i.test(name) || !name.includes(`_${shot.user_id}_`)) return unavailable;
+      const { data, error } = await admin.storage.from("memories").createSignedUrl(path, 3600);
+      return error || !data?.signedUrl ? unavailable : { ...shot, image_url: data.signedUrl };
+    }));
 
     return NextResponse.json({ session, shots: refreshedShots });
   } catch (err) {
@@ -241,6 +233,7 @@ export async function POST(req: Request) {
         );
       }
 
+      if (targetSession.status !== "WAITING" || Date.parse(targetSession.expires_at) < Date.now()) return NextResponse.json({ error: "This booth is closed." }, { status: 410 });
       // Atomic guest claim to prevent race conditions
       const { data: updatedSession, error: updateErr } = await admin
         .from("photo_booth_sessions")
@@ -249,7 +242,7 @@ export async function POST(req: Request) {
           status: targetSession.status === "WAITING" ? "PARTNER_JOINED" : targetSession.status,
         })
         .eq("id", targetSession.id)
-        .is("guest_user_id", null)
+        .is("guest_user_id", null).eq("status", "WAITING")
         .select("*")
         .maybeSingle();
 

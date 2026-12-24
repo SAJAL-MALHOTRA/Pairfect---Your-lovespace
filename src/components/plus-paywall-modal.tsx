@@ -177,7 +177,7 @@ export default function PlusPaywallModal({
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span>
-                  <strong>Shared Wall forever</strong> — keep all your photos and letters without expiring
+                  <strong>One pass for two</strong> — both partners get Plus access
                 </span>
               </div>
               <div className="flex items-center gap-2.5">

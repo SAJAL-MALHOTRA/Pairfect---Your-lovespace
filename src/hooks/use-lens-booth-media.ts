@@ -51,6 +51,7 @@ export function useLensBoothMedia({
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const microphoneRef = useRef<MediaStreamTrack | null>(null);
   const cameraRequest = useRef(0);
@@ -65,6 +66,21 @@ export function useLensBoothMedia({
     audioSender: RTCRtpSender | null;
   } | null>(null);
 
+  // Duo keeps the call alive during printing. Reattach both streams when the viewfinder remounts.
+  const attachLocal = useCallback((element: HTMLVideoElement | null) => {
+    localVideoRef.current = element;
+    if (element && localStreamRef.current) {
+      element.srcObject = localStreamRef.current;
+      void element.play().catch(() => {});
+    }
+  }, []);
+  const attachRemote = useCallback((element: HTMLVideoElement | null) => {
+    remoteVideoRef.current = element;
+    if (element && remoteStreamRef.current) {
+      element.srcObject = remoteStreamRef.current;
+      void element.play().catch(() => {});
+    }
+  }, []);
   const getLocalCamera = useCallback(() => getReadyCamera(localVideoRef.current), []);
   const getPartnerCamera = useCallback(() => {
     if (!channelReadyRef.current || peerRef.current?.pc.connectionState !== "connected") return null;
@@ -222,6 +238,7 @@ export function useLensBoothMedia({
       const remoteElement = remoteVideoRef.current;
       if (remoteElement && remoteElement.srcObject === remoteVideo) remoteElement.srcObject = null;
       remoteVideo = null;
+      remoteStreamRef.current = null;
       pendingCandidates = [];
       offerStarted = false;
     }
@@ -242,6 +259,7 @@ export function useLensBoothMedia({
       const audioSender = isOfferer ? pc.addTransceiver("audio", { direction: "sendrecv" }).sender : null;
       const remoteStream = new MediaStream();
       remoteVideo = remoteStream;
+      remoteStreamRef.current = remoteStream;
       peerRef.current = { pc, videoSender, audioSender };
 
       const videoTrack = localStreamRef.current?.getVideoTracks()[0];
@@ -426,8 +444,8 @@ export function useLensBoothMedia({
   }, []);
 
   return {
-    localVideoRef,
-    remoteVideoRef,
+    localVideoRef: attachLocal,
+    remoteVideoRef: attachRemote,
     getLocalCamera,
     getPartnerCamera,
     updateLocalCamera,

@@ -38,11 +38,16 @@ function GratitudeJarContent() {
     if (!pairId) return;
     const id = ++request.current;
     try {
-      const res = await fetch(`/api/gratitude?pairId=${encodeURIComponent(pairId)}`, { signal });
-      if (!res.ok) throw new Error("Could not load the jar.");
-      const data = await res.json();
-      if (!Array.isArray(data)) throw new Error("Invalid gratitude response.");
-      if (signal?.aborted || request.current !== id) return;
+      const data: GratitudeNote[] = [];
+      for (;;) {
+        const res = await fetch(`/api/gratitude?pairId=${encodeURIComponent(pairId)}&offset=${data.length}`, { signal });
+        if (!res.ok) throw new Error("Could not load the jar.");
+        const page = await res.json();
+        if (!Array.isArray(page)) throw new Error("Invalid gratitude response.");
+        if (signal?.aborted || request.current !== id) return;
+        data.push(...page);
+        if (page.length < 100) break;
+      }
       setCollection({ pairId, notes: data });
       setLoadError(undefined);
     } catch {
@@ -68,17 +73,21 @@ function GratitudeJarContent() {
     };
   }, [loading, pairId, fetchNotes, supabase]);
 
+  const pending = useRef<{ draft: string; id: string } | null>(null);
   async function saveNote(text: string, paperTint: PaperTint): Promise<GratitudeNote> {
     const signal = scope.current?.signal;
     if (!pairId || !signal || signal.aborted) throw new Error("Could not drop your note. Try again.");
+    const draft = JSON.stringify([user?.id, pairId, text, paperTint]);
+    if (pending.current?.draft !== draft) pending.current = { draft, id: crypto.randomUUID() };
     const response = await fetch("/api/gratitude", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pairId, content: text, paperTint }),
+      body: JSON.stringify({ pairId, content: text, paperTint, requestId: pending.current.id }),
       signal,
     });
     const result = await response.json();
     if (!response.ok || !result.note) throw new Error("Could not drop your note. Try again.");
+    pending.current = null;
     const note: GratitudeNote = result.note;
     if (!signal.aborted) {
       request.current++;
@@ -226,7 +235,7 @@ function GratitudeJarContent() {
                           <span className="font-normal tabular-nums">{format(new Date(note.created_at), "MMM d, yyyy")}</span>
                         </div>
                         <p className="font-sans text-[15px] text-[#24141E] leading-relaxed whitespace-pre-wrap">
-                          {note.content}
+                          {note.unavailable ? "This note is unavailable. Try again later." : note.content}
                         </p>
                       </div>
                     );

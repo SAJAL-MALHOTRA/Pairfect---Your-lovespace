@@ -334,7 +334,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
       hinge.jump(folded);
       pose(scene, target.center, target.size, target.angle, true);
       setFlight({
-        text: note.content,
+        text: note.content ?? "",
         tint: noteTint(note),
         width: scene.width,
         height: scene.height,
@@ -425,7 +425,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
                   <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={15} />
                 </button>
               </header>
-              <p>{openNote.content}</p>
+              <p>{openNote.unavailable ? "This note is unavailable. Try again later." : openNote.content}</p>
               <footer>
                 <time dateTime={openNote.created_at}>{format(new Date(openNote.created_at), "MMMM d, yyyy")}</time>
                 {notes.length > 1 && (
@@ -442,7 +442,7 @@ export function GratitudeRitual({ notes, userId, partnerName, onSave, onRead, on
               </footer>
             </article>
           )}
-          <textarea ref={textInput} id="jar-note" value={message} disabled={jarBusy} hidden={Boolean(openNote)}
+          <textarea ref={textInput} id="jar-note" maxLength={2000} value={message} disabled={jarBusy} hidden={Boolean(openNote)}
             className={styles.composerText} style={{ ...tintStyle(tint), visibility: flight ? "hidden" : "visible" }}
             placeholder="Something they did that stayed with you…" onChange={(event) => setMessage(event.target.value)} />
         </div>

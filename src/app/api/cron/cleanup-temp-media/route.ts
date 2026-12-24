@@ -1,3 +1,4 @@
+import { finishCleanup } from "@/lib/server/storage-cleanup";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyCronAuth } from "@/lib/server/auth";
@@ -11,6 +12,13 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient();
 
+    const jobs = await supabase.from("pair_cleanup_queue").select("pair_id").order("created_at").limit(10);
+    if (jobs.error && jobs.error.code !== "PGRST205") throw jobs.error;
+    let failed = false;
+    for (const job of jobs.data ?? []) {
+      if (!await finishCleanup(supabase, job.pair_id)) failed = true;
+    }
+    if (failed) throw new Error("Cleanup needs retry.");
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - 30);
     const cutoffIso = cutoffDate.toISOString();
@@ -62,7 +70,7 @@ export async function POST(request: Request) {
       .remove(pathsToDelete);
 
     if (removeErr) {
-      console.error("Storage cleanup error:", removeErr);
+      throw removeErr;
     }
 
     const idsToDelete = toDeleteEntries.map((e: { id: string }) => e.id);

@@ -74,7 +74,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (isJudgeRateLimited(user.id)) {
+    const slot = await createAdminClient().rpc("take_request_slot", { actor: user.id, purpose: "judge" });
+    if (slot.error && slot.error.code !== "PGRST202") return NextResponse.json({ error: "Please try again shortly." }, { status: 503 });
+    if (slot.error ? isJudgeRateLimited(user.id) : slot.data !== true) {
       return NextResponse.json(
         {
           error:

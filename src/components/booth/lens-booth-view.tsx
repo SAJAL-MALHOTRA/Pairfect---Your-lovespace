@@ -279,7 +279,7 @@ export default function LensBoothView({
   } = useLensBoothMedia({
     roomId: boothMode === "duo" ? boothCode : null,
     displayName: profile?.display_name || "Partner",
-    captureOpen: curtain === "open" && boothMode !== "lobby",
+    captureOpen: curtain === "open" && (boothMode === "duo" || (boothMode === "solo" && screen === "capture")),
     onPartnerCapture: handlePartnerCapture,
   });
   const partnerDisplayName = partnerName || partner?.display_name || "your partner";
@@ -1880,6 +1880,23 @@ export default function LensBoothView({
           {renderedStrip ? (
             <BoothPrintTheater key={printTake} imageUrl={renderedStrip.url}>
           <div className="w-full min-w-0 max-w-md flex flex-col gap-6 pt-2">
+            <div className="md:order-1">
+                <a
+                  href={printIsCurrent ? renderedStrip.url : undefined}
+                  download={printIsCurrent ? "pairfect-photostrip.png" : undefined}
+                  aria-disabled={!printIsCurrent}
+                  aria-busy={!printIsCurrent}
+                  onClick={(e) => {
+                    if (!printIsCurrent) e.preventDefault();
+                  }}
+                  className={`w-full min-h-12 px-4 rounded-2xl bg-[#E8527D] hover:bg-[#D8436E] text-white font-heading font-bold text-sm shadow-[0_10px_24px_-8px_rgba(232,82,125,0.55)] flex items-center justify-center gap-2 transition-[opacity,transform,background-color] duration-150 active:scale-[0.97] ${
+                    !printIsCurrent ? "opacity-60 pointer-events-none" : ""
+                  }`}
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  <span>{printIsCurrent ? "Download Keepsake Strip" : "Updating strip…"}</span>
+                </a>
+            </div>
             {/* Title (H2 so page keeps single H1) */}
             <div>
               <h2 className="font-heading font-extrabold text-3xl sm:text-4xl text-[#26161F] tracking-tight">
@@ -1979,22 +1996,7 @@ export default function LensBoothView({
               </div>
             </div>
 
-              <div className="space-y-3 pt-2">
-                <a
-                  href={printIsCurrent ? renderedStrip.url : undefined}
-                  download={printIsCurrent ? "pairfect-photostrip.png" : undefined}
-                  aria-disabled={!printIsCurrent}
-                  aria-busy={!printIsCurrent}
-                  onClick={(e) => {
-                    if (!printIsCurrent) e.preventDefault();
-                  }}
-                  className={`w-full min-h-12 px-4 rounded-2xl bg-[#E8527D] hover:bg-[#D8436E] text-white font-heading font-bold text-sm shadow-[0_10px_24px_-8px_rgba(232,82,125,0.55)] flex items-center justify-center gap-2 transition-[opacity,transform,background-color] duration-150 active:scale-[0.97] ${
-                    !printIsCurrent ? "opacity-60 pointer-events-none" : ""
-                  }`}
-                >
-                  <Download className="size-4" aria-hidden="true" />
-                  <span>{printIsCurrent ? "Download Keepsake Strip" : "Updating strip…"}</span>
-                </a>
+              <div className="space-y-3 pt-2 md:order-last">
                 <button
                   type="button"
                   disabled={!printIsCurrent}

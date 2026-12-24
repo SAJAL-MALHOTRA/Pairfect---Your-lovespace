@@ -66,6 +66,10 @@ export async function POST(req: Request) {
       );
     }
 
+    const validImage = ext === "png" ? buffer.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
+      : ext === "webp" ? buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP"
+      : buffer.subarray(0, 3).toString("hex") === "ffd8ff" && buffer.subarray(-2).toString("hex") === "ffd9";
+    if (!validImage) return NextResponse.json({ error: "Invalid image." }, { status: 400 });
     const admin = createAdminClient();
 
     const { data: session, error: sessionErr } = await admin
@@ -95,11 +99,12 @@ export async function POST(req: Request) {
     }
 
     // Cap total shots per session to prevent unbounded storage DoS
-    const { count: existingCount } = await admin
+    const { count: existingCount, error: countError } = await admin
       .from("photo_booth_shots")
       .select("id", { count: "exact", head: true })
       .eq("session_id", session.id);
 
+    if (countError) throw countError;
     if ((existingCount ?? 0) >= MAX_SHOTS_PER_SESSION) {
       return NextResponse.json(
         { error: "Maximum shot limit reached for this booth session." },
@@ -118,7 +123,7 @@ export async function POST(req: Request) {
       .from("memories")
       .upload(filePath, buffer, {
         contentType,
-        upsert: true,
+        upsert: false,
       });
 
     if (uploadErr || !uploadData?.path) {
@@ -134,6 +139,7 @@ export async function POST(req: Request) {
       .createSignedUrl(uploadData.path, 60 * 60 * 24 * 7);
 
     if (signedUrlErr || !signedUrlData?.signedUrl) {
+      await admin.storage.from("memories").remove([uploadData.path]);
       console.error("[Booth Upload] Signed URL generation failed:", signedUrlErr?.message);
       return NextResponse.json(
         { error: "Could not prepare uploaded photo. Please try again." },
@@ -149,7 +155,7 @@ export async function POST(req: Request) {
         session_id: session.id,
         shot_number: parsedShotNum,
         user_id: user.id,
-        image_url: finalImageUrl,
+        image_url: filePath,
       })
       .select("*")
       .single();
@@ -165,7 +171,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      shot: shotRecord,
+      shot: { ...shotRecord, image_url: finalImageUrl },
       imageUrl: finalImageUrl,
     });
   } catch (err) {

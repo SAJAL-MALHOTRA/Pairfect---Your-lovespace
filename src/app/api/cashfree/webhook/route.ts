@@ -88,12 +88,13 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
 
     // Look up authoritative order record created by our server
-    const { data: existingPayment } = await admin
+    const { data: existingPayment, error: lookupError } = await admin
       .from("payments")
       .select("id, user_id, order_id, amount, currency, status, metadata")
       .eq("order_id", orderId)
       .maybeSingle();
 
+    if (lookupError) throw lookupError;
     if (!existingPayment) {
       console.warn(`[Cashfree Webhook] Unknown order_id ${orderId}. Ignoring.`);
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
       const expectedAmount = Number(existingPayment.amount);
       const expectedCurrency = String(existingPayment.currency || "INR").toUpperCase();
 
-      if (expectedAmount > 0 && !Number.isNaN(incomingAmount) && incomingAmount < expectedAmount) {
+      if (!Number.isFinite(incomingAmount) || incomingAmount !== expectedAmount) {
         console.error(
           `[Cashfree Webhook] Underpayment detected for order ${orderId}: received ${incomingAmount}, expected ${expectedAmount}`
         );
@@ -155,15 +156,10 @@ export async function POST(request: Request) {
           .select()
           .maybeSingle();
 
-        if (updateErr) {
-          console.error(`[Cashfree Webhook] Error updating payment ${orderId}:`, updateErr);
-        }
-
+        if (updateErr) throw updateErr;
         if (!updatedPayment) {
-          return NextResponse.json(
-            { success: true, message: "Order already paid (concurrent webhook suppressed)" },
-            { status: 200 }
-          );
+          const current = await admin.from("payments").select("status").eq("order_id", orderId).single();
+          if (current.error || current.data?.status !== "paid") throw new Error("Could not verify payment.");
         }
       }
 
@@ -175,7 +171,8 @@ export async function POST(request: Request) {
 
       const targetUserId = existingPayment.user_id;
 
-      if (targetUserId && planId) {
+      if (!targetUserId || !planId) return NextResponse.json({ error: "Order details unavailable." }, { status: 503 });
+      {
         const grantResult = await grantPairSubscription({
           userId: targetUserId,
           planId,
@@ -183,11 +180,6 @@ export async function POST(request: Request) {
         });
 
         if (!grantResult.success) {
-          await admin
-            .from("payments")
-            .update({ status: "pending", updated_at: new Date().toISOString() })
-            .eq("order_id", orderId);
-
           return NextResponse.json(
             { error: "Subscription grant failed; retry requested." },
             { status: 500 }
@@ -201,15 +193,16 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isFailure) {
-      await admin
+    if (isFailure && !isAlreadyPaid) {
+      const { error } = await admin
         .from("payments")
         .update({
           status: "failed",
           updated_at: new Date().toISOString(),
           raw_response: event,
         })
-        .eq("order_id", orderId);
+        .eq("order_id", orderId).neq("status", "paid");
+      if (error) throw error;
 
       return NextResponse.json(
         { success: true, order_id: orderId, status: "failed" },

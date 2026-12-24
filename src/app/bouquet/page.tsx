@@ -50,6 +50,9 @@ import {
 } from "lucide-react";
 
 interface ReceivedBouquet {
+  seed?: number;
+  positions?: ArrangementPosition[];
+  isMono?: boolean;
   id: string;
   senderId: string;
   senderName: string;
@@ -149,53 +152,9 @@ export default function BouquetPage() {
         }
       }
 
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("recipient_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(40);
-
-      if (!error && data) {
-        const bouquetNotifs = data.filter(
-          (n: any) =>
-            n.title?.toLowerCase().includes("bouquet") ||
-            n.metadata?.bouquet ||
-            n.body?.toLowerCase().includes("bouquet")
-        );
-
-        const parsed: ReceivedBouquet[] = bouquetNotifs.map((n: any) => {
-          const bq = n.metadata?.bouquet;
-          const senderDisplayName =
-            bq?.fromName ||
-            (partner && partner.id === n.sender_id ? partner.display_name : null) ||
-            "Your Partner";
-          const recipientDisplayName =
-            bq?.toName || profile?.display_name || user?.user_metadata?.name || "You";
-
-          return {
-            id: n.id,
-            senderId: n.sender_id,
-            senderName: senderDisplayName,
-            recipientName: recipientDisplayName,
-            flowers: Array.isArray(bq?.flowers) && bq.flowers.length > 0
-              ? bq.flowers
-              : ["rose", "peony", "tulip", "daisy"],
-            wrappingId: bq?.wrappingId || bq?.wrapping || "classic",
-            ribbonId: bq?.ribbonId || bq?.ribbon || "gold",
-            greeneryId: bq?.greeneryId || bq?.greenery || "eucalyptus",
-            atmosphereId: bq?.atmosphereId || bq?.atmosphere || "petals",
-            message: bq?.message || "A handpicked digital bouquet for you. Thinking of you today and always.",
-            createdAt: n.created_at,
-            read: Boolean(n.read),
-          };
-        });
-
-        setReceivedBouquets(parsed);
-        return parsed;
-      }
+      throw new Error("Could not load bouquets.");
     } catch (e) {
-      console.error("Failed to fetch received bouquets:", e);
+      toast.error("Could not load your bouquets. Please retry.");
     } finally {
       setIsLoadingBouquets(false);
     }
@@ -227,6 +186,7 @@ export default function BouquetPage() {
             setUnwrapNeedsSignIn(unwrapId);
             return;
           }
+          if (!res.ok) throw new Error("Bouquet unavailable");
           if (res.ok) {
             setUnwrapNeedsSignIn(null);
             const json = await res.json();
@@ -237,6 +197,9 @@ export default function BouquetPage() {
                 fMap[f] = (fMap[f] || 0) + 1;
               });
               setSelectedFlowersMap(fMap);
+              setArrangementSeed(bq.seed ?? 0.42);
+              setCustomPositions(bq.positions);
+              setIsMono(!!bq.isMono);
               setWrappingId(bq.wrappingId || "classic");
               setRibbonId(bq.ribbonId || "gold");
               setGreeneryIndex(GREENERY_KEYS.indexOf(bq.greeneryId as any) >= 0 ? GREENERY_KEYS.indexOf(bq.greeneryId as any) : 0);
@@ -256,7 +219,7 @@ export default function BouquetPage() {
             }
           }
         } catch (e) {
-          console.error("Failed to load unwrapped bouquet:", e);
+          toast.error("This bouquet is unavailable.");
         } finally {
           setIsLoadingBouquets(false);
         }
@@ -409,6 +372,7 @@ export default function BouquetPage() {
     setIsDownloading(true);
     try {
       await exportBouquetToPNG({
+        seed: arrangementSeed, positions: customPositions, isMono,
         flowers: flowerList,
         wrappingId,
         ribbonId,
@@ -418,69 +382,37 @@ export default function BouquetPage() {
         message: message.trim(),
       });
     } catch (e) {
-      console.error("Failed to export bouquet:", e);
+      toast.error("Could not save your bouquet. Please try again.");
     } finally {
       setIsDownloading(false);
     }
   };
 
   // Deliver Directly to Connected Partner
+  const pendingDelivery = useRef<{ id: string; draft: string } | null>(null);
   const handleSendToPartner = async () => {
     if (!pair || !user || isSendingToPartner) return;
     setIsSendingToPartner(true);
     try {
-      const partnerId = pair.user_a_id === user.id ? pair.user_b_id : pair.user_a_id;
-      const bouquetId = `bq_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const recipientDisplayName = toName.trim() || partner?.display_name || "Partner";
-      const senderDisplayName =
-        fromName.trim() || profile?.display_name || user.user_metadata?.name || "Your partner";
-
-      const bouquetData = {
-        id: bouquetId,
-        flowers: flowerList,
-        wrappingId,
-        ribbonId,
-        greeneryId: GREENERY_KEYS[greeneryIndex],
-        atmosphereId,
-        toName: recipientDisplayName,
-        fromName: senderDisplayName,
-        message: message.trim(),
-        createdAt: new Date().toISOString(),
+      const design = {
+        flowers: flowerList, wrappingId, ribbonId, greeneryId: GREENERY_KEYS[greeneryIndex], atmosphereId,
+        toName: toName.trim() || partner?.display_name || "Partner",
+        fromName: fromName.trim() || profile?.display_name || user.user_metadata?.name || "Your partner",
+        message: message.trim(), seed: arrangementSeed, positions: customPositions, isMono,
       };
-
-      if (partnerId) {
-        const notifId = crypto.randomUUID();
-        const { error: notifErr } = await supabase.from("notifications").insert({
-          id: notifId,
-          pair_id: pair.id,
-          recipient_id: partnerId,
-          sender_id: user.id,
-          type: "letter_sent",
-          title: `${senderDisplayName} sent you a botanical bouquet`,
-          body: "Tap to unwrap and read their personal note.",
-          metadata: {
-            bouquet: bouquetData,
-            route: `/bouquet?unwrap=${notifId}`,
-          },
-        });
-        if (notifErr) throw notifErr;
-      }
-
-      const { error: momentErr } = await supabase.from("shared_moments").insert({
-        pair_id: pair.id,
-        created_by: user.id,
-        title: "Botanical Bouquet",
-        description: `Handpicked bouquet with ${flowerList.length} blooms for ${recipientDisplayName}: "${message.slice(0, 80)}..."`,
-        moment_date: new Date().toISOString().split("T")[0],
-        photo_url: null,
+      const draft = JSON.stringify({ pairId: pair.id, senderId: user.id, design });
+      if (pendingDelivery.current?.draft !== draft) pendingDelivery.current = { id: crypto.randomUUID(), draft };
+      const response = await fetch("/api/bouquet", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: pendingDelivery.current.id, pairId: pair.id, senderId: user.id, design }),
       });
-      if (momentErr) throw momentErr;
-
-      await supabase.rpc("record_pair_activity", { p_pair_id: pair.id });
-
+      const result = await response.json();
+      if (!response.ok || !result.delivered) throw new Error(result.error || "Could not confirm delivery.");
+      if (result.memorySaved) pendingDelivery.current = null;
       celebrateBouquet();
       setSentSuccess(true);
-      toast.success("Bouquet delivered and pinned to your Shared Wall!");
+      if (result.memorySaved) toast.success("Bouquet delivered and pinned to your Shared Wall!");
+      else toast.info("Delivered. Tap send again to retry pinning it without sending twice.");
       setTimeout(() => setSentSuccess(false), 5000);
     } catch (e: any) {
       toast.error(e?.message || "Failed to send bouquet. Please try again.");
@@ -496,6 +428,9 @@ export default function BouquetPage() {
       fMap[f] = (fMap[f] || 0) + 1;
     });
     setSelectedFlowersMap(fMap);
+    setArrangementSeed(bq.seed ?? 0.42);
+    setCustomPositions(bq.positions);
+    setIsMono(!!bq.isMono);
     setWrappingId(bq.wrappingId || "classic");
     setRibbonId(bq.ribbonId || "gold");
     const idx = GREENERY_KEYS.indexOf(bq.greeneryId as any);
@@ -592,6 +527,7 @@ export default function BouquetPage() {
             atmosphereId={atmosphereId}
             seed={arrangementSeed}
             positions={customPositions}
+            isMono={isMono}
             toName={toName}
             fromName={fromName}
             message={message}

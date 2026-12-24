@@ -36,8 +36,6 @@ import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { EncryptedMemoryImage } from "@/components/ui/encrypted-memory-image";
-import PlusPaywallModal from "@/components/plus-paywall-modal";
-import { useSubscription } from "@/hooks/use-subscription";
 import { playWallSound } from "@/lib/shared-wall/sound";
 import {
   MAGNET_CATALOG,
@@ -282,7 +280,6 @@ export function SharedWallView({
   const { user, pair, partner, profile, loading } = useAuth();
   const pairId = pair?.id ?? null;
   const userId = user?.id ?? null;
-  const { isPlus } = useSubscription();
   const supabase = useMemo(() => createClient(), []);
 
   const [items, setItems] = useState<UnifiedWallItem[]>([]);
@@ -306,7 +303,6 @@ export function SharedWallView({
   const [activeFilter, setActiveFilter] = useState<WallFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [isPaywallOpen, setIsPaywallOpen] = useState(false);
 
   // Pinboard layout & magnets
   const boardRef = useRef<HTMLDivElement>(null);
@@ -409,22 +405,30 @@ export function SharedWallView({
     [pairId, userId]
   );
 
+  const [wallError, setWallError] = useState(false);
   const loadMemories = useCallback(async () => {
     if (!pairId) return;
     try {
+      const load = async (table: string, columns: string, date = "created_at") => {
+        const rows = [];
+        for (let offset = 0; ; offset += 100) {
+          const { data, error } = await supabase.from(table).select(columns).eq("pair_id", pairId)
+            .order(date, { ascending: false }).order("id").range(offset, offset + 99);
+          if (error) throw error;
+          rows.push(...data);
+          if (data.length < 100) return rows;
+        }
+      };
       const [momentsRes, stripsRes, lettersRes] = await Promise.all([
-        supabase.from("shared_moments").select("*").eq("pair_id", pairId),
-        supabase
-          .from("photo_strips")
-          .select("*, photo_strip_images(*)")
-          .eq("pair_id", pairId),
-        supabase.from("love_letters").select("*").eq("pair_id", pairId),
+        load("shared_moments", "*"), load("photo_strips", "*, photo_strip_images(*)"),
+        load("love_letters", "*", "sent_at"),
       ]);
+      setWallError(false);
 
       const unified: UnifiedWallItem[] = [];
 
-      if (momentsRes.data) {
-        (momentsRes.data as SharedWallMoment[]).forEach((m) => {
+      if (momentsRes) {
+        (momentsRes as SharedWallMoment[]).forEach((m) => {
           const ts = new Date(m.created_at).getTime();
           unified.push({
             id: `m_${m.id}`,
@@ -437,8 +441,8 @@ export function SharedWallView({
         });
       }
 
-      if (stripsRes.data) {
-        (stripsRes.data as SharedWallPhotoStrip[]).forEach((s) => {
+      if (stripsRes) {
+        (stripsRes as SharedWallPhotoStrip[]).forEach((s) => {
           const ts = new Date(s.created_at).getTime();
           unified.push({
             id: `p_${s.id}`,
@@ -451,8 +455,8 @@ export function SharedWallView({
         });
       }
 
-      if (lettersRes.data) {
-        (lettersRes.data as SharedWallLetter[]).forEach((l) => {
+      if (lettersRes) {
+        (lettersRes as SharedWallLetter[]).forEach((l) => {
           const dateVal = l.sent_at || l.created_at || "";
           const ts = dateVal ? new Date(dateVal).getTime() : 0;
           const excerpt = getLetterExcerpt(l.content, 120);
@@ -487,6 +491,7 @@ export function SharedWallView({
         setBoardState(saved);
       }
     } catch (err) {
+      setWallError(true);
       console.error("Shared Wall fetch error:", err);
       toast.error("Couldn't load your Shared Wall right now.");
     } finally {
@@ -714,7 +719,8 @@ export function SharedWallView({
           .map((img) => img.url)
           .filter((u) => u && !u.startsWith("data:") && !u.startsWith("http"));
         if (storagePaths.length > 0) {
-          await supabase.storage.from("memories").remove(storagePaths);
+          const { error } = await supabase.storage.from("memories").remove(storagePaths);
+          if (error) throw error;
         }
         const { error } = await supabase
           .from("photo_strips")
@@ -867,32 +873,6 @@ export function SharedWallView({
         </div>
 
         {/* Pairfect Plus Permanent Storage Callout */}
-        {!isPlus && (
-          <div className="rounded-2xl border border-[#FFD9E3] bg-gradient-to-r from-[#FFF0F5] via-[#FFFDF9] to-[#FFF5F8] p-4 flex flex-col sm:flex-row items-center justify-between gap-3.5 shadow-2xs">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FFE4EC] text-[#E8527D] flex items-center justify-center shrink-0">
-                <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={20} />
-              </div>
-              <div>
-                <p className="text-xs font-heading font-bold text-[#2D1B24]">
-                  Free Plan: 30-Day Shared Wall Storage
-                </p>
-                <p className="text-[11px] text-[#6B4E5D] mt-0.5">
-                  With Pairfect Plus, every photo strip, note, and letter stays on your Shared Wall forever.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsPaywallOpen(true)}
-              className="btn-journal py-2 px-4 text-xs font-sans font-semibold shrink-0 w-full sm:w-auto cursor-pointer inline-flex items-center justify-center gap-1.5"
-            >
-              <span>Keep Forever with Plus</span>
-              <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
-            </button>
-          </div>
-        )}
-
         {/* Filters, Search & Pinboard Tools */}
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div className="flex items-center gap-1.5 p-1 bg-[#FFFDFB] border border-[#F2D5DF] rounded-full shadow-2xs overflow-x-auto scrollbar-hide">
@@ -1008,6 +988,7 @@ export function SharedWallView({
         </div>
 
         {/* Main Content Area */}
+        {wallError && <p role="alert">Couldn’t refresh your Shared Wall. <button className="underline" onClick={() => void loadMemories()}>Try again</button></p>}
         {fetching ? (
           <div className="py-24 flex flex-col items-center gap-3">
             <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin" />
@@ -1647,13 +1628,6 @@ export function SharedWallView({
           )
         )}
 
-        {/* Pairfect Plus Modal */}
-        <PlusPaywallModal
-          isOpen={isPaywallOpen}
-          onClose={() => setIsPaywallOpen(false)}
-          featureTitle="Permanent Shared Wall"
-          featureDescription="Keep all your photos, notes, photo strips, and letters on your Shared Wall forever."
-        />
       </main>
 
       {/* Cozy Pin-a-Note Composer Modal */}

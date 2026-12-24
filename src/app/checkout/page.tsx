@@ -219,7 +219,7 @@ function CheckoutContent() {
                   Try Pairfect Plus free for 7 days — no card required
                 </span>
                 <p className="text-xs text-[#7A4B5D] mt-1 max-w-xl leading-relaxed font-sans">
-                  Full access for both of you. Keep everything on your Shared Wall forever, seal time-capsule letters for future anniversaries, and play all 14 quiz packs.
+                  Full access for both of you. Seal time-capsule letters for future anniversaries, and play all 14 quiz packs.
                 </p>
               </div>
             </div>

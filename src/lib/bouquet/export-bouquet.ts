@@ -1,5 +1,5 @@
 /**
- * High-Resolution (300 DPI) Canvas Exporter for Digital Botanical Bouquets.
+ * High-resolution canvas exporter for digital botanical bouquets.
  * Renders authentic botanical illustrations, foliage, wrapping, ribbon, and card note.
  */
 
@@ -9,6 +9,7 @@ import {
   getFlowerById,
   getGreeneryData,
   generateArrangement,
+  type ArrangementPosition,
 } from "./flowers-data";
 
 export interface ExportBouquetOptions {
@@ -16,6 +17,9 @@ export interface ExportBouquetOptions {
   wrappingId: string;
   ribbonId: string;
   greeneryId?: string;
+  seed?: number;
+  positions?: ArrangementPosition[];
+  isMono?: boolean;
   toName: string;
   fromName: string;
   message: string;
@@ -43,6 +47,9 @@ export async function exportBouquetToPNG(
     wrappingId,
     ribbonId,
     greeneryId = "eucalyptus",
+    seed = 0.42,
+    positions: customPositions,
+    isMono = false,
     toName,
     fromName,
     message,
@@ -55,11 +62,11 @@ export async function exportBouquetToPNG(
   canvas.height = height;
 
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) throw new Error("Canvas is unavailable.");
 
   const wrap = getWrappingStyle(wrappingId);
   const ribbon = RIBBON_STYLES[ribbonId] || RIBBON_STYLES.gold;
-  const greenery = getGreeneryData(greeneryId);
+  const greenery = getGreeneryData(greeneryId, isMono);
 
   // 1. Soft Parchment Background
   const bgGrad = ctx.createLinearGradient(0, 0, width, height);
@@ -109,14 +116,18 @@ export async function exportBouquetToPNG(
   }
 
   // 5. Draw Arranged Botanical Flowers
-  const validFlowers = flowers.length > 0 ? flowers : ["rose", "peony", "tulip", "daisy"];
-  const positions = generateArrangement(validFlowers, 0.42, width, height);
+  const positions = customPositions?.map(position => ({
+    ...position,
+    x: position.x * width / 460,
+    y: position.y * height / 540,
+  })) ?? generateArrangement(flowers, seed, width, height);
 
   for (let i = 0; i < positions.length; i++) {
     const p = positions[i];
     const flower = getFlowerById(p.flowerId);
     const flowerImg = await loadImage(flower.image);
 
+    if (!flowerImg) throw new Error("A flower could not be loaded.");
     if (flowerImg) {
       ctx.save();
       const fx = p.x;
@@ -131,6 +142,7 @@ export async function exportBouquetToPNG(
       ctx.shadowBlur = 16;
       ctx.shadowOffsetY = 8;
 
+      if (isMono) ctx.filter = "grayscale(1)";
       ctx.drawImage(flowerImg, -fSize / 2, -fSize / 2, fSize, fSize);
       ctx.restore();
     }
@@ -194,7 +206,41 @@ export async function exportBouquetToPNG(
   const cardX = width * 0.44;
   const cardY = height * 0.64;
   const cardW = 480;
-  const cardH = 340;
+  const maxLineW = cardW - 56;
+  const lines: string[] = [];
+  ctx.font = "23px Roobert, sans-serif";
+  for (const paragraph of message.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(/(\s+)/)) {
+      if (line && ctx.measureText(line + word).width > maxLineW) {
+        lines.push(line.trimEnd());
+        line = "";
+      }
+      if (ctx.measureText(word).width <= maxLineW) {
+        line += word;
+      } else {
+        for (const char of word) {
+          if (ctx.measureText(line + char).width > maxLineW) {
+            lines.push(line);
+            line = "";
+          }
+          line += char;
+        }
+      }
+    }
+    lines.push(line);
+  }
+  const cardH = Math.max(340, 150 + lines.length * 32);
+  if (cardY + cardH + 70 > height) {
+    const original = document.createElement("canvas");
+    original.width = width;
+    original.height = height;
+    original.getContext("2d")!.drawImage(canvas, 0, 0);
+    canvas.height = Math.ceil(cardY + cardH + 70);
+    ctx.fillStyle = "#fffaf4";
+    ctx.fillRect(0, 0, width, canvas.height);
+    ctx.drawImage(original, 0, 0);
+  }
 
   ctx.save();
   ctx.translate(cardX + cardW / 2, cardY + cardH / 2);
@@ -212,9 +258,9 @@ export async function exportBouquetToPNG(
   ctx.strokeRect(-cardW / 2, -cardH / 2, cardW, cardH);
 
   ctx.fillStyle = "#881337";
-  ctx.font = "bold 26px Georgia, serif";
+  ctx.font = "bold 26px Roobert, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(`To: ${toName || "My Favorite Person"}`, -cardW / 2 + 28, -cardH / 2 + 48);
+  ctx.fillText(`To: ${toName || "My Favorite Person"}`, -cardW / 2 + 28, -cardH / 2 + 48, maxLineW);
 
   ctx.strokeStyle = "rgba(244, 63, 94, 0.3)";
   ctx.lineWidth = 1.5;
@@ -225,32 +271,15 @@ export async function exportBouquetToPNG(
 
   // Card Message text
   ctx.fillStyle = "#292524";
-  ctx.font = "italic 23px Georgia, serif";
+  ctx.font = "23px Roobert, sans-serif";
   ctx.textAlign = "left";
 
-  const words = (message || "A handpicked digital bouquet for you.").split(" ");
-  let line = "";
-  let lineY = -cardH / 2 + 105;
-  const maxLineW = cardW - 56;
-
-  for (let n = 0; n < words.length; n++) {
-    const testLine = line + words[n] + " ";
-    const metrics = ctx.measureText(testLine);
-    if (metrics.width > maxLineW && n > 0) {
-      ctx.fillText(line, -cardW / 2 + 28, lineY);
-      line = words[n] + " ";
-      lineY += 34;
-      if (lineY > cardH / 2 - 60) break;
-    } else {
-      line = testLine;
-    }
-  }
-  ctx.fillText(line, -cardW / 2 + 28, lineY);
+  lines.forEach((line, i) => ctx.fillText(line, -cardW / 2 + 28, -cardH / 2 + 105 + 32 * i));
 
   ctx.fillStyle = "#9F1239";
-  ctx.font = "bold 22px Georgia, serif";
+  ctx.font = "bold 22px Roobert, sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText(`From: ${fromName || "Always Yours"}`, cardW / 2 - 28, cardH / 2 - 24);
+  ctx.fillText(`From: ${fromName || "Always Yours"}`, cardW / 2 - 28, cardH / 2 - 24, maxLineW);
 
   ctx.restore();
 

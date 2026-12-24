@@ -8,12 +8,15 @@
     "start": "next start",
     "lint": "eslint",
     "test:whisper": "node --test src/scripts/test-whisper-api.mjs",
+    "test:bouquet": "node --test src/scripts/test-bouquet-api.mjs",
     "test:letters": "node --test src/scripts/test-love-letters-api.mjs",
     "test:security": "node --test src/scripts/test-security-routes.mjs",
     "validate-seo": "npx tsx scripts/validate-seo.mjs"
   },
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/silkscreen": "^5.3.1",
     "@google/generative-ai": "^0.24.1",
     "@next/third-parties": "^16.3.1",
     "@pikaicons/core-free": "^0.2.0",

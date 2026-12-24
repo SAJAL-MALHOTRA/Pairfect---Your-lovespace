@@ -917,7 +917,7 @@ export default function DashboardPage() {
 
                       <div className="space-y-1">
                         <h3 className="font-heading font-bold text-xl sm:text-[23px] tracking-[-0.025em] text-[#24141E] leading-snug">
-                          Keep your Shared Wall, letters &amp; mixtapes forever
+                          Plan your next surprise together
                         </h3>
                         <p className="text-xs sm:text-sm text-[#573846] max-w-xl leading-relaxed">
                           Preserve every photo and letter on your Shared Wall, seal time-capsule notes for future dates, and unlock unlimited bouquets, mixtapes, and all 14 quiz packs for both you and {partnerName}.
@@ -927,7 +927,7 @@ export default function DashboardPage() {
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs font-medium text-[#573846]">
                         <span className="inline-flex items-center gap-1.5">
                           <PikaIcon icon={ShieldCheckDuoStrokeIcon} size={14} className="text-[#E8527D]" />
-                          Shared Wall forever
+                          One pass for both of you
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <PikaIcon icon={LockCloseDuoStrokeIcon} size={14} className="text-[#E8527D]" />

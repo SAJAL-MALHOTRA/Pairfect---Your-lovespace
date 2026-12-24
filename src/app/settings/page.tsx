@@ -268,12 +268,11 @@ export default function SettingsPage() {
     if (!pair || unlinkConfirmText.trim().toUpperCase() !== "UNLINK") return;
     setUnlinkingPair(true); setError(null);
     try {
-      const { error: rpcErr } = await supabase.rpc("unlink_and_delete_pair", { p_pair_id: pair.id });
-      if (rpcErr) {
-        const res = await fetch("/api/auth/unlink-pair", { method: "POST" });
-        const data = await res.json();
-        if (!res.ok && !data.success) throw new Error(data.error || "Failed to unlink");
-      }
+      const res = await fetch("/api/auth/unlink-pair", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pairId: pair.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "Failed to unlink");
 
       // Purge the local AES key from IndexedDB so no stale key remains on this device
       await deletePairKey(pair.id);
@@ -291,16 +290,13 @@ export default function SettingsPage() {
     if (confirmText.trim().toUpperCase() !== "DELETE") return;
     setDeletingAccount(true); setError(null);
     try {
-      if (pair?.id) {
-        await deletePairKey(pair.id);
-      }
-
       const res = await fetch("/api/auth/delete-account", { method: "POST" });
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to delete account");
       }
 
+      if (pair?.id) await deletePairKey(pair.id);
       await signOut();
       setShowDeleteModal(false);
       router.push("/login");

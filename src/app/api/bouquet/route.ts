@@ -1,178 +1,130 @@
 import { NextResponse } from "next/server";
+import { parseBouquetDesign } from "@/lib/bouquet/delivery";
 import { createClient } from "@/lib/supabase/server";
-import { isValidUuid } from "@/lib/server/auth";
 
-export const dynamic = "force-dynamic";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const deliveryFields = "id,created_at,read,metadata,sender_id";
+const noCache = { "Cache-Control": "private, no-store" };
 
-interface BouquetMetadata {
-  id?: string;
-  flowers?: string[];
-  wrappingId?: string;
-  wrapping?: string;
-  ribbonId?: string;
-  ribbon?: string;
-  greeneryId?: string;
-  greenery?: string;
-  atmosphereId?: string;
-  atmosphere?: string;
-  toName?: string;
-  fromName?: string;
-  message?: string;
+function json(data: unknown, status = 200) {
+  return NextResponse.json(data, { status, headers: noCache });
 }
-
-interface NotificationRow {
-  id: string;
-  pair_id: string;
-  recipient_id: string;
-  sender_id: string;
-  title?: string | null;
-  body?: string | null;
-  read?: boolean | null;
-  created_at: string;
-  metadata?: { bouquet?: BouquetMetadata } | null;
-}
-
-function isBouquetNotification(n: NotificationRow): boolean {
-  return Boolean(
-    n.metadata?.bouquet ||
-      n.title?.toLowerCase().includes("bouquet") ||
-      n.body?.toLowerCase().includes("bouquet")
-  );
-}
-
-const noStoreHeaders = { "Cache-Control": "private, no-store" };
 
 export async function GET(request: Request) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authErr,
-    } = await supabase.auth.getUser();
+    const db = await createClient();
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (!user || authError) return json({ error: "Sign in to open your bouquets." }, 401);
 
-    if (authErr || !user) {
-      return NextResponse.json(
-        { error: "Sign in to view your bouquets." },
-        { status: 401, headers: noStoreHeaders }
-      );
+    const params = new URL(request.url).searchParams;
+    const id = params.get("id");
+    const legacyRecipientId = params.get("recipientId");
+    if (legacyRecipientId !== null && legacyRecipientId !== user.id) {
+      return json({ error: "This inbox is unavailable." }, 403);
     }
 
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
-    const recipientId = searchParams.get("recipientId");
+    const deliveries = db.from("notifications").select(deliveryFields)
+      .eq("recipient_id", user.id).eq("type", "letter_sent").not("metadata->bouquet", "is", null);
 
-    if (!id && !recipientId) {
-      return NextResponse.json(
-        { error: "Missing bouquet id or recipientId" },
-        { status: 400, headers: noStoreHeaders }
-      );
-    }
-
-    // List bouquets strictly for the authenticated user (prevent IDOR on recipientId)
-    if (recipientId) {
-      if (recipientId !== user.id) {
-        return NextResponse.json(
-          { error: "Forbidden" },
-          { status: 403, headers: noStoreHeaders }
-        );
-      }
-
-      const { data: notifs, error } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("recipient_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(40);
-
+    if (id !== null) {
+      if (!UUID.test(id)) return json({ error: "This bouquet link is invalid." }, 400);
+      const { data: notification, error } = await deliveries.eq("id", id).maybeSingle();
       if (error) throw error;
-
-      const bouquetNotifs = ((notifs || []) as NotificationRow[]).filter(isBouquetNotification);
-
-      const bouquets = bouquetNotifs.map((n) => {
-        const bq = n.metadata?.bouquet;
-        const senderFallback = n.title?.split(" ")[0] || "Your Partner";
-        return {
-          id: n.id,
-          senderId: n.sender_id,
-          senderName: bq?.fromName || senderFallback,
-          recipientName: bq?.toName || "You",
-          flowers:
-            Array.isArray(bq?.flowers) && bq.flowers.length > 0
-              ? bq.flowers
-              : ["rose", "peony", "tulip", "camellia"],
-          wrappingId: bq?.wrappingId || bq?.wrapping || "kraft",
-          ribbonId: bq?.ribbonId || bq?.ribbon || "rose",
-          greeneryId: bq?.greeneryId || bq?.greenery || "eucalyptus",
-          atmosphereId: bq?.atmosphereId || bq?.atmosphere || "petals",
-          message:
-            bq?.message ||
-            n.body ||
-            "A handpicked digital bouquet for you. Thinking of you today and always.",
-          createdAt: n.created_at,
-          read: Boolean(n.read),
-        };
-      });
-
-      return NextResponse.json({ success: true, bouquets }, { headers: noStoreHeaders });
+      if (!notification) return json({ error: "This bouquet is unavailable." }, 404);
+      const design = parseBouquetDesign(notification.metadata?.bouquet, true);
+      if (!design) return json({ error: "This bouquet’s details are unavailable." }, 422);
+      return json({ bouquet: { ...design, id: notification.id, createdAt: notification.created_at, read: notification.read } });
     }
 
-    // Single bouquet delivery by ID — scoped via RLS and explicit participant check
-    if (!isValidUuid(id)) {
-      return NextResponse.json(
-        { error: "Invalid bouquet ID" },
-        { status: 400, headers: noStoreHeaders }
-      );
+    const { data, error } = await deliveries.order("created_at", { ascending: false }).limit(40);
+    if (error) throw error;
+    const bouquets = [];
+    let unavailableCount = 0;
+    for (const notification of data ?? []) {
+      const design = parseBouquetDesign(notification.metadata?.bouquet, true);
+      if (!design) {
+        unavailableCount++;
+        continue;
+      }
+      bouquets.push({ ...design, senderId: notification.sender_id, senderName: design.fromName, recipientName: design.toName, id: notification.id, createdAt: notification.created_at, read: notification.read });
+    }
+    return json({ bouquets, unavailableCount });
+  } catch (error) {
+    console.error("Could not load bouquets", error);
+    return json({ error: "Couldn’t load bouquets. Please try again." }, 500);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const db = await createClient();
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (!user || authError) return json({ error: "Sign in to send a bouquet." }, 401);
+
+    const raw = await request.text();
+    if (raw.length > 16000) return json({ error: "This bouquet is too large to send." }, 413);
+    let body;
+    try { body = JSON.parse(raw); } catch { return json({ error: "Invalid bouquet request." }, 400); }
+    const design = parseBouquetDesign(body?.design);
+    if (!design || typeof body.id !== "string" || !UUID.test(body.id) ||
+        typeof body.pairId !== "string" || !UUID.test(body.pairId)) {
+      return json({ error: "Check your bouquet details and try again." }, 400);
+    }
+    if (body.senderId !== user.id) return json({ error: "Your account changed. Reopen the bouquet before sending." }, 409);
+
+    const { data: pair, error: pairError } = await db.from("pairs")
+      .select("id,user_a_id,user_b_id").eq("id", body.pairId).eq("status", "active")
+      .or(`user_a_id.eq.${user.id},user_b_id.eq.${user.id}`).maybeSingle();
+    if (pairError) throw pairError;
+    const partnerId = pair?.user_a_id === user.id ? pair.user_b_id : pair?.user_a_id;
+    if (!pair || !partnerId || partnerId === user.id) {
+      return json({ error: "Connect with your partner before sending a bouquet." }, 403);
     }
 
-    const { data: notif, error } = await supabase
-      .from("notifications")
-      .select("*")
-      .eq("id", id)
-      .or(`recipient_id.eq.${user.id},sender_id.eq.${user.id}`)
-      .maybeSingle();
+    const { data: inserted, error: insertError } = await db.from("notifications").insert({
+      id: body.id,
+      pair_id: pair.id,
+      recipient_id: partnerId,
+      sender_id: user.id,
+      type: "letter_sent",
+      title: `${design.fromName} sent you a botanical bouquet`,
+      body: "Tap to unwrap your bouquet.",
+      metadata: { bouquet: design, route: `/bouquet?unwrap=${body.id}` },
+    }).select(deliveryFields).maybeSingle();
 
-    const row = notif as NotificationRow | null;
-    if (error || !row || !isBouquetNotification(row)) {
-      return NextResponse.json(
-        { error: "Bouquet delivery not found" },
-        { status: 404, headers: noStoreHeaders }
-      );
+    let notification = inserted;
+    if (insertError || !notification) {
+      const { data, error } = await db.from("notifications").select(deliveryFields)
+        .eq("id", body.id).eq("pair_id", pair.id).eq("sender_id", user.id)
+        .eq("recipient_id", partnerId).eq("type", "letter_sent").maybeSingle();
+      if (error || !data) throw insertError || error || new Error("Delivery was not saved");
+      notification = data;
     }
 
-    const bq = row.metadata?.bouquet;
-    const senderFallback = row.title?.split(" ")[0] || "Your Partner";
+    const savedDesign = parseBouquetDesign(notification.metadata?.bouquet, true);
+    if (!savedDesign) return json({ error: "Couldn’t confirm that bouquet delivery." }, 409);
 
-    return NextResponse.json(
-      {
-        success: true,
-        notificationId: row.id,
-        read: Boolean(row.read),
-        bouquet: {
-          id: bq?.id || row.id,
-          flowers:
-            Array.isArray(bq?.flowers) && bq.flowers.length > 0
-              ? bq.flowers
-              : ["rose", "peony", "tulip", "camellia"],
-          wrappingId: bq?.wrappingId || bq?.wrapping || "kraft",
-          ribbonId: bq?.ribbonId || bq?.ribbon || "rose",
-          greeneryId: bq?.greeneryId || bq?.greenery || "eucalyptus",
-          atmosphereId: bq?.atmosphereId || bq?.atmosphere || "petals",
-          toName: bq?.toName || "My Favorite Person",
-          fromName: bq?.fromName || senderFallback,
-          message:
-            bq?.message ||
-            row.body ||
-            "A handpicked digital bouquet for you. Thinking of you today and always.",
-          createdAt: row.created_at,
-        },
-      },
-      { headers: noStoreHeaders }
-    );
-  } catch (err) {
-    console.error("[GET /api/bouquet] Error:", err);
-    return NextResponse.json(
-      { error: "Failed to load bouquet" },
-      { status: 500, headers: noStoreHeaders }
-    );
+    // Delivery is already saved. Keep the optional memory idempotent and report its outcome separately.
+    let memorySaved = false;
+    try {
+      const { error: memoryError } = await db.from("shared_moments").upsert({
+        id: notification.id,
+        pair_id: pair.id,
+        created_by: user.id,
+        title: "Botanical Bouquet",
+        description: `Handpicked bouquet with ${savedDesign.flowers.length} blooms for ${savedDesign.toName}`,
+        moment_date: notification.created_at.slice(0, 10),
+      }, { onConflict: "id", ignoreDuplicates: true });
+      if (memoryError) console.error("Could not save bouquet memory", memoryError);
+      memorySaved = !memoryError;
+      const { error: activityError } = await db.rpc("record_pair_activity", { p_pair_id: pair.id });
+      if (activityError) console.error("Could not record bouquet activity", activityError);
+    } catch (error) {
+      console.error("Could not finish bouquet follow-up", error);
+    }
+    return json({ delivered: true, memorySaved });
+  } catch (error) {
+    console.error("Could not send bouquet", error);
+    return json({ error: "Couldn’t confirm delivery. Try again safely." }, 500);
   }
 }

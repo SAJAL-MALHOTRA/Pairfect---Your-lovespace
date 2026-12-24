@@ -124,15 +124,15 @@ test("/api/bouquet rejects unauthenticated, cross-user recipientId, and non-bouq
     const auth = makeAuthHelpers({ user });
     return loadModule("src/app/api/bouquet/route.ts", {
       "@/lib/server/auth": auth,
+      "@/lib/bouquet/delivery": { parseBouquetDesign: () => null },
       "@/lib/supabase/server": {
         createClient: async () => ({
           auth: { getUser: async () => ({ data: { user }, error: null }) },
           from: () => ({
             select: () => ({
-              eq: () => ({
-                order: () => ({ limit: async () => ({ data: rows, error: null }) }),
-                or: () => ({ maybeSingle: async () => ({ data: rows[0] || null, error: null }) }),
-              }),
+              eq() { return this; },
+              not() { return this; },
+              maybeSingle: async () => ({ data: rows.find(row => row.metadata?.bouquet) || null, error: null }),
             }),
           }),
         }),
@@ -252,6 +252,7 @@ test("/api/disputes/judge blocks IDOR on already-judged disputes belonging to an
     },
     "@/lib/supabase/admin": {
       createAdminClient: () => ({
+        rpc: async () => ({ data: true, error: null }),
         from: (table) => ({
           select: () => ({
             eq: () => ({
@@ -351,6 +352,7 @@ test("/api/create-order blocks unpaired users, blocks micro-test in prod, and ab
       },
       "@/lib/supabase/admin": {
         createAdminClient: () => ({
+          rpc: async () => ({ data: true, error: null }),
           from: (table) => {
             if (table === "pairs") {
               return {

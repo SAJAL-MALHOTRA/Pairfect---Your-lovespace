@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { resolveRequestUser } from "@/lib/server/auth";
-import { purgePairStorage } from "@/lib/server/storage-cleanup";
+import { resolveRequestUser, isValidUuid } from "@/lib/server/auth";
+import { deletePair } from "@/lib/server/storage-cleanup";
 
 export async function POST(req: Request) {
   try {
@@ -11,27 +11,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const dbClient = createAdminClient();
-
-    const { data: pairsList, error: pairErr } = await dbClient
-      .from("pairs")
-      .select("id,user_a_id,user_b_id")
-      .or(`user_a_id.eq.${user.id},user_b_id.eq.${user.id}`)
-      .in("status", ["pending", "active"]);
-
-    if (pairErr) throw pairErr;
-
-    if (!pairsList || pairsList.length === 0) {
-      return NextResponse.json({ success: true });
-    }
-
-    for (const p of pairsList) {
-      await purgePairStorage(dbClient, p.id);
-      const { error: deleteErr } = await dbClient.from("pairs").delete().eq("id", p.id);
-      if (deleteErr) throw deleteErr;
-    }
-
-    return NextResponse.json({ success: true });
+    const { pairId } = await req.json().catch(() => ({}));
+    if (!isValidUuid(pairId)) return NextResponse.json({ error: "Select a space to unlink." }, { status: 400 });
+    const cleaned = await deletePair(createAdminClient(), pairId, user.id);
+    return NextResponse.json({ success: true, cleanupPending: !cleaned });
   } catch (err) {
     console.error("Unlink pair error:", err);
     return NextResponse.json({ error: "Failed to unlink pair" }, { status: 500 });

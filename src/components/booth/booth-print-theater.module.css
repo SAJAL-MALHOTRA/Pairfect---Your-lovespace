@@ -176,7 +176,7 @@
 
 @media (max-width: 47rem) {
   .theater { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-  .scene { --paper-width: min(65vw, 13.5rem); }
+  .scene { --paper-width: min(65vw, 13.5rem, max(9rem, calc((100svh - 19rem) * 900 / 2160))); }
   .result { width: min(100%, 28rem); }
 }
 
