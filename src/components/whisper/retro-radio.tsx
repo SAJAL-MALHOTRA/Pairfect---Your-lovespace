@@ -326,7 +326,7 @@ export function RetroRadio({
       <div className="rr-stage">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/whisper/retro-radio-plate.webp"
+          src="/whisper/retro-radio-plate.webp?v=1"
           alt=""
           aria-hidden="true"
           draggable={false}

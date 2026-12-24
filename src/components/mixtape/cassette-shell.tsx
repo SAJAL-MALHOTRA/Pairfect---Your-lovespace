@@ -381,7 +381,7 @@ export function CassetteShell({
         {/* Photorealistic 3D studio-rendered warm-ivory compact cassette shell plate */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/mixtape/cassette-shell-plate.webp"
+          src="/mixtape/cassette-shell-plate.webp?v=1"
           alt=""
           aria-hidden="true"
           draggable={false}

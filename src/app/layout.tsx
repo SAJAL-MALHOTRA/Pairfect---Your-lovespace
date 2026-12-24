@@ -62,7 +62,7 @@ export const metadata: Metadata = {
       "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-image.jpg?v=1",
         width: 1200,
         height: 630,
         alt: "Pairfect — Private Relationship Sanctuary for Two",
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
     title: "Pairfect — Private Relationship Sanctuary for Two",
     description:
       "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
-    images: ["/og-image.jpg"],
+    images: ["/og-image.jpg?v=1"],
   },
   icons: {
     icon: [

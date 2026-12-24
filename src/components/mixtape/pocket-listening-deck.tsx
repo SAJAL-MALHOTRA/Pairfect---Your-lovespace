@@ -160,7 +160,7 @@ export function PocketListeningDeck({
       <div className="pld-stage">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/mixtape/pocket-deck-plate.webp"
+          src="/mixtape/pocket-deck-plate.webp?v=1"
           alt=""
           aria-hidden="true"
           draggable={false}

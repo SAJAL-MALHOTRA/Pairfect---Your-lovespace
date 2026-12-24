@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: page.seo.canonicalUrl,
       siteName: "Pairfect",
       type: "article",
-      images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: page.seo.ogTitle }],
+      images: [{ url: "/og-image.jpg?v=1", width: 1200, height: 630, alt: page.seo.ogTitle }],
     },
     robots: page.indexable
       ? { index: true, follow: true }
