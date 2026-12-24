@@ -33,8 +33,17 @@ export function EncryptedMemoryImage({
   containerClassName = "relative w-full h-full overflow-hidden bg-black/5",
 }: EncryptedMemoryImageProps) {
   const isEncrypted = isEncryptedPhotoUrl(src);
+  const isPrivateStoragePath =
+    !isEncrypted &&
+    Boolean(src) &&
+    !src.startsWith("http://") &&
+    !src.startsWith("https://") &&
+    !src.startsWith("blob:") &&
+    !src.startsWith("data:") &&
+    !src.startsWith("/");
   const [decryptedSrc, setDecryptedSrc] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(isEncrypted);
+  const [signedPlainSrc, setSignedPlainSrc] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(isEncrypted || isPrivateStoragePath);
   const [keyMissing, setKeyMissing] = useState<boolean>(false);
   const [decryptError, setDecryptError] = useState<boolean>(false);
   const [vaultEpoch, setVaultEpoch] = useState<number>(0);
@@ -145,11 +154,58 @@ export function EncryptedMemoryImage({
     };
   }, [src, pairId, stripId, position, isEncrypted, vaultEpoch]);
 
-  if (!isEncrypted) {
+  useEffect(() => {
+    if (!isPrivateStoragePath) return;
+    let cancelled = false;
+    setLoading(true);
+    setSignedPlainSrc(null);
+    const supabase = createClient();
+    supabase.storage
+      .from("memories")
+      .createSignedUrl(src, 3600)
+      .then(({ data, error }: { data: { signedUrl?: string } | null; error: unknown }) => {
+        if (cancelled || !mountedRef.current) return;
+        if (!error && data?.signedUrl) {
+          setSignedPlainSrc(data.signedUrl);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled && mountedRef.current) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [src, isPrivateStoragePath]);
+
+  if (!isEncrypted && !isPrivateStoragePath) {
     return (
       <div className={containerClassName}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} className={className} loading="lazy" />
+      </div>
+    );
+  }
+
+  if (isPrivateStoragePath) {
+    if (loading) {
+      return (
+        <div className={`${containerClassName} flex items-center justify-center`}>
+          <Loader2 className="w-5 h-5 text-[var(--burgundy)] animate-spin" />
+        </div>
+      );
+    }
+    if (!signedPlainSrc) {
+      return (
+        <div className={`${containerClassName} flex items-center justify-center p-4 text-center bg-stone-100`}>
+          <span className="text-xs text-[var(--text-soft)]">Photo unavailable</span>
+        </div>
+      );
+    }
+    return (
+      <div className={containerClassName}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={signedPlainSrc} alt={alt} className={className} loading="lazy" />
       </div>
     );
   }

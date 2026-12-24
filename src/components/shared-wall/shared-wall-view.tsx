@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Camera,
-  Heart,
   LayoutGrid,
   Loader2,
+  Pencil,
   Pin,
   Plus,
   RefreshCw,
@@ -37,14 +37,24 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { EncryptedMemoryImage } from "@/components/ui/encrypted-memory-image";
 import { playWallSound } from "@/lib/shared-wall/sound";
-import { getPairKey, decryptText } from "@/lib/crypto/e2ee";
+import {
+  decryptText,
+  encryptPhotoBlob,
+  resolvePairKey,
+  VAULT_UNLOCKED_EVENT,
+} from "@/lib/crypto/e2ee";
+import {
+  MemoryEditorModal,
+  MemoryLightboxModal,
+  PhotoStripEditorModal,
+  type MemorySavePayload,
+} from "@/components/shared-wall/memory-wall-modals";
 import {
   MAGNET_CATALOG,
   PAPER_STOCKS,
   PIN_CHARMS,
   defaultNoteStyle,
   formatWallDate,
-  getLetterExcerpt,
   getLetterPreview,
   isValidPhotoUrl,
   type PinPosition,
@@ -62,6 +72,44 @@ import {
 } from "@/lib/shared-wall/types";
 
 const BOARD_STORAGE_PREFIX = "pairfect_shared_wall_v1_";
+
+function isPrivateStorageKey(url: string | null | undefined): url is string {
+  return Boolean(
+    url &&
+      !url.startsWith("http://") &&
+      !url.startsWith("https://") &&
+      !url.startsWith("data:") &&
+      !url.startsWith("blob:") &&
+      !url.startsWith("/")
+  );
+}
+
+async function compressImageForWall(file: File): Promise<Blob> {
+  if (typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const maxEdge = 1600;
+      const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.86)
+      );
+      return blob || file;
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return file;
+  }
+}
 
 function createNewMagnet(kind: WallMagnetKind, w: number): WallMagnetItem {
   return {
@@ -315,13 +363,20 @@ export function SharedWallView({
   });
   const [partnerOnWall, setPartnerOnWall] = useState(false);
 
-  // Note composer modal
-  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
-  const [noteTitle, setNoteTitle] = useState("");
-  const [noteBody, setNoteBody] = useState("");
-  const [notePaper, setNotePaper] = useState<WallPaperColor>("butter");
-  const [noteCharm, setNoteCharm] = useState<WallPinCharm>("heart");
-  const [savingNote, setSavingNote] = useState(false);
+  // Add / Edit Memory modal (supports photo memories & sticky notes)
+  const [memoryModalOpen, setMemoryModalOpen] = useState(false);
+  const [editingMoment, setEditingMoment] = useState<SharedWallMoment | null>(null);
+  const [editorPaper, setEditorPaper] = useState<WallPaperColor>("butter");
+  const [editorCharm, setEditorCharm] = useState<WallPinCharm>("heart");
+  const [savingMemory, setSavingMemory] = useState(false);
+  const [vaultMissingError, setVaultMissingError] = useState(false);
+
+  // Edit Photo Strip modal
+  const [editingStrip, setEditingStrip] = useState<SharedWallPhotoStrip | null>(null);
+  const [savingStrip, setSavingStrip] = useState(false);
+
+  // Full-view Lightbox preview
+  const [inspectingItem, setInspectingItem] = useState<UnifiedWallItem | null>(null);
 
   // Magnet tray popover
   const [isMagnetMenuOpen, setIsMagnetMenuOpen] = useState(false);
@@ -370,22 +425,7 @@ export function SharedWallView({
     };
   }, [isMagnetMenuOpen]);
 
-  // Close Note Composer modal on Escape
-  useEffect(() => {
-    if (!isNoteModalOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !savingNote) {
-        setIsNoteModalOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [isNoteModalOpen, savingNote]);
+
 
   const persistBoardState = useCallback(
     (updater: (prev: WallBoardState) => WallBoardState, broadcast = true) => {
@@ -458,7 +498,7 @@ export function SharedWallView({
       }
 
       if (lettersRes) {
-        const vaultKey = await getPairKey(pairId).catch(() => null);
+        const vaultKey = await resolvePairKey(pairId, pair?.invite_code).catch(() => null);
         const nowMs = Date.now();
         const resolvedLetters = await Promise.all(
           (lettersRes as SharedWallLetter[]).map(async (l) => {
@@ -526,7 +566,7 @@ export function SharedWallView({
     } finally {
       setFetching(false);
     }
-  }, [pairId, supabase, userId]);
+  }, [pairId, pair?.invite_code, supabase, userId]);
 
   useEffect(() => {
     if (!pairId || loading) return;
@@ -534,8 +574,15 @@ export function SharedWallView({
     queueMicrotask(() => {
       if (!cancelled) void loadMemories();
     });
+    const onVaultUnlocked = (e: Event) => {
+      const detail = (e as CustomEvent<{ pairId?: string }>).detail;
+      if (detail?.pairId && detail.pairId !== pairId) return;
+      if (!cancelled) void loadMemories();
+    };
+    window.addEventListener(VAULT_UNLOCKED_EVENT, onVaultUnlocked);
     return () => {
       cancelled = true;
+      window.removeEventListener(VAULT_UNLOCKED_EVENT, onVaultUnlocked);
     };
   }, [pairId, loading, loadMemories]);
 
@@ -657,66 +704,184 @@ export function SharedWallView({
     }));
   };
 
-  const handlePinNote = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!pair?.id || !user?.id || savingNote) return;
-    const cleanBody = noteBody.trim();
-    if (!cleanBody) return;
+  const openCreateMemoryModal = () => {
+    playWallSound("pop", soundEnabled);
+    setEditingMoment(null);
+    setEditorPaper("butter");
+    setEditorCharm("heart");
+    setVaultMissingError(false);
+    setMemoryModalOpen(true);
+  };
 
-    setSavingNote(true);
-    const cleanTitle = noteTitle.trim() || `Note from ${profile?.display_name || "You"}`;
+  const openEditItem = (item: UnifiedWallItem) => {
+    if (item.type === "photo") {
+      setEditingStrip(item.data);
+      return;
+    }
+    if (item.type === "moment") {
+      const pos = boardState.positions[item.id];
+      const fallback = defaultNoteStyle(item.id);
+      setEditingMoment(item.data);
+      setEditorPaper(pos?.paper ?? fallback.paper);
+      setEditorCharm(pos?.charm ?? fallback.charm);
+      setVaultMissingError(false);
+      setMemoryModalOpen(true);
+    }
+  };
+
+  const handleSaveMemory = async (payload: MemorySavePayload) => {
+    if (!pair?.id || !user?.id || savingMemory) return;
+    setSavingMemory(true);
+    setVaultMissingError(false);
+
+    const isEdit = Boolean(payload.existingMoment);
+    const momentId = payload.existingMoment?.id || crypto.randomUUID();
+    const oldPhotoUrl = payload.existingMoment?.photo_url || null;
+    let nextPhotoUrl: string | null = payload.removeExistingPhoto ? null : oldPhotoUrl;
+    let newlyUploadedPath: string | null = null;
 
     try {
-      const { data: inserted, error } = await supabase
-        .from("shared_moments")
-        .insert({
-          pair_id: pair.id,
-          created_by: user.id,
-          title: cleanTitle,
-          description: cleanBody,
-          photo_url: null,
-          moment_date: new Date().toISOString().split("T")[0],
-        })
-        .select("*")
-        .single();
-
-      if (error || !inserted) {
-        throw error || new Error("Could not pin note.");
+      // Encrypt and upload new photo if attached
+      if (payload.photoFile) {
+        const vaultKey = await resolvePairKey(pair.id, pair.invite_code);
+        if (!vaultKey) {
+          setVaultMissingError(true);
+          toast.error("Unlock your private vault in Settings to add encrypted photos.");
+          return;
+        }
+        const compressed = await compressImageForWall(payload.photoFile);
+        const encryptedBlob = await encryptPhotoBlob(compressed, vaultKey, {
+          pairId: pair.id,
+          stripId: momentId,
+          position: 0,
+        });
+        const storagePath = `${pair.id}/moment_${momentId}_${Date.now()}.enc`;
+        const { error: uploadErr } = await supabase.storage
+          .from("memories")
+          .upload(storagePath, encryptedBlob, {
+            contentType: "application/octet-stream",
+            upsert: false,
+          });
+        if (uploadErr) throw uploadErr;
+        newlyUploadedPath = storagePath;
+        nextPhotoUrl = storagePath;
       }
 
-      const row = inserted as SharedWallMoment;
-      const unifiedId = `m_${row.id}`;
-      const newItem: UnifiedWallItem = {
+      const cleanDesc = payload.description.trim();
+      const cleanTitle =
+        payload.title.trim() ||
+        (nextPhotoUrl ? "A moment together" : `Note from ${profile?.display_name || "You"}`);
+      const cleanDate =
+        /^d{4}-d{2}-d{2}$/.test(payload.momentDate)
+          ? payload.momentDate
+          : new Date().toISOString().split("T")[0];
+
+      let savedRow: SharedWallMoment;
+      if (isEdit && payload.existingMoment) {
+        const { data: updated, error } = await supabase
+          .from("shared_moments")
+          .update({
+            title: cleanTitle,
+            description: cleanDesc || null,
+            photo_url: nextPhotoUrl,
+            moment_date: cleanDate,
+          })
+          .eq("id", momentId)
+          .eq("pair_id", pair.id)
+          .select("*")
+          .single();
+
+        if (error || !updated) {
+          throw error || new Error("Could not update memory.");
+        }
+        savedRow = updated as SharedWallMoment;
+      } else {
+        const { data: inserted, error } = await supabase
+          .from("shared_moments")
+          .insert({
+            id: momentId,
+            pair_id: pair.id,
+            created_by: user.id,
+            title: cleanTitle,
+            description: cleanDesc || null,
+            photo_url: nextPhotoUrl,
+            moment_date: cleanDate,
+          })
+          .select("*")
+          .single();
+
+        if (error || !inserted) {
+          throw error || new Error("Could not save memory.");
+        }
+        savedRow = inserted as SharedWallMoment;
+      }
+
+      // Clean up replaced/removed private photo AFTER DB commit succeeds
+      if (
+        isEdit &&
+        oldPhotoUrl &&
+        oldPhotoUrl !== nextPhotoUrl &&
+        isPrivateStorageKey(oldPhotoUrl)
+      ) {
+        void supabase.storage.from("memories").remove([oldPhotoUrl]).catch(() => {});
+      }
+
+      const unifiedId = `m_${savedRow.id}`;
+      const updatedItem: UnifiedWallItem = {
         id: unifiedId,
-        dbId: row.id,
+        dbId: savedRow.id,
         type: "moment",
-        sortDate: new Date(row.created_at).getTime(),
-        data: row,
-        searchString: `${row.title} ${row.description || ""}`.toLowerCase(),
+        sortDate: new Date(savedRow.created_at).getTime(),
+        data: savedRow,
+        searchString: `${savedRow.title} ${savedRow.description || ""}`.toLowerCase(),
       };
 
-      const w = boardRef.current?.clientWidth || boardWidth;
-      const spawnX = Math.max(
-        16,
-        Math.min(Math.max(16, w - 230), Math.round((w - 216) / 2 + (Math.random() * 64 - 32)))
-      );
-      const spawnY = 74 + Math.round(Math.random() * 64);
-      const spawnRotate = Number((Math.random() * 7 - 3.5).toFixed(1));
+      if (isEdit) {
+        setItems((prev) =>
+          prev.map((item) => (item.id === unifiedId ? updatedItem : item))
+        );
+        persistBoardState((prev) => {
+          const existingPos = prev.positions[unifiedId];
+          if (!existingPos) return prev;
+          return {
+            ...prev,
+            positions: {
+              ...prev.positions,
+              [unifiedId]: {
+                ...existingPos,
+                paper: payload.paper,
+                charm: payload.charm,
+              },
+            },
+          };
+        });
+      } else {
+        const w = boardRef.current?.clientWidth || boardWidth;
+        const spawnX = Math.max(
+          16,
+          Math.min(
+            Math.max(16, w - 230),
+            Math.round((w - 216) / 2 + (Math.random() * 64 - 32))
+          )
+        );
+        const spawnY = 74 + Math.round(Math.random() * 64);
+        const spawnRotate = Number((Math.random() * 7 - 3.5).toFixed(1));
 
-      setItems((prev) => [newItem, ...prev]);
-      persistBoardState((prev) => ({
-        ...prev,
-        positions: {
-          ...prev.positions,
-          [unifiedId]: {
-            x: spawnX,
-            y: spawnY,
-            rotate: spawnRotate,
-            paper: notePaper,
-            charm: noteCharm,
+        setItems((prev) => [updatedItem, ...prev]);
+        persistBoardState((prev) => ({
+          ...prev,
+          positions: {
+            ...prev.positions,
+            [unifiedId]: {
+              x: spawnX,
+              y: spawnY,
+              rotate: spawnRotate,
+              paper: payload.paper,
+              charm: payload.charm,
+            },
           },
-        },
-      }));
+        }));
+      }
 
       channelRef.current?.send({
         type: "broadcast",
@@ -725,15 +890,75 @@ export function SharedWallView({
       });
 
       playWallSound("pop", soundEnabled);
-      setNoteTitle("");
-      setNoteBody("");
-      setIsNoteModalOpen(false);
-      toast.success("Pinned to your Shared Wall!");
+      setMemoryModalOpen(false);
+      setEditingMoment(null);
+      toast.success(isEdit ? "Memory updated!" : "Pinned to your Shared Wall!");
     } catch (err) {
-      console.error("Pin note error:", err);
-      toast.error("Couldn't pin your note right now. Please try again.");
+      if (newlyUploadedPath) {
+        void supabase.storage.from("memories").remove([newlyUploadedPath]).catch(() => {});
+      }
+      console.error("Save memory error:", err);
+      toast.error(
+        isEdit
+          ? "Couldn't save your changes right now. Please try again."
+          : "Couldn't pin your memory right now. Please try again."
+      );
     } finally {
-      setSavingNote(false);
+      setSavingMemory(false);
+    }
+  };
+
+  const handleSavePhotoStrip = async (
+    stripId: string,
+    caption: string,
+    frameColor: string
+  ) => {
+    if (!pair?.id || !user?.id || savingStrip) return;
+    setSavingStrip(true);
+    try {
+      const { data: updated, error } = await supabase
+        .from("photo_strips")
+        .update({
+          caption: caption || null,
+          frame_color: frameColor || "#FFFFFF",
+        })
+        .eq("id", stripId)
+        .eq("pair_id", pair.id)
+        .select("*, photo_strip_images(*)")
+        .single();
+
+      if (error || !updated) {
+        throw error || new Error("Could not update photo strip.");
+      }
+
+      const row = updated as SharedWallPhotoStrip;
+      const unifiedId = `p_${row.id}`;
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === unifiedId && item.type === "photo"
+            ? {
+                ...item,
+                data: row,
+                searchString: `${row.title || ""} ${row.caption || ""} photo strip`.toLowerCase(),
+              }
+            : item
+        )
+      );
+
+      channelRef.current?.send({
+        type: "broadcast",
+        event: "wall-refresh",
+        payload: { senderId: user.id },
+      });
+
+      playWallSound("snap", soundEnabled);
+      setEditingStrip(null);
+      toast.success("Photo strip updated!");
+    } catch (err) {
+      console.error("Update photo strip error:", err);
+      toast.error("Couldn't update that photo strip right now.");
+    } finally {
+      setSavingStrip(false);
     }
   };
 
@@ -746,7 +971,7 @@ export function SharedWallView({
         const imgs = pendingDelete.data.photo_strip_images || [];
         const storagePaths = imgs
           .map((img) => img.url)
-          .filter((u) => u && !u.startsWith("data:") && !u.startsWith("http"));
+          .filter((u) => isPrivateStorageKey(u));
         if (storagePaths.length > 0) {
           const { error } = await supabase.storage.from("memories").remove(storagePaths);
           if (error) throw error;
@@ -757,11 +982,15 @@ export function SharedWallView({
           .eq("id", pendingDelete.dbId);
         if (error) throw error;
       } else if (pendingDelete.type === "moment") {
+        const photoUrl = pendingDelete.data.photo_url;
         const { error } = await supabase
           .from("shared_moments")
           .delete()
           .eq("id", pendingDelete.dbId);
         if (error) throw error;
+        if (isPrivateStorageKey(photoUrl)) {
+          void supabase.storage.from("memories").remove([photoUrl]).catch(() => {});
+        }
       }
 
       const removedId = pendingDelete.id;
@@ -889,14 +1118,11 @@ export function SharedWallView({
 
             <button
               type="button"
-              onClick={() => {
-                playWallSound("pop", soundEnabled);
-                setIsNoteModalOpen(true);
-              }}
+              onClick={openCreateMemoryModal}
               className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 rounded-full bg-[#E8527D] hover:bg-[#D13D68] text-white font-heading text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Pin a Note</span>
+              <span>Add Memory</span>
             </button>
           </div>
         </div>
@@ -1099,10 +1325,10 @@ export function SharedWallView({
                       <>
                         <button
                           type="button"
-                          onClick={() => setIsNoteModalOpen(true)}
+                          onClick={openCreateMemoryModal}
                           className="btn-journal py-2 px-5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Plus className="w-3.5 h-3.5" /> Pin your first note
+                          <Plus className="w-3.5 h-3.5" /> Add your first memory
                         </button>
                         <Link
                           href="/photo-booth"
@@ -1195,7 +1421,11 @@ export function SharedWallView({
                       const firstImg = imgs[0];
                       return (
                         <div
-                          className="w-[208px] p-2.5 pb-4 rounded-sm border border-[#E7D3DC] shadow-[0_14px_26px_-10px_rgba(45,27,36,0.22)] space-y-2 relative"
+                          onClick={() => {
+                            if (draggedItemIdRef.current === item.id) return;
+                            setInspectingItem(item);
+                          }}
+                          className="w-[208px] p-2.5 pb-4 rounded-sm border border-[#E7D3DC] shadow-[0_14px_26px_-10px_rgba(45,27,36,0.22)] space-y-2 relative cursor-pointer"
                           style={{
                             backgroundColor: item.data.frame_color || "#FFFFFF",
                           }}
@@ -1232,18 +1462,32 @@ export function SharedWallView({
                                 {formatWallDate(item.data.created_at)}
                               </p>
                             </div>
-                            <button
-                              type="button"
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPendingDelete(item);
-                              }}
-                              aria-label="Remove photo strip"
-                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEditItem(item);
+                                }}
+                                aria-label="Edit photo strip"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPendingDelete(item);
+                                }}
+                                aria-label="Remove photo strip"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       );
@@ -1318,7 +1562,13 @@ export function SharedWallView({
                     {/* STICKY NOTE OR POLAROID MOMENT PIN */}
                     {item.type === "moment" && (
                       isValidPhotoUrl(item.data.photo_url) ? (
-                        <div className="w-[216px] bg-white border border-[#E7D3DC] p-2.5 pb-3.5 rounded-sm shadow-[0_14px_26px_-10px_rgba(45,27,36,0.2)] space-y-2 relative">
+                        <div
+                          onClick={() => {
+                            if (draggedItemIdRef.current === item.id) return;
+                            setInspectingItem(item);
+                          }}
+                          className="w-[216px] bg-white border border-[#E7D3DC] p-2.5 pb-3.5 rounded-sm shadow-[0_14px_26px_-10px_rgba(45,27,36,0.2)] space-y-2 relative cursor-pointer"
+                        >
                           <div
                             className={`absolute -top-2.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full ${charm.bgClass} border-2 border-white shadow-sm flex items-center justify-center text-white text-[10px]`}
                           >
@@ -1351,23 +1601,41 @@ export function SharedWallView({
                                 )}
                               </p>
                             </div>
-                            <button
-                              type="button"
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPendingDelete(item);
-                              }}
-                              aria-label="Remove moment"
-                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer shrink-0"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEditItem(item);
+                                }}
+                                aria-label="Edit moment"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPendingDelete(item);
+                                }}
+                                aria-label="Remove moment"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       ) : (
                         <div
-                          className={`w-[214px] p-4 pt-5 rounded-sm border shadow-[0_12px_24px_-10px_rgba(45,27,36,0.2)] space-y-2 relative ${paper.cardClass}`}
+                          onClick={() => {
+                            if (draggedItemIdRef.current === item.id) return;
+                            setInspectingItem(item);
+                          }}
+                          className={`w-[214px] p-4 pt-5 rounded-sm border shadow-[0_12px_24px_-10px_rgba(45,27,36,0.2)] space-y-2 relative cursor-pointer ${paper.cardClass}`}
                         >
                           <div
                             className={`absolute -top-2.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full ${charm.bgClass} border-2 border-white shadow-sm flex items-center justify-center text-white text-[10px]`}
@@ -1378,18 +1646,32 @@ export function SharedWallView({
                             <p className="font-heading text-xs font-bold leading-snug break-words">
                               {item.data.title}
                             </p>
-                            <button
-                              type="button"
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPendingDelete(item);
-                              }}
-                              aria-label="Remove note"
-                              className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-7 min-w-7 -mt-1 -mr-1.5 flex items-center justify-center rounded-lg hover:bg-black/10 transition-all cursor-pointer shrink-0"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex items-center gap-0.5 -mt-1 -mr-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEditItem(item);
+                                }}
+                                aria-label="Edit note"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-7 min-w-7 flex items-center justify-center rounded-lg hover:bg-black/10 transition-all cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPendingDelete(item);
+                                }}
+                                aria-label="Remove note"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-7 min-w-7 flex items-center justify-center rounded-lg hover:bg-black/10 transition-all cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                           {item.data.description && (
                             <p className="font-sans text-xs leading-relaxed break-words">
@@ -1507,10 +1789,10 @@ export function SharedWallView({
                   <>
                     <button
                       type="button"
-                      onClick={() => setIsNoteModalOpen(true)}
+                      onClick={openCreateMemoryModal}
                       className="btn-journal py-2 px-5 shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Plus className="w-4 h-4" /> Pin a Note
+                      <Plus className="w-4 h-4" /> Add Memory
                     </button>
                     <Link
                       href="/love-letter"
@@ -1539,7 +1821,10 @@ export function SharedWallView({
                       }}
                     >
                       {firstImg ? (
-                        <div className="w-full aspect-[3/4] relative bg-black/5 overflow-hidden rounded-xl">
+                        <div
+                          onClick={() => setInspectingItem(item)}
+                          className="w-full aspect-[3/4] relative bg-black/5 overflow-hidden rounded-xl cursor-pointer"
+                        >
                           <EncryptedMemoryImage
                             src={firstImg.url}
                             pairId={item.data.pair_id}
@@ -1564,14 +1849,24 @@ export function SharedWallView({
                             {formatWallDate(item.data.created_at)}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setPendingDelete(item)}
-                          aria-label="Delete photo strip"
-                          className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditItem(item)}
+                            aria-label="Edit photo strip"
+                            className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDelete(item)}
+                            aria-label="Delete photo strip"
+                            className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </article>
                   );
@@ -1639,7 +1934,10 @@ export function SharedWallView({
                     }`}
                   >
                     {isValidPhotoUrl(item.data.photo_url) && (
-                      <div className="w-full aspect-[4/3] relative overflow-hidden">
+                      <div
+                        onClick={() => setInspectingItem(item)}
+                        className="w-full aspect-[4/3] relative overflow-hidden cursor-pointer"
+                      >
                         <EncryptedMemoryImage
                           src={item.data.photo_url}
                           pairId={item.data.pair_id}
@@ -1663,14 +1961,24 @@ export function SharedWallView({
                             item.data.moment_date || item.data.created_at
                           )}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => setPendingDelete(item)}
-                          aria-label="Remove keepsake"
-                          className="min-h-9 min-w-9 -mr-1.5 rounded-xl flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-black/5 hover:text-[#E11D48] transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-0.5 -mr-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditItem(item)}
+                            aria-label="Edit memory"
+                            className="min-h-9 min-w-9 rounded-xl flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-black/5 hover:text-[#8E2945] transition-colors cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDelete(item)}
+                            aria-label="Remove keepsake"
+                            className="min-h-9 min-w-9 rounded-xl flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-black/5 hover:text-[#E11D48] transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                       <h3 className="font-heading font-bold text-lg leading-snug">
                         {item.data.title || "A special moment"}
@@ -1690,178 +1998,42 @@ export function SharedWallView({
 
       </main>
 
-      {/* Cozy Pin-a-Note Composer Modal */}
-      <AnimatePresence>
-        {isNoteModalOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Pin a note to Shared Wall"
-            className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-[#2D1B24]/45 backdrop-blur-[3px]"
-            onClick={() => {
-              if (!savingNote) setIsNoteModalOpen(false);
-            }}
-          >
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
-              transition={{ duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-3xl bg-[#FFFDFB] border border-[#F5CAD6] shadow-2xl p-6 space-y-5"
-            >
-              <div className="flex items-center justify-between border-b border-[#F5CAD6] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-2xl bg-[#FFE8F0] flex items-center justify-center text-[#E8527D]">
-                    <Heart className="w-4 h-4 fill-[#E8527D]" />
-                  </div>
-                  <div>
-                    <h2 className="font-heading font-bold text-base text-[#2D1B24]">
-                      Pin a Note on Shared Wall
-                    </h2>
-                    <p className="text-[11px] font-sans text-[#6B4E5D]">
-                      Synced live so {partnerName} sees it right away
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={savingNote}
-                  onClick={() => setIsNoteModalOpen(false)}
-                  aria-label="Close note composer"
-                  className="min-h-10 min-w-10 -mr-2 rounded-full flex items-center justify-center text-[#6B4E5D] hover:bg-[#FFE8F0] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+      {/* Add / Edit Memory Modal (Photos & Notes) */}
+      <MemoryEditorModal
+        open={memoryModalOpen}
+        mode={editingMoment ? "edit" : "create"}
+        initialMoment={editingMoment}
+        initialPaper={editorPaper}
+        initialCharm={editorCharm}
+        partnerName={partnerName}
+        saving={savingMemory}
+        vaultMissingError={vaultMissingError}
+        reducedMotion={prefersReducedMotion}
+        onClose={() => {
+          setMemoryModalOpen(false);
+          setEditingMoment(null);
+          setVaultMissingError(false);
+        }}
+        onSave={handleSaveMemory}
+      />
 
-              <form onSubmit={handlePinNote} className="space-y-4">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="shared-wall-note-title"
-                    className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#59474C]"
-                  >
-                    Note Title
-                  </label>
-                  <input
-                    id="shared-wall-note-title"
-                    type="text"
-                    value={noteTitle}
-                    onChange={(e) => setNoteTitle(e.target.value)}
-                    placeholder="e.g. Good morning my favorite person ♡"
-                    maxLength={48}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAD4DC] bg-white text-[#2D1B24] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#E8527D]/40"
-                  />
-                </div>
+      {/* Edit Photo Strip Caption & Frame Modal */}
+      <PhotoStripEditorModal
+        strip={editingStrip}
+        saving={savingStrip}
+        reducedMotion={prefersReducedMotion}
+        onClose={() => setEditingStrip(null)}
+        onSave={handleSavePhotoStrip}
+      />
 
-                <div className="space-y-1">
-                  <label
-                    htmlFor="shared-wall-note-body"
-                    className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#59474C]"
-                  >
-                    Your Note
-                  </label>
-                  <textarea
-                    id="shared-wall-note-body"
-                    rows={3}
-                    required
-                    maxLength={220}
-                    value={noteBody}
-                    onChange={(e) => setNoteBody(e.target.value)}
-                    placeholder="Leave a sweet reminder, inside joke, or tonight's date plan…"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAD4DC] bg-white text-[#2D1B24] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#E8527D]/40 resize-none"
-                  />
-                  <span className="block text-right text-[10px] font-mono text-[#6B4E5D]">
-                    {noteBody.length} / 220
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#59474C]">
-                      Paper Stock
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {(Object.keys(PAPER_STOCKS) as WallPaperColor[]).map(
-                        (key) => (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setNotePaper(key)}
-                            aria-label={PAPER_STOCKS[key].label}
-                            title={PAPER_STOCKS[key].label}
-                            className={`w-7 h-7 rounded-full border-2 transition-transform cursor-pointer ${
-                              PAPER_STOCKS[key].swatchClass
-                            } ${
-                              notePaper === key
-                                ? "scale-110 ring-2 ring-[#2D1B24]"
-                                : "hover:scale-105"
-                            }`}
-                          />
-                        )
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#59474C]">
-                      Pin Charm
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {(Object.keys(PIN_CHARMS) as WallPinCharm[]).map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setNoteCharm(key)}
-                          aria-label={PIN_CHARMS[key].label}
-                          title={PIN_CHARMS[key].label}
-                          className={`w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center border-2 border-white shadow-xs transition-transform cursor-pointer ${
-                            PIN_CHARMS[key].bgClass
-                          } ${
-                            noteCharm === key
-                              ? "scale-110 ring-2 ring-[#2D1B24]"
-                              : "hover:scale-105"
-                          }`}
-                        >
-                          {PIN_CHARMS[key].glyph}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2.5 pt-2">
-                  <button
-                    type="button"
-                    disabled={savingNote}
-                    onClick={() => setIsNoteModalOpen(false)}
-                    className="min-h-10 px-4 py-2 rounded-xl border border-[#EAD4DC] bg-white text-xs font-heading font-bold text-[#59474C] hover:bg-[#FFF5F8] cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingNote || !noteBody.trim()}
-                    className="min-h-10 px-5 py-2 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {savingNote ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Pinning…</span>
-                      </>
-                    ) : (
-                      <>
-                        <Pin className="w-3.5 h-3.5" />
-                        <span>Pin to Wall</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Full-View Memory Lightbox */}
+      <MemoryLightboxModal
+        item={inspectingItem}
+        reducedMotion={prefersReducedMotion}
+        onClose={() => setInspectingItem(null)}
+        onEdit={(item) => openEditItem(item)}
+        onDelete={(item) => setPendingDelete(item)}
+      />
 
       {/* Accessible Delete Confirmation Dialog */}
       <ConfirmDialog
