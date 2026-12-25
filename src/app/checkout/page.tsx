@@ -138,7 +138,7 @@ function CheckoutContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#3D2432] py-12 px-4 sm:px-6 lg:px-8 selection:bg-[#E8527D] selection:text-white">
+    <div className="min-h-dvh bg-[#FFF4F7] text-[#1F1619] py-12 px-4 sm:px-6 lg:px-8 selection:bg-[#E8527D] selection:text-white">
       <div className="max-w-5xl mx-auto space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
@@ -180,7 +180,7 @@ function CheckoutContent() {
                 {isLifetime
                   ? " (Forever Pass)"
                   : daysRemaining !== null
-                  ? ` (${daysRemaining} days remaining)`
+                  ? ` (${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} remaining)`
                   : ""}
                 . Renewing now extends your pass.
               </span>
@@ -209,7 +209,7 @@ function CheckoutContent() {
 
         {/* 7-Day Free Trial Banner for Eligible Couples */}
         {!isPlus && trialEligible && (
-          <div className="p-6 rounded-3xl bg-gradient-to-r from-[#FFF4F7] via-[#FFF9F5] to-[#F5EFE6] border border-[#F5CAD6] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
+          <div className="p-6 rounded-3xl bg-gradient-to-r from-[#FFFDFB] via-[#FFF4F7] to-[#FFE8F0] border border-[#F5CAD6] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
             <div className="flex flex-col sm:flex-row items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-[#E8527D] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#E8527D]/20">
                 <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={22} />
@@ -364,7 +364,7 @@ function CheckoutContent() {
                   Instant Payment &amp; Activation
                 </h2>
                 <p className="text-xs text-[#7A4B5D] mt-0.5 font-sans">
-                  Secured by Cashfree with UPI (Google Pay, PhonePe, Paytm), Debit/Credit Cards &amp; Netbanking.
+                  Encrypted checkout with UPI (Google Pay, PhonePe, Paytm), Debit/Credit Cards &amp; Netbanking.
                 </p>
               </div>
             </div>
@@ -449,7 +449,7 @@ function CheckoutContent() {
                 displayAmount={`₹${selectedPlan.amount.toLocaleString("en-IN")}`}
                 phone={customerPhone}
                 customerName={formatDisplayName(customerName || profile?.display_name, "")}
-                buttonText={`Pay ₹${selectedPlan.amount.toLocaleString("en-IN")} via Cashfree`}
+                buttonText={`Pay ₹${selectedPlan.amount.toLocaleString("en-IN")} securely`}
                 onSuccess={(orderId) => {
                   router.push(`/payment-status?order_id=${encodeURIComponent(orderId)}`);
                 }}
@@ -531,7 +531,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center">
+        <div className="min-h-dvh bg-[#FFF4F7] flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 rounded-full border-3 border-[#F5CAD6] border-t-[#E8527D] animate-spin" />
             <p className="font-mono text-xs text-[#7A4B5D] uppercase tracking-wider">

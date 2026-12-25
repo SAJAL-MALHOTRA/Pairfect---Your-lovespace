@@ -263,13 +263,13 @@ export default function ProfilePage() {
             </p>
           )}
           <h1
-            className="font-display font-black text-[var(--text)] tracking-tighter leading-none select-none"
+            className="font-display font-black tabular-nums text-[var(--text)] tracking-tighter leading-none select-none"
             style={{ fontSize: "clamp(4.75rem, 16vw, 7.5rem)" }}
           >
             {daysTogether}
           </h1>
           <p className="font-sans font-medium text-base text-[var(--text-soft)]">
-            days of choosing each other
+            {daysTogether === 1 ? "day" : "days"} of choosing each other
           </p>
           <div className="pt-3 flex items-center justify-center gap-2">
             <div className="h-px w-8 bg-[var(--border)]" />
@@ -370,7 +370,7 @@ export default function ProfilePage() {
                   ? "Your partner is active in your shared sanctuary right now."
                   : profilePresence.key === "presence_unavailable"
                   ? "Realtime presence is reconnecting right now."
-                  : "Your private E2EE space for letters, whispers, and memories."}
+                  : "Your private space for letters, whispers, and memories."}
               </p>
               <Link
                 href="/dashboard"
@@ -456,7 +456,7 @@ export default function ProfilePage() {
             <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)] font-bold">
               Our bucket list
             </p>
-            <span className="text-[10px] font-mono text-[var(--text-soft)]">
+            <span className="text-[10px] font-mono tabular-nums text-[var(--text-soft)]">
               {bucketList.filter((i) => i.done).length}/{bucketList.length} completed
             </span>
           </div>

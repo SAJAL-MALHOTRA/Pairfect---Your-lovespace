@@ -389,10 +389,10 @@ function WhisperContent() {
                   value={Math.min(currentTime, duration || 1)} onChange={handleSeek} disabled={audioState !== "ready"}
                   aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
                   className="w-full accent-[var(--burgundy)]" />
-                <div className="flex justify-between text-xs font-mono mt-1"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
+                <div className="flex justify-between text-xs font-mono tabular-nums mt-1"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
                 {audioState === "loading" && <p role="status" className="mt-2 text-xs">Loading your recording…</p>}
                 {audioState === "error" && <div role="alert" className="mt-2 text-xs text-red-700">
-                  This recording could not play. Check your connection and restore your vault key in Settings if needed.
+                  This recording couldn’t play. Check your connection or unlock your private space in Settings if needed.
                   <button type="button" className="ml-2 underline" onClick={async () => { await fetchWhispers(); setPlaybackAttempt(value => value + 1); }}>Try again</button>
                 </div>}
               </div>

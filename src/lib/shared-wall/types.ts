@@ -94,6 +94,7 @@ export interface WallMagnetItem {
 export interface WallBoardState {
   positions: Record<string, PinPosition>;
   magnets: WallMagnetItem[];
+  updatedAt?: number;
 }
 
 export const PAPER_STOCKS: Record<

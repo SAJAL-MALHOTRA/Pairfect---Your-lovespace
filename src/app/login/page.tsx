@@ -236,7 +236,7 @@ function LoginFormContent() {
                 type="button"
                 disabled={loading || cooldown > 0}
                 onClick={handleResendEmail}
-                className="w-full text-xs font-mono text-[var(--text-soft)] hover:text-[var(--text)] py-1 transition-colors"
+                className="w-full text-xs font-mono tabular-nums text-[var(--text-soft)] hover:text-[var(--text)] py-1 transition-colors"
               >
                 {cooldown > 0 ? `Resend Code in ${cooldown}s` : "Resend Code"}
               </button>
@@ -419,7 +419,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
+        <div className="min-h-dvh flex items-center justify-center bg-[var(--bg)]">
           <Loader2 className="w-8 h-8 animate-spin text-[var(--burgundy)]" />
         </div>
       }

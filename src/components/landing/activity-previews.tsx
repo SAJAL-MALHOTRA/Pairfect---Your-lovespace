@@ -495,7 +495,7 @@ export function LoveLetterTransitionPreview() {
               >
                 <div className="flex items-center justify-between text-[8px] font-mono text-[#8C705B] border-b border-[#F2E6D6] pb-1">
                   <span>NOV 10 · 11:42 PM</span>
-                  <span className="text-[#8A1C2D] font-bold">AES-256</span>
+                  <span className="text-[#8E2945] font-bold">PRIVATE</span>
                 </div>
                 <p className="font-sans font-medium text-[12px] leading-[1.5] text-[#2A1B16]">
                   &ldquo;I saw the crescent moon tonight and wondered if you are

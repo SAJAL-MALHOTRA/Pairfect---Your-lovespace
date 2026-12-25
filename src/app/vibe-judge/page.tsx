@@ -464,7 +464,7 @@ export default function VibeJudgePage() {
                             <span className={`font-semibold ${d.status === "judged" ? "text-emerald-700" : "text-amber-700"}`}>
                               {d.status === "judged" ? "Verdict issued" : "Awaiting cases"}
                             </span>
-                            <span className="text-[#857276] tabular-nums">
+                            <span className="text-[#736065] tabular-nums">
                               {format(new Date(d.created_at), "MMM d, h:mm a")}
                             </span>
                           </div>
@@ -542,7 +542,7 @@ export default function VibeJudgePage() {
                   {/* Timer Display */}
                   <div className="flex items-center justify-center space-x-2 py-2">
                     <Timer className={`w-6 h-6 ${timerSeconds < 15 ? "text-red-500 animate-pulse" : "text-[var(--burgundy)]"}`} />
-                    <span className="text-2xl font-mono font-black text-[var(--text)]">{timerSeconds}s</span>
+                    <span className="text-2xl font-mono font-black tabular-nums text-[var(--text)]">{timerSeconds}s</span>
                   </div>
 
                   <div className="space-y-4">

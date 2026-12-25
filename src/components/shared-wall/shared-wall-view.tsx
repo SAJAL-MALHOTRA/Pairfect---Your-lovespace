@@ -128,19 +128,79 @@ const CARD_APPROX_HEIGHT: Record<UnifiedWallItem["type"], number> = {
   moment: 225,
 };
 
+function parseBoardStatePayload(raw: unknown): WallBoardState | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const parsed = raw as Partial<WallBoardState>;
+  const positions =
+    parsed.positions && typeof parsed.positions === "object" && !Array.isArray(parsed.positions)
+      ? parsed.positions
+      : {};
+  const magnets = Array.isArray(parsed.magnets) ? parsed.magnets : [];
+  const updatedAt =
+    typeof parsed.updatedAt === "number" && Number.isFinite(parsed.updatedAt)
+      ? parsed.updatedAt
+      : undefined;
+  return { positions, magnets, ...(updatedAt !== undefined ? { updatedAt } : {}) };
+}
+
+function isMissingLayoutSchemaError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  const code = error.code || "";
+  const msg = (error.message || "").toLowerCase();
+  return (
+    code === "42883" ||
+    code === "42703" ||
+    code === "PGRST202" ||
+    code === "PGRST204" ||
+    msg.includes("does not exist") ||
+    msg.includes("could not find the function") ||
+    msg.includes("schema cache")
+  );
+}
+
+function mergeBoardStates(local: WallBoardState, remote: WallBoardState | null): {
+  merged: WallBoardState;
+  shouldPushLocal: boolean;
+} {
+  if (!remote) return { merged: local, shouldPushLocal: false };
+  const localHasData = Object.keys(local.positions).length > 0 || local.magnets.length > 0;
+  const remoteHasData = Object.keys(remote.positions).length > 0 || remote.magnets.length > 0;
+
+  if (!remoteHasData && localHasData) {
+    return { merged: local, shouldPushLocal: true };
+  }
+  if (!localHasData && remoteHasData) {
+    return { merged: remote, shouldPushLocal: false };
+  }
+
+  const localTs = local.updatedAt ?? 0;
+  const remoteTs = remote.updatedAt ?? 0;
+  if (remoteTs >= localTs) {
+    return {
+      merged: {
+        positions: { ...local.positions, ...remote.positions },
+        magnets: remote.magnets,
+        updatedAt: remoteTs || localTs || Date.now(),
+      },
+      shouldPushLocal: false,
+    };
+  }
+  return {
+    merged: {
+      positions: { ...remote.positions, ...local.positions },
+      magnets: local.magnets,
+      updatedAt: localTs,
+    },
+    shouldPushLocal: true,
+  };
+}
+
 function readBoardState(pairId: string): WallBoardState {
   if (typeof window === "undefined") return { positions: {}, magnets: [] };
   try {
     const raw = window.localStorage.getItem(`${BOARD_STORAGE_PREFIX}${pairId}`);
     if (!raw) return { positions: {}, magnets: [] };
-    const parsed = JSON.parse(raw) as Partial<WallBoardState>;
-    return {
-      positions:
-        parsed.positions && typeof parsed.positions === "object"
-          ? parsed.positions
-          : {},
-      magnets: Array.isArray(parsed.magnets) ? parsed.magnets : [],
-    };
+    return parseBoardStatePayload(JSON.parse(raw)) ?? { positions: {}, magnets: [] };
   } catch {
     return { positions: {}, magnets: [] };
   }
@@ -391,6 +451,8 @@ export function SharedWallView({
   // Track drag distance so dragging a letter card doesn't trigger link navigation
   const draggedItemIdRef = useRef<string | null>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const remoteLayoutSupportedRef = useRef<boolean | null>(null);
+  const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Measure pinboard width responsively
   useEffect(() => {
@@ -427,10 +489,85 @@ export function SharedWallView({
 
 
 
+  useEffect(() => {
+    remoteLayoutSupportedRef.current = null;
+    return () => {
+      if (remoteSaveTimerRef.current) {
+        clearTimeout(remoteSaveTimerRef.current);
+        remoteSaveTimerRef.current = null;
+      }
+    };
+  }, [pairId]);
+
+  const scheduleRemoteLayoutSave = useCallback(
+    (targetPairId: string, stateToSave: WallBoardState) => {
+      if (remoteLayoutSupportedRef.current === false) return;
+      if (remoteSaveTimerRef.current) {
+        clearTimeout(remoteSaveTimerRef.current);
+      }
+      remoteSaveTimerRef.current = setTimeout(() => {
+        remoteSaveTimerRef.current = null;
+        void (async () => {
+          try {
+            const { error } = await supabase.rpc("save_pair_wall_layout", {
+              p_pair_id: targetPairId,
+              p_layout: stateToSave,
+            });
+            if (error) {
+              if (isMissingLayoutSchemaError(error)) {
+                remoteLayoutSupportedRef.current = false;
+              }
+            } else {
+              remoteLayoutSupportedRef.current = true;
+            }
+          } catch {
+            // Silently keep localStorage layout if remote RPC is not yet deployed
+          }
+        })();
+      }, 800);
+    },
+    [supabase]
+  );
+
+  const fetchRemoteWallLayout = useCallback(
+    async (targetPairId: string): Promise<WallBoardState | null> => {
+      if (remoteLayoutSupportedRef.current === false) return null;
+      try {
+        const { data, error } = await supabase.rpc("get_pair_wall_layout", {
+          p_pair_id: targetPairId,
+        });
+        if (!error) {
+          remoteLayoutSupportedRef.current = true;
+          return parseBoardStatePayload(data);
+        }
+        if (isMissingLayoutSchemaError(error)) {
+          // Fallback read directly from pairs.wall_layout in case only the column exists
+          const direct = await supabase
+            .from("pairs")
+            .select("wall_layout")
+            .eq("id", targetPairId)
+            .maybeSingle();
+          if (direct.error) {
+            if (isMissingLayoutSchemaError(direct.error)) {
+              remoteLayoutSupportedRef.current = false;
+            }
+            return null;
+          }
+          return parseBoardStatePayload(direct.data?.wall_layout);
+        }
+      } catch {
+        // Silent graceful fallback to localStorage
+      }
+      return null;
+    },
+    [supabase]
+  );
+
   const persistBoardState = useCallback(
     (updater: (prev: WallBoardState) => WallBoardState, broadcast = true) => {
       setBoardState((prev) => {
-        const next = updater(prev);
+        const rawNext = updater(prev);
+        const next: WallBoardState = { ...rawNext, updatedAt: Date.now() };
         if (pairId) {
           writeBoardState(pairId, next);
           if (broadcast) {
@@ -439,12 +576,13 @@ export function SharedWallView({
               event: "wall-layout",
               payload: { state: next, senderId: userId },
             });
+            scheduleRemoteLayoutSave(pairId, next);
           }
         }
         return next;
       });
     },
-    [pairId, userId]
+    [pairId, userId, scheduleRemoteLayoutSave]
   );
 
   const [wallError, setWallError] = useState(false);
@@ -461,9 +599,10 @@ export function SharedWallView({
           if (data.length < 100) return rows;
         }
       };
-      const [momentsRes, stripsRes, lettersRes] = await Promise.all([
+      const [momentsRes, stripsRes, lettersRes, remoteLayout] = await Promise.all([
         load("shared_moments", "*"), load("photo_strips", "*, photo_strip_images(*)"),
         load("love_letters", "*", "sent_at"),
+        fetchRemoteWallLayout(pairId),
       ]);
       setWallError(false);
 
@@ -543,8 +682,9 @@ export function SharedWallView({
       unified.sort((a, b) => b.sortDate - a.sortDate);
       setItems(unified);
 
-      // Hydrate saved pin layout & compute whimsical defaults for any new keepsakes
-      const saved = readBoardState(pairId);
+      // Hydrate saved pin layout (merging server + localStorage by updatedAt) & seed new keepsakes
+      const localSaved = readBoardState(pairId);
+      const { merged: saved, shouldPushLocal } = mergeBoardStates(localSaved, remoteLayout);
       const missingItems = unified.filter((u) => !saved.positions[u.id]);
       if (missingItems.length > 0) {
         const w = boardRef.current?.clientWidth || 860;
@@ -553,11 +693,18 @@ export function SharedWallView({
           ...seeded,
           ...saved.positions,
         };
-        const nextState = { positions: mergedPositions, magnets: saved.magnets };
+        const nextState: WallBoardState = {
+          positions: mergedPositions,
+          magnets: saved.magnets,
+          updatedAt: saved.updatedAt ?? Date.now(),
+        };
         setBoardState(nextState);
         writeBoardState(pairId, nextState);
+        if (shouldPushLocal) scheduleRemoteLayoutSave(pairId, nextState);
       } else {
         setBoardState(saved);
+        writeBoardState(pairId, saved);
+        if (shouldPushLocal) scheduleRemoteLayoutSave(pairId, saved);
       }
     } catch (err) {
       setWallError(true);
@@ -566,7 +713,7 @@ export function SharedWallView({
     } finally {
       setFetching(false);
     }
-  }, [pairId, pair?.invite_code, supabase, userId]);
+  }, [pairId, pair?.invite_code, supabase, userId, fetchRemoteWallLayout, scheduleRemoteLayoutSave]);
 
   useEffect(() => {
     if (!pairId || loading) return;
@@ -772,7 +919,7 @@ export function SharedWallView({
         payload.title.trim() ||
         (nextPhotoUrl ? "A moment together" : `Note from ${profile?.display_name || "You"}`);
       const cleanDate =
-        /^d{4}-d{2}-d{2}$/.test(payload.momentDate)
+        /^\d{4}-\d{2}-\d{2}$/.test(payload.momentDate)
           ? payload.momentDate
           : new Date().toISOString().split("T")[0];
 
@@ -1282,7 +1429,7 @@ export function SharedWallView({
               <span>
                 Drag notes, photos &amp; magnets anywhere · synced with {partnerName}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#F5CAD6] text-[#8E2945] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#F5CAD6] text-[#8E2945] font-bold tabular-nums">
                 {filteredItems.length} pinned{" "}
                 {filteredItems.length === 1 ? "keepsake" : "keepsakes"}
               </span>
@@ -1292,7 +1439,7 @@ export function SharedWallView({
             <div
               ref={boardRef}
               style={{ minHeight: `${dynamicBoardHeight}px` }}
-              className="relative w-full bg-[radial-gradient(#D7C9B8_1.15px,transparent_1.15px)] [background-size:24px_24px] p-4 transition-[min-height] duration-300"
+              className="relative w-full bg-[radial-gradient(#DFB7C0_1.15px,transparent_1.15px)] [background-size:24px_24px] p-4 transition-[min-height] duration-300"
             >
               {filteredItems.length === 0 && boardState.magnets.length === 0 && (
                 <div className="max-w-md mx-auto my-14 p-7 rounded-3xl bg-[#FFFDFB]/95 border border-[#F5CAD6] shadow-md text-center space-y-4">

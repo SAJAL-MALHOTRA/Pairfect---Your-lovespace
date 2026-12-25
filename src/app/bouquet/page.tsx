@@ -801,8 +801,8 @@ export default function BouquetPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-soft)]">
-                        Arrangement: {bq.flowers.length} Blooms
+                      <p className="text-[10px] font-mono uppercase tracking-wider tabular-nums text-[var(--text-soft)]">
+                        Arrangement: {bq.flowers.length} {bq.flowers.length === 1 ? "Bloom" : "Blooms"}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {bq.flowers.slice(0, 5).map((flId, idx) => {
@@ -825,7 +825,7 @@ export default function BouquetPage() {
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-zinc-800/70 border border-rose-100 dark:border-zinc-700/60">
+                    <div className="p-3.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]">
                       <p className="font-script text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 italic line-clamp-2 leading-relaxed">
                         &ldquo;{bq.message}&rdquo;
                       </p>
@@ -836,7 +836,7 @@ export default function BouquetPage() {
                         onClick={() => handleOpenReceivedBouquet(bq)}
                         className={`w-full py-2.5 px-4 rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs ${
                           !bq.read
-                            ? "bg-rose-600 hover:bg-rose-700 text-white"
+                            ? "bg-[#E8527D] hover:bg-[#D13D68] text-white"
                             : "btn-journal"
                         }`}
                       >

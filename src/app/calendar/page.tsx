@@ -285,8 +285,8 @@ export default function CalendarPage() {
             <span className="text-xs font-mono uppercase tracking-widest text-[var(--rose)] font-semibold flex items-center gap-1.5">
               <Heart className="w-4 h-4 fill-current" /> Anniversary Summary
             </span>
-            <span className="text-xs font-mono text-[var(--text-soft)]">
-              {daysTogether} Days Together
+            <span className="text-xs font-mono tabular-nums text-[var(--text-soft)]">
+              {daysTogether} {daysTogether === 1 ? "Day" : "Days"} Together
             </span>
           </div>
 
@@ -330,8 +330,8 @@ export default function CalendarPage() {
                 );
                 return (
                   <div>
-                    <p className="font-heading text-lg font-bold text-[var(--text)]">
-                      {nextM.label} in {daysLeft} days
+                    <p className="font-heading text-lg font-bold tabular-nums text-[var(--text)]">
+                      {nextM.label} in {daysLeft} {daysLeft === 1 ? "day" : "days"}
                     </p>
                     <div className="w-full h-2.5 rounded-full bg-[var(--border)] overflow-hidden mt-2">
                       <div
@@ -339,7 +339,7 @@ export default function CalendarPage() {
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <p className="text-[10px] font-mono text-[var(--text-soft)] text-right mt-1">
+                    <p className="text-[10px] font-mono tabular-nums text-[var(--text-soft)] text-right mt-1">
                       {percent}% completed
                     </p>
                   </div>
@@ -424,7 +424,7 @@ export default function CalendarPage() {
                           onClick={() => handleDeleteEvent(ev.id)}
                           disabled={isDeleting}
                           title="Delete date"
-                          className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 text-[var(--text-soft)] hover:text-rose-600 rounded cursor-pointer"
+                          className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity min-h-9 min-w-9 flex items-center justify-center text-[var(--text-soft)] hover:text-[#D13D68] hover:bg-[#FFE8F0] rounded-lg cursor-pointer"
                         >
                           {isDeleting ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />

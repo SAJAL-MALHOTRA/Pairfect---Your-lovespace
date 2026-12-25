@@ -370,7 +370,7 @@ export default function LoveMatchGamePage() {
                   placeholder="Your name or nickname..."
                   value={guestInput}
                   onChange={(e) => setGuestInput(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-[#DFD3C3] bg-[#FFF5F8] text-sm font-medium text-[#1F1619] focus:outline-none focus:border-[#E8527D] text-center"
+                  className="w-full px-4 py-3 rounded-2xl border border-[#F5CAD6] bg-[#FFF5F8] text-sm font-medium text-[#1F1619] focus:outline-none focus:border-[#E8527D] text-center"
                 />
 
                 <button
@@ -466,7 +466,7 @@ export default function LoveMatchGamePage() {
                     className={`w-11 h-11 rounded-full font-heading font-bold text-base flex items-center justify-center border-2 border-white transition-all ${
                       partnerConnected
                         ? "bg-gradient-to-br from-[#60A5FA] to-[#4F86F7] text-white shadow-sm"
-                        : "bg-white text-[#857276] border-dashed border-[#D8B4C4]"
+                        : "bg-white text-[#736065] border-dashed border-[#D8B4C4]"
                     }`}
                   >
                     {partnerName.charAt(0).toUpperCase()}
@@ -476,7 +476,7 @@ export default function LoveMatchGamePage() {
                   </p>
                   <p
                     className={`text-[11px] font-medium inline-flex items-center gap-1 mt-0.5 ${
-                      partnerConnected ? "text-emerald-700" : "text-[#857276]"
+                      partnerConnected ? "text-emerald-700" : "text-[#736065]"
                     }`}
                   >
                     <span
@@ -581,7 +581,7 @@ export default function LoveMatchGamePage() {
                           isSelected
                             ? "bg-gradient-to-r from-[#F0628C] to-[#D13D68] text-white border-[#D13D68] shadow-sm scale-[1.01]"
                             : myAnswer
-                            ? "bg-[#FFF5F8] border-[#F5CAD6]/70 text-[#857276]/60 cursor-not-allowed"
+                            ? "bg-[#FFF5F8] border-[#F5CAD6]/70 text-[#736065]/70 cursor-not-allowed"
                             : "bg-[#FFF5F8] hover:bg-[#FFF0F4] border-[#F5CAD6] hover:border-[#E8527D] text-[#1F1619] cursor-pointer"
                         }`}
                       >

@@ -53,7 +53,7 @@ export function OtpInput({ value, onChange, disabled }: OtpInputProps) {
   return (
     <div role="group" aria-label="Six-digit verification code" className="flex w-full justify-center gap-1.5 sm:gap-2 py-2">
       {value.map((digit, idx) => (
-        <div key={idx} className="relative min-w-0 max-w-12 flex-1 h-14 rounded-xl overflow-hidden p-[1.5px] bg-border focus-within:bg-[#9D3656] transition-colors">
+        <div key={idx} className="relative min-w-0 max-w-12 flex-1 h-14 rounded-xl overflow-hidden p-[1.5px] bg-border focus-within:bg-[#E8527D] transition-colors">
           <input
             ref={(el) => {
               inputsRef.current[idx] = el;
@@ -69,7 +69,7 @@ export function OtpInput({ value, onChange, disabled }: OtpInputProps) {
             onChange={(e) => handleChange(e.target.value, idx)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             onPaste={handlePaste}
-            className="w-full h-full text-center bg-[#FFFCFA] text-[#321D28] font-sans text-xl font-bold rounded-[10px] focus:outline-none transition-colors disabled:opacity-50"
+            className="w-full h-full text-center bg-[#FFFDFB] text-[#1F1619] font-sans text-xl font-bold tabular-nums rounded-[10px] focus:outline-none transition-colors disabled:opacity-50"
           />
         </div>
       ))}

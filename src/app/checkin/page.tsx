@@ -202,7 +202,7 @@ export default function CheckinPage() {
                           placeholder="How are you feeling right now? (optional)"
                           className="w-full bg-white/50 border border-[var(--border)] rounded-xl p-4 text-sm font-sans resize-none focus:outline-none focus:border-[var(--burgundy)] focus:ring-1 focus:ring-[var(--burgundy)] transition-all h-24"
                         />
-                        <div className="absolute bottom-3 right-3 text-[10px] font-mono text-[var(--text-soft)]">
+                        <div className="absolute bottom-3 right-3 text-[10px] font-mono tabular-nums text-[var(--text-soft)]">
                           {note.length}/280
                         </div>
                       </div>
@@ -272,7 +272,7 @@ export default function CheckinPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex justify-between items-center">
                             <span className="font-heading text-sm">{mood?.label}</span>
-                            <span className="text-[10px] text-[var(--text-soft)]">
+                            <span className="text-[10px] tabular-nums text-[var(--text-soft)]">
                               {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>
@@ -283,7 +283,7 @@ export default function CheckinPage() {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-[#857276] text-center py-4">No check-ins yet today.</p>
+                <p className="text-xs text-[#736065] text-center py-4">No check-ins yet today.</p>
               )}
             </div>
 
@@ -297,14 +297,14 @@ export default function CheckinPage() {
                    <span className="text-3xl">{MOODS.find(m => m.key === partnerLatest.mood)?.emoji}</span>
                    <div className="flex-1">
                       <div className="font-heading text-sm">{MOODS.find(m => m.key === partnerLatest.mood)?.label}</div>
-                      <div className="text-[10px] text-[var(--text-soft)] mt-1">
+                      <div className="text-[10px] tabular-nums text-[var(--text-soft)] mt-1">
                         {new Date(partnerLatest.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </div>
                       {partnerLatest.note && <p className="text-xs text-[var(--text-soft)] mt-2 bg-black/5 p-2 rounded-lg italic">"{partnerLatest.note}"</p>}
                    </div>
                 </div>
               ) : (
-                <p className="text-xs text-[#857276] text-center py-4">No recent check-ins yet.</p>
+                <p className="text-xs text-[#736065] text-center py-4">No recent check-ins yet.</p>
               )}
             </div>
           </div>
@@ -324,7 +324,7 @@ export default function CheckinPage() {
                       <div className="flex-1">
                         <div className="flex justify-between items-baseline mb-1">
                           <span className="font-heading text-sm font-medium">{mood?.label}</span>
-                          <span className="text-[10px] text-[var(--text-soft)] font-mono">
+                          <span className="text-[10px] text-[var(--text-soft)] font-mono tabular-nums">
                             {new Date(log.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                           </span>
                         </div>
@@ -344,7 +344,7 @@ export default function CheckinPage() {
                   );
                 })
               ) : (
-                <p className="text-xs text-[#857276] text-center py-8 bg-white/70 rounded-2xl border border-[#F5CAD6]/70">No check-ins in the last 14 days.</p>
+                <p className="text-xs text-[#736065] text-center py-8 bg-white/70 rounded-2xl border border-[#F5CAD6]/70">No check-ins in the last 14 days.</p>
               )}
             </div>
           </div>

@@ -549,7 +549,7 @@ export default function FocusZonePage() {
 
                 {/* Counter text */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center select-none">
-                  <span className="text-4xl font-mono font-bold text-[var(--text)]">
+                  <span className="text-4xl font-mono font-bold tabular-nums text-[var(--text)]">
                     {formatTime(secondsRemaining)}
                   </span>
                   <span className="text-[10px] uppercase font-bold text-[var(--text-soft)] tracking-widest mt-1.5 font-mono">
@@ -695,7 +695,7 @@ export default function FocusZonePage() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <span className="text-xs font-bold text-[var(--text)] block">
+                          <span className="text-xs font-bold tabular-nums text-[var(--text)] block">
                             {log.duration_minutes}m
                           </span>
                           <span className="text-[9px] text-[var(--text-soft)] font-semibold block mt-0.5">
@@ -756,7 +756,7 @@ export default function FocusZonePage() {
                     <span className="text-[10px] text-[var(--text-soft)] font-semibold uppercase tracking-widest font-mono">
                       Remaining
                     </span>
-                    <span className="text-lg font-mono font-bold text-[var(--seal-red)]">
+                    <span className="text-lg font-mono font-bold tabular-nums text-[var(--seal-red)]">
                       {formatTime(partnerFocus.secondsRemaining)}
                     </span>
                   </div>

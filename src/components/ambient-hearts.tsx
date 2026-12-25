@@ -11,7 +11,7 @@ export default function AmbientHearts() {
   return (
     <div
       className="fixed inset-0 pointer-events-none overflow-hidden select-none"
-      style={{ zIndex: 0 }}
+      style={{ zIndex: -1 }}
       aria-hidden="true"
     >
       <div

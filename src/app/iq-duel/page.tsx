@@ -74,7 +74,7 @@ function CircularTimer({ seconds, total }: { seconds: number; total: number }) {
           </linearGradient>
         </defs>
       </svg>
-      <span className={`absolute inset-0 flex items-center justify-center text-sm font-black font-mono ${urgent ? "text-red-500" : "text-[var(--text)]"}`}>
+      <span className={`absolute inset-0 flex items-center justify-center text-sm font-black font-mono tabular-nums ${urgent ? "text-red-500" : "text-[var(--text)]"}`}>
         {seconds}
       </span>
     </div>
@@ -588,7 +588,7 @@ export default function IQDuelPage() {
                     </>
                   )}
                 </button>
-                <p className="text-[11px] font-medium text-[#857276]">
+                <p className="text-[11px] font-medium text-[#736065]">
                   Just for laughs — not a clinical IQ test
                 </p>
               </div>
@@ -601,7 +601,7 @@ export default function IQDuelPage() {
           <div className="space-y-4 animate-fade-in">
             {/* Progress bar */}
             <div className="flex items-center gap-3">
-              <span className="text-[10px] font-mono font-bold text-[var(--text-soft)] tracking-widest uppercase">
+              <span className="text-[10px] font-mono font-bold tabular-nums text-[var(--text-soft)] tracking-widest uppercase">
                 Question {qIndex + 1} of {questions.length}
               </span>
               <div className="flex-1 h-1.5 rounded-full bg-border overflow-hidden">
@@ -753,12 +753,12 @@ export default function IQDuelPage() {
               <div className="relative overflow-hidden rounded-2xl border border-[var(--burgundy)]/30 bg-[var(--bg-secondary)] shadow-sm p-5 text-center space-y-2">
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#f472b6] to-[#f472b6]/50" />
                 <p className="text-[9px] font-mono font-black text-[var(--burgundy)] tracking-widest uppercase">You</p>
-                <p className="text-4xl font-black font-mono text-[var(--text)]">
+                <p className="text-4xl font-black font-mono tabular-nums text-[var(--text)]">
                   <IQCountUp target={myResult.estimatedIq} />
                 </p>
                 <p className="text-[10px] font-bold text-[var(--text-soft)]">{myResult.playfulLabel}</p>
                 <div className="pt-1 border-t border-[var(--border)] mt-2">
-                  <span className="text-xs font-mono text-[var(--text-soft)]">
+                  <span className="text-xs font-mono tabular-nums text-[var(--text-soft)]">
                     {myResult.score}/{questions.length} correct
                   </span>
                 </div>
@@ -772,12 +772,12 @@ export default function IQDuelPage() {
                 </p>
                 {partnerResult ? (
                   <>
-                    <p className="text-4xl font-black font-mono text-[var(--text)]">
+                    <p className="text-4xl font-black font-mono tabular-nums text-[var(--text)]">
                       <IQCountUp target={partnerResult.estimatedIq} />
                     </p>
                     <p className="text-[10px] font-bold text-[var(--text-soft)]">{partnerResult.playfulLabel}</p>
                     <div className="pt-1 border-t border-[var(--border)] mt-2">
-                      <span className="text-xs font-mono text-[var(--text-soft)]">
+                      <span className="text-xs font-mono tabular-nums text-[var(--text-soft)]">
                         {partnerResult.score}/{questions.length} correct
                       </span>
                     </div>

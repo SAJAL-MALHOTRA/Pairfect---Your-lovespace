@@ -153,7 +153,7 @@ export function CashfreeCheckoutButton({
             <ShieldCheck className="w-4 h-4 text-rose-200" />
             <span>
               {buttonText ||
-                `Pay ${displayAmount ? displayAmount : ""} with Cashfree`}
+                `Pay ${displayAmount ? displayAmount : ""} securely`}
             </span>
             <ArrowRight className="w-4 h-4 ml-1 opacity-70" />
           </>

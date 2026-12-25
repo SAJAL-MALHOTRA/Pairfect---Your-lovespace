@@ -773,16 +773,16 @@ export default function SettingsPage() {
             ) : (
               <div className="grid grid-cols-2 gap-2 text-xs font-mono text-[var(--text-soft)] pt-1">
                 <div className="bg-[var(--paper-warm)] p-2 rounded-xl border border-[var(--border)] text-center">
-                  <span className="font-bold text-red-500 text-sm">{sharedCounts.letters}</span> Letters
+                  <span className="font-bold tabular-nums text-red-500 text-sm">{sharedCounts.letters}</span> {sharedCounts.letters === 1 ? "Letter" : "Letters"}
                 </div>
                 <div className="bg-[var(--paper-warm)] p-2 rounded-xl border border-[var(--border)] text-center">
-                  <span className="font-bold text-red-500 text-sm">{sharedCounts.memories}</span> Memories
+                  <span className="font-bold tabular-nums text-red-500 text-sm">{sharedCounts.memories}</span> {sharedCounts.memories === 1 ? "Memory" : "Memories"}
                 </div>
                 <div className="bg-[var(--paper-warm)] p-2 rounded-xl border border-[var(--border)] text-center">
-                  <span className="font-bold text-red-500 text-sm">{sharedCounts.mixtapes}</span> Mixtapes
+                  <span className="font-bold tabular-nums text-red-500 text-sm">{sharedCounts.mixtapes}</span> {sharedCounts.mixtapes === 1 ? "Mixtape" : "Mixtapes"}
                 </div>
                 <div className="bg-[var(--paper-warm)] p-2 rounded-xl border border-[var(--border)] text-center">
-                  <span className="font-bold text-red-500 text-sm">{sharedCounts.gratitude}</span> Gratitude Notes
+                  <span className="font-bold tabular-nums text-red-500 text-sm">{sharedCounts.gratitude}</span> {sharedCounts.gratitude === 1 ? "Gratitude Note" : "Gratitude Notes"}
                 </div>
               </div>
             )}

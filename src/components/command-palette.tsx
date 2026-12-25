@@ -291,7 +291,7 @@ export function CommandPalette() {
                     className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                       isSelected
                         ? "bg-[#E8527D] text-white"
-                        : "bg-[#F5EFE6] text-[#E8527D]"
+                        : "bg-[#FFE8F0] text-[#E8527D]"
                     }`}
                   >
                     <Icon className="w-4 h-4" />

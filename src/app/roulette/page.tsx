@@ -474,7 +474,7 @@ export default function RoulettePage() {
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start max-w-4xl">
           
           {/* LEFT: Physical Astrolabe Wheel Card */}
-          <div className="lg:col-span-7 flex flex-col items-center justify-center p-6 sm:p-8 rounded-[32px] bg-[#FAF7F2] border border-[#EAD8CD] shadow-xl relative paper-grain overflow-hidden">
+          <div className="lg:col-span-7 flex flex-col items-center justify-center p-6 sm:p-8 rounded-[32px] bg-[#FFFDFB] border border-[#F5CAD6] shadow-xl relative paper-grain overflow-hidden">
             
             {/* Dynamic Brass Pointer Needle with Mechanical Tick Physics */}
             <motion.div
@@ -733,7 +733,7 @@ export default function RoulettePage() {
                   type="button"
                   onClick={handleSpinClick}
                   disabled={isSpinning}
-                  className="relative w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-[#FF6B95] via-[#E8527D] to-[#B82B54] text-white flex flex-col items-center justify-center border-4 border-[#FAF7F2] cursor-pointer hover:scale-105 active:scale-95 transition-all disabled:opacity-90 group select-none shadow-lg"
+                  className="relative w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-[#FF6B95] via-[#E8527D] to-[#B82B54] text-white flex flex-col items-center justify-center border-4 border-[#FFFDFB] cursor-pointer hover:scale-105 active:scale-95 transition-all disabled:opacity-90 group select-none shadow-lg"
                   style={{
                     boxShadow:
                       "0 0 0 3px rgba(250, 247, 242, 0.9), 0 8px 24px rgba(232, 82, 125, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.4)",
@@ -862,7 +862,7 @@ export default function RoulettePage() {
             </AnimatePresence>
 
             {/* Curated Chalkboard / Option Manager */}
-            <div className="p-6 rounded-[28px] bg-[#FAF7F2] border border-[#EAD8CD] space-y-4 paper-grain shadow-xs">
+            <div className="p-6 rounded-[28px] bg-[#FFFDFB] border border-[#F5CAD6] space-y-4 paper-grain shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="font-heading font-bold text-sm text-[#2D1F2D]">Wheel Slices</h4>

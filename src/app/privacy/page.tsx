@@ -83,7 +83,7 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc list-inside space-y-2 text-xs text-[var(--ink-mid)] font-sans pl-2">
               <li><strong>Account Information:</strong> Your email address, encrypted password hash (managed by Supabase Auth), and display name.</li>
               <li><strong>Couple Space &amp; Pair Association:</strong> Unique pair IDs and invite codes that link you strictly to your partner.</li>
-              <li><strong>Content You Create:</strong> Love letters, gratitude notes, daily mood check-ins, scrapbook memories, photobooth keepsakes, and dispute arguments. Sensitive content like Love Letters, Gratitude Notes, and Dispute Arguments are encrypted with AES-256-CBC before storage.</li>
+              <li><strong>Content You Create:</strong> Love letters, gratitude notes, daily mood check-ins, scrapbook memories, photobooth keepsakes, and dispute arguments. Sensitive content like Love Letters, Gratitude Notes, and Dispute Arguments are encrypted with AES-256-GCM before storage.</li>
               <li><strong>Technical &amp; Device Information:</strong> Standard browser type, IP address, operating system, and log metadata required for system stability and security.</li>
             </ul>
           </section>

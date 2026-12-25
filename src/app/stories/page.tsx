@@ -481,7 +481,7 @@ export default function StoriesPage() {
   }
 
   return (
-    <div className="relative min-h-screen pb-28 lg:pb-20 text-[#3D2432] bg-[#FAF7F2] selection:bg-[#E8527D] selection:text-white sanctuary-page-pane">
+    <div className="relative min-h-dvh pb-28 lg:pb-20 text-[#1F1619] bg-[#FFF4F7] selection:bg-[#E8527D] selection:text-white sanctuary-page-pane">
       <Navigation />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 space-y-8">

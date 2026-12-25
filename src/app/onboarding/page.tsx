@@ -469,7 +469,7 @@ export default function OnboardingPage() {
     try {
       const coupleKey = await getPairKey(pairId);
       if (!coupleKey) {
-        throw new Error("Local encryption key not found. Please reload.");
+        throw new Error("We couldn’t find your private key on this device. Please refresh and try again.");
       }
       const newSecret = generateInviteSecret();
       const newProof = await joinProof(newSecret, null);
@@ -534,7 +534,7 @@ export default function OnboardingPage() {
 
       if (!effectiveSecret && !legacyKey) {
         // If partner provided no secret and no legacy fragment key, prompt them without calling server
-        setError("Please ask your partner to send the full invite string or invite link. The invite includes an encryption secret needed to access your couple vault.");
+        setError("Please ask your partner for the full invite link or full invite text so we can unlock your private space.");
         setLoading(false);
         return;
       }
@@ -592,14 +592,14 @@ export default function OnboardingPage() {
           }
         } catch (unwrapErr) {
           console.warn("[E2EE] Auto-unwrap error:", unwrapErr);
-          setError("That invite does not match the room encryption secret. Please ask your partner to resend the invite.");
+          setError("That invite doesn’t match your partner’s private space. Please ask them to send a fresh invite link.");
           setLoading(false);
           return;
         }
       } else {
         const hasKey = await getPairKey(pairId) || await promotePendingKey(cleanedCode, pairId);
         if (!hasKey) {
-          throw new Error("Your account is connected, but this device is still missing the vault key. Try the invite again or restore your shared space.");
+          throw new Error("Your account is connected, but this device still needs your private key. Try the invite link again or restore with your 12 recovery words.");
         }
       }
 
@@ -681,7 +681,7 @@ export default function OnboardingPage() {
       }
 
       if (!targetPairId) {
-        setRestoreError("No existing lovespace found for this account. Please create a space or join first.");
+        setRestoreError("We couldn’t find an existing shared space on this account yet. Create a space or join your partner first.");
         setRestoreLoading(false);
         return;
       }
@@ -691,7 +691,7 @@ export default function OnboardingPage() {
       const envData = await envRes.json();
 
       if (!envData.success || !envData.envelope) {
-        setRestoreError("No recovery backup found on the server. If this space used device-only mode, restore must be done from your partner's active device.");
+        setRestoreError("No recovery backup was found for this space yet. If you haven’t backed up your recovery words, ask your partner to share a backup from their active device.");
         setRestoreLoading(false);
         return;
       }
@@ -705,7 +705,7 @@ export default function OnboardingPage() {
         router.push("/dashboard");
       }, 1000);
     } catch (err: any) {
-      setRestoreError(err?.message || "Failed to unwrap couple vault key with that recovery phrase. Please check word spelling and order.");
+      setRestoreError(err?.message || "Those 12 words didn’t unlock your private space. Double-check the spelling and order, then try again.");
     } finally {
       setRestoreLoading(false);
     }
@@ -809,8 +809,11 @@ export default function OnboardingPage() {
 
   if (!inviteRead || authLoading || (Boolean(user) && pairingStatus === "loading")) {
     return (
-      <div className="min-h-dvh grid place-items-center bg-[#FFF9F6] text-sm font-sans text-[#6B4E5D]" role="status">
-        {inviteLinkCode ? "Opening your invitation…" : "Preparing your space…"}
+      <div className="min-h-dvh grid place-items-center bg-[#FFF4F7] text-sm font-sans text-[#59474C]" role="status">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-5 h-5 animate-spin text-[#E8527D]" aria-hidden="true" />
+          <span>{inviteLinkCode ? "Opening your invitation…" : "Preparing your space…"}</span>
+        </div>
       </div>
     );
   }
@@ -861,16 +864,16 @@ export default function OnboardingPage() {
         <PairfectWordmark />
 
         {/* Step dots */}
-        {inviteLinkCode && currentStep !== 4 ? <span className="text-xs text-[#735761]">Invitation</span> : <div className="flex items-center gap-1.5" aria-label={`Step ${currentStep} of 4`}>
+        {inviteLinkCode && currentStep !== 4 ? <span className="text-xs font-medium text-[#59474C]">Invitation</span> : <div className="flex items-center gap-1.5" aria-label={`Step ${currentStep} of 4`}>
           {[1, 2, 3, 4].map((stepNum) => (
             <span
               key={stepNum}
               className={`h-2 rounded-full transition-all duration-300 ${
                 currentStep === stepNum
-                  ? "w-6 bg-stone-900"
+                  ? "w-6 bg-[#E8527D]"
                   : currentStep > stepNum
-                  ? "w-2 bg-stone-400"
-                  : "w-2 bg-stone-200"
+                  ? "w-2 bg-[#E8527D]/50"
+                  : "w-2 bg-[#F5CAD6]"
               }`}
             />
           ))}
@@ -880,7 +883,7 @@ export default function OnboardingPage() {
           {pair?.status === "pending" && (
             <Link
               href="/profile"
-              className="hidden sm:inline-flex min-h-11 items-center text-xs font-medium text-[#735761] hover:text-[#8E2945] px-3 rounded-lg hover:bg-[#F9ECEE] transition-colors"
+              className="hidden sm:inline-flex min-h-11 items-center text-xs font-medium text-[#59474C] hover:text-[#8E2945] px-3 rounded-xl hover:bg-[#FFE8F0] transition-colors"
             >
               Profile
             </Link>
@@ -888,7 +891,7 @@ export default function OnboardingPage() {
           <button
             type="button"
             onClick={signOut}
-            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#735761] hover:text-[#8E2945] px-3 rounded-lg hover:bg-[#F9ECEE] transition-colors cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#59474C] hover:text-[#8E2945] px-3 rounded-xl hover:bg-[#FFE8F0] transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign out</span>
@@ -899,7 +902,7 @@ export default function OnboardingPage() {
       {/* Main Form Container */}
       <main id="main-content" tabIndex={-1} className="w-full max-w-md mx-auto my-auto py-4">
         {error && (
-          <div role="alert" className="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium leading-relaxed">
+          <div role="alert" className="mb-4 p-3.5 rounded-2xl bg-[#FFF0F3] border border-[#F5BAC8] text-[#9F1239] text-xs font-medium leading-relaxed">
             {error}
           </div>
         )}
@@ -907,28 +910,23 @@ export default function OnboardingPage() {
         {/* STEP 1: What's your name? */}
         {currentStep === 1 && mode !== "restore" && (
           <div className={connection.card}>
-            {/* Washi tape badge */}
-            <div className="absolute -top-3.5 left-8 -rotate-1 shadow-xs">
-              <span className="bg-rose-500 text-white font-mono uppercase text-[11px] font-black tracking-wider px-3.5 py-1 rounded-sm border border-stone-800">
-                HELLO, MY NAME IS
-              </span>
-            </div>
-
-            <div className="mt-4 mb-6">
-              <h1 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
-                What&apos;s your name?
+            <div className="mb-6">
+              <p className={`${connection.eyebrow} mb-2.5`}>Step 1 of 4 · Hello</p>
+              <h1 className={connection.title}>
+                What should your partner call you?
               </h1>
-              <p className="mt-2 text-xs sm:text-sm text-stone-600 font-sans leading-relaxed">
-                Enter your nickname or first name so your partner knows who you are in your private room.
+              <p className={`${connection.description} mt-2.5`}>
+                Enter your first name or favorite nickname for your shared keepsake space.
               </p>
             </div>
 
             <form onSubmit={handleNameNext} className="space-y-5">
               <div>
-                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 mb-2">
-                  Your Name
+                <label htmlFor="onboarding-display-name" className="block text-xs font-semibold text-[#59474C] mb-2">
+                  Your name
                 </label>
                 <input
+                  id="onboarding-display-name"
                   type="text"
                   required
                   autoFocus
@@ -938,17 +936,17 @@ export default function OnboardingPage() {
                     if (error) setError(null);
                   }}
                   placeholder="e.g. Alex, Maya, Bun"
-                  className="w-full px-4 py-3.5 text-base border-2 border-stone-800 rounded-2xl bg-[#FFFBF8] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-400 shadow-inner"
+                  className={connection.field}
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading || !tempDisplayName.trim()}
-                className="w-full bg-stone-900 hover:bg-stone-800 disabled:opacity-40 text-white py-3.5 px-6 rounded-full font-heading font-bold text-sm tracking-wide shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] active:translate-x-[1px] active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                className={`${connection.primary} w-full`}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                <span>Next</span>
+                <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -959,34 +957,35 @@ export default function OnboardingPage() {
         {currentStep === 2 && (
           <div className={connection.card}>
             <div className="mb-6">
-              <p className="text-xs font-sans font-semibold text-[#E8527D] mb-1.5">
-                Step 2 of 4
+              <p className={`${connection.eyebrow} mb-2`}>
+                Step 2 of 4 · Connect
               </p>
-              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
+              <h2 className={connection.title}>
                 Connect with your partner
               </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-stone-600 font-sans leading-relaxed">
-                Pairfect is built for exactly two people. Choose how you want to begin:
+              <p className={`${connection.description} mt-2`}>
+                Pairfect is built for just the two of you. Choose how you&apos;d like to start:
               </p>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               <button
                 type="button"
                 onClick={handleCreatePair}
                 disabled={loading}
-                className="w-full text-left p-4 sm:p-5 rounded-2xl border-2 border-stone-800 bg-[#FFFDFB] hover:bg-rose-50/40 hover:border-rose-500 group transition-all cursor-pointer shadow-[2px_2px_0px_0px_rgba(28,25,23,0.8)] active:translate-x-[1px] active:translate-y-[1px]"
+                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-[#F5CAD6] bg-[#FFFDFB] hover:bg-[#FFF4F7] hover:border-[#E8527D] group transition-all duration-150 cursor-pointer shadow-[0_4px_16px_rgba(36,20,18,0.05)] hover:shadow-[0_8px_24px_rgba(232,82,125,0.12)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8527D] disabled:opacity-50"
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 text-stone-900 font-heading font-bold text-base">
+                    <div className="inline-flex items-center gap-2 text-[#1F1619] font-heading font-bold text-base">
                       <span>Create our space</span>
+                      {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E8527D]" />}
                     </div>
-                    <p className="text-xs text-stone-600 leading-relaxed">
-                      Generate a private room code and magic invite link to send to your partner.
+                    <p className="text-xs text-[#59474C] leading-relaxed">
+                      Start a private space and get an invite link to share with your partner.
                     </p>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-stone-400 group-hover:text-rose-500 group-hover:translate-x-0.5 transition-all flex-shrink-0 mt-0.5 ml-2" />
+                  <ArrowRight className="w-5 h-5 text-[#8E2945]/60 group-hover:text-[#E8527D] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                 </div>
               </button>
 
@@ -997,19 +996,19 @@ export default function OnboardingPage() {
                   setCurrentStep(3);
                 }}
                 disabled={loading}
-                className="w-full text-left p-4 sm:p-5 rounded-2xl border-2 border-stone-800 bg-[#FFFDFB] hover:bg-stone-50 group transition-all cursor-pointer shadow-[2px_2px_0px_0px_rgba(28,25,23,0.8)] active:translate-x-[1px] active:translate-y-[1px]"
+                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-[#F5CAD6] bg-[#FFFDFB] hover:bg-[#FFF4F7] hover:border-[#E8527D] group transition-all duration-150 cursor-pointer shadow-[0_4px_16px_rgba(36,20,18,0.05)] hover:shadow-[0_8px_24px_rgba(232,82,125,0.12)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8527D] disabled:opacity-50"
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 text-stone-900 font-heading font-bold text-base">
-                      <span>Join with partner&apos;s code</span>
-                      <Heart className="w-4 h-4 text-rose-500 fill-rose-500/20" />
+                    <div className="inline-flex items-center gap-1.5 text-[#1F1619] font-heading font-bold text-base">
+                      <span>Join with partner&apos;s invite</span>
+                      <Heart className="w-4 h-4 text-[#E8527D] fill-[#E8527D]/20" />
                     </div>
-                    <p className="text-xs text-stone-600 leading-relaxed">
-                      Your partner already created a room and sent you a 6-character code.
+                    <p className="text-xs text-[#59474C] leading-relaxed">
+                      Your partner already started a space and sent you an invite link or code.
                     </p>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-stone-400 group-hover:text-stone-800 group-hover:translate-x-0.5 transition-all flex-shrink-0 mt-0.5 ml-2" />
+                  <ArrowRight className="w-5 h-5 text-[#8E2945]/60 group-hover:text-[#E8527D] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                 </div>
               </button>
 
@@ -1022,57 +1021,57 @@ export default function OnboardingPage() {
                   setRestoreError(null);
                 }}
                 disabled={loading}
-                className="w-full text-left p-4 sm:p-5 rounded-2xl border-2 border-stone-800 bg-[#FFFDFB] hover:bg-stone-50 group transition-all cursor-pointer shadow-[2px_2px_0px_0px_rgba(28,25,23,0.8)] active:translate-x-[1px] active:translate-y-[1px]"
+                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-[#F5CAD6] bg-[#FFFDFB] hover:bg-[#FFF4F7] hover:border-[#E8527D] group transition-all duration-150 cursor-pointer shadow-[0_4px_16px_rgba(36,20,18,0.05)] hover:shadow-[0_8px_24px_rgba(232,82,125,0.12)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8527D] disabled:opacity-50"
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 text-stone-900 font-heading font-bold text-base">
-                      <span>Restore with recovery phrase</span>
-                      <Key className="w-4 h-4 text-amber-600" />
+                    <div className="inline-flex items-center gap-1.5 text-[#1F1619] font-heading font-bold text-base">
+                      <span>Restore on this device</span>
+                      <Key className="w-4 h-4 text-[#8E2945]" />
                     </div>
-                    <p className="text-xs text-stone-600 leading-relaxed">
-                      Have a 12-word recovery phrase? Enter it to unlock your encrypted lovespace on this device.
+                    <p className="text-xs text-[#59474C] leading-relaxed">
+                      Have your 12 recovery words? Enter them to unlock your private space here.
                     </p>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-stone-400 group-hover:text-stone-800 group-hover:translate-x-0.5 transition-all flex-shrink-0 mt-0.5 ml-2" />
+                  <ArrowRight className="w-5 h-5 text-[#8E2945]/60 group-hover:text-[#E8527D] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                 </div>
               </button>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-stone-200 flex items-center justify-between">
+            <div className="mt-6 pt-4 border-t border-[#F5CAD6] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setCurrentStep(1)}
-                className="text-xs font-mono text-stone-500 hover:text-stone-900 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="min-h-10 text-xs font-medium text-[#59474C] hover:text-[#8E2945] inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
-              <span className="text-[11px] font-mono text-stone-400">Client-Side Encrypted Couple Vault</span>
+              <span className="text-[11px] font-medium text-[#736065]">Private &amp; just for the two of you</span>
             </div>
           </div>
         )}
 
         {/* STEP 3A: Save Recovery Phrase Gate (if not yet confirmed) */}
         {currentStep === 3 && mode === "create" && !phraseVerified && recoveryPhrase && (
-          <div className="bg-white border-2 border-stone-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(28,25,23,0.9)] relative text-center">
-            <p className="mb-3 inline-flex items-center gap-1.5 text-xs font-sans font-semibold text-amber-800">
-              <Key className="w-3.5 h-3.5 text-amber-600" />
-              <span>Step 1 of 2 · Save your recovery phrase</span>
+          <div className={`${connection.card} text-center`}>
+            <p className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE8F0] border border-[#F5CAD6] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8E2945]">
+              <Key className="w-3.5 h-3.5 text-[#E8527D]" />
+              <span>Step 1 of 2 · Keepsake key</span>
             </p>
 
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
-              Keep your couple vault safe
+            <h2 className={connection.title}>
+              Save your 12 recovery words
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-stone-600 font-sans leading-relaxed">
-              These 12 words are the only way to recover your encrypted space and memories if you switch devices. Pairfect cannot recover them for you.
+            <p className={`${connection.description} mt-2`}>
+              These 12 words are the only way to unlock your private memories on a new device. Pairfect can&apos;t see or reset them for you.
             </p>
 
             {/* 12-Word Recovery Phrase Grid */}
-            <div className="text-left bg-[#FFFBF8] border border-stone-200 rounded-2xl p-4 my-5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-700">
-                  Your 12-Word Recovery Phrase
+            <div className="text-left bg-[#FFF4F7] border border-[#F5CAD6] rounded-2xl p-4 my-5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8E2945]">
+                  Your 12 recovery words
                 </span>
                 <button
                   type="button"
@@ -1081,16 +1080,16 @@ export default function OnboardingPage() {
                     setCopiedPhrase(true);
                     setTimeout(() => setCopiedPhrase(false), 2000);
                   }}
-                  className="text-[11px] font-mono text-stone-600 hover:text-stone-900 inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-9 px-2.5 rounded-lg bg-[#FFE8F0] hover:bg-[#F5CAD6]/60 text-[11px] font-semibold text-[#8E2945] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   {copiedPhrase ? (
                     <>
-                      <Check className="w-3 h-3 text-emerald-600" />
-                      <span className="text-emerald-700 font-bold">Copied!</span>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">Copied</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-3.5 h-3.5" />
                       <span>Copy words</span>
                     </>
                   )}
@@ -1100,9 +1099,9 @@ export default function OnboardingPage() {
                 {recoveryPhrase.split(" ").map((w, idx) => (
                   <div
                     key={idx}
-                    className="px-1.5 sm:px-2 py-1.5 rounded-lg bg-white border border-stone-200 font-mono text-[11px] sm:text-xs text-stone-800 flex items-center gap-1 min-w-0 overflow-hidden"
+                    className="px-2 py-1.5 rounded-xl bg-[#FFFDFB] border border-[#F5CAD6] font-mono text-[11px] sm:text-xs text-[#1F1619] flex items-center gap-1 min-w-0 overflow-hidden"
                   >
-                    <span className="text-stone-400 select-none text-[10px] shrink-0">{idx + 1}.</span>
+                    <span className="text-[#8E2945]/60 select-none text-[10px] shrink-0 tabular-nums">{idx + 1}.</span>
                     <span className="font-semibold truncate">{w}</span>
                   </div>
                 ))}
@@ -1111,51 +1110,59 @@ export default function OnboardingPage() {
 
             {/* Confirmation Gate Form */}
             <form onSubmit={handleVerifyPhraseGate} className="space-y-4 text-left">
-              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3">
-                <div className="text-xs font-mono font-bold text-stone-700 uppercase tracking-wider">
-                  Verification Gate: Confirm You Saved It
+              <div className="bg-[#FFF4F7]/70 border border-[#F5CAD6] rounded-2xl p-4 space-y-3">
+                <div className="text-xs font-semibold text-[#8E2945]">
+                  Quick check — confirm you saved them
                 </div>
-                <p className="text-xs text-stone-600 leading-relaxed font-sans">
-                  To ensure you never lose access to your vault, enter the words for positions #{verifyPositions[0]} and #{verifyPositions[1]} from above:
+                <p className="text-xs text-[#59474C] leading-relaxed font-sans">
+                  Enter word <span className="font-semibold text-[#1F1619] tabular-nums">#{verifyPositions[0]}</span> and word <span className="font-semibold text-[#1F1619] tabular-nums">#{verifyPositions[1]}</span> from above so you&apos;ll never get locked out:
                 </p>
 
                 {verifyError && (
-                  <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  <div role="alert" className="p-2.5 rounded-xl bg-[#FFF0F3] border border-[#F5BAC8] text-[#9F1239] text-xs font-medium">
                     {verifyError}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 mb-1">
+                    <label htmlFor="verify-word-1" className="block text-xs font-semibold text-[#59474C] mb-1 tabular-nums">
                       Word #{verifyPositions[0]}
                     </label>
                     <input
+                      id="verify-word-1"
                       type="text"
                       required
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       value={verifyInput1}
                       onChange={(e) => {
                         setVerifyInput1(e.target.value);
                         if (verifyError) setVerifyError(null);
                       }}
                       placeholder={`Word #${verifyPositions[0]}`}
-                      className="w-full px-3 py-2 text-base sm:text-sm border-2 border-stone-800 rounded-xl bg-white text-stone-900 font-mono focus:outline-none focus:ring-2 focus:ring-rose-400"
+                      className={`${connection.field} font-mono`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 mb-1">
+                    <label htmlFor="verify-word-2" className="block text-xs font-semibold text-[#59474C] mb-1 tabular-nums">
                       Word #{verifyPositions[1]}
                     </label>
                     <input
+                      id="verify-word-2"
                       type="text"
                       required
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       value={verifyInput2}
                       onChange={(e) => {
                         setVerifyInput2(e.target.value);
                         if (verifyError) setVerifyError(null);
                       }}
                       placeholder={`Word #${verifyPositions[1]}`}
-                      className="w-full px-3 py-2 text-base sm:text-sm border-2 border-stone-800 rounded-xl bg-white text-stone-900 font-mono focus:outline-none focus:ring-2 focus:ring-rose-400"
+                      className={`${connection.field} font-mono`}
                     />
                   </div>
                 </div>
@@ -1163,24 +1170,24 @@ export default function OnboardingPage() {
 
               <button
                 type="submit"
-                className="w-full bg-stone-900 hover:bg-stone-800 text-white py-3.5 px-6 rounded-full font-heading font-bold text-sm tracking-wide shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] active:translate-x-[1px] active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                className={`${connection.primary} w-full`}
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>Verify and view invite code</span>
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Confirm &amp; see invite link</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
 
-            <div className="mt-4 pt-3 border-t border-stone-200 flex items-center justify-between">
+            <div className="mt-4 pt-3 border-t border-[#F5CAD6] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleCancelPendingPair}
-                className="text-xs font-mono text-stone-500 hover:text-stone-900 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="min-h-10 text-xs font-medium text-[#59474C] hover:text-[#8E2945] inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Cancel</span>
               </button>
-              <span className="text-[11px] font-mono text-stone-400">Zero Cloud Persistence</span>
+              <span className="text-[11px] font-medium text-[#736065]">Only you two hold these words</span>
             </div>
           </div>
         )}
@@ -1215,7 +1222,7 @@ export default function OnboardingPage() {
             <p className={`${connection.description} mt-4`}>This invitation is invalid or has expired. Ask your partner for a fresh link.</p>
             <p className={`${connection.description} mt-3`}>They can choose “Replace invitation link” on their invite screen, then send you the new link.</p>
             <button type="button" onClick={useFreshInvite} className={`${connection.primary} mt-6 w-full`}>Paste a new invitation</button>
-            <Link href="/onboarding?mode=restore" className="mt-3 inline-flex min-h-11 items-center rounded-lg text-sm text-[#735761] underline underline-offset-4">Restore a shared space</Link>
+            <Link href="/onboarding?mode=restore" className="mt-3 inline-flex min-h-11 items-center rounded-lg text-sm text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 transition-colors">Restore a shared space</Link>
           </section>
         )}
         {currentStep === 3 && mode === "join" && !invalidInvite && (
@@ -1264,14 +1271,14 @@ export default function OnboardingPage() {
               </button>
 
               {inviteLinkCode ? (
-                <button type="button" onClick={() => window.location.assign("/onboarding?mode=restore")} className="inline-flex min-h-11 items-center text-xs text-stone-600 underline underline-offset-4 cursor-pointer">
+                <button type="button" onClick={() => window.location.assign("/onboarding?mode=restore")} className="inline-flex min-h-11 items-center text-xs text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 cursor-pointer transition-colors">
                   Restore a shared space
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => { setMode("choice"); setCurrentStep(2); }}
-                  className="min-h-11 text-sm text-stone-600 underline underline-offset-4 cursor-pointer"
+                  className="min-h-11 text-sm text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 cursor-pointer transition-colors"
                 >
                   Back
                 </button>
@@ -1284,73 +1291,77 @@ export default function OnboardingPage() {
         {currentStep === 3 && mode === "restore" && (
           <div className={connection.card}>
             <div className="mb-6">
-              <p className="text-xs font-sans font-semibold text-amber-800 mb-1.5">
+              <p className={`${connection.eyebrow} mb-2`}>
                 Step 3 of 4 · Restore space
               </p>
-              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-stone-900 tracking-tight">
-                Restore your couple vault
+              <h2 className={connection.title}>
+                Unlock your private space
               </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-stone-600 font-sans leading-relaxed">
-                Enter your 12-word recovery phrase to unwrap and restore your encrypted couple space on this device.
+              <p className={`${connection.description} mt-2`}>
+                Enter your 12 recovery words to unlock your shared memories on this device.
               </p>
             </div>
 
             <form onSubmit={handleRestoreLovespace} className="space-y-5">
               <div>
-                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 mb-2">
-                  12-Word Recovery Phrase
+                <label htmlFor="restore-recovery-phrase" className="block text-xs font-semibold text-[#59474C] mb-2">
+                  12 recovery words
                 </label>
                 <textarea
+                  id="restore-recovery-phrase"
                   required
                   rows={3}
                   autoFocus
-                  placeholder="e.g. apple banana cherry daisy elderberry fig grape hazelnut iris jasmine kiwi lemon"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="Enter all 12 words separated by spaces…"
                   value={restorePhraseInput}
                   onChange={(e) => {
                     setRestorePhraseInput(e.target.value);
                     if (restoreError) setRestoreError(null);
                   }}
-                  className="w-full font-mono text-base sm:text-sm p-3.5 border-2 border-stone-800 rounded-2xl bg-[#FFFDFB] text-stone-900 placeholder:text-stone-300 focus:outline-none focus:ring-2 focus:ring-rose-400 shadow-inner resize-none leading-relaxed"
+                  className={`${connection.field} font-mono text-sm resize-none leading-relaxed`}
                 />
               </div>
 
               {restoreError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium leading-relaxed">
+                <div role="alert" className="p-3 rounded-xl bg-[#FFF0F3] border border-[#F5BAC8] text-[#9F1239] text-xs font-medium leading-relaxed">
                   {restoreError}
                 </div>
               )}
 
               {restoreSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Vault unlocked successfully! Redirecting to your dashboard...</span>
+                <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Your private space is unlocked! Opening your sanctuary…</span>
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={restoreLoading || !restorePhraseInput.trim()}
-                className="w-full bg-stone-900 hover:bg-stone-800 disabled:opacity-40 text-white py-3.5 px-6 rounded-full font-heading font-bold text-sm tracking-wide shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] active:translate-x-[1px] active:translate-y-[1px] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                className={`${connection.primary} w-full`}
               >
                 {restoreLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
-                <span>Unlock Lovespace</span>
+                <span>Unlock our space</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
+              <div className="pt-3 border-t border-[#F5CAD6] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setMode("choice");
                     setCurrentStep(2);
                   }}
-                  className="text-xs font-mono text-stone-500 hover:text-stone-900 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  className="min-h-10 text-xs font-medium text-[#59474C] hover:text-[#8E2945] inline-flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
                 </button>
 
-                <span className="text-[11px] font-mono text-stone-400">Client-Side Encrypted Couple Vault</span>
+                <span className="text-[11px] font-medium text-[#736065]">Private &amp; just for the two of you</span>
               </div>
             </form>
           </div>
@@ -1359,11 +1370,12 @@ export default function OnboardingPage() {
         {currentStep === 4 && pair?.status === "active" && (
           <div className={`${connection.card} text-center`}>
             <CoupleBeansMascot className="w-32 h-24 mx-auto" />
-            <h1 className={`${connection.title} mt-3`}>
+            <p className={`${connection.eyebrow} mt-3`}>You&apos;re connected</p>
+            <h1 className={`${connection.title} mt-1.5`}>
               Your space is ready
             </h1>
-            <p className="mt-2 mb-5 text-sm text-stone-600">
-              Take a photo strip together.
+            <p className={`${connection.description} mt-2 mb-5`}>
+              Kick things off with your first photo strip together.
             </p>
             <div className="space-y-2.5 text-left">
               {[
@@ -1373,20 +1385,20 @@ export default function OnboardingPage() {
                 <Link
                   key={href}
                   href={href}
-                  className="flex min-h-16 items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/60 px-3 py-2.5 text-stone-900 hover:border-rose-400 hover:bg-rose-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
+                  className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#F5CAD6] bg-[#FFF4F7] px-3.5 py-2.5 text-[#1F1619] hover:border-[#E8527D] hover:bg-[#FFE8F0]/70 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8527D]"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-rose-700">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFFDFB] border border-[#F5CAD6] text-[#E8527D]">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <span className="flex-1">
-                    <span className="block text-sm font-bold">{label}</span>
-                    <span className="block text-xs text-stone-600">{description}</span>
+                    <span className="block text-sm font-bold text-[#1F1619]">{label}</span>
+                    <span className="block text-xs text-[#59474C]">{description}</span>
                   </span>
-                  <ArrowRight className="size-4 shrink-0 text-stone-600" aria-hidden="true" />
+                  <ArrowRight className="size-4 shrink-0 text-[#8E2945]" aria-hidden="true" />
                 </Link>
               ))}
             </div>
-            <Link href="/dashboard" className="mt-2 inline-flex min-h-11 items-center justify-center text-sm text-stone-700 hover:underline">
+            <Link href="/dashboard" className="mt-3 inline-flex min-h-11 items-center justify-center text-sm font-medium text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 transition-colors">
               Open your shared space
             </Link>
           </div>
@@ -1406,7 +1418,7 @@ export default function OnboardingPage() {
       />
 
       {/* Footer */}
-      <footer className="w-full max-w-xl mx-auto text-center pt-4 text-[11px] font-mono text-stone-400">
+      <footer className="w-full max-w-xl mx-auto text-center pt-4 text-[11px] font-medium text-[#736065]">
         Pairfect &middot; A little space for two
       </footer>
     </div>
