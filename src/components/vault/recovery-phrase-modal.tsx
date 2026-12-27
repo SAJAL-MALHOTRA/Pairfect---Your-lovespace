@@ -13,6 +13,7 @@ import {
   notifyVaultUnlocked,
   resolvePairKey,
   savePairKey,
+  syncCodeTransportEnvelope,
 } from "@/lib/crypto/e2ee";
 import { toast } from "@/components/ui/toast";
 import {
@@ -274,13 +275,14 @@ export function RecoveryPhraseModal({
         const body = await res.json().catch(() => null);
         throw new Error(body?.error || "Could not save your encrypted backup.");
       }
+      void syncCodeTransportEnvelope(pairId, inviteCode, vaultKey);
       setPhrase(newPhrase);
       setIsMasked(false);
       setHasServerBackup(true);
       toast.success("New 12-word recovery phrase created. Save it somewhere private.");
     } catch (err) {
       const msg =
-        err instanceof Error
+        err instanceof Error && err.message.trim()
           ? err.message
           : "Could not create a recovery phrase right now.";
       setBackupError(msg);
@@ -323,6 +325,7 @@ export function RecoveryPhraseModal({
         throw new Error(body?.error || "Could not create your Private Vault.");
       }
       await savePairKey(pairId, freshKey);
+      void syncCodeTransportEnvelope(pairId, inviteCode, freshKey);
       notifyVaultUnlocked(pairId);
       setHasLocalKey(true);
       setHasServerBackup(true);
@@ -335,7 +338,7 @@ export function RecoveryPhraseModal({
       toast.success("Private Vault ready. Save and share these 12 words with your partner.");
     } catch (err) {
       const msg =
-        err instanceof Error
+        err instanceof Error && err.message.trim()
           ? err.message
           : "Could not set up a new Private Vault right now.";
       setRestoreError(msg);
@@ -528,6 +531,7 @@ export function RecoveryPhraseModal({
         pairId
       );
       await savePairKey(pairId, recoveredKey);
+      void syncCodeTransportEnvelope(pairId, inviteCode, recoveredKey);
       notifyVaultUnlocked(pairId);
 
       setHasLocalKey(true);
@@ -540,7 +544,7 @@ export function RecoveryPhraseModal({
       }, 900);
     } catch (err) {
       setRestoreError(
-        err instanceof Error
+        err instanceof Error && err.message.trim()
           ? err.message
           : "Those 12 words did not match this couple vault. Check spelling and order."
       );

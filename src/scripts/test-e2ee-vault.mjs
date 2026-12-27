@@ -260,3 +260,48 @@ test("resolvePairKey deduplicates concurrent calls, retries with inviteCode afte
   assert.ok(cachedKey);
   assert.equal(fetchCalls, 2);
 });
+
+test("decryptText wrong-key throws non-empty Error and fetchTransportPairKey self-heals mismatched local key", async () => {
+  let uploadedEnvelope = null;
+  const inviteCode = "4829";
+
+  // Partner A seals a letter with Key A and publishes v4 code-transport envelope
+  const partnerA = createVaultHarness({
+    fetchMock: async (url, init) => {
+      if (init?.method === "POST" && String(url).includes("/api/vault/envelope")) {
+        const parsed = JSON.parse(init.body);
+        uploadedEnvelope = parsed.envelope;
+        return { ok: true, json: async () => ({ success: true }) };
+      }
+      return { ok: false, json: async () => ({}) };
+    },
+  });
+  const keyA = await partnerA.e2ee.generateCoupleKey();
+  const sealed = await partnerA.e2ee.encryptText("Sealed with love", keyA);
+  const synced = await partnerA.e2ee.syncCodeTransportEnvelope(PAIR_ID, inviteCode, keyA);
+  assert.equal(synced, true);
+  assert.ok(uploadedEnvelope);
+
+  // Partner B has a stale/mismatched local Key B in IndexedDB
+  const partnerB = createVaultHarness({
+    fetchMock: async (url) => {
+      if (String(url).includes("/api/vault/envelope")) {
+        return { ok: true, json: async () => ({ success: true, envelope: uploadedEnvelope }) };
+      }
+      return { ok: false, json: async () => ({}) };
+    },
+  });
+  const keyB = await partnerB.e2ee.generateCoupleKey();
+  await partnerB.e2ee.savePairKey(PAIR_ID, keyB);
+
+  // Wrong-key decrypt MUST throw a non-empty descriptive Error message (never empty DOMException)
+  await assert.rejects(
+    () => partnerB.e2ee.decryptText(sealed, keyB),
+    (err) => err instanceof Error && err.message.trim().length > 0 && /vault/i.test(err.message)
+  );
+
+  // Self-healing fallback fetches Partner A's v4 transport key and decrypts cleanly
+  const transportKey = await partnerB.e2ee.fetchTransportPairKey(PAIR_ID, inviteCode);
+  assert.ok(transportKey);
+  assert.equal(await partnerB.e2ee.decryptText(sealed, transportKey), "Sealed with love");
+});

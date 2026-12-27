@@ -916,8 +916,12 @@ export async function decryptText(ciphertextPayload: string, key: CryptoKey): Pr
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   const iv = bytes.slice(0, IV_LENGTH);
   const ciphertext = bytes.slice(IV_LENGTH);
-  const plaintext = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
-  return new TextDecoder().decode(plaintext);
+  try {
+    const plaintext = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
+    return new TextDecoder().decode(plaintext);
+  } catch {
+    throw new Error("Could not decrypt this item with your current Private Vault key.");
+  }
 }
 
 /**
@@ -1027,6 +1031,73 @@ export async function resolvePairKey(
   try {
     return await getPairKey(pairId);
   } catch {
+    return null;
+  }
+}
+
+/**
+ * Best-effort upload of a v4 code-transport envelope so the linked partner's
+ * device can automatically unwrap and sync the same Private Vault key.
+ */
+export async function syncCodeTransportEnvelope(
+  pairId: string,
+  inviteCode: string | undefined,
+  key: CryptoKey
+): Promise<boolean> {
+  if (typeof window === "undefined" || !pairId || !inviteCode?.trim()) return false;
+  try {
+    const envelope = await wrapVaultKeyWithCodeV4(key, inviteCode, pairId);
+    const res = await fetch("/api/vault/envelope", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pairId,
+        envelope,
+        type: "transport",
+      }),
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn("[E2EE] Code transport envelope sync skipped:", err);
+    return false;
+  }
+}
+
+/**
+ * Fetch and unwrap the server's code-transport vault key without relying on or
+ * overwriting IndexedDB. Used as a self-healing fallback when a device holds a
+ * stale/mismatched local key and fails to decrypt a partner's message.
+ */
+export async function fetchTransportPairKey(
+  pairId: string,
+  inviteCode?: string
+): Promise<CryptoKey | null> {
+  if (typeof window === "undefined" || !pairId || !inviteCode?.trim()) return null;
+  try {
+    const res = await fetch(
+      `/api/vault/envelope?pairId=${encodeURIComponent(pairId)}&type=transport`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (!data?.success || !data.envelope) return null;
+
+    const envelopeObj =
+      typeof data.envelope === "string" ? JSON.parse(data.envelope) : data.envelope;
+    if (!envelopeObj || typeof envelopeObj !== "object") return null;
+    if (
+      envelopeObj.type === "bip39_recovery_envelope" ||
+      envelopeObj.v === 2 ||
+      envelopeObj.v === 3
+    ) {
+      return null;
+    }
+
+    const serialized =
+      typeof data.envelope === "string" ? data.envelope : JSON.stringify(data.envelope);
+    return await unwrapVaultKeyWithCode(serialized, inviteCode, pairId);
+  } catch (err) {
+    console.warn("[E2EE] Transport key fetch fallback failed:", err);
     return null;
   }
 }
