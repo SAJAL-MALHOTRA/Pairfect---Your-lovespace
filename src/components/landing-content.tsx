@@ -30,6 +30,9 @@ import {
 import { CoupleBeansMascot, HeartBeansAirplaneMascot } from "@/components/couple-mascot";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
 import {
+  BeanPortraitAvatar,
+  CoupleBeansBoothPose,
+  type BoothBeanPose,
   DailySanctuaryPreview,
   FuturisticVibeJudgePreview,
   GratitudeJarPreview,
@@ -237,12 +240,7 @@ function HeroPhotoboothDispenser() {
     };
   }, []);
 
-  const photos = [
-    { src: "/booth/couple-heart.jpg", alt: "Heart hands photobooth pose" },
-    { src: "/booth/couple-peace.jpg", alt: "Playful peace sign selfie" },
-    { src: "/booth/couple-cozy.jpg", alt: "Golden hour cozy couple portrait" },
-    { src: "/booth/couple-reunion.jpg", alt: "Airport reunion hug" },
-  ];
+  const photos: BoothBeanPose[] = ["snuggle", "wave", "wink", "cheers"];
 
   const triggerEject = () => {
     setIsFlashing(true);
@@ -342,20 +340,13 @@ function HeroPhotoboothDispenser() {
           transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
           className="space-y-1.5"
         >
-          {photos.map((p, idx) => (
+          {photos.map((pose, idx) => (
             <div
-              key={idx}
-              className="relative h-13 sm:h-14 rounded-md overflow-hidden bg-stone-100 border border-stone-200 shadow-2xs"
+              key={pose}
+              className="relative h-16 sm:h-[68px] rounded-md overflow-hidden bg-[#FFFDF8] border border-stone-200/80 shadow-2xs"
             >
-              <Image
-                src={p.src}
-                alt={p.alt}
-                fill
-                className="object-cover grayscale contrast-110"
-                sizes="180px"
-                priority={idx === 0}
-              />
-              <div className="absolute top-0.5 left-1 px-1 py-0.2 rounded bg-black/60 text-white font-mono text-[7px] font-bold">
+              <CoupleBeansBoothPose pose={pose} />
+              <div className="absolute top-0.5 left-1 px-1 py-0.2 rounded bg-black/55 text-white font-mono text-[7px] font-bold">
                 0{idx + 1}
               </div>
             </div>
@@ -449,7 +440,7 @@ function HeroLoveOrbitGraphic() {
       <div className="grid grid-cols-2 gap-2.5 w-full max-w-[340px] mb-5 sm:hidden">
         <div className="flex items-center gap-2 p-2 rounded-2xl bg-white/95 border border-stone-200 shadow-sm">
           <div className="relative w-9 h-9 rounded-full border-2 border-white shadow-xs overflow-hidden bg-rose-100 ring-2 ring-emerald-400/60 shrink-0">
-            <Image src="/booth/couple-peace.jpg" alt="You" fill className="object-cover" sizes="36px" />
+            <BeanPortraitAvatar variant="pink" />
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-mono font-bold text-stone-900 truncate">Jakarta</p>
@@ -460,7 +451,7 @@ function HeroLoveOrbitGraphic() {
         </div>
         <div className="flex items-center gap-2 p-2 rounded-2xl bg-white/95 border border-stone-200 shadow-sm">
           <div className="relative w-9 h-9 rounded-full border-2 border-white shadow-xs overflow-hidden bg-sky-100 ring-2 ring-rose-400/60 shrink-0">
-            <Image src="/booth/couple-heart.jpg" alt="Partner" fill className="object-cover" sizes="36px" />
+            <BeanPortraitAvatar variant="lavender" />
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-mono font-bold text-stone-900 truncate">Calgary</p>
@@ -523,13 +514,7 @@ function HeroLoveOrbitGraphic() {
           className="hidden sm:flex absolute bottom-2 left-2 z-30 flex-col items-center"
         >
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full border-3 border-white shadow-xl overflow-hidden bg-rose-100 ring-2 ring-emerald-400/60">
-            <Image
-              src="/booth/couple-peace.jpg"
-              alt="You"
-              fill
-              className="object-cover"
-              sizes="64px"
-            />
+            <BeanPortraitAvatar variant="pink" />
           </div>
           <div className="mt-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-stone-200 shadow-md flex items-center gap-1.5 text-center">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -551,13 +536,7 @@ function HeroLoveOrbitGraphic() {
           className="hidden sm:flex absolute top-2 right-2 z-30 flex-col items-center"
         >
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full border-3 border-white shadow-xl overflow-hidden bg-sky-100 ring-2 ring-rose-400/60">
-            <Image
-              src="/booth/couple-heart.jpg"
-              alt="Partner"
-              fill
-              className="object-cover"
-              sizes="64px"
-            />
+            <BeanPortraitAvatar variant="lavender" />
           </div>
           <div className="mt-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-stone-200 shadow-md flex items-center gap-1.5 text-center">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
@@ -612,76 +591,95 @@ function LoveMatchCardScreen() {
   const current = LOVE_MATCH_DEMO_ROUNDS[roundIdx];
 
   return (
-    <div className="h-full flex flex-col justify-between p-3.5 bg-white text-stone-900 font-sans text-xs select-none relative overflow-hidden">
-      {/* Top Score Bar */}
-      <div className="flex items-center justify-between text-[10px] font-mono">
-        <span className="px-2.5 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-bold flex items-center gap-1.5 shadow-2xs">
+    <div className="h-full flex flex-col justify-between pt-8 pb-4 px-3.5 bg-gradient-to-b from-[#FFF4F8] via-[#FFFCFD] to-[#F3F7FF] text-[#1F1619] font-sans text-xs select-none relative overflow-hidden">
+      {/* Subtle dual-corner ambient glow */}
+      <div
+        aria-hidden
+        className="absolute -top-10 -left-10 w-32 h-32 rounded-full bg-[#FF6B9D]/14 blur-2xl pointer-events-none"
+      />
+      <div
+        aria-hidden
+        className="absolute -bottom-10 -right-10 w-32 h-32 rounded-full bg-[#4F86F7]/14 blur-2xl pointer-events-none"
+      />
+
+      {/* Top Couple Score Bar with Real Mini Avatars */}
+      <div className="relative z-10 flex items-center justify-between text-[9.5px] font-mono pb-2 border-b border-[#F4CEDB]">
+        <span className="pl-1 pr-2 py-0.5 rounded-full bg-white/95 border border-[#F3C5D5] text-[#C93460] font-bold flex items-center gap-1.5 shadow-2xs">
+          <span className="w-4 h-4 rounded-full bg-[#FDA4AF] border border-[#1C1917] flex items-center justify-center shrink-0"><svg viewBox="0 0 16 16" className="w-3 h-3"><circle cx="5.5" cy="7.5" r="1.2" fill="#1C1917"/><circle cx="10.5" cy="7.5" r="1.2" fill="#1C1917"/><path d="M6.5 10 Q8 11.6 9.5 10" stroke="#1C1917" strokeWidth="1.2" strokeLinecap="round" fill="none"/></svg></span>
           <span>You</span>
-          <span className="w-3.5 h-3.5 rounded-full bg-[#FF5E8E] text-white flex items-center justify-center text-[8px] font-black tabular-nums">
+          <span className="w-3.5 h-3.5 rounded-full bg-[#E8527D] text-white flex items-center justify-center text-[8px] font-black tabular-nums">
             {roundIdx + 1}
           </span>
         </span>
-        <span className="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 font-bold flex items-center gap-1.5 shadow-2xs">
+        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[8px] font-bold tabular-nums">
+          {roundIdx + 1}/3
+        </span>
+        <span className="pl-2 pr-1 py-0.5 rounded-full bg-white/95 border border-sky-200 text-sky-700 font-bold flex items-center gap-1.5 shadow-2xs">
           <span className="w-3.5 h-3.5 rounded-full bg-[#4F86F7] text-white flex items-center justify-center text-[8px] font-black tabular-nums">
             {roundIdx + 1}
           </span>
           <span>Partner</span>
+          <span className="w-4 h-4 rounded-full bg-[#DDD6FE] border border-[#1C1917] flex items-center justify-center shrink-0"><svg viewBox="0 0 16 16" className="w-3 h-3"><path d="M4.2 7.8 Q5.5 6.3 6.8 7.8" stroke="#1C1917" strokeWidth="1.2" strokeLinecap="round" fill="none"/><path d="M9.2 7.8 Q10.5 6.3 11.8 7.8" stroke="#1C1917" strokeWidth="1.2" strokeLinecap="round" fill="none"/><path d="M6.5 10 Q8 11.6 9.5 10" stroke="#1C1917" strokeWidth="1.2" strokeLinecap="round" fill="none"/></svg></span>
         </span>
       </div>
 
-      <div className="my-auto space-y-2 text-center">
-        <p className="text-[9px] font-mono font-bold text-stone-500 uppercase tracking-widest">
-          {current.round}
-        </p>
-        <p className="font-heading font-black text-xs text-stone-900 leading-snug px-1">
-          {current.question}
-        </p>
-
-        <div className="pt-0.5">
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white font-mono text-[10px] font-black shadow-xs">
-            <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={12} />
-            Matched!
-          </span>
+      {/* Main Prompt + Layered Answer Cards */}
+      <div className="relative z-10 my-auto space-y-2.5 text-center">
+        <div className="rounded-2xl bg-white/92 border border-[#F3C8D7] px-3 py-2.5 shadow-[0_8px_20px_-12px_rgba(232,82,125,0.22)] space-y-1.5">
+          <p className="text-[8px] font-mono font-bold text-[#946C78] uppercase tracking-[0.16em]">
+            {current.round}
+          </p>
+          <p className="font-heading font-bold text-[12px] text-[#1F1619] leading-snug">
+            {current.question}
+          </p>
+          <div className="pt-0.5">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-mono text-[9px] font-bold shadow-xs">
+              <PikaIcon icon={CheckTickCircleDuoStrokeIcon} size={11} />
+              Matched!
+            </span>
+          </div>
         </div>
 
         {/* Answer Cards */}
-        <div className="space-y-2 pt-1 text-left">
-          <div className="p-2.5 rounded-xl border-2 border-pink-300 bg-white shadow-2xs relative">
-            <span className="text-[8px] font-mono font-bold text-stone-500 uppercase tracking-wider block">
+        <div className="space-y-2 text-left">
+          <div className="p-2.5 rounded-xl border border-[#F2A8BF] bg-gradient-to-r from-white to-[#FFF3F7] shadow-[0_6px_14px_-8px_rgba(232,82,125,0.28)] relative">
+            <span className="text-[7.5px] font-mono font-bold text-[#9C6978] uppercase tracking-wider block">
               THEIR REAL ANSWER
             </span>
-            <p className="font-heading font-black text-xs text-stone-900">
+            <p className="font-heading font-bold text-[12px] text-[#1F1619] mt-0.5">
               {current.realAnswer}
             </p>
-            <CuteCursor name="You" color="pink" className="absolute -bottom-2.5 left-6 z-10" />
+            <CuteCursor name="You" color="pink" className="absolute -bottom-2.5 left-5 z-10" />
           </div>
 
-          <div className="p-2.5 rounded-xl border-2 border-sky-300 bg-white shadow-2xs relative">
-            <span className="text-[8px] font-mono font-bold text-stone-500 uppercase tracking-wider block">
+          <div className="p-2.5 rounded-xl border border-sky-300/90 bg-gradient-to-r from-white to-[#EEF5FF] shadow-[0_6px_14px_-8px_rgba(79,134,247,0.25)] relative">
+            <span className="text-[7.5px] font-mono font-bold text-sky-700/80 uppercase tracking-wider block">
               PARTNER&apos;S GUESS
             </span>
-            <p className="font-sans font-medium text-xs text-stone-800">
+            <p className="font-sans font-medium text-[11.5px] text-stone-800 mt-0.5 leading-snug">
               {current.partnerGuess}
             </p>
-            <CuteCursor name="Partner" color="blue" className="absolute -bottom-2.5 right-6 z-10" />
+            <CuteCursor name="Partner" color="blue" className="absolute -bottom-2.5 right-5 z-10" />
           </div>
         </div>
 
-        <div className="pt-1.5 flex items-center justify-between text-[9px] font-mono text-stone-500 px-1">
-          <span>{reaction ? `${reaction.emoji} ×${reaction.count} reacted` : `💕 ${current.points}`}</span>
+        <div className="pt-1 flex items-center justify-between text-[8.5px] font-mono text-[#736065] px-0.5">
+          <span className="font-semibold">
+            {reaction ? `${reaction.emoji} ×${reaction.count} reacted` : `♥ ${current.points}`}
+          </span>
           <button
             type="button"
             onClick={() => setRoundIdx((prev) => (prev + 1) % LOVE_MATCH_DEMO_ROUNDS.length)}
-            className="px-3 py-1 rounded-lg bg-stone-900 text-white font-mono font-bold text-[9px] shadow-xs hover:bg-stone-800 active:scale-95 transition-transform cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-[#1F1619] text-white font-mono font-bold text-[8.5px] shadow-xs hover:bg-stone-800 active:scale-95 transition-transform cursor-pointer"
           >
-            next ▷
+            Next Round →
           </button>
         </div>
       </div>
 
-      {/* Interactive Emoji Reaction Bar */}
-      <div className="pt-2 border-t border-stone-100 flex items-center justify-around text-base">
-        {["😂", "😍", "🥺", "😡", "😭", "🔥"].map((emoji) => (
+      {/* Sleek Frosted Reaction Pill Dock */}
+      <div className="relative z-10 px-2 py-1 rounded-full bg-white/90 border border-[#F2CAD8] shadow-2xs flex items-center justify-between">
+        {["\u{1F602}", "\u{1F60D}", "\u{1F97A}", "\u{1F621}", "\u{1F62D}", "\u{1F525}"].map((emoji) => (
           <button
             key={emoji}
             type="button"
@@ -693,7 +691,7 @@ function LoveMatchCardScreen() {
                   : { emoji, count: 1 }
               )
             }
-            className="hover:scale-125 active:scale-95 transition-transform cursor-pointer p-0.5"
+            className="w-7 h-7 rounded-full hover:bg-[#FFF0F4] hover:scale-115 active:scale-95 transition-all cursor-pointer flex items-center justify-center text-sm"
           >
             {emoji}
           </button>
@@ -710,6 +708,7 @@ interface ActivityCardData {
   badgeColor?: string;
   title: string;
   description: string;
+  darkScreen?: boolean;
   screenContent: React.ReactNode;
 }
 
@@ -773,18 +772,18 @@ function ActivitiesCarousel() {
       screenContent: <RealBouquetPreview />,
     },
 
-    // 5. Wax-Sealed Love Letters (Actual Envelope-to-Letter Transition)
+    // 5. Wax-Sealed Love Letters (Actual Ribbon Heirloom + Wax Envelope)
     {
       id: "love-letters",
       href: "/love-letter",
       badge: "TIMELESS ROMANCE",
       badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
       title: "Wax-Sealed Love Letters",
-      description: "Seal cotton-paper letters with a 3D crimson wax stamp. Break the seal to swing open the flap and unseal the note inside.",
+      description: "Seal handmade cotton stationery with a real crimson rose wax seal. Switch themes or break the seal to unfold the letter inside.",
       screenContent: <LoveLetterTransitionPreview />,
     },
 
-    // 6. Mixtape Studio & Cassette Player (Actual CassetteShell + J-Card)
+    // 6. Mixtape Studio & Cassette Player (Actual Photorealistic CassetteShell + J-Card)
     {
       id: "spotify-mixtape",
       href: "/mixtape",
@@ -803,10 +802,11 @@ function ActivitiesCarousel() {
       badgeColor: "bg-stone-900 text-rose-200 border-stone-700",
       title: "Between the Lines",
       description: "Lock both sides privately before our AI Vibe Judge weighs the case and issues an impartial verdict and peace decree.",
+      darkScreen: true,
       screenContent: <FuturisticVibeJudgePreview />,
     },
 
-    // 8. Gratitude Jar
+    // 8. Gratitude Jar (Real Glass Apothecary Jar + Folded Slips)
     {
       id: "gratitude-jar",
       href: "/gratitude-jar",
@@ -875,16 +875,56 @@ function ActivitiesCarousel() {
         {activities.map((act) => (
           <div
             key={act.id}
-            className="snap-start shrink-0 w-[270px] sm:w-[290px] flex flex-col space-y-3 group"
+            className="snap-start shrink-0 w-[274px] sm:w-[292px] flex flex-col space-y-3 group"
           >
-            {/* Realistic Slim Curved Smartphone Frame */}
-            <div className="w-full h-[480px] sm:h-[500px] rounded-[44px] bg-stone-950 p-3 shadow-[0_15px_35px_rgba(0,0,0,0.18)] border-4 border-stone-800 relative transition-transform duration-300 group-hover:-translate-y-2">
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-stone-900 rounded-full z-20 flex items-center justify-center">
-                <span className="w-2.5 h-2.5 rounded-full bg-stone-950 border border-stone-800" />
-              </div>
+            {/* Precision Titanium-Obsidian Smartphone Chassis */}
+            <div className="w-full h-[504px] sm:h-[522px] rounded-[46px] p-[9px] bg-gradient-to-b from-[#332E31] via-[#191618] to-[#0E0C0D] shadow-[0_26px_52px_-18px_rgba(28,16,24,0.34),0_8px_18px_-8px_rgba(28,16,24,0.18),inset_0_1px_1px_rgba(255,255,255,0.24),inset_0_-1px_1px_rgba(255,255,255,0.08)] ring-1 ring-black/60 relative transition-transform duration-300 group-hover:-translate-y-2">
+              {/* Subtle metallic side buttons */}
+              <span aria-hidden className="absolute -left-[2.5px] top-[92px] w-[2.5px] h-6 rounded-l-sm bg-[#3A3438]" />
+              <span aria-hidden className="absolute -left-[2.5px] top-[128px] w-[2.5px] h-10 rounded-l-sm bg-[#3A3438]" />
+              <span aria-hidden className="absolute -right-[2.5px] top-[116px] w-[2.5px] h-12 rounded-r-sm bg-[#3A3438]" />
 
-              <div className="w-full h-full rounded-[34px] overflow-hidden bg-white relative z-10 pt-5">
+              {/* Full-Bleed Screen Viewport */}
+              <div
+                className={`w-full h-full rounded-[37px] overflow-hidden relative z-10 ${
+                  act.darkScreen ? "bg-[#09070F]" : "bg-[#FFFDFC]"
+                }`}
+              >
+                {/* Authentic iOS Status Bar + Dynamic Island */}
+                <div
+                  aria-hidden
+                  className={`absolute top-0 inset-x-0 h-[28px] px-5 flex items-center justify-between z-30 pointer-events-none ${
+                    act.darkScreen ? "text-white/90" : "text-[#1F1619]/85"
+                  }`}
+                >
+                  <span className="font-sans text-[9.5px] font-bold tracking-tight tabular-nums">
+                    9:41
+                  </span>
+                  <div className="w-[64px] h-[16px] bg-[#09080A] rounded-full flex items-center justify-end pr-2 shadow-inner ring-1 ring-white/5">
+                    <span className="w-2 h-2 rounded-full bg-[#192030] ring-1 ring-white/15" />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="flex items-end gap-[1.5px] h-2">
+                      <span className="w-[2px] h-[3px] rounded-full bg-current opacity-85" />
+                      <span className="w-[2px] h-[5px] rounded-full bg-current opacity-85" />
+                      <span className="w-[2px] h-[7px] rounded-full bg-current opacity-85" />
+                      <span className="w-[2px] h-[8px] rounded-full bg-current" />
+                    </span>
+                    <span className="w-[15px] h-[8px] rounded-[2.5px] border border-current/70 p-[1px] flex items-center">
+                      <span className="w-full h-full rounded-[1px] bg-current" />
+                    </span>
+                  </div>
+                </div>
+
                 {act.screenContent}
+
+                {/* Subtle iOS Home Indicator */}
+                <div
+                  aria-hidden
+                  className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 w-[88px] h-[3.5px] rounded-full z-30 pointer-events-none ${
+                    act.darkScreen ? "bg-white/35" : "bg-[#1F1619]/22"
+                  }`}
+                />
               </div>
             </div>
 
@@ -951,48 +991,38 @@ function FreshOutOfTheBoothClothesline() {
     mobileRailRef.current.scrollBy({ left: dir * 188, behavior: "smooth" });
   };
 
-  const stripImgSizes = "(max-width: 640px) 152px, 176px";
-
   const strips = [
     {
       id: "ticket",
-      label: "Boarding Ticket 4-cut strip",
+      label: "Boarding Ticket 3-cut strip",
       content: (
-        <div className="w-[152px] sm:w-44 bg-[#F8FAFC] border border-stone-300 p-2 sm:p-2.5 rounded-sm shadow-md text-stone-900 font-mono text-[8.5px] sm:text-[9px] space-y-1.5">
+        <div className="w-[152px] sm:w-44 bg-[#FFFDF8] border border-stone-300 p-2 sm:p-2.5 rounded-sm shadow-md text-stone-900 font-mono text-[8.5px] sm:text-[9px] space-y-1.5">
           <div className="border-b border-stone-300 pb-1 flex items-center justify-between">
             <span className="font-bold tracking-wider">BOARDING</span>
             <span className="text-rose-500 font-bold">FOR TWO</span>
           </div>
-          <div className="relative aspect-4/3 rounded bg-stone-200 overflow-hidden">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-stone-200 overflow-hidden">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-stone-200 overflow-hidden">
-            <Image src="/booth/couple-reunion.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
+          {(["snuggle", "wave", "wink"] as BoothBeanPose[]).map((pose) => (
+            <div key={pose} className="relative h-[68px] sm:h-[78px] rounded-[3px] overflow-hidden ring-1 ring-black/5">
+              <CoupleBeansBoothPose pose={pose} />
+            </div>
+          ))}
           <div className="pt-1 border-t border-dashed border-stone-400 flex items-center justify-between text-[8px] text-stone-500">
-            <span>PAIRFECT</span>
-            <span className="font-bold text-stone-900">STUDIO</span>
+            <span>YOU + ME</span>
+            <span className="font-bold text-stone-900">01 / 01</span>
           </div>
         </div>
       ),
     },
     {
       id: "blue-gingham",
-      label: "Sky Club 4-cut strip",
+      label: "Sky Club 3-cut strip",
       content: (
-        <div className="w-[152px] sm:w-44 bg-[#E0F2FE] border-2 border-sky-300 p-2 rounded-sm shadow-md space-y-1.5">
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-sky-200">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-sky-200">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-sky-200">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
+        <div className="w-[152px] sm:w-44 bg-[#E4F3FE] border-2 border-sky-300 p-2 rounded-sm shadow-md space-y-1.5">
+          {(["wave", "cheers", "snuggle"] as BoothBeanPose[]).map((pose) => (
+            <div key={pose} className="relative h-[68px] sm:h-[78px] rounded-[3px] overflow-hidden border border-sky-200/80">
+              <CoupleBeansBoothPose pose={pose} />
+            </div>
+          ))}
           <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-sky-800 font-bold">
             Pairfect Club · 2026
           </div>
@@ -1001,18 +1031,14 @@ function FreshOutOfTheBoothClothesline() {
     },
     {
       id: "yellow-polka",
-      label: "Sunshine Daze 4-cut strip",
+      label: "Sunshine Daze 3-cut strip",
       content: (
         <div className="w-[152px] sm:w-44 bg-[#FEF3C7] border-2 border-amber-300 p-2 rounded-sm shadow-md space-y-1.5">
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-amber-200">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-amber-200">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-amber-200">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
+          {(["wink", "snuggle", "cheers"] as BoothBeanPose[]).map((pose) => (
+            <div key={pose} className="relative h-[68px] sm:h-[78px] rounded-[3px] overflow-hidden border border-amber-200">
+              <CoupleBeansBoothPose pose={pose} />
+            </div>
+          ))}
           <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-amber-800 font-bold">
             Sunshine Daze
           </div>
@@ -1021,18 +1047,14 @@ function FreshOutOfTheBoothClothesline() {
     },
     {
       id: "red-tweed",
-      label: "Sweetheart Rose 4-cut strip",
+      label: "Sweetheart Rose 3-cut strip",
       content: (
-        <div className="w-[152px] sm:w-44 bg-[#FFE4E6] border-2 border-rose-400 p-2 rounded-sm shadow-md space-y-1.5">
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-rose-300">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-rose-300">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-rose-300">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
+        <div className="w-[152px] sm:w-44 bg-[#FFE4EC] border-2 border-rose-300 p-2 rounded-sm shadow-md space-y-1.5">
+          {(["snuggle", "wink", "wave"] as BoothBeanPose[]).map((pose) => (
+            <div key={pose} className="relative h-[68px] sm:h-[78px] rounded-[3px] overflow-hidden border border-rose-200">
+              <CoupleBeansBoothPose pose={pose} />
+            </div>
+          ))}
           <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-rose-800 font-bold">
             PAIRFECT · SWEETHEART
           </div>
@@ -1041,18 +1063,14 @@ function FreshOutOfTheBoothClothesline() {
     },
     {
       id: "sage-green",
-      label: "Matcha Afternoon 4-cut strip",
+      label: "Matcha Afternoon 3-cut strip",
       content: (
         <div className="w-[152px] sm:w-44 bg-[#DCFCE7] border-2 border-emerald-300 p-2 rounded-sm shadow-md space-y-1.5">
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-emerald-200">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-emerald-200">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-white overflow-hidden border border-emerald-200">
-            <Image src="/booth/couple-reunion.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover" />
-          </div>
+          {(["cheers", "wave", "wink"] as BoothBeanPose[]).map((pose) => (
+            <div key={pose} className="relative h-[68px] sm:h-[78px] rounded-[3px] overflow-hidden border border-emerald-200">
+              <CoupleBeansBoothPose pose={pose} />
+            </div>
+          ))}
           <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-emerald-800 font-bold">
             Matcha Afternoon
           </div>
@@ -1064,15 +1082,11 @@ function FreshOutOfTheBoothClothesline() {
       label: "Monochrome 35mm strip",
       content: (
         <div className="w-[152px] sm:w-44 bg-stone-900 border-2 border-stone-800 p-2 rounded-sm shadow-md text-white space-y-1.5">
-          <div className="relative aspect-4/3 rounded bg-stone-800 overflow-hidden">
-            <Image src="/booth/couple-cozy.jpg" alt="Pose 1" fill sizes={stripImgSizes} className="object-cover grayscale contrast-125" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-stone-800 overflow-hidden">
-            <Image src="/booth/couple-peace.jpg" alt="Pose 2" fill sizes={stripImgSizes} className="object-cover grayscale contrast-125" />
-          </div>
-          <div className="relative aspect-4/3 rounded bg-stone-800 overflow-hidden">
-            <Image src="/booth/couple-heart.jpg" alt="Pose 3" fill sizes={stripImgSizes} className="object-cover grayscale contrast-125" />
-          </div>
+          {(["snuggle", "wave", "wink"] as BoothBeanPose[]).map((pose) => (
+            <div key={pose} className="relative h-[68px] sm:h-[78px] rounded-[3px] overflow-hidden grayscale contrast-125">
+              <CoupleBeansBoothPose pose={pose} />
+            </div>
+          ))}
           <div className="pt-1 text-center font-mono text-[8.5px] sm:text-[9px] text-stone-400 font-bold uppercase tracking-widest">
             pairfect.site
           </div>
