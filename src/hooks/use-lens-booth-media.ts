@@ -9,6 +9,22 @@ type Signal = {
   candidate?: RTCIceCandidateInit;
 };
 
+const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun2.l.google.com:19302" },
+  { urls: "stun:global.stun.twilio.com:3478" },
+];
+
+function isPeerConnected(pc: RTCPeerConnection | null | undefined): boolean {
+  if (!pc) return false;
+  return (
+    pc.connectionState === "connected" ||
+    pc.iceConnectionState === "connected" ||
+    pc.iceConnectionState === "completed"
+  );
+}
+
 function getReadyCamera(video: HTMLVideoElement | null) {
   if (
     !video ||
@@ -60,6 +76,7 @@ export function useLensBoothMedia({
   const channelReadyRef = useRef(false);
   const participantIdRef = useRef<string | null>(null);
   const otherParticipantRef = useRef<string | null>(null);
+  const iceServersRef = useRef<RTCIceServer[]>(FALLBACK_ICE_SERVERS);
   const peerRef = useRef<{
     pc: RTCPeerConnection;
     videoSender: RTCRtpSender | null;
@@ -83,7 +100,7 @@ export function useLensBoothMedia({
   }, []);
   const getLocalCamera = useCallback(() => getReadyCamera(localVideoRef.current), []);
   const getPartnerCamera = useCallback(() => {
-    if (!channelReadyRef.current || peerRef.current?.pc.connectionState !== "connected") return null;
+    if (!channelReadyRef.current || !isPeerConnected(peerRef.current?.pc)) return null;
     return getReadyCamera(remoteVideoRef.current);
   }, []);
   const updateLocalCamera = useCallback(() => {
@@ -211,9 +228,10 @@ export function useLensBoothMedia({
     const attemptId = crypto.randomUUID();
     let disposed = false;
     let remoteAttempt: string | null = null;
-    let offerStarted = false;
+    let offerStartedAt = 0;
     let pendingCandidates: RTCIceCandidateInit[] = [];
     let remoteVideo: MediaStream | null = null;
+    let presenceTimer: number | null = null;
 
     queueMicrotask(() => {
       if (!disposed) {
@@ -222,6 +240,16 @@ export function useLensBoothMedia({
         setPartnerReadyToCapture(false);
       }
     });
+
+    // Fetch TURN + STUN credentials (non-blocking; ready before peer handshake completes)
+    const iceReadyPromise = fetch("/api/cinema/turn", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!disposed && Array.isArray(data?.iceServers) && data.iceServers.length > 0) {
+          iceServersRef.current = data.iceServers;
+        }
+      })
+      .catch(() => {});
 
     const channel: RealtimeChannel = supabase.channel(`booth-room-${roomId}`, {
       config: { broadcast: { self: false, ack: true } },
@@ -240,17 +268,28 @@ export function useLensBoothMedia({
       remoteVideo = null;
       remoteStreamRef.current = null;
       pendingCandidates = [];
-      offerStarted = false;
+      offerStartedAt = 0;
+    }
+
+    function syncPeerConnectionState(pc: RTCPeerConnection) {
+      if (disposed || peerRef.current?.pc !== pc) return;
+      if (isPeerConnected(pc)) {
+        setConnectionState("connected");
+      } else if (
+        pc.connectionState === "failed" ||
+        pc.connectionState === "disconnected" ||
+        pc.iceConnectionState === "failed"
+      ) {
+        setConnectionState("disconnected");
+      }
+      updatePartnerCamera();
     }
 
     function getPeer(otherId: string) {
       if (peerRef.current) return peerRef.current.pc;
 
       const pc = new RTCPeerConnection({
-        iceServers: [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" },
-        ],
+        iceServers: iceServersRef.current.length > 0 ? iceServersRef.current : FALLBACK_ICE_SERVERS,
       });
       // The answerer uses the transceivers from the incoming offer. Creating
       // another pair here can leave its camera attached to an unnegotiated sender.
@@ -286,19 +325,13 @@ export function useLensBoothMedia({
           updatePartnerCamera();
         }
       };
-      pc.onconnectionstatechange = () => {
-        if (disposed || peerRef.current?.pc !== pc) return;
-        if (pc.connectionState === "connected") {
-          setConnectionState("connected");
-        } else if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
-          setConnectionState("disconnected");
-        }
-        updatePartnerCamera();
-      };
+      pc.onconnectionstatechange = () => syncPeerConnectionState(pc);
+      pc.oniceconnectionstatechange = () => syncPeerConnectionState(pc);
       return pc;
     }
 
     function broadcastPresence(reply = false) {
+      if (disposed || !channelReadyRef.current) return;
       void channel.send({
         type: "broadcast",
         event: "peer_joined",
@@ -314,8 +347,8 @@ export function useLensBoothMedia({
           typeof payload.attemptId !== "string"
         ) return;
         if (otherParticipantRef.current && otherParticipantRef.current !== otherId) {
-          const state = peerRef.current?.pc.connectionState;
-          if (state && state !== "disconnected" && state !== "failed") return;
+          const pc = peerRef.current?.pc;
+          if (pc && isPeerConnected(pc)) return;
           closePeer();
           remoteAttempt = null;
         }
@@ -330,10 +363,18 @@ export function useLensBoothMedia({
         }
         remoteAttempt = payload.attemptId;
         if (!payload.reply) broadcastPresence(true);
-        if (participantId > otherId || offerStarted) return;
+        if (participantId > otherId) return;
 
-        offerStarted = true;
+        // Allow re-offering if a previous offer stalled unanswered for > 6s or failed
+        const existingPc = peerRef.current?.pc;
+        if (existingPc && isPeerConnected(existingPc)) return;
+        if (offerStartedAt > 0 && Date.now() - offerStartedAt < 6500) return;
+        if (existingPc) closePeer();
+
+        offerStartedAt = Date.now();
         try {
+          await iceReadyPromise;
+          if (disposed) return;
           const pc = getPeer(otherId);
           await pc.setLocalDescription(await pc.createOffer());
           if (!disposed && peerRef.current?.pc === pc && pc.localDescription) {
@@ -341,6 +382,7 @@ export function useLensBoothMedia({
           }
         } catch (error) {
           if (disposed) return;
+          offerStartedAt = 0;
           console.warn("Could not open the partner camera connection:", error);
           setConnectionState("disconnected");
         }
@@ -350,6 +392,12 @@ export function useLensBoothMedia({
         const signal = payload.signal as Signal | undefined;
         if (!signal) return;
         try {
+          await iceReadyPromise;
+          if (disposed) return;
+          // If receiving a fresh offer while in a broken/old state, reset peer cleanly
+          if (signal.description?.type === "offer" && peerRef.current?.pc.signalingState !== "stable") {
+            closePeer();
+          }
           const pc = getPeer(payload.from);
           if (signal.description) {
             await pc.setRemoteDescription(signal.description);
@@ -400,9 +448,17 @@ export function useLensBoothMedia({
         if (disposed) return;
         if (status === "SUBSCRIBED") {
           channelReadyRef.current = true;
-          if (peerRef.current?.pc.connectionState === "connected") setConnectionState("connected");
+          if (isPeerConnected(peerRef.current?.pc)) setConnectionState("connected");
           updatePartnerCamera();
-          broadcastPresence();
+          broadcastPresence(false);
+          // Re-announce presence every 2.5s until connected so staggered joins or dropped broadcasts never hang
+          if (presenceTimer) window.clearInterval(presenceTimer);
+          presenceTimer = window.setInterval(() => {
+            if (disposed || !channelReadyRef.current) return;
+            if (!isPeerConnected(peerRef.current?.pc)) {
+              broadcastPresence(false);
+            }
+          }, 2500);
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           channelReadyRef.current = false;
           setConnectionState("disconnected");
@@ -413,6 +469,7 @@ export function useLensBoothMedia({
 
     return () => {
       disposed = true;
+      if (presenceTimer) window.clearInterval(presenceTimer);
       channelRef.current = null;
       channelReadyRef.current = false;
       otherParticipantRef.current = null;

@@ -272,13 +272,25 @@ export default function LensBoothView({
   const runCaptureFlowRef = useRef<(shotIndex?: number) => void>(() => {});
   const handlePartnerCapture = useCallback((shotIndex?: number) => runCaptureFlowRef.current(shotIndex), []);
 
+  const coupleRoomCode = pair?.id ? `pair-${pair.id}` : null;
+  const explicitInviteRef = useRef(Boolean(initialSessionId));
+  const activeDuoRoomId = boothMode === "duo"
+    ? (explicitInviteRef.current ? boothCode : (coupleRoomCode || boothCode))
+    : null;
+
+  useEffect(() => {
+    if (boothMode === "duo" && !explicitInviteRef.current && coupleRoomCode && boothCode !== coupleRoomCode) {
+      setBoothCode(coupleRoomCode);
+    }
+  }, [boothMode, coupleRoomCode, boothCode]);
+
   const {
     localVideoRef, remoteVideoRef, getLocalCamera, getPartnerCamera,
     updateLocalCamera, updatePartnerCamera, cameraState, cameraError, startCamera,
     microphoneState, microphoneError, toggleMicrophone, connectionState,
     partnerCameraReady, partnerReadyToCapture, partnerName, reconnect, notifyPartnerCapture,
   } = useLensBoothMedia({
-    roomId: boothMode === "duo" ? boothCode : null,
+    roomId: activeDuoRoomId,
     displayName: profile?.display_name || "Partner",
     captureOpen: curtain === "open" && (boothMode === "duo" || (boothMode === "solo" && screen === "capture")),
     onPartnerCapture: handlePartnerCapture,
@@ -631,6 +643,17 @@ export default function LensBoothView({
 
   const handleStartDuoWithCode = () => {
     resetCapture();
+    explicitInviteRef.current = false;
+    if (coupleRoomCode) {
+      setBoothCode(coupleRoomCode);
+      setBoothMode("duo");
+      setScreen("capture");
+      setShowShareModal(false);
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", window.location.pathname + "?mode=duo");
+      }
+      return;
+    }
     const code = generateBoothCode();
     setBoothCode(code);
     setBoothMode("duo");
@@ -649,6 +672,7 @@ export default function LensBoothView({
       return;
     }
     resetCapture();
+    explicitInviteRef.current = true;
     setJoinError(null);
     setBoothCode(clean);
     setBoothMode("duo");
@@ -670,6 +694,9 @@ export default function LensBoothView({
   // Get full invite URL for Duo mode
   const getInviteUrl = () => {
     if (typeof window === "undefined") return "";
+    if (!boothCode || boothCode.startsWith("pair-")) {
+      return `${window.location.origin}/photo-booth?mode=duo`;
+    }
     return `${window.location.origin}/photo-booth#booth=${boothCode}`;
   };
 
@@ -2127,10 +2154,12 @@ export default function LensBoothView({
             </p>
           )}
 
-          <details className="mt-3 rounded-xl border border-[#ECD5DF] bg-white px-3 text-xs font-sans text-[#4C2F3E]">
-            <summary className="flex min-h-11 items-center cursor-pointer font-semibold">Use 16-character booth code instead</summary>
-            <p className="pb-3 font-mono font-semibold tracking-wider text-[#26161F] select-all">{boothCode.match(/.{1,4}/g)?.join(" ")}</p>
-          </details>
+          {boothCode && !boothCode.startsWith("pair-") && (
+            <details className="mt-3 rounded-xl border border-[#ECD5DF] bg-white px-3 text-xs font-sans text-[#4C2F3E]">
+              <summary className="flex min-h-11 items-center cursor-pointer font-semibold">Use 16-character booth code instead</summary>
+              <p className="pb-3 font-mono font-semibold tracking-wider text-[#26161F] select-all">{boothCode.match(/.{1,4}/g)?.join(" ")}</p>
+            </details>
+          )}
 
           <button
             type="button"
