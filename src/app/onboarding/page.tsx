@@ -364,39 +364,30 @@ export default function OnboardingPage() {
     setLoading(true);
     setError(null);
     try {
-      let code = "";
-      let createdPair: any = null;
-      let lastError: any = null;
-
       const coupleKey = await generateCoupleKey();
       const secret = generateInviteSecret();
       const proof = await joinProof(secret, null);
       const verifier = await joinVerifier(proof);
 
-      for (let attempt = 0; attempt < 3 && !createdPair; attempt++) {
-        code = generateSecureInviteCode(6);
-
-        const { data: pairData, error: insertError } = await supabase
-          .from("pairs")
-          .insert({
-            user_a_id: user!.id,
-            invite_code: code,
-            status: "pending",
-            invite_verifier: verifier,
-          })
-          .select()
-          .single();
-
-        if (!insertError && pairData) {
-          createdPair = pairData;
-          break;
-        }
-        lastError = insertError;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const createHeaders: Record<string, string> = { "Content-Type": "application/json" };
+      if (sessionData?.session?.access_token) {
+        createHeaders["Authorization"] = `Bearer ${sessionData.session.access_token}`;
       }
 
-      if (!createdPair) {
-        throw lastError || new Error("Failed to create pair invite code. Please try again.");
+      const createRes = await fetch("/api/auth/create-pair", {
+        method: "POST",
+        headers: createHeaders,
+        body: JSON.stringify({ invite_verifier: verifier }),
+      });
+      const createJson = await createRes.json().catch(() => null);
+
+      if (!createRes.ok || !createJson?.pair) {
+        throw new Error(createJson?.error || "Failed to create pair invite code. Please try again.");
       }
+
+      const createdPair = createJson.pair;
+      const code: string = createdPair.invite_code;
 
       await savePairKey(createdPair.id, coupleKey);
       await savePendingKey(code, coupleKey);
@@ -777,8 +768,18 @@ export default function OnboardingPage() {
       setLoading(true);
       try {
         clearStoredInviteSecret(pair.id);
-        const { error: delErr } = await supabase.from("pairs").delete().eq("id", pair.id);
-        if (delErr) throw delErr;
+        const { data: cancelSession } = await supabase.auth.getSession();
+        const cancelHeaders: Record<string, string> = { "Content-Type": "application/json" };
+        if (cancelSession?.session?.access_token) {
+          cancelHeaders["Authorization"] = `Bearer ${cancelSession.session.access_token}`;
+        }
+        const cancelRes = await fetch("/api/auth/cancel-pair", {
+          method: "POST",
+          headers: cancelHeaders,
+          body: JSON.stringify({ pairId: pair.id }),
+        });
+        const cancelJson = await cancelRes.json().catch(() => null);
+        if (!cancelRes.ok) throw new Error(cancelJson?.error || "Could not cancel the pending invite right now.");
         await refreshSession(false);
       } catch (e) {
         console.warn("Cancel pending pair error:", e);
