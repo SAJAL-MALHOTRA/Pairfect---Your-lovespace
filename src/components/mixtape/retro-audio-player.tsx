@@ -113,6 +113,8 @@ export function RetroAudioPlayer({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const loadedVideoIdRef = useRef<string | null>(null);
   const shouldAutoPlayNextRef = useRef(false);
+  const pendingPlayRef = useRef(false);
+  const playWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Keep latest callbacks & track bounds in refs so YT.Player never re-inits on prop churn
   const latestIndexRef = useRef(currentIndex);
@@ -146,21 +148,35 @@ export function RetroAudioPlayer({
     const onReady = () => setIsApiLoaded(true);
     ytApiListeners.add(onReady);
 
-    if (!window.onYouTubeIframeAPIReady) {
-      window.onYouTubeIframeAPIReady = () => {
+    const prevCallback = window.onYouTubeIframeAPIReady;
+    if (!(prevCallback as { __pairfectMixtape?: boolean } | undefined)?.__pairfectMixtape) {
+      const wrapped = () => {
+        prevCallback?.();
         ytApiListeners.forEach((cb) => cb());
       };
+      (wrapped as unknown as { __pairfectMixtape?: boolean }).__pairfectMixtape = true;
+      window.onYouTubeIframeAPIReady = wrapped;
     }
 
     const existing = document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
     if (!existing) {
       const tag = document.createElement("script");
       tag.src = "https://www.youtube.com/iframe_api";
+      tag.async = true;
       tag.onerror = () => setEmbedError("Could not load the YouTube player. Check your connection or ad blocker.");
       document.head.appendChild(tag);
     }
 
+    // Fallback poll in case iframe_api finished loading before our listener attached
+    const poll = window.setInterval(() => {
+      if (window.YT?.Player) {
+        window.clearInterval(poll);
+        setIsApiLoaded(true);
+      }
+    }, 200);
+
     return () => {
+      window.clearInterval(poll);
       ytApiListeners.delete(onReady);
     };
   }, []);
@@ -219,8 +235,8 @@ export function RetroAudioPlayer({
 
     try {
       playerRef.current = new window.YT!.Player(hostEl, {
-        height: "1",
-        width: "1",
+        height: "200",
+        width: "200",
         videoId,
         playerVars: {
           autoplay: 0,
@@ -230,13 +246,28 @@ export function RetroAudioPlayer({
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
+          enablejsapi: 1,
           origin: window.location.origin,
         },
         events: {
-          onReady: () => {
+          onReady: (ev: { target: YTPlayerInstance }) => {
             setPlayerReady(true);
+            if (pendingPlayRef.current) {
+              pendingPlayRef.current = false;
+              try {
+                ev.target.playVideo();
+              } catch {
+                // Handled by user retry
+              }
+            }
           },
           onStateChange: (event: { data: number }) => {
+            if (event.data === 1 || event.data === 3) {
+              if (playWatchdogRef.current) {
+                clearTimeout(playWatchdogRef.current);
+                playWatchdogRef.current = null;
+              }
+            }
             if (event.data === 1) {
               setEmbedError(null);
               updatePlayState(true);
@@ -275,6 +306,7 @@ export function RetroAudioPlayer({
     const mountEl = mountNodeRef.current;
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (playWatchdogRef.current) clearTimeout(playWatchdogRef.current);
       try {
         playerRef.current?.pauseVideo?.();
         playerRef.current?.destroy?.();
@@ -324,17 +356,31 @@ export function RetroAudioPlayer({
       setEmbedError("Add a valid YouTube link to play this track directly on the deck.");
       return;
     }
-    if (!playerRef.current || !playerReady) return;
+    if (!playerRef.current || !playerReady) {
+      pendingPlayRef.current = true;
+      setEmbedError(null);
+      return;
+    }
 
     try {
       if (isPlaying) {
+        pendingPlayRef.current = false;
         shouldAutoPlayNextRef.current = false;
+        if (playWatchdogRef.current) {
+          clearTimeout(playWatchdogRef.current);
+          playWatchdogRef.current = null;
+        }
         playerRef.current.pauseVideo();
         updatePlayState(false);
       } else {
         setEmbedError(null);
         shouldAutoPlayNextRef.current = true;
         playerRef.current.playVideo();
+        if (playWatchdogRef.current) clearTimeout(playWatchdogRef.current);
+        playWatchdogRef.current = setTimeout(() => {
+          playWatchdogRef.current = null;
+          setEmbedError("Browser blocked background YouTube audio or this track restricts embeds. Tap Play again or open on YouTube.");
+        }, 4500);
       }
     } catch {
       setEmbedError("Could not start playback. Try opening the track on YouTube.");
@@ -404,10 +450,11 @@ export function RetroAudioPlayer({
           "0 18px 38px -16px rgba(18, 4, 9, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.7)",
       }}
     >
-      {/* Hidden YouTube Iframe Mount */}
+      {/* 200x200 off-visual YouTube Iframe Mount (meets YouTube mobile/desktop minimum viewport policy so playVideo() isn't blocked) */}
       <div
         ref={mountNodeRef}
-        className="absolute opacity-0 pointer-events-none -z-50 w-1 h-1 overflow-hidden"
+        className="pointer-events-none fixed bottom-0 right-0 w-[200px] h-[200px] opacity-[0.001] overflow-hidden"
+        style={{ zIndex: -1 }}
         aria-hidden="true"
       />
 

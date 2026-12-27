@@ -86,6 +86,28 @@ export function generateCinemaRoomCode(): string {
   return Array.from(bytes, (b) => ROOM_ALPHABET[b % ROOM_ALPHABET.length]).join("");
 }
 
+/**
+ * Derives a deterministic 4-character room code for a linked couple so both devices
+ * automatically share the same room AND display a short, verifiable room code in the header.
+ */
+export function derivePairCinemaCode(pairId: string): string {
+  const seed = `pairfect-cozy-cinema-v2:${pairId}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i * 31), 0x85ebca6b) >>> 0;
+  }
+  let code = "";
+  for (let i = 0; i < CINEMA_ROOM_CODE_LENGTH; i++) {
+    h1 = Math.imul(h1 ^ (h2 >>> 3), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (h1 >>> 5), 0x85ebca6b) >>> 0;
+    code += ROOM_ALPHABET[((h1 ^ h2) >>> 0) % ROOM_ALPHABET.length];
+  }
+  return code;
+}
+
 export function normalizeCinemaRoomCode(raw: string): string | null {
   const clean = raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   if (clean.length < 4 || clean.length > 36) return null;

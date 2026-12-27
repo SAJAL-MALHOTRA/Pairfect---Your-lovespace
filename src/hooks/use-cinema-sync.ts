@@ -40,13 +40,13 @@ function makeClientId(): string {
   return `cinema-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** Deterministic anchor precedence: higher seq wins; ties break by serverTime then updatedBy (prevents split-brain). */
+/** Deterministic anchor precedence: latest server-clock timestamp wins so a partner's pause/play is NEVER dropped due to a lower local seq counter. */
 function shouldAcceptAnchor(prev: CinemaPlaybackAnchor, incoming: CinemaPlaybackAnchor): boolean {
-  if (incoming.seq > prev.seq) return true;
-  if (incoming.seq < prev.seq) return false;
+  if (!prev.source && incoming.source) return true;
   if (incoming.anchorServerTime !== prev.anchorServerTime) {
     return incoming.anchorServerTime > prev.anchorServerTime;
   }
+  if (incoming.seq !== prev.seq) return incoming.seq > prev.seq;
   return incoming.updatedBy > prev.updatedBy;
 }
 
@@ -141,6 +141,7 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const clockOffsetRef = useRef(0);
   const [connectionStatus, setConnectionStatus] = useState<"idle" | "connecting" | "connected">("idle");
+  const [reconnectNonce, setReconnectNonce] = useState(0);
   const [anchor, setAnchor] = useState<CinemaPlaybackAnchor>(INITIAL_ANCHOR);
   const anchorRef = useRef<CinemaPlaybackAnchor>(INITIAL_ANCHOR);
 
@@ -482,13 +483,33 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
               setQueue(persisted.queue);
             }
           }, 650);
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           setConnectionStatus("connecting");
+          scheduleTimeout(() => {
+            if (activeRoomRef.current === roomId) {
+              setReconnectNonce((n) => n + 1);
+            }
+          }, 2500);
         }
       });
 
+    // Authoritative 4s heartbeat from the last controller so dropped packets or waking phones
+    // automatically converge on exact play/pause/time state without manual clicks.
+    const heartbeatTimer = window.setInterval(() => {
+      if (activeRoomRef.current !== roomId) return;
+      const current = anchorRef.current;
+      if (current.source && current.updatedBy === myId) {
+        void channel.send({
+          type: "broadcast",
+          event: "state-sync",
+          payload: { anchor: current },
+        });
+      }
+    }, 4000);
+
     const onVisibilityWake = () => {
       if (document.visibilityState === "visible" && activeRoomRef.current === roomId) {
+        void trackPresence();
         void channel.send({
           type: "broadcast",
           event: "state-request",
@@ -496,10 +517,18 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
         });
       }
     };
+    const onOnline = () => {
+      if (activeRoomRef.current === roomId) {
+        setReconnectNonce((n) => n + 1);
+      }
+    };
     document.addEventListener("visibilitychange", onVisibilityWake);
+    window.addEventListener("online", onOnline);
 
     return () => {
+      window.clearInterval(heartbeatTimer);
       document.removeEventListener("visibilitychange", onVisibilityWake);
+      window.removeEventListener("online", onOnline);
       if (restoreTimer !== null) window.clearTimeout(restoreTimer);
       activeRoomRef.current = null;
       channelRef.current = null;
@@ -524,7 +553,7 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
       setHandSqueezePulse(null);
       void supabase.removeChannel(channel);
     };
-  }, [clientId, enabled, roomId, supabase, trackPresence, pushWhisper, pushReaction, scheduleTimeout]);
+  }, [clientId, enabled, roomId, reconnectNonce, supabase, trackPresence, pushWhisper, pushReaction, scheduleTimeout]);
 
   // Broadcast an authoritative playback anchor transition
   const commitAnchor = useCallback(
@@ -544,14 +573,33 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
       setAnchor(next);
       if (whisper) pushWhisper(whisper);
 
-      void channelRef.current?.send({
-        type: "broadcast",
-        event: "state-sync",
-        payload: { anchor: next, whisper },
-      });
+      const sendSync = async (attempt = 0) => {
+        const ch = channelRef.current;
+        if (!ch) return;
+        const result = await ch.send({
+          type: "broadcast",
+          event: "state-sync",
+          payload: { anchor: next, whisper: attempt === 0 ? whisper : undefined },
+        });
+        if (result !== "ok" && attempt < 2) {
+          scheduleTimeout(() => void sendSync(attempt + 1), 400);
+        }
+      };
+      void sendSync(0);
     },
-    [clientId, pushWhisper]
+    [clientId, pushWhisper, scheduleTimeout]
   );
+
+  const requestResync = useCallback(() => {
+    const ch = channelRef.current;
+    if (!ch) return;
+    void trackPresence();
+    void ch.send({
+      type: "broadcast",
+      event: "state-request",
+      payload: { requesterId: clientId },
+    });
+  }, [clientId, trackPresence]);
 
   const loadSource = useCallback(
     (source: CinemaSource, autoPlay = true) => {
@@ -839,5 +887,6 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
     setBuffering,
     setLocalFilePresence,
     setCallPresence,
+    requestResync,
   };
 }

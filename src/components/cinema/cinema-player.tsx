@@ -171,6 +171,8 @@ export interface CinemaPlayerProps {
   onSeekTo: (time: number) => void;
   onBufferingChange: (isBuffering: boolean) => void;
   onVideoEnded: (endTime?: number) => void;
+  isPartnerSeated?: boolean;
+  onRequestResync?: () => void;
   onPickLocalFile: (file: File) => void;
   onOpenLibrary: () => void;
   // Face-cam PiP overlay props
@@ -199,6 +201,8 @@ export function CinemaPlayer({
   onSeekTo,
   onBufferingChange,
   onVideoEnded,
+  isPartnerSeated = false,
+  onRequestResync,
   onPickLocalFile,
   onOpenLibrary,
   callMode,
@@ -519,6 +523,10 @@ export function CinemaPlayer({
         const absDrift = Math.abs(drift);
 
         markProgrammaticSync(950);
+        // Pause FIRST before any seekTo so YouTube never resumes playback asynchronously on pause!
+        if (!shouldPlay) {
+          player.pauseVideo();
+        }
         // Never seek while paused for a buffering partner — freeze at current spot so zero seconds are skipped!
         if (!bufferingPartnerName) {
           if (forceSeek || absDrift > 1.5) {
@@ -539,9 +547,12 @@ export function CinemaPlayer({
 
         const state = player.getPlayerState?.();
         const YTState = getYTWindow()?.YT?.PlayerState;
-        if (shouldPlay && YTState && state !== YTState.PLAYING && state !== YTState.BUFFERING) {
-          player.playVideo();
-        } else if (!shouldPlay && YTState && state !== YTState.PAUSED && state !== YTState.ENDED) {
+        if (shouldPlay) {
+          if (!YTState || (state !== YTState.PLAYING && state !== YTState.BUFFERING)) {
+            player.playVideo();
+          }
+        } else {
+          // Always enforce pause unconditionally after seekTo (cached getPlayerState lags behind postMessage)
           player.pauseVideo();
         }
       } else if (htmlVideoRef.current && isHtmlVideo) {
@@ -1385,6 +1396,7 @@ export function CinemaPlayer({
               <button
                 type="button"
                 onClick={() => {
+                  onRequestResync?.();
                   const nextDrift = applyAnchorToPlayer(true);
                   if (nextDrift) setDriftStatus(nextDrift);
                 }}
@@ -1394,10 +1406,12 @@ export function CinemaPlayer({
                     ? "border-white/12 bg-white/5 hover:bg-white/10 text-[#E5C9D6]"
                     : "border-[#EAD4DC] bg-[#FAF3F6] hover:bg-[#F4E3EA] text-[#5C3D4C]"
                 }`}
-                title="Lock playback time to room clock"
+                title={isPartnerSeated ? "Re-sync playback with partner" : "Waiting for partner in this room — tap to re-check"}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${driftStatus === "nudging" ? "text-[#F29AB2]" : ""}`} />
-                <span className="max-sm:hidden">{driftStatus === "nudging" ? "Aligning" : "Synced"}</span>
+                <span className="max-sm:hidden">
+                  {!isPartnerSeated ? "Solo" : driftStatus === "nudging" ? "Aligning" : "Synced"}
+                </span>
               </button>
             )}
           </div>

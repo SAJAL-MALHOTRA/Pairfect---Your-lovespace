@@ -43,6 +43,7 @@ import { CinemaPlayer } from "./cinema-player";
 import {
   CINEMA_ROOM_CODE_LENGTH,
   COZY_CINEMA_PICKS,
+  derivePairCinemaCode,
   generateCinemaRoomCode,
   normalizeCinemaRoomCode,
   parseCinemaInput,
@@ -67,30 +68,9 @@ function readHashRoomCode(): string | null {
   return match ? normalizeCinemaRoomCode(match[1]) : null;
 }
 
-/** Derives an opaque, non-reversible 16-char room code from pairId so pair UUIDs never leak in URLs */
-async function deriveOpaquePairRoomCode(pairId: string): Promise<string> {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  if (typeof crypto !== "undefined" && crypto.subtle) {
-    const data = new TextEncoder().encode(`pairfect-cozy-cinema-v1:${pairId}`);
-    const digest = await crypto.subtle.digest("SHA-256", data);
-    const bytes = new Uint8Array(digest);
-    return Array.from(bytes.slice(0, 16), (b) => alphabet[b % alphabet.length]).join("");
-  }
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  const seed = `pairfect-cozy-cinema-v1:${pairId}`;
-  for (let i = 0; i < seed.length; i++) {
-    const c = seed.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
-  }
-  let out = "";
-  for (let i = 0; i < 12; i++) {
-    h1 = Math.imul(h1 ^ (h2 >>> 3), 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ (h1 >>> 5), 0x85ebca6b) >>> 0;
-    out += alphabet[(h1 ^ h2) % alphabet.length];
-  }
-  return out;
+/** Derives a deterministic 4-character couple cinema room code (never leaks pair UUID) */
+function deriveOpaquePairRoomCode(pairId: string): string {
+  return derivePairCinemaCode(pairId);
 }
 
 export default function CozyCinemaView() {
@@ -125,6 +105,7 @@ export default function CozyCinemaView() {
   // Invite modal & refs
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const inviteDialogRef = useRef<HTMLDialogElement | null>(null);
   const inviteInputRef = useRef<HTMLInputElement | null>(null);
@@ -230,33 +211,28 @@ export default function CozyCinemaView() {
     }
   };
 
-  // Auto-upgrade into the couple's deterministic shared room if auth/pair finishes loading
-  // after the user already clicked "Take Your Seats" (prevents partners landing in separate random rooms).
+  // Auto-upgrade into the couple's deterministic shared 4-char room if auth/pair finishes loading
+  // after the user already clicked "Take Your Seats".
   useEffect(() => {
     if (!seated || explicitCodeJoinRef.current) return;
     if (pair?.status !== "active" || !pair.id) return;
-    let cancelled = false;
-    void deriveOpaquePairRoomCode(pair.id).then((pairRoom) => {
-      if (cancelled || explicitCodeJoinRef.current) return;
-      if (roomId !== pairRoom) {
-        setRoomId(pairRoom);
-        if (typeof window !== "undefined") {
-          window.history.replaceState(null, "", `${window.location.pathname}#room=${pairRoom}`);
-        }
+    const pairRoom = deriveOpaquePairRoomCode(pair.id);
+    if (roomId !== pairRoom) {
+      setRoomId(pairRoom);
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", `${window.location.pathname}#room=${pairRoom}`);
       }
-    });
-    return () => {
-      cancelled = true;
-    };
+    }
   }, [seated, pair?.status, pair?.id, roomId]);
 
-  // Enter cinema room (derives opaque SHA-256 room token for paired couples — never exposes pair.id!)
-  const handleTakeSeats = async () => {
+  // Clicking "Take Seats with [Partner]" ALWAYS enters the couple's deterministic 4-char room
+  // (never trapped by a stale #room= left in the browser URL bar; use Join below for custom codes).
+  const handleTakeSeats = () => {
     const fromHash = readHashRoomCode();
     const isPaired = pair?.status === "active" && Boolean(pair.id);
-    const pairRoom = isPaired && pair?.id ? await deriveOpaquePairRoomCode(pair.id) : null;
-    const targetRoom = fromHash || pairRoom || generateCinemaRoomCode();
-    explicitCodeJoinRef.current = Boolean(fromHash && fromHash !== pairRoom);
+    const pairRoom = isPaired && pair?.id ? deriveOpaquePairRoomCode(pair.id) : null;
+    const targetRoom = pairRoom || fromHash || generateCinemaRoomCode();
+    explicitCodeJoinRef.current = Boolean(!pairRoom && fromHash);
 
     setRoomId(targetRoom);
     setSeated(true);
@@ -385,6 +361,17 @@ export default function CozyCinemaView() {
   const getInviteUrl = () => {
     if (typeof window === "undefined") return "";
     return `${window.location.origin}/cinema#room=${roomId}`;
+  };
+
+  const handleCopyRoomCode = async () => {
+    if (!roomId) return;
+    try {
+      await navigator.clipboard.writeText(roomId);
+      setCopiedCode(true);
+      window.setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      setShowInviteModal(true);
+    }
   };
 
   const handleCopyInviteLink = async () => {
@@ -620,6 +607,28 @@ export default function CozyCinemaView() {
                 )}
                 <span className="max-md:hidden">{dimLights ? "Lights on" : "Dim lights"}</span>
               </button>
+
+              {/* Visible Room Code Pill (instant confirmation both devices are in the same room) */}
+              {roomId && (
+                <button
+                  type="button"
+                  onClick={() => void handleCopyRoomCode()}
+                  title="Copy cinema room code"
+                  aria-label={`Copy cinema room code ${roomId}`}
+                  className={`h-9 px-2.5 sm:px-3 rounded-full border text-xs font-mono font-bold tracking-widest inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    dimLights
+                      ? "bg-white/10 border-white/15 text-[#FFD2E0] hover:bg-white/15"
+                      : "bg-[#FFF5F8] border-[#F0CAD6] text-[#B8325C] hover:bg-[#FFE8F0]"
+                  }`}
+                >
+                  <span>{roomId}</span>
+                  {copiedCode ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-3 h-3 text-[#E8527D]" />
+                  )}
+                </button>
+              )}
 
               {/* Invite Button */}
               <button
@@ -916,6 +925,8 @@ export default function CozyCinemaView() {
                 onSeekTo={sync.seekTo}
                 onBufferingChange={sync.setBuffering}
                 onVideoEnded={sync.handleVideoEnded}
+                isPartnerSeated={isPartnerSeated}
+                onRequestResync={sync.requestResync}
                 onPickLocalFile={(file) => handlePickLocalFile(file, false)}
                 onOpenLibrary={handleOpenLibraryFromPlayer}
                 callMode={callMode}

@@ -23,7 +23,7 @@ export function derivePairBoothCode(pairId: string): string {
   for (let i = 0; i < BOOTH_CODE_LENGTH; i++) {
     h1 = Math.imul(h1 ^ (h2 >>> 3), 0x01000193) >>> 0;
     h2 = Math.imul(h2 ^ (h1 >>> 5), 0x85ebca6b) >>> 0;
-    code += BOOTH_ALPHABET[(h1 ^ h2) % BOOTH_ALPHABET.length];
+    code += BOOTH_ALPHABET[((h1 ^ h2) >>> 0) % BOOTH_ALPHABET.length];
   }
   return code;
 }
