@@ -208,7 +208,7 @@ export function useLensBoothMedia({
       active = false;
       stopMedia();
     };
-  }, [captureOpen, roomId, stopMedia]);
+  }, [captureOpen, stopMedia]);
 
   useEffect(() => {
     if (!captureOpen || cameraState === "off") return;

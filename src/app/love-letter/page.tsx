@@ -396,6 +396,7 @@ function LoveLetterContent() {
   const [inboxLoaded, setInboxLoaded] = useState(false);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [vaultLocked, setVaultLocked] = useState(false);
+  const [vaultKeyMismatch, setVaultKeyMismatch] = useState(false);
   const [showVaultModal, setShowVaultModal] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
   const [draftReady, setDraftReady] = useState(false);
@@ -574,7 +575,16 @@ function LoveLetterContent() {
         if (cancelled) return;
         const existing = await fetchTransportPairKey(pair.id, pair.invite_code);
         if (cancelled) return;
-        if (!existing) {
+        let existingMatches = false;
+        if (existing) {
+          try {
+            await decryptText(myLatestEncrypted.content.slice("enc:v1:".length), existing);
+            existingMatches = true;
+          } catch {
+            existingMatches = false;
+          }
+        }
+        if (!existingMatches) {
           await syncCodeTransportEnvelope(pair.id, pair.invite_code, key);
         }
         syncedTransportRef.current = pair.id;
@@ -882,6 +892,7 @@ function LoveLetterContent() {
           const fullMsg = /vault|private key/i.test(msg)
             ? "This letter was sealed with a different Private Vault key. Tap Unlock Vault to restore your shared 12-word phrase, or ask your partner to open Love Letters once to sync."
             : msg;
+          setVaultKeyMismatch(/vault|private key/i.test(fullMsg));
           setPageError(fullMsg);
           toast.error("Private Vault key mismatch — tap Unlock Vault below to sync.");
         }
@@ -892,6 +903,7 @@ function LoveLetterContent() {
     catch (error) { setPageError(getReadableError(error, "Could not read this letter.")); return; }
     if (!sessionAlive.current || run !== openRun.current) return;
     pendingLetterRef.current = null;
+    setVaultKeyMismatch(false);
     setPageError(null);
     setActiveLetter(readableLetter);
   }, [pair, user?.id]);
@@ -938,8 +950,10 @@ function LoveLetterContent() {
       pairId={pair?.id}
       inviteCode={pair?.invite_code}
       initialTab="restore"
+      keyMismatch={vaultKeyMismatch}
       onUnlocked={() => {
         setVaultLocked(false);
+        setVaultKeyMismatch(false);
         setPageError(null);
         if (pendingLetterRef.current) {
           const retryLetter = pendingLetterRef.current;

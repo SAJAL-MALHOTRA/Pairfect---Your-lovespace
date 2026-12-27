@@ -8,6 +8,7 @@ import {
   unwrapVaultKeyWithPhrase,
 } from "@/lib/crypto/recovery-phrase";
 import {
+  fetchTransportPairKey,
   generateCoupleKey,
   getPairKey,
   notifyVaultUnlocked,
@@ -42,6 +43,7 @@ interface RecoveryPhraseModalProps {
   pairId?: string;
   inviteCode?: string;
   initialTab?: "backup" | "restore";
+  keyMismatch?: boolean;
   onUnlocked?: () => void;
 }
 
@@ -65,6 +67,7 @@ export function RecoveryPhraseModal({
   pairId,
   inviteCode,
   initialTab,
+  keyMismatch = false,
   onUnlocked,
 }: RecoveryPhraseModalProps) {
   const titleId = useId();
@@ -104,6 +107,8 @@ export function RecoveryPhraseModal({
   const [showFreshVaultConfirm, setShowFreshVaultConfirm] = useState(false);
   const [resetConfirmText, setResetConfirmText] = useState("");
   const [creatingFreshVault, setCreatingFreshVault] = useState(false);
+  const [replaceKeyMode, setReplaceKeyMode] = useState(false);
+  const [isSyncingPartnerKey, setIsSyncingPartnerKey] = useState(false);
 
   const busy =
     isRestoring ||
@@ -157,6 +162,7 @@ export function RecoveryPhraseModal({
       setResetConfirmText("");
       setHasLocalKey(null);
       setHasServerBackup(null);
+      setReplaceKeyMode(false);
     });
     return () => cancelAnimationFrame(raf);
   }, [isOpen, pairId]);
@@ -490,6 +496,37 @@ export function RecoveryPhraseModal({
     }
   };
 
+  const handleSyncFromPartner = async () => {
+    if (!pairId || isSyncingPartnerKey) return;
+    setIsSyncingPartnerKey(true);
+    setRestoreError(null);
+    setRestoreSuccess(false);
+    try {
+      const transportKey = await fetchTransportPairKey(pairId, inviteCode);
+      if (!transportKey) {
+        setRestoreError(
+          "No partner sync key is waiting yet. Ask your partner to open Love Letters or Whisper Radio once, or paste your shared 12-word phrase below."
+        );
+        return;
+      }
+      await savePairKey(pairId, transportKey);
+      notifyVaultUnlocked(pairId);
+      setHasLocalKey(true);
+      setReplaceKeyMode(false);
+      setRestoreSuccess(true);
+      toast.success("Synced your partner's Private Vault key!");
+      onUnlocked?.();
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
+        onCloseRef.current();
+      }, 700);
+    } catch {
+      setRestoreError("Could not sync your partner's key right now. Try entering your 12-word phrase below.");
+    } finally {
+      setIsSyncingPartnerKey(false);
+    }
+  };
+
   const handleRestoreFromPhrase = async (e: React.FormEvent) => {
     e.preventDefault();
     setRestoreError(null);
@@ -599,6 +636,10 @@ export function RecoveryPhraseModal({
                   <span className="text-[11px] font-sans text-[var(--text-soft)] inline-flex items-center gap-1">
                     <Loader2 className="w-3 h-3 animate-spin" /> Checking this device…
                   </span>
+                ) : keyMismatch ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                    <AlertTriangle className="w-3.5 h-3.5" /> Key mismatch on this device
+                  </span>
                 ) : hasLocalKey ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Unlocked on this device
@@ -691,20 +732,60 @@ export function RecoveryPhraseModal({
                   Letters, voice whispers, and photo strips are encrypted on your devices so Pairfect cannot read them. Enter your 12-word phrase once on each new browser or phone.
                 </p>
 
-                {hasLocalKey ? (
-                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <p className="font-heading font-bold">
-                        Unlocked on this device
-                      </p>
-                      <p className="text-emerald-800 leading-relaxed">
-                        You can send and read sealed letters here. Open the{" "}
-                        <strong>Backup</strong> tab anytime to save a 12-word phrase for another device.
-                      </p>
+                {hasLocalKey && !keyMismatch && !replaceKeyMode ? (
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <p className="font-heading font-bold">
+                          Unlocked on this device
+                        </p>
+                        <p className="text-emerald-800 leading-relaxed">
+                          You can send and read sealed letters here. Open the{" "}
+                          <strong>Backup</strong> tab anytime to save a 12-word phrase for another device.
+                        </p>
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setReplaceKeyMode(true)}
+                      className="text-[11px] font-heading font-semibold text-emerald-900 underline underline-offset-2 hover:text-[#B8325B] cursor-pointer"
+                    >
+                      Can&apos;t open a partner&apos;s letter or whisper? Sync or replace key
+                    </button>
                   </div>
                 ) : (
+                  <div className="space-y-3.5">
+                    {(keyMismatch || replaceKeyMode) && (
+                      <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-2.5">
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <p className="leading-relaxed">
+                            This browser holds a different key than the one that sealed your partner&apos;s message. Sync automatically from your partner or paste your shared 12-word phrase below to switch keys.
+                          </p>
+                        </div>
+                        {inviteCode && (
+                          <button
+                            type="button"
+                            disabled={isSyncingPartnerKey}
+                            onClick={() => void handleSyncFromPartner()}
+                            className="w-full min-h-10 py-2 px-3.5 rounded-xl bg-amber-900 hover:bg-amber-950 disabled:opacity-55 text-white text-xs font-heading font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                          >
+                            {isSyncingPartnerKey ? (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <span>Checking partner sync key…</span>
+                              </>
+                            ) : (
+                              <>
+                                <RefreshCw className="w-3.5 h-3.5" />
+                                <span>Auto-sync key from partner</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   <form onSubmit={handleRestoreFromPhrase} className="space-y-3.5">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
@@ -766,10 +847,11 @@ export function RecoveryPhraseModal({
                       )}
                     </button>
                   </form>
+                  </div>
                 )}
 
-                {/* Escape hatch for legacy spaces or lost 12 words */}
-                {!hasLocalKey && (
+                {/* Escape hatch for legacy spaces, mismatched keys, or lost 12 words */}
+                {(!hasLocalKey || keyMismatch || replaceKeyMode) && (
                   <div className="pt-3 border-t border-[var(--border)] space-y-2.5">
                     {!showFreshVaultConfirm ? (
                       <button

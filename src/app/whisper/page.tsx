@@ -547,6 +547,7 @@ function WhisperContent() {
         pairId={pairId}
         inviteCode={pair?.invite_code}
         initialTab="restore"
+        keyMismatch={audioErrorReason === "vault"}
         onUnlocked={() => {
           setAudioErrorReason(null);
           setPlaybackAttempt((n) => n + 1);

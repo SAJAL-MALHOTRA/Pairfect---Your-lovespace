@@ -51,7 +51,7 @@ import { BoothPrintTheater } from "./booth-print-theater";
 import { trackActivationEvent, trackPhotoboothDownload, trackRitualCompleted } from "@/lib/analytics";
 import { toast } from "@/components/ui/toast";
 import curtainStyles from "./booth-curtain.module.css";
-import { BOOTH_CODE_LENGTH, generateBoothCode, normalizeBoothCode } from "@/lib/booth/invite-code";
+import { BOOTH_CODE_LENGTH, derivePairBoothCode, generateBoothCode, normalizeBoothCode } from "@/lib/booth/invite-code";
 
 // Filter definitions matching LensBooth looks
 export type BoothFilterKey =
@@ -202,7 +202,8 @@ export default function LensBoothView({
   initialMode,
   onExit,
 }: LensBoothViewProps) {
-  const { partner, profile, pair } = useAuth();
+  const { partner, profile, pair, loading: authLoading } = useAuth();
+  const [isCodeCopied, setIsCodeCopied] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const [lobbyTab, setLobbyTab] = useState<"duo" | "solo">("duo");
   const [lobbyDeckTab, setLobbyDeckTab] = useState<"frame" | "film">("frame");
@@ -272,7 +273,7 @@ export default function LensBoothView({
   const runCaptureFlowRef = useRef<(shotIndex?: number) => void>(() => {});
   const handlePartnerCapture = useCallback((shotIndex?: number) => runCaptureFlowRef.current(shotIndex), []);
 
-  const coupleRoomCode = pair?.id ? `pair-${pair.id}` : null;
+  const coupleRoomCode = pair?.id ? derivePairBoothCode(pair.id) : null;
   const explicitInviteRef = useRef(Boolean(initialSessionId));
   const activeDuoRoomId = boothMode === "duo"
     ? (explicitInviteRef.current ? boothCode : (coupleRoomCode || boothCode))
@@ -650,7 +651,7 @@ export default function LensBoothView({
       setScreen("capture");
       setShowShareModal(false);
       if (typeof window !== "undefined") {
-        window.history.replaceState(null, "", window.location.pathname + "?mode=duo");
+        window.history.replaceState(null, "", window.location.pathname + `?mode=duo#booth=${coupleRoomCode}`);
       }
       return;
     }
@@ -691,13 +692,27 @@ export default function LensBoothView({
     }
   };
 
+  const displayBoothCode = activeDuoRoomId || boothCode || "";
+
   // Get full invite URL for Duo mode
   const getInviteUrl = () => {
     if (typeof window === "undefined") return "";
-    if (!boothCode || boothCode.startsWith("pair-")) {
+    if (!displayBoothCode) {
       return `${window.location.origin}/photo-booth?mode=duo`;
     }
-    return `${window.location.origin}/photo-booth#booth=${boothCode}`;
+    return `${window.location.origin}/photo-booth?mode=duo#booth=${displayBoothCode}`;
+  };
+
+  const handleCopyBoothCode = async () => {
+    if (!displayBoothCode) return;
+    try {
+      await navigator.clipboard.writeText(displayBoothCode);
+      setIsCodeCopied(true);
+      toast.success(`Booth code ${displayBoothCode} copied!`);
+      setTimeout(() => setIsCodeCopied(false), 2200);
+    } catch {
+      setShowShareModal(true);
+    }
   };
 
   // Share room link handler
@@ -850,6 +865,23 @@ export default function LensBoothView({
                   <span className="max-sm:hidden">Waiting for partner</span>
                   <span className="sm:hidden">Waiting</span>
                 </div>
+              )}
+
+              {displayBoothCode && (
+                <button
+                  type="button"
+                  onClick={() => void handleCopyBoothCode()}
+                  title="Copy 4-character booth code"
+                  aria-label={`Copy booth code ${displayBoothCode}`}
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#FFF5F8] hover:bg-[#FFE8F0] border border-[#F0CAD6] text-xs font-mono font-bold tracking-widest text-[#B8325C] shadow-xs cursor-pointer transition-colors"
+                >
+                  <span>{displayBoothCode}</span>
+                  {isCodeCopied ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3 h-3 text-[#E8527D]" />
+                  )}
+                </button>
               )}
 
               <button
@@ -1402,12 +1434,15 @@ export default function LensBoothView({
 
                         <button
                           type="button"
+                          disabled={authLoading}
                           onClick={handleStartDuoWithCode}
-                          className="w-full py-3.5 px-5 rounded-2xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          className="w-full py-3.5 px-5 rounded-2xl bg-[#E8527D] hover:bg-[#D13D68] disabled:opacity-65 text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97]"
                         >
                           <PikaIcon icon={CameraDuoStrokeIcon} size={18} className="text-white" />
                           <span>
-                            {partner?.display_name
+                            {authLoading
+                              ? "Preparing booth…"
+                              : partner?.display_name
                               ? `Open Duo Booth with ${partner.display_name}`
                               : "Start a Duo Session"}
                           </span>
@@ -1610,6 +1645,22 @@ export default function LensBoothView({
                               ? "Waiting for camera"
                               : `Waiting for ${partnerDisplayName}`}
                         </p>
+                        {displayBoothCode && (
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyBoothCode()}
+                            className="mt-2 px-3 py-1 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold tracking-[0.22em] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            title="Copy booth code"
+                          >
+                            <span className="text-[10px] font-sans font-medium tracking-normal text-white/75">Code</span>
+                            <span>{displayBoothCode}</span>
+                            {isCodeCopied ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-300" />
+                            ) : (
+                              <Copy className="w-3 h-3 text-[#FF8FAB]" />
+                            )}
+                          </button>
+                        )}
                         <div className="mt-2 flex items-center gap-1.5">
                           <button
                             type="button"
@@ -2154,11 +2205,23 @@ export default function LensBoothView({
             </p>
           )}
 
-          {boothCode && !boothCode.startsWith("pair-") && (
-            <details className="mt-3 rounded-xl border border-[#ECD5DF] bg-white px-3 text-xs font-sans text-[#4C2F3E]">
-              <summary className="flex min-h-11 items-center cursor-pointer font-semibold">Use 4-character booth code instead</summary>
-              <p className="pb-3 font-mono font-semibold tracking-wider text-[#26161F] select-all">{boothCode.match(/.{1,4}/g)?.join(" ")}</p>
-            </details>
+          {displayBoothCode && (
+            <div className="mt-4 rounded-2xl border border-[#F0CAD6] bg-[#FFF5F8] p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-sans font-semibold text-[#6B4E5D]">Unique booth code</p>
+                <p className="mt-0.5 font-mono text-2xl font-extrabold tracking-[0.24em] text-[#26161F] select-all">
+                  {displayBoothCode}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyBoothCode()}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFE8F0] border border-[#F0CAD6] text-xs font-heading font-bold text-[#B8325C] inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+              >
+                {isCodeCopied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5 text-[#E8527D]" />}
+                <span>{isCodeCopied ? "Copied" : "Copy code"}</span>
+              </button>
+            </div>
           )}
 
           <button
