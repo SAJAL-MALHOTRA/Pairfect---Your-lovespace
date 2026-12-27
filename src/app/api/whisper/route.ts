@@ -154,11 +154,11 @@ export async function POST(request: Request) {
         }
         const isLegacyClientEncrypted = body.encrypted === true;
         const validMime = typeof audioMime === "string" &&
-            /^audio\/(webm|mp4|ogg)(;\s*codecs=[a-z0-9., -]+)?$/i.test(audioMime.trim());
+            /^audio\/(webm|mp4|ogg|x-m4a|aac|mpeg)(;\s*codecs="?[a-z0-9., -]+"?)?$/i.test(audioMime.trim());
         const validDataUrl = typeof audioData === "string" && (
             isLegacyClientEncrypted
                 ? /^data:application\/octet-stream;base64,[A-Za-z0-9+/]+={0,2}$/.test(audioData)
-                : /^data:(?:audio\/(?:webm|mp4|ogg)(?:;\s*codecs=[a-z0-9., -]+)?|application\/octet-stream);base64,[A-Za-z0-9+/]+={0,2}$/i.test(audioData)
+                : /^data:(?:audio\/(?:webm|mp4|ogg|x-m4a|aac|mpeg)(?:;\s*codecs="?[a-z0-9., -]+"?)?|application\/octet-stream);base64,[A-Za-z0-9+/]+={0,2}$/i.test(audioData)
         );
         if (!validMime || !validDataUrl) {
             throw new RequestError("A valid audio recording is required.", 400);
