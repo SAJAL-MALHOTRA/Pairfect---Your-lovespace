@@ -1434,14 +1434,14 @@ export default function LensBoothView({
                             <input
                               type="text"
                               maxLength={BOOTH_CODE_LENGTH + 6}
-                              aria-label="16-character booth code"
+                              aria-label="4-character booth code"
                               autoComplete="off"
                               value={joinCodeInput}
                               onChange={(e) => {
                                 setJoinCodeInput(e.target.value.toUpperCase());
                                 setJoinError(null);
                               }}
-                              placeholder="Paste 16-character booth code"
+                              placeholder="Enter 4-character code (e.g. K7M9)"
                               className="min-w-0 flex-1 bg-transparent text-base sm:text-sm font-mono font-semibold uppercase tracking-wider text-[#26161F] placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-[#6B4E5D]/80 focus:outline-none"
                             />
                             <button
@@ -2156,7 +2156,7 @@ export default function LensBoothView({
 
           {boothCode && !boothCode.startsWith("pair-") && (
             <details className="mt-3 rounded-xl border border-[#ECD5DF] bg-white px-3 text-xs font-sans text-[#4C2F3E]">
-              <summary className="flex min-h-11 items-center cursor-pointer font-semibold">Use 16-character booth code instead</summary>
+              <summary className="flex min-h-11 items-center cursor-pointer font-semibold">Use 4-character booth code instead</summary>
               <p className="pb-3 font-mono font-semibold tracking-wider text-[#26161F] select-all">{boothCode.match(/.{1,4}/g)?.join(" ")}</p>
             </details>
           )}
