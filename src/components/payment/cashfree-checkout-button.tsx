@@ -84,7 +84,12 @@ export function CashfreeCheckoutButton({
         return;
       }
 
-      if (!res.ok || !data?.payment_session_id) {
+      const isDodoRedirect =
+        data?.gateway === "dodo" &&
+        typeof data?.checkout_url === "string" &&
+        data.checkout_url.startsWith("https://");
+
+      if (!res.ok || (!isDodoRedirect && !data?.payment_session_id)) {
         const errorMsg =
           data?.error || "Couldn't start checkout right now. Please try again.";
         setError(errorMsg);
@@ -93,7 +98,13 @@ export function CashfreeCheckoutButton({
         return;
       }
 
-      // Initialize Cashfree Web SDK strictly synced with server order environment
+      // Gateway A: Dodo Payments hosted checkout redirect
+      if (isDodoRedirect) {
+        window.location.assign(data.checkout_url);
+        return;
+      }
+
+      // Gateway B: Cashfree Web SDK modal strictly synced with server order environment
       const envMode: "production" | "sandbox" =
         data?.cf_mode === "production" ||
         process.env.NEXT_PUBLIC_CASHFREE_ENV === "production"
@@ -123,7 +134,7 @@ export function CashfreeCheckoutButton({
       }
       setLoading(false);
     } catch (err: unknown) {
-      console.error("[Cashfree Checkout Exception]:", err);
+      console.error("[Checkout Exception]:", err);
       const msg =
         err instanceof Error ? err.message : "Something went wrong opening checkout.";
       setError(msg);

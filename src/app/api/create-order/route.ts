@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlan } from "@/lib/plans";
 import { createCashfreeOrder, getResolvedCashfreeEnv, findEnvVar } from "@/lib/cashfree";
+import {
+  createDodoCheckoutSession,
+  getActivePaymentGateway,
+  getDodoApiKey,
+  getDodoProductId,
+  getResolvedDodoEnv,
+} from "@/lib/dodo";
 import { resolveRequestUser } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +38,28 @@ function resolveReturnBaseUrl(request: Request, isProd: boolean): string {
   }
 
   return CANONICAL_ORIGIN;
+}
+
+function summarizeGatewayError(err: unknown): Record<string, unknown> {
+  if (!err || typeof err !== "object") {
+    return { message: String(err) };
+  }
+  const e = err as {
+    name?: string;
+    message?: string;
+    code?: string;
+    status?: number;
+    response?: { status?: number; data?: Record<string, unknown> };
+  };
+  return {
+    name: e.name,
+    message: e.message,
+    code: e.code,
+    status: e.status ?? e.response?.status,
+    gatewayCode: e.response?.data?.code,
+    gatewayType: e.response?.data?.type,
+    gatewayMessage: e.response?.data?.message,
+  };
 }
 
 const rateLimitMap = new Map<string, number[]>();
@@ -158,6 +187,130 @@ export async function POST(request: Request) {
       );
     }
 
+    const gateway = getActivePaymentGateway();
+    const timestamp = Date.now();
+    const randomSuffix = Math.random().toString(36).substring(2, 7);
+    const resolvedCustomerName =
+      typeof customer_name === "string" && customer_name.trim()
+        ? customer_name.trim().slice(0, 80)
+        : user.user_metadata?.display_name || "Pairfect User";
+
+    // =========================================================================
+    // GATEWAY BRANCH A: DODO PAYMENTS (PAYMENT_GATEWAY=dodo)
+    // =========================================================================
+    if (gateway === "dodo") {
+      const dodoApiKey = getDodoApiKey();
+      const productId = getDodoProductId(plan.id);
+      const dodoEnv = getResolvedDodoEnv();
+
+      if (!dodoApiKey.trim() || !productId.trim()) {
+        console.error("[create-order] Missing Dodo Payments configuration:", {
+          hasApiKey: Boolean(dodoApiKey.trim()),
+          hasProductId: Boolean(productId.trim()),
+          planId: plan.id,
+        });
+        return NextResponse.json(
+          { error: "Payment gateway is temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
+      const orderId = `dodo_${plan.id}_${timestamp}_${randomSuffix}`;
+      const isProd = dodoEnv === "live_mode" || process.env.NODE_ENV === "production";
+      const baseUrl = resolveReturnBaseUrl(request, isProd);
+      const returnUrl = `${baseUrl}/payment-status?order_id=${encodeURIComponent(orderId)}`;
+
+      const { error: initialInsertErr } = await admin.from("payments").insert({
+        user_id: user.id,
+        order_id: orderId,
+        payment_session_id: null,
+        amount: plan.amount,
+        currency: plan.currency,
+        status: "pending",
+        gateway: "dodo",
+        customer_phone: typeof phone === "string" ? phone.slice(0, 20) : null,
+        customer_email: user.email || null,
+        raw_response: null,
+        metadata: {
+          plan_id: plan.id,
+          pair_id: activePair.id,
+          dodo_product_id: productId,
+        },
+      });
+
+      if (initialInsertErr) {
+        console.error(
+          "[create-order] Aborting before Dodo call — failed to persist order:",
+          initialInsertErr
+        );
+        return NextResponse.json(
+          { error: "Could not initialize checkout order right now. Please try again." },
+          { status: 500 }
+        );
+      }
+
+      let dodoSession;
+      try {
+        dodoSession = await createDodoCheckoutSession({
+          orderId,
+          productId,
+          customerEmail: user.email || undefined,
+          customerName: resolvedCustomerName,
+          returnUrl,
+          metadata: {
+            plan_id: plan.id,
+            user_id: user.id,
+            pair_id: activePair.id,
+          },
+        });
+      } catch (dodoErr) {
+        await admin
+          .from("payments")
+          .update({ status: "failed", updated_at: new Date().toISOString() })
+          .eq("order_id", orderId);
+        throw dodoErr;
+      }
+
+      if (!dodoSession?.checkout_url || !dodoSession?.session_id) {
+        await admin
+          .from("payments")
+          .update({ status: "failed", updated_at: new Date().toISOString() })
+          .eq("order_id", orderId);
+        return NextResponse.json(
+          { error: "Could not start checkout right now. Please try again." },
+          { status: 502 }
+        );
+      }
+
+      const { error: sessionUpdateErr } = await admin
+        .from("payments")
+        .update({
+          payment_session_id: dodoSession.session_id,
+          raw_response: dodoSession,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("order_id", orderId);
+
+      if (sessionUpdateErr) {
+        return NextResponse.json({ error: "Could not confirm checkout." }, { status: 503 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        gateway: "dodo",
+        order_id: orderId,
+        payment_session_id: dodoSession.session_id,
+        checkout_url: dodoSession.checkout_url,
+        amount: plan.amount,
+        currency: plan.currency,
+        plan_name: plan.name,
+        dodo_env: dodoEnv,
+      });
+    }
+
+    // =========================================================================
+    // GATEWAY BRANCH B: CASHFREE (DEFAULT / PAYMENT_GATEWAY=cashfree)
+    // =========================================================================
     // 5. Pre-flight credential check (never disclose env var names to clients)
     const rawAppId = findEnvVar([
       "CASHFREE_APP_ID",
@@ -185,8 +338,6 @@ export async function POST(request: Request) {
     }
 
     // 6. Generate unique Order ID and persist pending payment record FIRST (fail closed if DB fails!)
-    const timestamp = Date.now();
-    const randomSuffix = Math.random().toString(36).substring(2, 7);
     const orderId = `cf_${plan.id}_${timestamp}_${randomSuffix}`;
 
     const isProd =
@@ -230,10 +381,7 @@ export async function POST(request: Request) {
         customerId: user.id,
         customerEmail: user.email || undefined,
         customerPhone: typeof phone === "string" ? phone.slice(0, 20) : undefined,
-        customerName:
-          typeof customer_name === "string" && customer_name.trim()
-            ? customer_name.trim().slice(0, 80)
-            : user.user_metadata?.display_name || "Pairfect User",
+        customerName: resolvedCustomerName,
         returnUrl,
         notes: {
           plan_id: plan.id,
@@ -270,6 +418,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
+      gateway: "cashfree",
       order_id: orderId,
       payment_session_id: paymentSessionId,
       amount: plan.amount,
@@ -278,7 +427,7 @@ export async function POST(request: Request) {
       cf_mode: cfMode,
     });
   } catch (err: unknown) {
-    console.error("[Cashfree create-order error]:", err);
+    console.error("[create-order gateway error]:", summarizeGatewayError(err));
     return NextResponse.json(
       { error: "Could not start checkout right now. Please try again." },
       { status: 500 }

@@ -350,6 +350,15 @@ test("/api/create-order blocks unpaired users, blocks micro-test in prod, and ab
           return { payment_session_id: "sess_123" };
         },
       },
+      "@/lib/dodo": {
+        getActivePaymentGateway: () => "cashfree",
+        getDodoApiKey: () => "",
+        getDodoProductId: () => "",
+        getResolvedDodoEnv: () => "test_mode",
+        createDodoCheckoutSession: async () => {
+          throw new Error("Dodo should not be called in cashfree mode");
+        },
+      },
       "@/lib/supabase/admin": {
         createAdminClient: () => ({
           rpc: async () => ({ data: true, error: null }),
@@ -752,4 +761,218 @@ test("/api/cron/cleanup-temp-media supports GET+POST and still cleans 30-day med
   // Returns 500 to signal pair_cleanup_queue retry, AFTER still finishing 30-day snap_hunt_entries cleanup
   assert.equal(res.status, 500);
   assert.deepEqual(deletedSnapIds, ["snap-1"]);
+});
+
+test("/api/create-order switches cleanly to Dodo Payments when PAYMENT_GATEWAY=dodo", async () => {
+  let insertedRow = null;
+  let updatedStatus = null;
+  let dodoPayload = null;
+  const makeRoute = ({ productId = "pdt_monthly_123", shouldFailDodo = false } = {}) =>
+    loadModule("src/app/api/create-order/route.ts", {
+      "@/lib/server/auth": makeAuthHelpers({ user: { id: userId, email: "u@example.com" } }),
+      "@/lib/plans": {
+        getPlan: (id) =>
+          id === "plus-monthly"
+            ? { id: "plus-monthly", name: "Plus Monthly", amount: 129, currency: "INR", isTestPlan: false, tier: "plus" }
+            : null,
+      },
+      "@/lib/cashfree": {
+        findEnvVar: () => "",
+        getResolvedCashfreeEnv: () => ({ mode: "sandbox" }),
+        createCashfreeOrder: async () => {
+          throw new Error("Cashfree must not be called when gateway is dodo");
+        },
+      },
+      "@/lib/dodo": {
+        getActivePaymentGateway: () => "dodo",
+        getDodoApiKey: () => "dodo_key_123",
+        getDodoProductId: () => productId,
+        getResolvedDodoEnv: () => "live_mode",
+        createDodoCheckoutSession: async (params) => {
+          dodoPayload = params;
+          if (shouldFailDodo) throw new Error("Dodo API unavailable");
+          return { session_id: "cks_test_123", checkout_url: "https://checkout.dodopayments.com/session/cks_test_123" };
+        },
+      },
+      "@/lib/supabase/admin": {
+        createAdminClient: () => ({
+          rpc: async () => ({ data: true, error: null }),
+          from: (table) => {
+            if (table === "pairs") {
+              return {
+                select: () => ({
+                  eq: () => ({
+                    or: () => ({
+                      limit: () => ({ maybeSingle: async () => ({ data: { id: pairId }, error: null }) }),
+                    }),
+                  }),
+                }),
+              };
+            }
+            return {
+              insert: async (row) => {
+                insertedRow = row;
+                return { error: null };
+              },
+              update: (patch) => ({
+                eq: async () => {
+                  if (patch.status) updatedStatus = patch.status;
+                  return { error: null };
+                },
+              }),
+            };
+          },
+        }),
+      },
+    });
+
+  // Missing product ID fails closed before touching DB
+  const missingProdRes = await makeRoute({ productId: "" }).POST(
+    new Request("https://pairfect.site/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan_id: "plus-monthly" }),
+    })
+  );
+  assert.equal(missingProdRes.status, 503);
+  assert.equal(insertedRow, null);
+
+  // Happy path returns checkout_url and stores gateway="dodo"
+  const okRes = await makeRoute().POST(
+    new Request("https://pairfect.site/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan_id: "plus-monthly", customer_name: "Sajal" }),
+    })
+  );
+  assert.equal(okRes.status, 200);
+  const okBody = await okRes.json();
+  assert.equal(okBody.gateway, "dodo");
+  assert.equal(okBody.checkout_url, "https://checkout.dodopayments.com/session/cks_test_123");
+  assert.equal(insertedRow.gateway, "dodo");
+  assert.equal(insertedRow.metadata.dodo_product_id, "pdt_monthly_123");
+  assert.equal(dodoPayload.productId, "pdt_monthly_123");
+
+  // Dodo failure marks pre-created order failed
+  const failRes = await makeRoute({ shouldFailDodo: true }).POST(
+    new Request("https://pairfect.site/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan_id: "plus-monthly" }),
+    })
+  );
+  assert.equal(failRes.status, 500);
+  assert.equal(updatedStatus, "failed");
+});
+
+test("/api/dodo/webhook verifies signature, checks product integrity, and grants pair subscription idempotently", async () => {
+  let grantCalls = 0;
+  let paymentRow = {
+    id: "pay-row-1",
+    user_id: userId,
+    order_id: "dodo_plus-monthly_1700000000_abc12",
+    amount: 129,
+    currency: "INR",
+    status: "pending",
+    gateway: "dodo",
+    metadata: { plan_id: "plus-monthly", pair_id: pairId, dodo_product_id: "pdt_monthly_123" },
+  };
+  const makeWebhookRoute = (verifyImpl) =>
+    loadModule("src/app/api/dodo/webhook/route.ts", {
+      "@/lib/dodo": { verifyDodoWebhook: verifyImpl },
+      "@/lib/subscription": {
+        grantPairSubscription: async () => {
+          grantCalls += 1;
+          return { success: true, message: "ok" };
+        },
+      },
+      "@/lib/supabase/admin": {
+        createAdminClient: () => ({
+          from: () => ({
+            select: () => ({
+              eq: () => ({ maybeSingle: async () => ({ data: paymentRow, error: null }) }),
+            }),
+            update: () => ({
+              eq: () => ({
+                or: () => ({
+                  select: () => ({ maybeSingle: async () => ({ data: { ...paymentRow, status: "paid" }, error: null }) }),
+                }),
+                neq: async () => ({ error: null }),
+              }),
+            }),
+          }),
+        }),
+      },
+    });
+
+  // Missing headers -> 401
+  const missingHeadersRes = await makeWebhookRoute(() => ({})).POST(
+    new Request("https://pairfect.site/api/dodo/webhook", { method: "POST", body: "{}" })
+  );
+  assert.equal(missingHeadersRes.status, 401);
+
+  // Bad signature -> 401
+  const badSigRes = await makeWebhookRoute(() => {
+    throw new Error("Invalid signature");
+  }).POST(
+    new Request("https://pairfect.site/api/dodo/webhook", {
+      method: "POST",
+      headers: { "webhook-id": "wh_1", "webhook-signature": "v1,bad", "webhook-timestamp": "1700000000" },
+      body: "{}",
+    })
+  );
+  assert.equal(badSigRes.status, 401);
+
+  // Product mismatch -> 400 and never grants
+  const mismatchRes = await makeWebhookRoute(() => ({
+    type: "payment.succeeded",
+    data: {
+      payment_id: "pay_wrong",
+      status: "succeeded",
+      metadata: { order_id: paymentRow.order_id },
+      product_cart: [{ product_id: "pdt_other", quantity: 1 }],
+    },
+  })).POST(
+    new Request("https://pairfect.site/api/dodo/webhook", {
+      method: "POST",
+      headers: { "webhook-id": "wh_2", "webhook-signature": "v1,ok", "webhook-timestamp": "1700000000" },
+      body: "{}",
+    })
+  );
+  assert.equal(mismatchRes.status, 400);
+  assert.equal(grantCalls, 0);
+
+  // Valid payment.succeeded -> 200 and grants subscription
+  const okRes = await makeWebhookRoute(() => ({
+    type: "payment.succeeded",
+    data: {
+      payment_id: "pay_ok",
+      status: "succeeded",
+      metadata: { order_id: paymentRow.order_id },
+      product_cart: [{ product_id: "pdt_monthly_123", quantity: 1 }],
+    },
+  })).POST(
+    new Request("https://pairfect.site/api/dodo/webhook", {
+      method: "POST",
+      headers: { "webhook-id": "wh_3", "webhook-signature": "v1,ok", "webhook-timestamp": "1700000000" },
+      body: "{}",
+    })
+  );
+  assert.equal(okRes.status, 200);
+  assert.equal(grantCalls, 1);
+
+  // Duplicate webhook on already paid+granted order -> 200 without re-granting
+  paymentRow = { ...paymentRow, status: "paid", metadata: { ...paymentRow.metadata, subscription_granted: true } };
+  const dupRes = await makeWebhookRoute(() => ({
+    type: "payment.succeeded",
+    data: { payment_id: "pay_ok", status: "succeeded", metadata: { order_id: paymentRow.order_id } },
+  })).POST(
+    new Request("https://pairfect.site/api/dodo/webhook", {
+      method: "POST",
+      headers: { "webhook-id": "wh_3", "webhook-signature": "v1,ok", "webhook-timestamp": "1700000000" },
+      body: "{}",
+    })
+  );
+  assert.equal(dupRes.status, 200);
+  assert.equal(grantCalls, 1);
 });

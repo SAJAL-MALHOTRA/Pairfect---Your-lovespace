@@ -51,6 +51,7 @@ function PaymentStatusContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
   const [forbidden, setForbidden] = useState(false);
+  const [pollCount, setPollCount] = useState(0);
 
   const fetchStatus = useCallback(async () => {
     if (!orderId) {
@@ -126,6 +127,30 @@ function PaymentStatusContent() {
   useEffect(() => {
     void fetchStatus();
   }, [fetchStatus]);
+
+  // Gently auto-refresh up to 5 times while payment is settling (e.g. Dodo webhook / UPI clearing)
+  useEffect(() => {
+    const status = data?.order_status?.toUpperCase();
+    const stillPending =
+      !loading &&
+      !authRequired &&
+      !forbidden &&
+      orderId &&
+      status &&
+      status !== "PAID" &&
+      status !== "SUCCESS" &&
+      status !== "FAILED" &&
+      status !== "EXPIRED" &&
+      status !== "CANCELLED";
+
+    if (!stillPending || pollCount >= 5) return;
+
+    const timer = setTimeout(() => {
+      setPollCount((c) => c + 1);
+      void fetchStatus();
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [data, loading, authRequired, forbidden, orderId, pollCount, fetchStatus]);
 
   if (loading) {
     return (
