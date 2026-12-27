@@ -199,7 +199,8 @@ function playFanfare(audioCtx: AudioContext | null) {
 export default function RoulettePage() {
   const { user, pair, partner } = useAuth();
   const { isPlus } = useSubscription();
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
+  const channelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
 
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [activePreset, setActivePreset] = useState<WheelPreset>(PRESETS[0]);
@@ -237,8 +238,9 @@ export default function RoulettePage() {
     if (!pair?.id) return;
 
     const channel = supabase.channel(`roulette:${pair.id}`, {
-      config: { presence: { key: user?.id || "user" } },
+      config: { broadcast: { self: false }, presence: { key: user?.id || "user" } },
     });
+    channelRef.current = channel;
 
     channel
       .on("presence", { event: "sync" }, () => {
@@ -257,9 +259,10 @@ export default function RoulettePage() {
       });
 
     return () => {
+      channelRef.current = null;
       supabase.removeChannel(channel);
     };
-  }, [pair?.id, user?.id]);
+  }, [pair?.id, user?.id, supabase]);
 
   // Select a preset
   const handleSelectPreset = (preset: WheelPreset) => {
@@ -374,8 +377,8 @@ export default function RoulettePage() {
     const nextRotation = rotation + extraFullRotations + delta + jitter;
 
     // Broadcast to partner if paired
-    if (pair?.id) {
-      supabase.channel(`roulette:${pair.id}`).send({
+    if (pair?.id && channelRef.current) {
+      void channelRef.current.send({
         type: "broadcast",
         event: "spin-wheel",
         payload: { targetRotation: nextRotation, winner: chosenOption, winningIndex: winningIdx },

@@ -8,13 +8,13 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.supabase.co https://*.giphy.com https://media.tenor.com https://*.tenor.com https://i.ytimg.com https://img.youtube.com https://lh3.googleusercontent.com https://*.mzstatic.com https://i.scdn.co https://www.googletagmanager.com https://*.google-analytics.com",
   "font-src 'self' data:",
-  "media-src 'self' blob: data: https://*.supabase.co https://audio-ssl.itunes.apple.com",
+  "media-src 'self' blob: data: https:",
   `connect-src 'self'${isDev ? " http://localhost:4747" : ""} https://*.supabase.co wss://*.supabase.co https://api.cashfree.com https://sandbox.cashfree.com https://*.giphy.com https://tenor.googleapis.com https://itunes.apple.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://cloudflareinsights.com`,
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://payments.cashfree.com https://payments-test.cashfree.com",
+  "form-action 'self' https://payments.cashfree.com https://payments-test.cashfree.com https://checkout.dodopayments.com https://test.checkout.dodopayments.com",
   "frame-ancestors 'self'",
 ].join("; ");
 

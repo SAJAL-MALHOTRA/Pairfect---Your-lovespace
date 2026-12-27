@@ -69,19 +69,34 @@ function readHashRoomCode(): string | null {
 
 /** Derives an opaque, non-reversible 16-char room code from pairId so pair UUIDs never leak in URLs */
 async function deriveOpaquePairRoomCode(pairId: string): Promise<string> {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   if (typeof crypto !== "undefined" && crypto.subtle) {
     const data = new TextEncoder().encode(`pairfect-cozy-cinema-v1:${pairId}`);
     const digest = await crypto.subtle.digest("SHA-256", data);
     const bytes = new Uint8Array(digest);
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     return Array.from(bytes.slice(0, 16), (b) => alphabet[b % alphabet.length]).join("");
   }
-  return generateCinemaRoomCode();
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  const seed = `pairfect-cozy-cinema-v1:${pairId}`;
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  let out = "";
+  for (let i = 0; i < 12; i++) {
+    h1 = Math.imul(h1 ^ (h2 >>> 3), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (h1 >>> 5), 0x85ebca6b) >>> 0;
+    out += alphabet[(h1 ^ h2) % alphabet.length];
+  }
+  return out;
 }
 
 export default function CozyCinemaView() {
-  const { profile, partner, pair } = useAuth();
+  const { profile, partner, pair, loading: authLoading } = useAuth();
   const prefersReducedMotion = useReducedMotion();
+  const explicitCodeJoinRef = useRef(false);
 
   const myDisplayName = profile?.display_name?.trim() || "You";
   const partnerFallbackName = partner?.display_name?.trim() || "Partner";
@@ -215,14 +230,33 @@ export default function CozyCinemaView() {
     }
   };
 
+  // Auto-upgrade into the couple's deterministic shared room if auth/pair finishes loading
+  // after the user already clicked "Take Your Seats" (prevents partners landing in separate random rooms).
+  useEffect(() => {
+    if (!seated || explicitCodeJoinRef.current) return;
+    if (pair?.status !== "active" || !pair.id) return;
+    let cancelled = false;
+    void deriveOpaquePairRoomCode(pair.id).then((pairRoom) => {
+      if (cancelled || explicitCodeJoinRef.current) return;
+      if (roomId !== pairRoom) {
+        setRoomId(pairRoom);
+        if (typeof window !== "undefined") {
+          window.history.replaceState(null, "", `${window.location.pathname}#room=${pairRoom}`);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [seated, pair?.status, pair?.id, roomId]);
+
   // Enter cinema room (derives opaque SHA-256 room token for paired couples — never exposes pair.id!)
   const handleTakeSeats = async () => {
     const fromHash = readHashRoomCode();
-    const targetRoom =
-      fromHash ||
-      (pair?.status === "active" && pair.id
-        ? await deriveOpaquePairRoomCode(pair.id)
-        : generateCinemaRoomCode());
+    const isPaired = pair?.status === "active" && Boolean(pair.id);
+    const pairRoom = isPaired && pair?.id ? await deriveOpaquePairRoomCode(pair.id) : null;
+    const targetRoom = pairRoom || fromHash || generateCinemaRoomCode();
+    explicitCodeJoinRef.current = Boolean(!pairRoom && fromHash);
 
     setRoomId(targetRoom);
     setSeated(true);
@@ -236,9 +270,10 @@ export default function CozyCinemaView() {
     e.preventDefault();
     const clean = normalizeCinemaRoomCode(joinInput);
     if (!clean) {
-      setJoinError("Enter a valid cinema room code (at least 6 characters).");
+      setJoinError("Enter a valid cinema room code (at least 4 characters).");
       return;
     }
+    explicitCodeJoinRef.current = true;
     setJoinError(null);
     setRoomId(clean);
     setSeated(true);
@@ -249,6 +284,7 @@ export default function CozyCinemaView() {
   };
 
   const handleLeaveTheater = () => {
+    explicitCodeJoinRef.current = false;
     leaveCall();
     setSeated(false);
     setDimLights(false);
@@ -751,12 +787,15 @@ export default function CozyCinemaView() {
               <div className="rounded-[28px] bg-white/95 border border-[#F0D5DF] shadow-[0_18px_46px_-22px_rgba(61,28,44,0.14)] p-5 sm:p-6 space-y-4">
                 <button
                   type="button"
+                  disabled={authLoading}
                   onClick={() => void handleTakeSeats()}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] focus-visible:ring-offset-2"
+                  className="w-full py-3.5 px-5 rounded-2xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-65 shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F29AB2] focus-visible:ring-offset-2"
                 >
                   <PikaIcon icon={UserLoveHeartDuoStrokeIcon} size={18} className="text-white" />
                   <span>
-                    {partner?.display_name
+                    {authLoading
+                      ? "Preparing your seats…"
+                      : partner?.display_name
                       ? `Take Seats with ${partner.display_name}`
                       : "Take Your Seats"}
                   </span>
@@ -776,7 +815,7 @@ export default function CozyCinemaView() {
                     <PikaIcon icon={KeyLeftDuoStrokeIcon} size={16} className="text-[#6B4E5D] shrink-0" />
                     <input
                       type="text"
-                      maxLength={CINEMA_ROOM_CODE_LENGTH + 8}
+                      maxLength={Math.max(CINEMA_ROOM_CODE_LENGTH, 16) + 8}
                       aria-label="Cinema room code"
                       autoComplete="off"
                       value={joinInput}

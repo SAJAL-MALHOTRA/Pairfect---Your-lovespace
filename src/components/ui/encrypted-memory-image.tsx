@@ -4,8 +4,12 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, Lock, Loader2, ShieldAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useAuth } from "@/components/providers/auth-provider";
 import {
   resolvePairKey,
+  fetchTransportPairKey,
+  savePairKey,
+  notifyVaultUnlocked,
   VAULT_UNLOCKED_EVENT,
   decryptPhotoBuffer,
   isEncryptedPhotoUrl,
@@ -32,6 +36,8 @@ export function EncryptedMemoryImage({
   className = "w-full h-full object-cover",
   containerClassName = "relative w-full h-full overflow-hidden bg-black/5",
 }: EncryptedMemoryImageProps) {
+  const { pair } = useAuth();
+  const inviteCode = pair?.id === pairId ? pair.invite_code : undefined;
   const isEncrypted = isEncryptedPhotoUrl(src);
   const isPrivateStoragePath =
     !isEncrypted &&
@@ -78,7 +84,7 @@ export function EncryptedMemoryImage({
       setDecryptError(false);
 
       try {
-        const key = await resolvePairKey(pairId);
+        const key = await resolvePairKey(pairId, inviteCode);
         if (isCancelled || !mountedRef.current) return;
         if (!key) {
           setKeyMissing(true);
@@ -121,11 +127,27 @@ export function EncryptedMemoryImage({
           buffer = await res.arrayBuffer();
         }
 
-        const decryptedBlob = await decryptPhotoBuffer(buffer, key, {
-          pairId,
-          stripId,
-          position,
-        });
+        let decryptedBlob: Blob;
+        try {
+          decryptedBlob = await decryptPhotoBuffer(buffer, key, {
+            pairId,
+            stripId,
+            position,
+          });
+        } catch (decryptErr) {
+          const transportKey = await fetchTransportPairKey(pairId, inviteCode);
+          if (transportKey) {
+            decryptedBlob = await decryptPhotoBuffer(buffer, transportKey, {
+              pairId,
+              stripId,
+              position,
+            });
+            await savePairKey(pairId, transportKey);
+            notifyVaultUnlocked(pairId);
+          } else {
+            throw decryptErr;
+          }
+        }
 
         setCachedDecryptedBlob(cacheKey, decryptedBlob);
 
@@ -152,7 +174,7 @@ export function EncryptedMemoryImage({
         URL.revokeObjectURL(activeObjectUrl);
       }
     };
-  }, [src, pairId, stripId, position, isEncrypted, vaultEpoch]);
+  }, [src, pairId, inviteCode, stripId, position, isEncrypted, vaultEpoch]);
 
   useEffect(() => {
     if (!isPrivateStoragePath) return;

@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { X, Mic, Square, Play, Pause, RotateCcw, Send, Radio, AlertCircle } from "lucide-react";
 import { PRESET_STATIONS, WhisperMoodTag, WhisperNote, MOOD_TAG_LABELS } from "@/lib/whisper/types";
 import { playRadioClick } from "@/lib/whisper/audio-fx";
-import { encryptAudioBlob, getPairKey, autoRecoverVaultKeyIfMissing } from "@/lib/crypto/e2ee";
+import { encryptAudioBlob, resolvePairKey, syncCodeTransportEnvelope } from "@/lib/crypto/e2ee";
 
 interface WhisperRecorderModalProps {
   isOpen: boolean;
@@ -348,17 +348,10 @@ export function WhisperRecorderModal({
 
     try {
       if (!pairId) throw new Error("Connect your private space before sending a whisper.");
-      let vaultKey = await getPairKey(pairId);
-      if (!vaultKey && inviteCode) {
-        try {
-          const recovered = await autoRecoverVaultKeyIfMissing(pairId, inviteCode);
-          if (recovered) vaultKey = await getPairKey(pairId);
-        } catch {
-          // ignore recovery fallback error
-        }
-      }
-      if (!vaultKey) throw new Error("Your private key is unavailable on this device. Unlock your vault in Settings before sending.");
+      const vaultKey = await resolvePairKey(pairId, inviteCode);
+      if (!vaultKey) throw new Error("Your private key is unavailable on this device. Unlock your Private Vault before sending.");
       const encryptedBlob = await encryptAudioBlob(recordedBlobRef.current, vaultKey);
+      void syncCodeTransportEnvelope(pairId, inviteCode, vaultKey);
 
       // Convert Blob to base64 Data URL
       const reader = new FileReader();

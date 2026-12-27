@@ -831,17 +831,21 @@ export async function decryptPhotoBuffer(
   const ciphertextWithTag = bytes.slice(1 + IV_LENGTH);
   const additionalData = buildAAD(context);
 
-  const decryptedBuffer = await window.crypto.subtle.decrypt(
-    {
-      name: "AES-GCM",
-      iv,
-      additionalData: additionalData as unknown as BufferSource,
-    },
-    key,
-    ciphertextWithTag
-  );
+  try {
+    const decryptedBuffer = await window.crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv,
+        additionalData: additionalData as unknown as BufferSource,
+      },
+      key,
+      ciphertextWithTag
+    );
 
-  return new Blob([decryptedBuffer], { type: "image/jpeg" });
+    return new Blob([decryptedBuffer], { type: "image/jpeg" });
+  } catch {
+    throw new Error("Could not decrypt this photo with your current Private Vault key.");
+  }
 }
 
 /**
@@ -880,12 +884,16 @@ export async function decryptAudioBuffer(
   }
   const iv = bytes.slice(1, 1 + IV_LENGTH);
   const ciphertextWithTag = bytes.slice(1 + IV_LENGTH);
-  const decryptedBuffer = await window.crypto.subtle.decrypt(
-    { name: "AES-GCM", iv },
-    key,
-    ciphertextWithTag
-  );
-  return new Blob([decryptedBuffer], { type: "audio/webm" });
+  try {
+    const decryptedBuffer = await window.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv },
+      key,
+      ciphertextWithTag
+    );
+    return new Blob([decryptedBuffer], { type: "audio/webm" });
+  } catch {
+    throw new Error("Could not decrypt this audio recording with your current Private Vault key.");
+  }
 }
 
 /**

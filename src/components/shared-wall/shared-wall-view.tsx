@@ -40,7 +40,11 @@ import { playWallSound } from "@/lib/shared-wall/sound";
 import {
   decryptText,
   encryptPhotoBlob,
+  fetchTransportPairKey,
+  notifyVaultUnlocked,
   resolvePairKey,
+  savePairKey,
+  syncCodeTransportEnvelope,
   VAULT_UNLOCKED_EVENT,
 } from "@/lib/crypto/e2ee";
 import {
@@ -657,7 +661,17 @@ export function SharedWallView({
                 const decrypted = await decryptText(l.content.slice(7), vaultKey);
                 return { ...l, content: decrypted };
               } catch {
-                // Keep sealed fallback if key doesn't match this letter
+                const transportKey = await fetchTransportPairKey(pairId, pair?.invite_code);
+                if (transportKey) {
+                  try {
+                    const decrypted = await decryptText(l.content.slice(7), transportKey);
+                    await savePairKey(pairId, transportKey);
+                    notifyVaultUnlocked(pairId);
+                    return { ...l, content: decrypted };
+                  } catch {
+                    // Keep sealed fallback if transport key also doesn't match
+                  }
+                }
               }
             }
             return l;
@@ -902,6 +916,7 @@ export function SharedWallView({
           stripId: momentId,
           position: 0,
         });
+        void syncCodeTransportEnvelope(pair.id, pair.invite_code, vaultKey);
         const storagePath = `${pair.id}/moment_${momentId}_${Date.now()}.enc`;
         const { error: uploadErr } = await supabase.storage
           .from("memories")

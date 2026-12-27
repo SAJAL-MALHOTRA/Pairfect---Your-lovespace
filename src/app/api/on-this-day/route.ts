@@ -33,8 +33,38 @@ export async function GET() {
     });
 
     if (rpcErr) {
-      console.error("on-this-day RPC error:", rpcErr);
-      return NextResponse.json({ memories: [] });
+      // Fallback cleanly if legacy SQL RPC references a retired table (e.g. 42P01 polaroids).
+      const today = new Date();
+      const mm = String(today.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(today.getUTCDate()).padStart(2, "0");
+      const currentYear = today.getUTCFullYear();
+      const { data: moments } = await supabase
+        .from("shared_moments")
+        .select("id, title, description, photo_url, moment_date, created_at")
+        .eq("pair_id", pair.id)
+        .order("moment_date", { ascending: false })
+        .limit(100);
+
+      const matched = (moments || [])
+        .filter((m) => {
+          const d = String(m.moment_date || m.created_at || "").slice(0, 10);
+          const y = Number(d.slice(0, 4));
+          return y > 0 && y < currentYear && d.slice(5, 10) === `${mm}-${dd}`;
+        })
+        .map((m) => ({
+          id: m.id,
+          type: "moment",
+          title: m.title,
+          content: m.description,
+          media_url: m.photo_url,
+          memory_date: m.moment_date || m.created_at,
+          years_ago: Math.max(1, currentYear - Number(String(m.moment_date || m.created_at).slice(0, 4))),
+        }));
+
+      return NextResponse.json(
+        { memories: matched },
+        { headers: { "Cache-Control": "private, max-age=3600" } }
+      );
     }
 
     return NextResponse.json(

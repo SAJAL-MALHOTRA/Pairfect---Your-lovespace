@@ -402,7 +402,7 @@ export function CinemaPlayer({
         const startAt = Math.floor(projectMediaTime(anchorRef.current, serverNow()));
         ytPlayerRef.current = new yt.Player(holder, {
           videoId: youtubeVideoId,
-          host: "https://www.youtube-nocookie.com",
+          host: "https://www.youtube.com",
           playerVars: {
             autoplay: anchorRef.current.status === "playing" ? 1 : 0,
             controls: 0,
@@ -430,6 +430,8 @@ export function CinemaPlayer({
               if (expected > 1) e.target.seekTo(expected, true);
               if (anchorRef.current.status === "playing") {
                 e.target.playVideo();
+              } else {
+                e.target.pauseVideo();
               }
             },
             onStateChange: (e) => {
@@ -448,8 +450,12 @@ export function CinemaPlayer({
                 if (e.target.isMuted?.() && !movieMutedRef.current) {
                   setNeedsAudioUnlock(true);
                 }
-                if (!isSuppressed() && anchorRef.current.status !== "playing") {
-                  onPlayAtRef.current(e.target.getCurrentTime?.() || 0);
+                if (anchorRef.current.status !== "playing") {
+                  if (isSuppressed()) {
+                    e.target.pauseVideo();
+                  } else {
+                    onPlayAtRef.current(e.target.getCurrentTime?.() || 0);
+                  }
                 }
               } else if (e.data === YTState.PAUSED) {
                 localBufferingRef.current = false;
@@ -538,9 +544,9 @@ export function CinemaPlayer({
 
         const state = player.getPlayerState?.();
         const YTState = getYTWindow()?.YT?.PlayerState;
-        if (shouldPlay && YTState && state !== YTState.PLAYING) {
+        if (shouldPlay && YTState && state !== YTState.PLAYING && state !== YTState.BUFFERING) {
           player.playVideo();
-        } else if (!shouldPlay && YTState && state === YTState.PLAYING) {
+        } else if (!shouldPlay && YTState && state !== YTState.PAUSED && state !== YTState.ENDED) {
           player.pauseVideo();
         }
       } else if (htmlVideoRef.current && isHtmlVideo) {

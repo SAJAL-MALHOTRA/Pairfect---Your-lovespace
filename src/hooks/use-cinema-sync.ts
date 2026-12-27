@@ -324,6 +324,25 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
         const joined = newPresences?.[0] as CinemaParticipant | undefined;
         if (joined && joined.clientId !== myId) {
           pushWhisper(`${joined.displayName} took their seat`);
+          const current = anchorRef.current;
+          if (current.source || queueRef.current.length > 0 || messagesRef.current.length > 0) {
+            void channel.send({
+              type: "broadcast",
+              event: "state-snapshot",
+              payload: {
+                targetId: joined.clientId,
+                anchor: current,
+                queue: queueRef.current,
+                messages: messagesRef.current.slice(-40),
+              },
+            });
+          } else {
+            void channel.send({
+              type: "broadcast",
+              event: "state-request",
+              payload: { requesterId: myId },
+            });
+          }
         }
       })
       .on("presence", { event: "leave" }, ({ leftPresences }: { leftPresences?: unknown[] }) => {
@@ -440,9 +459,10 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
             }
             const persisted = readPersistedRoomState(roomId);
             if (persisted?.anchor?.source) {
+              const restoredAnchor: CinemaPlaybackAnchor = { ...persisted.anchor, seq: 0 };
               restoredFromStorageRef.current = true;
-              anchorRef.current = persisted.anchor;
-              setAnchor(persisted.anchor);
+              anchorRef.current = restoredAnchor;
+              setAnchor(restoredAnchor);
             }
             if (Array.isArray(persisted?.queue) && persisted.queue.length > 0 && queueRef.current.length === 0) {
               queueRef.current = persisted.queue;
@@ -454,7 +474,19 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
         }
       });
 
+    const onVisibilityWake = () => {
+      if (document.visibilityState === "visible" && activeRoomRef.current === roomId) {
+        void channel.send({
+          type: "broadcast",
+          event: "state-request",
+          payload: { requesterId: myId },
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityWake);
+
     return () => {
+      document.removeEventListener("visibilitychange", onVisibilityWake);
       if (restoreTimer !== null) window.clearTimeout(restoreTimer);
       activeRoomRef.current = null;
       channelRef.current = null;

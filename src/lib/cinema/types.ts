@@ -73,7 +73,7 @@ export interface CinemaParticipant {
   joinedAt: number;
 }
 
-export const CINEMA_ROOM_CODE_LENGTH = 12;
+export const CINEMA_ROOM_CODE_LENGTH = 4;
 const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export function generateCinemaRoomCode(): string {
@@ -88,7 +88,7 @@ export function generateCinemaRoomCode(): string {
 
 export function normalizeCinemaRoomCode(raw: string): string | null {
   const clean = raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-  if (clean.length < 6 || clean.length > 36) return null;
+  if (clean.length < 4 || clean.length > 36) return null;
   return clean;
 }
 

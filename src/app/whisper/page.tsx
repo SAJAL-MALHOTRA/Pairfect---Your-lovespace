@@ -27,7 +27,16 @@ import { WhisperRecorderModal } from "@/components/whisper/whisper-recorder-moda
 import { WhisperArchiveDrawer } from "@/components/whisper/whisper-archive-drawer";
 import { WhisperNote, DEFAULT_FREQUENCY, PRESET_STATIONS, MOOD_TAG_LABELS } from "@/lib/whisper/types";
 import { playRadioClick, setRadioMuted } from "@/lib/whisper/audio-fx";
-import { decryptAudioBuffer, getPairKey } from "@/lib/crypto/e2ee";
+import {
+  decryptAudioBuffer,
+  fetchTransportPairKey,
+  notifyVaultUnlocked,
+  resolvePairKey,
+  savePairKey,
+  syncCodeTransportEnvelope,
+  VAULT_UNLOCKED_EVENT,
+} from "@/lib/crypto/e2ee";
+import { RecoveryPhraseModal } from "@/components/vault/recovery-phrase-modal";
 
 function sanitizeWhisper(raw: Record<string, unknown>): WhisperNote | null {
   if (typeof raw.id !== "string" || raw.id.startsWith("seed-") ||
@@ -60,6 +69,9 @@ function WhisperContent() {
   const [playbackAttempt, setPlaybackAttempt] = useState(0);
   const [isRecorderOpen, setIsRecorderOpen] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [showVaultModal, setShowVaultModal] = useState(false);
+  const [audioErrorReason, setAudioErrorReason] = useState<string | null>(null);
+  const syncedTransportRef = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fetchController = useRef<AbortController | null>(null);
   const revision = useRef(0);
@@ -133,6 +145,18 @@ function WhisperContent() {
   const latestNote = useRef<WhisperNote | null>(null);
   const receiptHandler = useRef(handleMarkListened);
   useEffect(() => { latestNote.current = activeWhisper; receiptHandler.current = handleMarkListened; }, [activeWhisper, handleMarkListened]);
+  useEffect(() => {
+    if (!pairId) return;
+    const onUnlocked = (e: Event) => {
+      const detail = (e as CustomEvent<{ pairId?: string }>).detail;
+      if (detail?.pairId && detail.pairId !== pairId) return;
+      setAudioErrorReason(null);
+      setPlaybackAttempt((n) => n + 1);
+    };
+    window.addEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
+    return () => window.removeEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
+  }, [pairId]);
+
   const activeId = activeWhisper?.id;
   useEffect(() => {
     const audio = new Audio();
@@ -158,8 +182,11 @@ function WhisperContent() {
         const url = note.audio_url;
         if (url.startsWith("enc:v1:") || url.includes(".enc")) {
           if (!pairId) throw new Error("Missing private space");
-          const key = await getPairKey(pairId);
-          if (!key) throw new Error("Missing vault key");
+          const key = await resolvePairKey(pairId, pair?.invite_code);
+          if (!key) {
+            if (!cancelled) setAudioErrorReason("vault");
+            throw new Error("Missing vault key");
+          }
           let encrypted: ArrayBuffer;
           if (url.startsWith("enc:v1:")) {
             encrypted = Uint8Array.from(atob(url.slice(7)), character => character.charCodeAt(0)).buffer;
@@ -168,7 +195,28 @@ function WhisperContent() {
             if (!response.ok) throw new Error("Audio download failed");
             encrypted = await response.arrayBuffer();
           }
-          const decrypted = await decryptAudioBuffer(encrypted, key);
+          let decrypted: Blob;
+          try {
+            decrypted = await decryptAudioBuffer(encrypted, key);
+            if (
+              note.sender_id === user?.id &&
+              pair?.invite_code &&
+              syncedTransportRef.current !== pairId
+            ) {
+              syncedTransportRef.current = pairId;
+              void syncCodeTransportEnvelope(pairId, pair.invite_code, key);
+            }
+          } catch (decryptErr) {
+            const transportKey = await fetchTransportPairKey(pairId, pair?.invite_code);
+            if (transportKey) {
+              decrypted = await decryptAudioBuffer(encrypted, transportKey);
+              await savePairKey(pairId, transportKey);
+              notifyVaultUnlocked(pairId);
+            } else {
+              if (!cancelled) setAudioErrorReason("vault");
+              throw decryptErr;
+            }
+          }
           if (cancelled) return;
           // Legacy inline payloads have no MIME metadata. Detect their original container.
           const header = new Uint8Array(await decrypted.slice(0, 12).arrayBuffer());
@@ -189,6 +237,7 @@ function WhisperContent() {
     };
     const timer = window.setTimeout(() => {
       setIsPlaying(false); setCurrentTime(0); setDuration(note?.duration || 0);
+      setAudioErrorReason(null);
       setAudioState(note ? "loading" : "idle");
       void load();
     }, 0);
@@ -202,7 +251,7 @@ function WhisperContent() {
       audio.load();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [activeId, pairId, playbackAttempt]);
+  }, [activeId, pairId, pair?.invite_code, user?.id, playbackAttempt]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.muted = isMuted;
@@ -391,9 +440,22 @@ function WhisperContent() {
                   className="w-full accent-[var(--burgundy)]" />
                 <div className="flex justify-between text-xs font-mono tabular-nums mt-1"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
                 {audioState === "loading" && <p role="status" className="mt-2 text-xs">Loading your recording…</p>}
-                {audioState === "error" && <div role="alert" className="mt-2 text-xs text-red-700">
-                  This recording couldn’t play. Check your connection or unlock your private space in Settings if needed.
-                  <button type="button" className="ml-2 underline" onClick={async () => { await fetchWhispers(); setPlaybackAttempt(value => value + 1); }}>Try again</button>
+                {audioState === "error" && <div role="alert" className="mt-2 text-xs text-red-700 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                  <span>
+                    {audioErrorReason === "vault"
+                      ? "This recording needs your shared Private Vault key to unlock on this device."
+                      : "This recording couldn’t play. Check your connection or unlock your Private Vault if needed."}
+                  </span>
+                  {pairId && (
+                    <button
+                      type="button"
+                      className="px-2.5 py-1 rounded-full bg-[#E8527D] hover:bg-[#D13D68] text-white font-semibold cursor-pointer transition-colors"
+                      onClick={() => setShowVaultModal(true)}
+                    >
+                      Unlock Vault
+                    </button>
+                  )}
+                  <button type="button" className="underline cursor-pointer" onClick={async () => { await fetchWhispers(); setPlaybackAttempt(value => value + 1); }}>Try again</button>
                 </div>}
               </div>
               {/* Playback Actions Bar */}
@@ -470,6 +532,18 @@ function WhisperContent() {
         pairId={pairId}
         senderName={profile?.display_name || "Partner"}
         inviteCode={pair?.invite_code}
+      />
+
+      <RecoveryPhraseModal
+        isOpen={showVaultModal}
+        onClose={() => setShowVaultModal(false)}
+        pairId={pairId}
+        inviteCode={pair?.invite_code}
+        initialTab="restore"
+        onUnlocked={() => {
+          setAudioErrorReason(null);
+          setPlaybackAttempt((n) => n + 1);
+        }}
       />
 
       <WhisperArchiveDrawer

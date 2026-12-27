@@ -194,9 +194,10 @@ export default function FocusZonePage() {
       });
 
     return () => {
+      channelRef.current = null;
       supabase.removeChannel(channel);
     };
-  }, [pair, user, loading, profile?.display_name]);
+  }, [pair?.id, user?.id, loading]);
 
   // Periodically clean up partner status if offline (no update for 10 seconds)
   useEffect(() => {

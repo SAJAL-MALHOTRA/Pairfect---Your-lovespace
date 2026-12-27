@@ -36,7 +36,7 @@ type GamePhase = "lobby" | "playing" | "locked" | "comparing" | "revealed" | "co
 
 export default function LoveMatchGamePage() {
   const { user, pair, partner, profile, loading } = useAuth();
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
 
   const [phase, setPhase] = useState<GamePhase>("lobby");
   const [currentQIndex, setCurrentQIndex] = useState(0);
@@ -61,7 +61,7 @@ export default function LoveMatchGamePage() {
 
   // ── 1. Initialize Room Code & Identity on Mount ──
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || loading) return;
 
     // Resolve or generate unique client id
     let clientId = user?.id;
@@ -93,13 +93,15 @@ export default function LoveMatchGamePage() {
     } else if (pair?.id) {
       setRoomCode(pair.id);
     } else {
-      // Generate clean 5-character short room code
-      const generated = Math.random().toString(36).substring(2, 7).toUpperCase();
-      setRoomCode(generated);
+      setRoomCode((prev) => prev || Math.random().toString(36).substring(2, 7).toUpperCase());
     }
-  }, [user, pair?.id]);
+  }, [loading, user, pair?.id]);
 
   const effectiveDisplayName = profile?.display_name || user?.email?.split("@")[0] || guestName || "You";
+  const effectiveDisplayNameRef = useRef(effectiveDisplayName);
+  useEffect(() => {
+    effectiveDisplayNameRef.current = effectiveDisplayName;
+  }, [effectiveDisplayName]);
 
   // ── 2. Realtime Channel Subscription ──
   useEffect(() => {
@@ -165,16 +167,17 @@ export default function LoveMatchGamePage() {
         if (status === "SUBSCRIBED") {
           await channel.track({
             online_at: new Date().toISOString(),
-            user_name: effectiveDisplayName,
+            user_name: effectiveDisplayNameRef.current,
             user_id: myEffectiveId,
           });
         }
       });
 
     return () => {
+      channelRef.current = null;
       supabase.removeChannel(channel);
     };
-  }, [roomCode, myEffectiveId, isGuestPromptOpen, effectiveDisplayName, supabase]);
+  }, [roomCode, myEffectiveId, isGuestPromptOpen, supabase]);
 
   // ── 3. Reveal Trigger When Both Lock In ──
   useEffect(() => {
