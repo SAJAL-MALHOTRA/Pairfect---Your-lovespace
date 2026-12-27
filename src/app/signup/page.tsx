@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Heart, Lock, Eye, EyeOff, Mail, User, AlertCircle, Check, KeyRound, ArrowRight, Loader2, Send } from "lucide-react";
 import { OtpInput } from "@/components/otp-input";
 import { authPagePath, partnerInviteDestination } from "@/lib/partner-invite";
-import { formatAuthError } from "@/lib/auth-error";
+import { formatAuthError, isAuthEmailDeliveryFailure } from "@/lib/auth-error";
 import { isBetaModeEnabled, isValidBetaCode, isEmailWhitelisted } from "@/lib/beta";
 import { trackSignUp, trackWaitlistJoin } from "@/lib/analytics";
 import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
@@ -152,6 +152,34 @@ function SignupFormContent() {
       });
 
       if (signupError) {
+        if (isAuthEmailDeliveryFailure(signupError)) {
+          const fallbackRes = await fetch("/api/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: cleanEmail,
+              password,
+              displayName,
+              betaCode: betaCodeInput,
+            }),
+          });
+          const fallbackBody = await fallbackRes.json().catch(() => null);
+          if (!fallbackRes.ok) {
+            throw new Error(fallbackBody?.error || formatAuthError(signupError, "signup"));
+          }
+
+          const { error: signInErr } = await supabase.auth.signInWithPassword({
+            email: cleanEmail,
+            password,
+          });
+          if (signInErr) {
+            throw signInErr;
+          }
+
+          trackSignUp("email", true);
+          window.location.assign(destination);
+          return;
+        }
         throw signupError;
       } else {
         trackSignUp("email", true);

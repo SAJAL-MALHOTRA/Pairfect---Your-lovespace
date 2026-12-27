@@ -27,6 +27,36 @@ function isOpaqueMessage(raw: string): boolean {
   return false;
 }
 
+/**
+ * Returns true when Supabase Auth failed specifically because confirmation
+ * email delivery failed or hit email send rate limits (e.g. HTTP 500 SMTP
+ * outage wrapped as AuthRetryableFetchError("{}") or 429 email limit).
+ */
+export function isAuthEmailDeliveryFailure(err: unknown): boolean {
+  const e = (err && typeof err === "object" ? err : {}) as MaybeAuthError;
+  const rawMessage = typeof e.message === "string" ? e.message.trim() : "";
+  const lower = rawMessage.toLowerCase();
+  const status = typeof e.status === "number" ? e.status : undefined;
+  const code = typeof e.code === "string" ? e.code : "";
+  const name = typeof e.name === "string" ? e.name : "";
+
+  // Real offline / client network errors (status 0) should not hit server fallback
+  if (status === 0 || lower.includes("failed to fetch") || lower.includes("load failed") || lower.includes("networkerror")) {
+    return false;
+  }
+
+  return (
+    code === "over_email_send_rate_limit" ||
+    status === 429 ||
+    (status !== undefined && status >= 500) ||
+    name === "AuthRetryableFetchError" ||
+    lower.includes("error sending confirmation email") ||
+    lower.includes("email rate limit") ||
+    lower.includes("unexpected_failure") ||
+    isOpaqueMessage(rawMessage)
+  );
+}
+
 export function formatAuthError(err: unknown, context: AuthErrorContext): string {
   const e = (err && typeof err === "object" ? err : {}) as MaybeAuthError;
   const rawMessage = typeof e.message === "string" ? e.message.trim() : "";
