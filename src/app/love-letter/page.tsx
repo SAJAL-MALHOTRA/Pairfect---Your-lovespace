@@ -60,19 +60,13 @@ import { normalizeLetterBlocks, type LetterBlock } from "@/lib/love-letter/conte
 import { exportLetterToPNG } from "@/lib/love-letter/export-letter";
 import {
   decryptText,
-  encryptText,
   fetchTransportPairKey,
-  notifyVaultUnlocked,
   resolvePairKey,
-  savePairKey,
-  syncCodeTransportEnvelope,
-  VAULT_UNLOCKED_EVENT,
 } from "@/lib/crypto/e2ee";
 
 function getReadableError(error: unknown, fallback: string): string {
   return error instanceof Error && error.message.trim() ? error.message.trim() : fallback;
 }
-import { RecoveryPhraseModal } from "@/components/vault/recovery-phrase-modal";
 
 // Giphy block
 function GiphyRenderer({ giphyId }: { giphyId: string }) {
@@ -395,9 +389,7 @@ function LoveLetterContent() {
   const [fetching, setFetching] = useState(true);
   const [inboxLoaded, setInboxLoaded] = useState(false);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
-  const [vaultLocked, setVaultLocked] = useState(false);
-  const [vaultKeyMismatch, setVaultKeyMismatch] = useState(false);
-  const [showVaultModal, setShowVaultModal] = useState(false);
+
   const [pageError, setPageError] = useState<string | null>(null);
   const [draftReady, setDraftReady] = useState(false);
   const [legacyDraftAvailable, setLegacyDraftAvailable] = useState(false);
@@ -409,8 +401,7 @@ function LoveLetterContent() {
   const draftRevision = useRef(0);
   const readRun = useRef(0);
   const openRun = useRef(0);
-  const pendingLetterRef = useRef<any>(null);
-  const syncedTransportRef = useRef<string | null>(null);
+
   const fetchController = useRef<AbortController | null>(null);
   const draftKey = user && pair ? `pairfect-letter-draft-${user.id}-${pair.id}` : null;
 
@@ -535,68 +526,7 @@ function LoveLetterContent() {
     }
   }, [user, profile, partner, toName, fromName]);
 
-  // Proactively check / auto-recover the couple's E2EE vault key on this device
-  useEffect(() => {
-    if (!pair?.id) return;
-    let cancelled = false;
-    const checkKey = async () => {
-      const key = await resolvePairKey(pair.id, pair.invite_code);
-      if (!cancelled) setVaultLocked(!key);
-    };
-    void checkKey();
-    const onUnlocked = (e: Event) => {
-      const detail = (e as CustomEvent<{ pairId?: string }>).detail;
-      if (detail?.pairId && detail.pairId !== pair.id) return;
-      setVaultLocked(false);
-      setPageError(null);
-    };
-    window.addEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
-    return () => {
-      cancelled = true;
-      window.removeEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
-    };
-  }, [pair?.id, pair?.invite_code]);
-
-  // If this device holds the key that sealed our latest sent letter and no code-transport
-  // envelope exists on the server yet, publish one so the partner can auto-sync seamlessly.
-  useEffect(() => {
-    if (!pair?.id || !pair.invite_code || !user?.id || !lettersList.length) return;
-    if (syncedTransportRef.current === pair.id) return;
-    const myLatestEncrypted = lettersList.find(
-      (l) => l.sender_id === user.id && typeof l.content === "string" && l.content.startsWith("enc:v1:")
-    );
-    if (!myLatestEncrypted) return;
-    let cancelled = false;
-    const ensureTransport = async () => {
-      try {
-        const key = await resolvePairKey(pair.id, pair.invite_code);
-        if (!key || cancelled) return;
-        await decryptText(myLatestEncrypted.content.slice("enc:v1:".length), key);
-        if (cancelled) return;
-        const existing = await fetchTransportPairKey(pair.id, pair.invite_code);
-        if (cancelled) return;
-        let existingMatches = false;
-        if (existing) {
-          try {
-            await decryptText(myLatestEncrypted.content.slice("enc:v1:".length), existing);
-            existingMatches = true;
-          } catch {
-            existingMatches = false;
-          }
-        }
-        if (!existingMatches) {
-          await syncCodeTransportEnvelope(pair.id, pair.invite_code, key);
-        }
-        syncedTransportRef.current = pair.id;
-      } catch {
-        // Non-fatal: only sync when this device definitely holds the sender's working key.
-      }
-    };
-    void ensureTransport();
-    return () => { cancelled = true; };
-  }, [pair?.id, pair?.invite_code, user?.id, lettersList]);
-
-  // Drafts belong to this account and pair. Browser storage contains ciphertext only.
+  // Drafts are stored locally per account and pair.
   useEffect(() => {
     let cancelled = false;
     const restore = async () => {
@@ -604,37 +534,41 @@ function LoveLetterContent() {
         if (!draftKey || !pair) return;
         const saved = localStorage.getItem(draftKey);
         if (!saved) { setLegacyDraftAvailable(Boolean(localStorage.getItem(`pairfect-letter-draft-${pair.id}`))); return; }
-        if (vaultLocked) return;
-        const key = await resolvePairKey(pair.id, pair.invite_code);
-        if (!key) { setVaultLocked(true); return; }
-        const draft = JSON.parse(await decryptText(saved, key));
-        if (cancelled) return;
+        let draft: any = null;
+        if (saved.trim().startsWith("{")) {
+          draft = JSON.parse(saved);
+        } else {
+          // Quiet read fallback for an older client-encrypted local draft
+          const key = await resolvePairKey(pair.id, pair.invite_code).catch(() => null);
+          if (key) {
+            try { draft = JSON.parse(await decryptText(saved, key)); } catch { draft = null; }
+          }
+        }
+        if (!draft || cancelled) return;
         setBlocks(normalizeLetterBlocks(draft.blocks));
         setStyle(Object.hasOwn(STYLES, draft.style) ? draft.style : "classic");
         setToName(String(draft.toName || "").slice(0, 100)); setFromName(String(draft.fromName || "").slice(0, 100));
         setScheduleUnseal(Boolean(draft.scheduleUnseal)); setUnsealDate(String(draft.unsealDate || ""));
         requestId.current = typeof draft.requestId === "string" ? draft.requestId : null;
         requestPayload.current = typeof draft.requestPayload === "string" ? draft.requestPayload : null;
-      } catch (error) { if (!cancelled) setPageError(error instanceof Error ? error.message : "Could not restore this draft."); }
+      } catch { /* Ignore unreadable legacy draft */ }
       finally { if (!cancelled) setDraftReady(true); }
     };
     void restore();
     return () => { cancelled = true; };
-  }, [draftKey, pair, vaultLocked]);
+  }, [draftKey, pair]);
 
   useEffect(() => {
-    if (!draftKey || !pair || !isWriting || !draftReady || sending || vaultLocked) return;
+    if (!draftKey || !pair || !isWriting || !draftReady || sending) return;
     const revision = ++draftRevision.current;
-    const timer = window.setTimeout(async () => {
+    const timer = window.setTimeout(() => {
       try {
-        const key = await resolvePairKey(pair.id, pair.invite_code);
-        if (!key) { setVaultLocked(true); return; }
-        const encrypted = await encryptText(JSON.stringify({ blocks, style, toName, fromName, scheduleUnseal, unsealDate, requestId: requestId.current, requestPayload: requestPayload.current }), key);
-        if (revision === draftRevision.current) localStorage.setItem(draftKey, encrypted);
+        const serialized = JSON.stringify({ blocks, style, toName, fromName, scheduleUnseal, unsealDate, requestId: requestId.current, requestPayload: requestPayload.current });
+        if (revision === draftRevision.current) localStorage.setItem(draftKey, serialized);
       } catch (error) { if (revision === draftRevision.current) setPageError(error instanceof Error ? error.message : "Your browser could not save this draft."); }
     }, 400);
     return () => { window.clearTimeout(timer); draftRevision.current += 1; };
-  }, [blocks, style, toName, fromName, scheduleUnseal, unsealDate, draftKey, pair, isWriting, draftReady, sending, vaultLocked]);
+  }, [blocks, style, toName, fromName, scheduleUnseal, unsealDate, draftKey, pair, isWriting, draftReady, sending]);
 
   const restoreOlderDraft = async () => {
     if (!pair || !draftKey) return;
@@ -644,15 +578,11 @@ function LoveLetterContent() {
       const draft = JSON.parse(saved);
       const content = normalizeLetterBlocks(draft.blocks);
       const recovered = { blocks: content, style: Object.hasOwn(STYLES, draft.style) ? draft.style : "classic", toName: String(draft.toName || "").slice(0, 100), fromName: String(draft.fromName || "").slice(0, 100) };
-      const key = await resolvePairKey(pair.id, pair.invite_code);
-      if (!key) { setVaultLocked(true); setShowVaultModal(true); return; }
-      const encrypted = await encryptText(JSON.stringify(recovered), key);
       if (!sessionAlive.current) return;
-      localStorage.setItem(draftKey, encrypted);
+      localStorage.setItem(draftKey, JSON.stringify(recovered));
       setBlocks(content.length ? content : [{ type: "text", value: "" }]); setStyle(recovered.style);
       setToName(recovered.toName); setFromName(recovered.fromName);
       setLegacyDraftAvailable(false); setIsWriting(true); setStep(1);
-      // The encrypted account-specific copy is saved before removing the old plaintext copy.
       try { localStorage.removeItem(`pairfect-letter-draft-${pair.id}`); } catch { /* Recovery is already saved. */ }
     } catch (error) { setPageError(error instanceof Error ? error.message : "Could not recover the older draft."); }
   };
@@ -777,18 +707,9 @@ function LoveLetterContent() {
     setPageError(null);
     setSending(true);
     try {
-      const vaultKey = await resolvePairKey(pair.id, pair.invite_code);
-      if (!vaultKey) {
-        setVaultLocked(true);
-        setShowVaultModal(true);
-        return;
-      }
-      const encryptedContent = `enc:v1:${await encryptText(JSON.stringify(clean), vaultKey)}`;
-      // Ensure partner devices can auto-sync the exact vault key that sealed this letter.
-      void syncCodeTransportEnvelope(pair.id, pair.invite_code, vaultKey);
       // Save the retry ID with the draft before sending, including when a response is lost.
       if (draftKey) {
-        try { localStorage.setItem(draftKey, await encryptText(JSON.stringify({ blocks: clean, style, toName, fromName, scheduleUnseal, unsealDate, requestId: requestId.current, requestPayload: requestPayload.current }), vaultKey)); }
+        try { localStorage.setItem(draftKey, JSON.stringify({ blocks: clean, style, toName, fromName, scheduleUnseal, unsealDate, requestId: requestId.current, requestPayload: requestPayload.current })); }
         catch { /* Sending can still succeed when browser storage is unavailable. */ }
       }
       if (!sessionAlive.current) return;
@@ -801,7 +722,7 @@ function LoveLetterContent() {
           expectedSenderId: user.id,
           recipientName: toName.trim(),
           senderName: fromName.trim() || "Me",
-          content: encryptedContent,
+          content: clean,
           envelopeStyle: style,
           unseal_at:
             scheduleUnseal && unsealDate
@@ -849,52 +770,28 @@ function LoveLetterContent() {
     if (letter.content_error) { setPageError(letter.content_error); return; }
     let readableLetter = letter;
     if (typeof letter.content === "string" && letter.content.startsWith("enc:v1:")) {
+      // Quiet read-only fallback for legacy client-encrypted letters
       try {
-        if (!pair?.id) throw new Error("This letter needs its paired vault key.");
+        if (!pair?.id) throw new Error("Legacy letter unavailable.");
         const ciphertext = letter.content.slice("enc:v1:".length);
-        const key = await resolvePairKey(pair.id, pair.invite_code);
-        if (!key) {
-          pendingLetterRef.current = letter;
-          setVaultLocked(true);
-          setShowVaultModal(true);
-          return;
+        const key = await resolvePairKey(pair.id, pair.invite_code).catch(() => null);
+        let plaintext: string | null = null;
+        if (key) {
+          try { plaintext = await decryptText(ciphertext, key); } catch { plaintext = null; }
         }
-        let plaintext: string;
-        try {
-          plaintext = await decryptText(ciphertext, key);
-          if (
-            letter.sender_id === user?.id &&
-            pair.invite_code &&
-            syncedTransportRef.current !== pair.id
-          ) {
-            syncedTransportRef.current = pair.id;
-            void syncCodeTransportEnvelope(pair.id, pair.invite_code, key);
-          }
-        } catch (decryptErr) {
-          // Self-heal if this device holds a stale local key and a newer code-transport key is available.
-          const transportKey = await fetchTransportPairKey(pair.id, pair.invite_code);
+        if (!plaintext) {
+          const transportKey = await fetchTransportPairKey(pair.id, pair.invite_code).catch(() => null);
           if (transportKey) {
-            plaintext = await decryptText(ciphertext, transportKey);
-            await savePairKey(pair.id, transportKey);
-            notifyVaultUnlocked(pair.id);
-          } else {
-            throw decryptErr;
+            try { plaintext = await decryptText(ciphertext, transportKey); } catch { plaintext = null; }
           }
+        }
+        if (!plaintext) {
+          throw new Error("This older letter was sealed with an expired device key and can’t be opened on this browser.");
         }
         readableLetter = { ...letter, content: normalizeLetterBlocks(JSON.parse(plaintext)) };
       } catch (error) {
         if (sessionAlive.current && run === openRun.current) {
-          pendingLetterRef.current = letter;
-          const msg = getReadableError(
-            error,
-            "This letter was sealed with a different Private Vault key. Tap Unlock Vault to restore your shared 12-word phrase, or ask your partner to open Love Letters to sync."
-          );
-          const fullMsg = /vault|private key/i.test(msg)
-            ? "This letter was sealed with a different Private Vault key. Tap Unlock Vault to restore your shared 12-word phrase, or ask your partner to open Love Letters once to sync."
-            : msg;
-          setVaultKeyMismatch(/vault|private key/i.test(fullMsg));
-          setPageError(fullMsg);
-          toast.error("Private Vault key mismatch — tap Unlock Vault below to sync.");
+          setPageError(getReadableError(error, "This older letter was sealed with an expired device key."));
         }
         return;
       }
@@ -902,11 +799,9 @@ function LoveLetterContent() {
     try { readableLetter = { ...readableLetter, content: normalizeLetterBlocks(readableLetter.content) }; }
     catch (error) { setPageError(getReadableError(error, "Could not read this letter.")); return; }
     if (!sessionAlive.current || run !== openRun.current) return;
-    pendingLetterRef.current = null;
-    setVaultKeyMismatch(false);
     setPageError(null);
     setActiveLetter(readableLetter);
-  }, [pair, user?.id]);
+  }, [pair]);
 
   // Consume a deep link once, so background inbox refreshes cannot reopen a closed letter.
   useEffect(() => {
@@ -922,55 +817,11 @@ function LoveLetterContent() {
     return () => window.clearTimeout(timer);
   }, [lettersList, activeLetter, handleUnseal]);
 
-  const isVaultKeyError = Boolean(pageError && /vault|private key/i.test(pageError));
-  const vaultBanner = vaultLocked && pair ? (
-    <div className="mb-5 rounded-2xl border border-[#F5CAD6] bg-[#F8F3EC] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-      <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <Lock className="w-4 h-4 text-[#E8527D] shrink-0 mt-0.5" />
-        <div className="text-xs leading-relaxed">
-          <p className="font-heading font-bold text-[#2D1B24]">Private Vault locked on this device</p>
-          <p className="text-[#6B4E5D]">
-            Your letters are end-to-end encrypted. Unlock once with your 12-word phrase to seal and read letters on this device.
-          </p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => setShowVaultModal(true)}
-        className="min-h-9 px-3.5 py-1.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold shrink-0 cursor-pointer transition-colors"
-      >
-        Unlock Vault
-      </button>
-    </div>
-  ) : null;
-  const vaultModal = (
-    <RecoveryPhraseModal
-      isOpen={showVaultModal}
-      onClose={() => setShowVaultModal(false)}
-      pairId={pair?.id}
-      inviteCode={pair?.invite_code}
-      initialTab="restore"
-      keyMismatch={vaultKeyMismatch}
-      onUnlocked={() => {
-        setVaultLocked(false);
-        setVaultKeyMismatch(false);
-        setPageError(null);
-        if (pendingLetterRef.current) {
-          const retryLetter = pendingLetterRef.current;
-          pendingLetterRef.current = null;
-          void handleUnseal(retryLetter);
-        }
-      }}
-    />
-  );
+  const vaultBanner = null;
+  const vaultModal = null;
   const errorNotice = pageError ? <div role="alert" className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 z-[100] max-w-xl mx-auto rounded-2xl border border-rose-300 bg-white p-4 text-sm text-rose-900 shadow-xl flex flex-wrap items-center justify-between gap-3">
     <span className="flex-1 min-w-[200px] leading-snug">{pageError}</span>
     <div className="flex items-center gap-2 shrink-0">
-      {isVaultKeyError && (
-        <button type="button" onClick={() => setShowVaultModal(true)} className="px-3 py-1.5 rounded-xl bg-[#E8527D] hover:bg-[#D13D68] text-white text-xs font-heading font-bold transition-colors cursor-pointer">
-          Unlock Vault
-        </button>
-      )}
       <button type="button" className="px-2.5 py-1.5 text-xs font-semibold underline cursor-pointer" onClick={() => { setPageError(null); if (!isWriting && !activeLetter) void fetchLetters(); }}>{isWriting || activeLetter ? "Dismiss" : "Try again"}</button>
     </div>
   </div> : null;

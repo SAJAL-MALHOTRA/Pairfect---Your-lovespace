@@ -12,7 +12,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { isAuthSessionMissingError, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { useRouter, usePathname } from "next/navigation";
-import { clearDecryptedBlobCache, resolvePairKey } from "@/lib/crypto/e2ee";
+import { clearDecryptedBlobCache } from "@/lib/crypto/e2ee";
 import { normalizePartnerInviteCode, safeAuthDestination } from "@/lib/partner-invite";
 import { waitForSignal } from "@/lib/request-signal";
 import {
@@ -293,9 +293,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setPairingStatus(status);
         loadedUserId.current = status === "unavailable" ? null : currentUser.id;
 
-        if (status === "active" && pairData?.invite_code) {
-          void resolvePairKey(pairData.id, pairData.invite_code).catch(() => {});
-        }
       } catch (error) {
         if (!isCurrent()) return;
         console.error(verifiedUser ? "Error loading Pairfect profile or pair:" : "Error checking Pairfect session:", error);

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { encryptBuffer } from "@/lib/encryption";
 import { MIN_FREQUENCY, MAX_FREQUENCY, MOOD_TAG_LABELS, WhisperNote } from "@/lib/whisper/types";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -96,12 +97,20 @@ function storagePath(audioUrl: string, pairId: string): string | null {
     if (parts.length === 4 && !UUID.test(parts[2]))
         return null;
     // Match only filenames produced by this app. Reject encoded traversal and URL delimiters before the storage SDK sees them.
-    return /^[a-z0-9_-]+\.(webm|mp4|ogg)(\.enc)?$/i.test(parts.at(-1) || "") ? path : null;
+    return /^[a-z0-9_-]+\.(webm|mp4|ogg)(\.(enc|senc))?$/i.test(parts.at(-1) || "") ? path : null;
 }
 async function playableNote(note: WhisperNote): Promise<WhisperNote> {
     const path = storagePath(note.audio_url, note.pair_id);
     if (!path)
         return note;
+    if (path.endsWith(".senc")) {
+        return {
+            ...note,
+            frequency: Number(note.frequency),
+            duration: Number(note.duration),
+            audio_url: `/api/whisper/${note.id}/audio`,
+        };
+    }
     const { data, error } = await createAdminClient().storage.from("memories").createSignedUrl(path, 3600);
     if (error || !data?.signedUrl)
         throw error || new Error("Could not sign whisper audio");
@@ -143,13 +152,22 @@ export async function POST(request: Request) {
             !Object.hasOwn(MOOD_TAG_LABELS, moodTag)) {
             throw new RequestError("Check the recording details and try again.", 400);
         }
-        if (body.encrypted !== true || typeof audioData !== "string" ||
-            !/^data:application\/octet-stream;base64,[A-Za-z0-9+/]+={0,2}$/.test(audioData) ||
-            typeof audioMime !== "string" || !/^audio\/(webm|mp4|ogg)(;\s*codecs=[a-z0-9., -]+)?$/i.test(audioMime.trim())) {
-            throw new RequestError("A private audio recording is required.", 400);
+        const isLegacyClientEncrypted = body.encrypted === true;
+        const validMime = typeof audioMime === "string" &&
+            /^audio\/(webm|mp4|ogg)(;\s*codecs=[a-z0-9., -]+)?$/i.test(audioMime.trim());
+        const validDataUrl = typeof audioData === "string" && (
+            isLegacyClientEncrypted
+                ? /^data:application\/octet-stream;base64,[A-Za-z0-9+/]+={0,2}$/.test(audioData)
+                : /^data:(?:audio\/(?:webm|mp4|ogg)(?:;\s*codecs=[a-z0-9., -]+)?|application\/octet-stream);base64,[A-Za-z0-9+/]+={0,2}$/i.test(audioData)
+        );
+        if (!validMime || !validDataUrl) {
+            throw new RequestError("A valid audio recording is required.", 400);
         }
-        const buffer = Buffer.from(audioData.slice(audioData.indexOf(",") + 1), "base64");
-        if (buffer.length < 200 || buffer.length > MAX_AUDIO_BYTES || buffer[0] !== 1) {
+        const decodedBuffer = Buffer.from(audioData.slice(audioData.indexOf(",") + 1), "base64");
+        if (decodedBuffer.length < 200 || decodedBuffer.length > MAX_AUDIO_BYTES) {
+            throw new RequestError("Invalid or oversized recording. Please record again.", 400);
+        }
+        if (isLegacyClientEncrypted && decodedBuffer[0] !== 1) {
             throw new RequestError("Invalid or oversized recording. Please record again.", 400);
         }
         // The recording ID is reused on retry so a lost response cannot create duplicate notes.
@@ -162,9 +180,10 @@ export async function POST(request: Request) {
         if (profileError)
             throw profileError;
         const extension = audioMime.includes("mp4") ? "mp4" : audioMime.includes("ogg") ? "ogg" : "webm";
-        const path = `${pairId}/whispers/${user.id}/${requestId}.${extension}.enc`;
+        const uploadPayload = isLegacyClientEncrypted ? decodedBuffer : encryptBuffer(decodedBuffer);
+        const path = `${pairId}/whispers/${user.id}/${requestId}.${extension}.${isLegacyClientEncrypted ? "enc" : "senc"}`;
         const admin = createAdminClient();
-        const { error: uploadError } = await admin.storage.from("memories").upload(path, buffer, { contentType: "application/octet-stream", upsert: false });
+        const { error: uploadError } = await admin.storage.from("memories").upload(path, uploadPayload, { contentType: "application/octet-stream", upsert: false });
         const alreadyUploaded = uploadError && (String(uploadError.statusCode) === "409" || /already exists|duplicate/i.test(uploadError.message));
         if (uploadError && !alreadyUploaded)
             throw new RequestError("Could not upload this recording. Please try sending again.", 503);

@@ -39,13 +39,8 @@ import { EncryptedMemoryImage } from "@/components/ui/encrypted-memory-image";
 import { playWallSound } from "@/lib/shared-wall/sound";
 import {
   decryptText,
-  encryptPhotoBlob,
   fetchTransportPairKey,
-  notifyVaultUnlocked,
   resolvePairKey,
-  savePairKey,
-  syncCodeTransportEnvelope,
-  VAULT_UNLOCKED_EVENT,
 } from "@/lib/crypto/e2ee";
 import {
   MemoryEditorModal,
@@ -433,7 +428,6 @@ export function SharedWallView({
   const [editorPaper, setEditorPaper] = useState<WallPaperColor>("butter");
   const [editorCharm, setEditorCharm] = useState<WallPinCharm>("heart");
   const [savingMemory, setSavingMemory] = useState(false);
-  const [vaultMissingError, setVaultMissingError] = useState(false);
 
   // Edit Photo Strip modal
   const [editingStrip, setEditingStrip] = useState<SharedWallPhotoStrip | null>(null);
@@ -457,7 +451,6 @@ export function SharedWallView({
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const remoteLayoutSupportedRef = useRef<boolean | null>(null);
   const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const suppressVaultReloadRef = useRef(false);
 
   // Measure pinboard width responsively
   useEffect(() => {
@@ -604,9 +597,18 @@ export function SharedWallView({
           if (data.length < 100) return rows;
         }
       };
+      const loadLettersApi = async (): Promise<SharedWallLetter[]> => {
+        try {
+          const res = await fetch(`/api/love-letters?pairId=${encodeURIComponent(pairId)}`, { cache: "no-store" });
+          const json = await res.json().catch(() => null);
+          return res.ok && Array.isArray(json) ? (json as SharedWallLetter[]) : [];
+        } catch {
+          return [];
+        }
+      };
       const [momentsRes, stripsRes, lettersRes, remoteLayout] = await Promise.all([
         load("shared_moments", "*"), load("photo_strips", "*, photo_strip_images(*)"),
-        load("love_letters", "*", "sent_at"),
+        loadLettersApi(),
         fetchRemoteWallLayout(pairId),
       ]);
       setWallError(false);
@@ -642,13 +644,15 @@ export function SharedWallView({
       }
 
       if (lettersRes) {
-        suppressVaultReloadRef.current = true;
-        const vaultKey = await resolvePairKey(pairId, pair?.invite_code).catch(() => null);
-        suppressVaultReloadRef.current = false;
+        const hasLegacyEncrypted = (lettersRes as SharedWallLetter[]).some(
+          (l) => typeof l.content === "string" && l.content.startsWith("enc:v1:")
+        );
+        const vaultKey = hasLegacyEncrypted
+          ? await resolvePairKey(pairId, pair?.invite_code).catch(() => null)
+          : null;
         const nowMs = Date.now();
         let healedTransportKey: CryptoKey | null = null;
         let transportChecked = false;
-        let healedAny = false;
         const resolvedLetters = await Promise.all(
           (lettersRes as SharedWallLetter[]).map(async (l) => {
             const unsealAt = l.unseal_at;
@@ -658,39 +662,31 @@ export function SharedWallView({
             if (isFutureLocked) {
               return { ...l, content: null };
             }
-            if (
-              vaultKey &&
-              typeof l.content === "string" &&
-              l.content.startsWith("enc:v1:")
-            ) {
-              try {
-                const decrypted = await decryptText(l.content.slice(7), vaultKey);
-                return { ...l, content: decrypted };
-              } catch {
-                if (!transportChecked) {
-                  transportChecked = true;
-                  healedTransportKey = await fetchTransportPairKey(pairId, pair?.invite_code);
+            if (typeof l.content === "string" && l.content.startsWith("enc:v1:")) {
+              if (vaultKey) {
+                try {
+                  const decrypted = await decryptText(l.content.slice(7), vaultKey);
+                  return { ...l, content: decrypted };
+                } catch {
+                  // Fall through to transport key check
                 }
-                if (healedTransportKey) {
-                  try {
-                    const decrypted = await decryptText(l.content.slice(7), healedTransportKey);
-                    healedAny = true;
-                    return { ...l, content: decrypted };
-                  } catch {
-                    // Keep sealed fallback if transport key also doesn't match
-                  }
+              }
+              if (!transportChecked) {
+                transportChecked = true;
+                healedTransportKey = await fetchTransportPairKey(pairId, pair?.invite_code).catch(() => null);
+              }
+              if (healedTransportKey) {
+                try {
+                  const decrypted = await decryptText(l.content.slice(7), healedTransportKey);
+                  return { ...l, content: decrypted };
+                } catch {
+                  // Keep sealed fallback if legacy key doesn't match
                 }
               }
             }
             return l;
           })
         );
-        if (healedAny && healedTransportKey) {
-          await savePairKey(pairId, healedTransportKey);
-          suppressVaultReloadRef.current = true;
-          notifyVaultUnlocked(pairId);
-          suppressVaultReloadRef.current = false;
-        }
 
         resolvedLetters.forEach((l) => {
           const dateVal = l.sent_at || l.created_at || "";
@@ -749,16 +745,8 @@ export function SharedWallView({
     queueMicrotask(() => {
       if (!cancelled) void loadMemories();
     });
-    const onVaultUnlocked = (e: Event) => {
-      if (suppressVaultReloadRef.current) return;
-      const detail = (e as CustomEvent<{ pairId?: string }>).detail;
-      if (detail?.pairId && detail.pairId !== pairId) return;
-      if (!cancelled) void loadMemories();
-    };
-    window.addEventListener(VAULT_UNLOCKED_EVENT, onVaultUnlocked);
     return () => {
       cancelled = true;
-      window.removeEventListener(VAULT_UNLOCKED_EVENT, onVaultUnlocked);
     };
   }, [pairId, loading, loadMemories]);
 
@@ -885,7 +873,6 @@ export function SharedWallView({
     setEditingMoment(null);
     setEditorPaper("butter");
     setEditorCharm("heart");
-    setVaultMissingError(false);
     setMemoryModalOpen(true);
   };
 
@@ -900,7 +887,6 @@ export function SharedWallView({
       setEditingMoment(item.data);
       setEditorPaper(pos?.paper ?? fallback.paper);
       setEditorCharm(pos?.charm ?? fallback.charm);
-      setVaultMissingError(false);
       setMemoryModalOpen(true);
     }
   };
@@ -908,7 +894,6 @@ export function SharedWallView({
   const handleSaveMemory = async (payload: MemorySavePayload) => {
     if (!pair?.id || !user?.id || savingMemory) return;
     setSavingMemory(true);
-    setVaultMissingError(false);
 
     const isEdit = Boolean(payload.existingMoment);
     const momentId = payload.existingMoment?.id || crypto.randomUUID();
@@ -917,31 +902,23 @@ export function SharedWallView({
     let newlyUploadedPath: string | null = null;
 
     try {
-      // Encrypt and upload new photo if attached
+      // Compress and upload photo — server encrypts seamlessly with AES-256-GCM.
       if (payload.photoFile) {
-        const vaultKey = await resolvePairKey(pair.id, pair.invite_code);
-        if (!vaultKey) {
-          setVaultMissingError(true);
-          toast.error("Unlock your private vault in Settings to add encrypted photos.");
-          return;
-        }
         const compressed = await compressImageForWall(payload.photoFile);
-        const encryptedBlob = await encryptPhotoBlob(compressed, vaultKey, {
-          pairId: pair.id,
-          stripId: momentId,
-          position: 0,
+        const formData = new FormData();
+        formData.append("file", compressed, "memory.jpg");
+        formData.append("pairId", pair.id);
+        formData.append("momentId", momentId);
+        const uploadRes = await fetch("/api/memories/photo", {
+          method: "POST",
+          body: formData,
         });
-        void syncCodeTransportEnvelope(pair.id, pair.invite_code, vaultKey);
-        const storagePath = `${pair.id}/moment_${momentId}_${Date.now()}.enc`;
-        const { error: uploadErr } = await supabase.storage
-          .from("memories")
-          .upload(storagePath, encryptedBlob, {
-            contentType: "application/octet-stream",
-            upsert: false,
-          });
-        if (uploadErr) throw uploadErr;
-        newlyUploadedPath = storagePath;
-        nextPhotoUrl = storagePath;
+        const uploadJson = await uploadRes.json().catch(() => null);
+        if (!uploadRes.ok || !uploadJson?.path) {
+          throw new Error(uploadJson?.error || "Could not upload photo.");
+        }
+        newlyUploadedPath = uploadJson.path;
+        nextPhotoUrl = uploadJson.path;
       }
 
       const cleanDesc = payload.description.trim();
@@ -2184,12 +2161,11 @@ export function SharedWallView({
         initialCharm={editorCharm}
         partnerName={partnerName}
         saving={savingMemory}
-        vaultMissingError={vaultMissingError}
+        vaultMissingError={false}
         reducedMotion={prefersReducedMotion}
         onClose={() => {
           setMemoryModalOpen(false);
           setEditingMoment(null);
-          setVaultMissingError(false);
         }}
         onSave={handleSaveMemory}
       />

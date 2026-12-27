@@ -7,14 +7,13 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
 import {
-  Check, Loader2, AlertCircle, ShieldAlert, ChevronRight, MapPin, Trash2, Heart, Crown, Calendar, LogOut, ShieldCheck, KeyRound
+  Check, Loader2, AlertCircle, ShieldAlert, ChevronRight, MapPin, Trash2, Heart, Crown, Calendar, LogOut, ShieldCheck
 } from "lucide-react";
 import CitySelectorModal from "@/components/city-selector-modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
-import { RecoveryPhraseModal } from "@/components/vault/recovery-phrase-modal";
 import { useSubscription } from "@/hooks/use-subscription";
-import { deletePairKey, resolvePairKey, VAULT_UNLOCKED_EVENT } from "@/lib/crypto/e2ee";
+import { deletePairKey } from "@/lib/crypto/e2ee";
 
 const APP_VERSION = "0.1.0";
 const DEFAULT_NOTIFICATION_SETTINGS = {
@@ -127,23 +126,12 @@ export default function SettingsPage() {
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   const [anniversaryDate, setAnniversaryDate] = useState("");
-  const [showRecoveryModal, setShowRecoveryModal] = useState(false);
-  const [recoveryInitialTab, setRecoveryInitialTab] = useState<"backup" | "restore" | undefined>(undefined);
-  const [vaultUnlockedHere, setVaultUnlockedHere] = useState<boolean | null>(null);
   const [updatingAnniversary, setUpdatingAnniversary] = useState(false);
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("vault") === "restore") {
-      setRecoveryInitialTab("restore");
-      setShowRecoveryModal(true);
-      params.delete("vault");
-      const nextSearch = params.toString();
-      const nextUrl = window.location.pathname + (nextSearch ? "?" + nextSearch : "") + window.location.hash;
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
     if (params.get("recovery") === "1") {
       setIsRecoveryMode(true);
       requestAnimationFrame(() => {
@@ -165,30 +153,6 @@ export default function SettingsPage() {
       setAnniversaryDate(pair.started_dating_date);
     }
   }, [profile, pair]);
-
-  useEffect(() => {
-    if (!pair?.id) {
-      queueMicrotask(() => setVaultUnlockedHere(null));
-      return;
-    }
-    let cancelled = false;
-    const activePairId = pair.id;
-    const check = async () => {
-      const k = await resolvePairKey(activePairId, pair.invite_code);
-      if (!cancelled) setVaultUnlockedHere(Boolean(k));
-    };
-    void check();
-    const onUnlocked = (e: Event) => {
-      const detail = (e as CustomEvent<{ pairId?: string }>).detail;
-      if (detail?.pairId && detail.pairId !== activePairId) return;
-      setVaultUnlockedHere(true);
-    };
-    window.addEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
-    return () => {
-      cancelled = true;
-      window.removeEventListener(VAULT_UNLOCKED_EVENT, onUnlocked);
-    };
-  }, [pair?.id, pair?.invite_code]);
 
   const canChangePassword = Boolean(
     user && (user.identities?.some((id: any) => id.provider === "email") || user.app_metadata?.provider !== "google")
@@ -625,35 +589,24 @@ export default function SettingsPage() {
         {/* Encryption & Vault Recovery */}
         {pair?.status === "active" && (
         <Section title="Encryption & Vault Recovery">
-          <button
-            type="button"
-            onClick={() => setShowRecoveryModal(true)}
-            className="w-full text-left flex items-center justify-between py-4 px-0 group cursor-pointer"
-          >
+          <div className="w-full text-left flex items-center justify-between py-4 px-0">
             <div className="min-w-0 flex-1 pr-4 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[var(--paper-warm)] border border-[var(--border)] flex items-center justify-center text-[var(--burgundy)] shrink-0">
-                <KeyRound className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-medium leading-tight text-[var(--text)] flex items-center gap-2">
-                  <span>Vault &amp; Recovery Phrase</span>
-                  <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold border ${
-                    vaultUnlockedHere === true
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : vaultUnlockedHere === false
-                      ? "bg-amber-50 text-amber-800 border-amber-200"
-                      : "bg-[#FFE8F0] text-[var(--burgundy)] border-[#F5CAD6]"
-                  }`}>
-                    {vaultUnlockedHere === true ? "Unlocked" : vaultUnlockedHere === false ? "Unlock Needed" : "12 Words"}
+                  <span>Automatic Encryption</span>
+                  <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                    Active
                   </span>
                 </p>
                 <p className="text-[10px] text-[var(--text-soft)] font-mono mt-0.5 leading-relaxed">
-                  Back up or restore your 12-word recovery phrase
+                  Letters, whispers, and shared memories are automatically AES-256 encrypted across all your devices — no recovery phrase needed.
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[var(--text-soft)] group-hover:text-[var(--burgundy)] group-hover:translate-x-0.5 transition-all shrink-0" />
-          </button>
+          </div>
         </Section>
         )}
 
@@ -859,18 +812,6 @@ export default function SettingsPage() {
         onCitySelected={() => refreshSession()}
       />
 
-      {/* BIP-39 Recovery Phrase Modal */}
-      <RecoveryPhraseModal
-        isOpen={showRecoveryModal}
-        onClose={() => {
-          setShowRecoveryModal(false);
-          setRecoveryInitialTab(undefined);
-        }}
-        pairId={pair?.id}
-        inviteCode={pair?.invite_code}
-        initialTab={recoveryInitialTab}
-        onUnlocked={() => setVaultUnlockedHere(true)}
-      />
     </div>
   );
 }

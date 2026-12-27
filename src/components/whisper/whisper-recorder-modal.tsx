@@ -4,7 +4,6 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { X, Mic, Square, Play, Pause, RotateCcw, Send, Radio, AlertCircle } from "lucide-react";
 import { PRESET_STATIONS, WhisperMoodTag, WhisperNote, MOOD_TAG_LABELS } from "@/lib/whisper/types";
 import { playRadioClick } from "@/lib/whisper/audio-fx";
-import { encryptAudioBlob, resolvePairKey, syncCodeTransportEnvelope } from "@/lib/crypto/e2ee";
 
 interface WhisperRecorderModalProps {
   isOpen: boolean;
@@ -191,7 +190,7 @@ export function WhisperRecorderModal({
       drawWaveform();
 
       // Setup MediaRecorder
-      const mimeTypes = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+      const mimeTypes = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"];
       const supportedMime = mimeTypes.find((t) => MediaRecorder.isTypeSupported(t)) || "";
 
       const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
@@ -348,17 +347,14 @@ export function WhisperRecorderModal({
 
     try {
       if (!pairId) throw new Error("Connect your private space before sending a whisper.");
-      const vaultKey = await resolvePairKey(pairId, inviteCode);
-      if (!vaultKey) throw new Error("Your private key is unavailable on this device. Unlock your Private Vault before sending.");
-      const encryptedBlob = await encryptAudioBlob(recordedBlobRef.current, vaultKey);
-      void syncCodeTransportEnvelope(pairId, inviteCode, vaultKey);
+      void inviteCode;
 
-      // Convert Blob to base64 Data URL
+      // Convert recorded audio Blob to base64 Data URL — server encrypts seamlessly with AES-256-GCM.
       const reader = new FileReader();
       const base64Data = await new Promise<string>((resolve, reject) => {
         reader.onloadend = () => resolve(reader.result as string);
         reader.onerror = reject;
-        reader.readAsDataURL(encryptedBlob);
+        reader.readAsDataURL(recordedBlobRef.current!);
       });
 
       const response = await fetch("/api/whisper", {
@@ -372,7 +368,7 @@ export function WhisperRecorderModal({
           title: title.trim() || `${MOOD_TAG_LABELS[moodTag].label} Whisper`,
           audioData: base64Data,
           audioMime: recordedBlobRef.current.type || "audio/webm",
-          encrypted: true,
+          encrypted: false,
           duration: seconds,
           moodTag,
           senderName,

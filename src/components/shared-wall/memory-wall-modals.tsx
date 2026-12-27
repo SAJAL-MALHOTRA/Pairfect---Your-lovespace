@@ -239,26 +239,7 @@ export function MemoryEditorModal({
               </button>
             </div>
 
-            {vaultMissingError && (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
-                <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-heading font-bold">
-                    Unlock your private vault to add encrypted photos
-                  </p>
-                  <p className="leading-relaxed opacity-90">
-                    Your photos are encrypted on your device before upload. You can still save text notes now, or{" "}
-                    <Link
-                      href="/settings?vault=restore"
-                      className="font-bold underline underline-offset-2 text-[#D13D68]"
-                    >
-                      restore your 12-word phrase in Settings
-                    </Link>
-                    .
-                  </p>
-                </div>
-              </div>
-            )}
+            {void vaultMissingError}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Optional Photo Upload / Preview */}

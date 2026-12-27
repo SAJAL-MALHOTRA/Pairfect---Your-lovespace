@@ -24,7 +24,6 @@ import {
   CameraDuoStrokeIcon,
   CrownWinnerKingDuoStrokeIcon,
   HeartDuoStrokeIcon,
-  KeyLeftDuoStrokeIcon,
   LockCloseDuoStrokeIcon,
   MusicBeamNoteDuoStrokeIcon,
   ShieldCheckDuoStrokeIcon,
@@ -85,17 +84,6 @@ function subscribeVisibility(cb: () => void) {
 function getTabActiveSnapshot() {
   if (typeof document === "undefined") return true;
   return !document.hidden;
-}
-
-function subscribeRecoveryFlag(cb: () => void) {
-  if (typeof window === "undefined") return emptySubscribe();
-  window.addEventListener("storage", cb);
-  return () => window.removeEventListener("storage", cb);
-}
-
-function getNeedsRecoverySnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return localStorage.getItem("pairfect_needs_recovery") === "true";
 }
 
 const MILESTONES = [
@@ -359,11 +347,6 @@ export default function DashboardPage() {
     subscribeVisibility,
     getTabActiveSnapshot,
     () => true
-  );
-  const needsRecovery = useSyncExternalStore(
-    subscribeRecoveryFlag,
-    getNeedsRecoverySnapshot,
-    () => false
   );
 
 
@@ -789,30 +772,6 @@ export default function DashboardPage() {
         {/* PUSH, VAULT & PAIRFECT PLUS SECTION */}
         <div className="space-y-4">
           <PushOptInBanner />
-
-          {needsRecovery && (
-            <div className="rounded-2xl border border-[#F5CAD6] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
-              <div className="flex items-center gap-3 text-left">
-                <div className="w-10 h-10 rounded-xl bg-[#FFE8F0] border border-[#F5CAD6] text-[var(--burgundy)] flex items-center justify-center shrink-0">
-                  <PikaIcon icon={KeyLeftDuoStrokeIcon} size={20} />
-                </div>
-                <div>
-                  <p className="font-heading font-bold text-xs sm:text-sm text-[var(--text)]">
-                    Unlock your private space on this device
-                  </p>
-                  <p className="text-xs text-[var(--text-soft)] mt-0.5">
-                    Enter your 12-word recovery phrase in Settings to read your private letters and view shared photos here.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/settings?vault=restore"
-                className="btn-journal py-2 px-4 text-xs font-mono font-bold shrink-0 w-full sm:w-auto text-center"
-              >
-                Restore in Settings →
-              </Link>
-            </div>
-          )}
 
           {!isPlus && (
             <BorderBeam

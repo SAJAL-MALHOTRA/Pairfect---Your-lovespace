@@ -19,29 +19,9 @@ import {
   Key,
 } from "lucide-react";
 import {
-  generateRecoveryPhrase,
-  validateRecoveryPhrase,
-  wrapVaultKeyWithPhrase,
-  unwrapVaultKeyWithPhrase,
-} from "@/lib/crypto/recovery-phrase";
-import {
-  generateCoupleKey,
-  savePairKey,
-  savePendingKey,
-  promotePendingKey,
-  importKeyFromFragment,
-  unwrapVaultKeyWithCode,
-  getPairKey,
-  generateInviteSecret,
-  encodeCrockfordBase32,
   decodeCrockfordBase32,
-  encodeInvite,
   parseInvite,
   joinProof,
-  joinVerifier,
-  wrapVaultKeyWithCodeV4,
-  wrapVaultKeyV3,
-  unwrapVaultKeyV3,
 } from "@/lib/crypto/e2ee";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import {
@@ -144,14 +124,12 @@ export default function OnboardingPage() {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
-      if (p.get("mode") === "restore" || p.get("restore") === "true") return 3;
     }
     return 1;
   });
   const [mode, setMode] = useState<"choice" | "create" | "join" | "restore">(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
-      if (p.get("mode") === "restore" || p.get("restore") === "true") return "restore";
     }
     return "choice";
   });
@@ -223,14 +201,7 @@ export default function OnboardingPage() {
 
     if (secret || legacyKey) trackActivationEvent("partner_invite_opened", code);
 
-    if (legacyKey && !secret) {
-      void importKeyFromFragment(legacyKey)
-        .then(setDetectedFragmentKey)
-        .catch(() => setError("This older invite could not be read. Ask your partner for a fresh link."))
-        .finally(() => setInviteRead(true));
-    } else {
-      setInviteRead(true);
-    }
+    setInviteRead(true);
   }, []);
 
   useEffect(() => {
@@ -260,57 +231,9 @@ export default function OnboardingPage() {
       setPhraseVerified(true);
       setInviteCode(pair.invite_code);
 
-      try {
-        const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
-        const storedSecretB32 = getStoredInviteSecret(pair.id);
-        if (storedSecretB32) {
-          const secretBytes = decodeCrockfordBase32(storedSecretB32);
-          const formattedInvite = encodeInvite(pair.invite_code, secretBytes);
-          setFullInviteString(formattedInvite);
-          setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}#s=${storedSecretB32}`);
-        } else {
-          setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}`);
-        }
-      } catch {}
-
-      getPairKey(pair.id)
-        .then(async (existingKey) => {
-          let key = existingKey;
-          if (!key) {
-            key = await generateCoupleKey();
-            await savePairKey(pair.id, key);
-            await savePendingKey(pair.invite_code, key);
-          }
-          const storedSecretB32 = getStoredInviteSecret(pair.id);
-          const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
-          if (storedSecretB32) {
-            try {
-              const secretBytes = decodeCrockfordBase32(storedSecretB32);
-              const envelopeStr = await wrapVaultKeyV3(key, secretBytes, pair.id);
-              await fetch("/api/vault/envelope", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ pairId: pair.id, envelope: envelopeStr, type: "transport" }),
-              });
-              setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}#s=${storedSecretB32}`);
-            } catch {
-              console.warn("[E2EE] Transport envelope refresh warning");
-            }
-          } else {
-            try {
-              const envelopeV4 = await wrapVaultKeyWithCodeV4(key, pair.invite_code, pair.id);
-              await fetch("/api/vault/envelope", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ pairId: pair.id, envelope: envelopeV4, type: "transport" }),
-              });
-              setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}`);
-            } catch {
-              console.warn("[E2EE] Code transport envelope refresh warning");
-            }
-          }
-        })
-        .catch(() => console.warn("Failed to load pair key"));
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
+      setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}`);
+      setFullInviteString("");
 
       let connected = false;
       const finish = () => {
@@ -379,8 +302,6 @@ export default function OnboardingPage() {
     setLoading(true);
     setError(null);
     try {
-      const coupleKey = await generateCoupleKey();
-
       const { data: sessionData } = await supabase.auth.getSession();
       const createHeaders: Record<string, string> = { "Content-Type": "application/json" };
       if (sessionData?.session?.access_token) {
@@ -400,22 +321,7 @@ export default function OnboardingPage() {
 
       const createdPair = createJson.pair;
       const code: string = createdPair.invite_code;
-
-      await savePairKey(createdPair.id, coupleKey);
-      await savePendingKey(code, coupleKey);
       clearStoredInviteSecret(createdPair.id);
-
-      // Upload v4 code-wrapped transport envelope so Partner B unlocks instantly with the 4-digit code
-      const envelopeV4 = await wrapVaultKeyWithCodeV4(coupleKey, code, createdPair.id);
-      const envRes = await fetch("/api/vault/envelope", {
-        method: "POST",
-        headers: createHeaders,
-        body: JSON.stringify({ pairId: createdPair.id, envelope: envelopeV4, type: "transport" }),
-      });
-      if (!envRes.ok) {
-        const envJson = await envRes.json().catch(() => null);
-        throw new Error(envJson?.error || "Could not prepare your shared space key. Please try again.");
-      }
 
       const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
       setSecretInviteLink(`${origin}/onboarding?code=${code}`);
@@ -442,12 +348,6 @@ export default function OnboardingPage() {
     setCopiedFullInvite(false);
     setCopyNotice(null);
     try {
-      let coupleKey = await getPairKey(pairId);
-      if (!coupleKey) {
-        coupleKey = await generateCoupleKey();
-        await savePairKey(pairId, coupleKey);
-      }
-
       const { data: sessionData } = await supabase.auth.getSession();
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (sessionData?.session?.access_token) {
@@ -466,18 +366,6 @@ export default function OnboardingPage() {
       }
 
       const newCode: string = data.code;
-      const newEnvelope = await wrapVaultKeyWithCodeV4(coupleKey, newCode, pairId);
-      const envRes = await fetch("/api/vault/envelope", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ pairId, envelope: newEnvelope, type: "transport" }),
-      });
-      if (!envRes.ok) {
-        const envJson = await envRes.json().catch(() => null);
-        throw new Error(envJson?.error || "Could not update your invite key. Please try again.");
-      }
-
-      await savePendingKey(newCode, coupleKey);
       clearStoredInviteSecret(pairId);
       setInviteCode(newCode);
       setFullInviteString("");
@@ -545,47 +433,7 @@ export default function OnboardingPage() {
         return;
       }
 
-      const pairId = data.pairId;
-      if (legacyKey) {
-        await savePairKey(pairId, legacyKey);
-      } else if (data.vaultEnvelope) {
-        try {
-          const envObj = typeof data.vaultEnvelope === "string" ? JSON.parse(data.vaultEnvelope) : data.vaultEnvelope;
-          let unwrappedKey: CryptoKey;
-          if (envObj.v === 3 && effectiveSecret) {
-            unwrappedKey = await unwrapVaultKeyV3(data.vaultEnvelope, effectiveSecret, pairId);
-          } else {
-            unwrappedKey = await unwrapVaultKeyWithCode(data.vaultEnvelope, cleanedCode, pairId);
-          }
-          await savePairKey(pairId, unwrappedKey);
-          setDetectedSecretBytes(null);
-
-          // Confirm key unwrap to server (only v3 link envelopes are purged; v4 code envelopes stay for multi-device unlock)
-          if (envObj.v === 3) {
-            try {
-              await fetch("/api/vault/envelope/ack-join", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ pairId }),
-              });
-            } catch (ackErr) {
-              console.warn("[Onboarding] Ack join warning:", ackErr);
-            }
-          }
-        } catch (unwrapErr) {
-          console.warn("[E2EE] Auto-unwrap error:", unwrapErr);
-          setError("That code didn’t unlock your partner’s space. Ask them to tap ‘Generate a new code’ and try again.");
-          setLoading(false);
-          return;
-        }
-      } else {
-        const hasKey = await getPairKey(pairId) || await promotePendingKey(cleanedCode, pairId);
-        if (!hasKey) {
-          // If no envelope was uploaded yet, generate & store a fresh pair key so the user is never stranded
-          const fallbackKey = await generateCoupleKey();
-          await savePairKey(pairId, fallbackKey);
-        }
-      }
+      void legacyKey;
 
       clearPendingPartnerInvite();
       setDetectedSecretBytes(null);
@@ -638,61 +486,7 @@ export default function OnboardingPage() {
 
   const handleRestoreLovespace = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRestoreError(null);
-    setRestoreSuccess(false);
-
-    const trimmed = restorePhraseInput.trim().toLowerCase();
-    const validation = await validateRecoveryPhrase(trimmed);
-    if (!validation.valid) {
-      setRestoreError(validation.error || "Please enter a valid 12-word recovery phrase.");
-      return;
-    }
-
-    setRestoreLoading(true);
-    try {
-      // Find pair for current user
-      let targetPairId = pair?.id;
-      if (!targetPairId && user) {
-        const { data: userPairs } = await supabase
-          .from("pairs")
-          .select("id, status")
-          .or(`user_a_id.eq.${user.id},user_b_id.eq.${user.id}`)
-          .order("created_at", { ascending: false })
-          .limit(1);
-        if (userPairs && userPairs.length > 0) {
-          targetPairId = userPairs[0].id;
-        }
-      }
-
-      if (!targetPairId) {
-        setRestoreError("We couldn’t find an existing shared space on this account yet. Create a space or join your partner first.");
-        setRestoreLoading(false);
-        return;
-      }
-
-      // Fetch recovery envelope from server
-      const envRes = await fetch(`/api/vault/envelope?pairId=${encodeURIComponent(targetPairId)}&type=recovery`);
-      const envData = await envRes.json();
-
-      if (!envData.success || !envData.envelope) {
-        setRestoreError("No recovery backup was found for this space yet. If you haven’t backed up your recovery words, ask your partner to share a backup from their active device.");
-        setRestoreLoading(false);
-        return;
-      }
-
-      const recoveredKey = await unwrapVaultKeyWithPhrase(envData.envelope, trimmed, targetPairId);
-      await savePairKey(targetPairId, recoveredKey);
-
-      setRestoreSuccess(true);
-      await refreshSession(true);
-      setTimeout(() => {
-        router.push("/dashboard");
-      }, 1000);
-    } catch (err: any) {
-      setRestoreError(err?.message || "Those 12 words didn’t unlock your private space. Double-check the spelling and order, then try again.");
-    } finally {
-      setRestoreLoading(false);
-    }
+    router.push("/dashboard");
   };
 
   const handleShareInviteLink = async () => {
@@ -1006,30 +800,6 @@ export default function OnboardingPage() {
                 </div>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("restore");
-                  setCurrentStep(3);
-                  setError(null);
-                  setRestoreError(null);
-                }}
-                disabled={loading}
-                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-[#F5CAD6] bg-[#FFFDFB] hover:bg-[#FFF4F7] hover:border-[#E8527D] group transition-all duration-150 cursor-pointer shadow-[0_4px_16px_rgba(36,20,18,0.05)] hover:shadow-[0_8px_24px_rgba(232,82,125,0.12)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8527D] disabled:opacity-50"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 text-[#1F1619] font-heading font-bold text-base">
-                      <span>Restore on this device</span>
-                      <Key className="w-4 h-4 text-[#8E2945]" />
-                    </div>
-                    <p className="text-xs text-[#59474C] leading-relaxed">
-                      Have your 12 recovery words? Enter them to unlock your private space here.
-                    </p>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-[#8E2945]/60 group-hover:text-[#E8527D] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
-                </div>
-              </button>
             </div>
 
             <div className="mt-6 pt-4 border-t border-[#F5CAD6] flex items-center justify-between gap-2">
@@ -1042,146 +812,6 @@ export default function OnboardingPage() {
                 <span>Back</span>
               </button>
               <span className="text-[11px] font-medium text-[#736065]">Private &amp; just for the two of you</span>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3A: Save Recovery Phrase Gate (if not yet confirmed) */}
-        {currentStep === 3 && mode === "create" && !phraseVerified && recoveryPhrase && (
-          <div className={`${connection.card} text-center`}>
-            <p className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE8F0] border border-[#F5CAD6] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8E2945]">
-              <Key className="w-3.5 h-3.5 text-[#E8527D]" />
-              <span>Step 1 of 2 · Keepsake key</span>
-            </p>
-
-            <h2 className={connection.title}>
-              Save your 12 recovery words
-            </h2>
-            <p className={`${connection.description} mt-2`}>
-              These 12 words are the only way to unlock your private memories on a new device. Pairfect can&apos;t see or reset them for you.
-            </p>
-
-            {/* 12-Word Recovery Phrase Grid */}
-            <div className="text-left bg-[#FFF4F7] border border-[#F5CAD6] rounded-2xl p-4 my-5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8E2945]">
-                  Your 12 recovery words
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(recoveryPhrase).catch(() => {});
-                    setCopiedPhrase(true);
-                    setTimeout(() => setCopiedPhrase(false), 2000);
-                  }}
-                  className="min-h-9 px-2.5 rounded-lg bg-[#FFE8F0] hover:bg-[#F5CAD6]/60 text-[11px] font-semibold text-[#8E2945] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  {copiedPhrase ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-emerald-700">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy words</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 pt-1">
-                {recoveryPhrase.split(" ").map((w, idx) => (
-                  <div
-                    key={idx}
-                    className="px-2 py-1.5 rounded-xl bg-[#FFFDFB] border border-[#F5CAD6] font-mono text-[11px] sm:text-xs text-[#1F1619] flex items-center gap-1 min-w-0 overflow-hidden"
-                  >
-                    <span className="text-[#8E2945]/60 select-none text-[10px] shrink-0 tabular-nums">{idx + 1}.</span>
-                    <span className="font-semibold truncate">{w}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Confirmation Gate Form */}
-            <form onSubmit={handleVerifyPhraseGate} className="space-y-4 text-left">
-              <div className="bg-[#FFF4F7]/70 border border-[#F5CAD6] rounded-2xl p-4 space-y-3">
-                <div className="text-xs font-semibold text-[#8E2945]">
-                  Quick check — confirm you saved them
-                </div>
-                <p className="text-xs text-[#59474C] leading-relaxed font-sans">
-                  Enter word <span className="font-semibold text-[#1F1619] tabular-nums">#{verifyPositions[0]}</span> and word <span className="font-semibold text-[#1F1619] tabular-nums">#{verifyPositions[1]}</span> from above so you&apos;ll never get locked out:
-                </p>
-
-                {verifyError && (
-                  <div role="alert" className="p-2.5 rounded-xl bg-[#FFF0F3] border border-[#F5BAC8] text-[#9F1239] text-xs font-medium">
-                    {verifyError}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label htmlFor="verify-word-1" className="block text-xs font-semibold text-[#59474C] mb-1 tabular-nums">
-                      Word #{verifyPositions[0]}
-                    </label>
-                    <input
-                      id="verify-word-1"
-                      type="text"
-                      required
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      value={verifyInput1}
-                      onChange={(e) => {
-                        setVerifyInput1(e.target.value);
-                        if (verifyError) setVerifyError(null);
-                      }}
-                      placeholder={`Word #${verifyPositions[0]}`}
-                      className={`${connection.field} font-mono`}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="verify-word-2" className="block text-xs font-semibold text-[#59474C] mb-1 tabular-nums">
-                      Word #{verifyPositions[1]}
-                    </label>
-                    <input
-                      id="verify-word-2"
-                      type="text"
-                      required
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      value={verifyInput2}
-                      onChange={(e) => {
-                        setVerifyInput2(e.target.value);
-                        if (verifyError) setVerifyError(null);
-                      }}
-                      placeholder={`Word #${verifyPositions[1]}`}
-                      className={`${connection.field} font-mono`}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className={`${connection.primary} w-full`}
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Confirm &amp; see invite link</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-
-            <div className="mt-4 pt-3 border-t border-[#F5CAD6] flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={handleCancelPendingPair}
-                className="min-h-10 text-xs font-medium text-[#59474C] hover:text-[#8E2945] inline-flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Cancel</span>
-              </button>
-              <span className="text-[11px] font-medium text-[#736065]">Only you two hold these words</span>
             </div>
           </div>
         )}
@@ -1215,7 +845,6 @@ export default function OnboardingPage() {
             <p className={`${connection.description} mt-4`}>This invitation is invalid or has expired. Ask your partner for a fresh link.</p>
             <p className={`${connection.description} mt-3`}>They can choose “Replace invitation link” on their invite screen, then send you the new link.</p>
             <button type="button" onClick={useFreshInvite} className={`${connection.primary} mt-6 w-full`}>Paste a new invitation</button>
-            <Link href="/onboarding?mode=restore" className="mt-3 inline-flex min-h-11 items-center rounded-lg text-sm text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 transition-colors">Restore a shared space</Link>
           </section>
         )}
         {currentStep === 3 && mode === "join" && !invalidInvite && (
@@ -1267,11 +896,7 @@ export default function OnboardingPage() {
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              {inviteLinkCode ? (
-                <button type="button" onClick={() => window.location.assign("/onboarding?mode=restore")} className="inline-flex min-h-11 items-center text-xs text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 cursor-pointer transition-colors">
-                  Restore a shared space
-                </button>
-              ) : (
+              {inviteLinkCode ? null : (
                 <button
                   type="button"
                   onClick={() => { setMode("choice"); setCurrentStep(2); }}
@@ -1280,86 +905,6 @@ export default function OnboardingPage() {
                   Back
                 </button>
               )}
-            </form>
-          </div>
-        )}
-
-        {/* STEP 3C: Restore with Recovery Phrase */}
-        {currentStep === 3 && mode === "restore" && (
-          <div className={connection.card}>
-            <div className="mb-6">
-              <p className={`${connection.eyebrow} mb-2`}>
-                Step 3 of 4 · Restore space
-              </p>
-              <h2 className={connection.title}>
-                Unlock your private space
-              </h2>
-              <p className={`${connection.description} mt-2`}>
-                Enter your 12 recovery words to unlock your shared memories on this device.
-              </p>
-            </div>
-
-            <form onSubmit={handleRestoreLovespace} className="space-y-5">
-              <div>
-                <label htmlFor="restore-recovery-phrase" className="block text-xs font-semibold text-[#59474C] mb-2">
-                  12 recovery words
-                </label>
-                <textarea
-                  id="restore-recovery-phrase"
-                  required
-                  rows={3}
-                  autoFocus
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="Enter all 12 words separated by spaces…"
-                  value={restorePhraseInput}
-                  onChange={(e) => {
-                    setRestorePhraseInput(e.target.value);
-                    if (restoreError) setRestoreError(null);
-                  }}
-                  className={`${connection.field} font-mono text-sm resize-none leading-relaxed`}
-                />
-              </div>
-
-              {restoreError && (
-                <div role="alert" className="p-3 rounded-xl bg-[#FFF0F3] border border-[#F5BAC8] text-[#9F1239] text-xs font-medium leading-relaxed">
-                  {restoreError}
-                </div>
-              )}
-
-              {restoreSuccess && (
-                <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Your private space is unlocked! Opening your sanctuary…</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={restoreLoading || !restorePhraseInput.trim()}
-                className={`${connection.primary} w-full`}
-              >
-                {restoreLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
-                <span>Unlock our space</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <div className="pt-3 border-t border-[#F5CAD6] flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("choice");
-                    setCurrentStep(2);
-                  }}
-                  className="min-h-10 text-xs font-medium text-[#59474C] hover:text-[#8E2945] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back</span>
-                </button>
-
-                <span className="text-[11px] font-medium text-[#736065]">Private &amp; just for the two of you</span>
-              </div>
             </form>
           </div>
         )}

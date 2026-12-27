@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import nodeCrypto from "node:crypto";
 import vm from "node:vm";
 import ts from "typescript";
 import { NextResponse } from "next/server.js";
@@ -15,6 +16,9 @@ const body = { pairId, requestId: noteId, frequency: 91.7, title: "Hello", encry
     duration: 2, audioMime: "audio/mp4", moodTag: "sweet", senderName: "Forged sender",
     audioData: "data:application/octet-stream;base64," + cipher.toString("base64") };
 const code = ts.transpileModule(readFileSync("src/app/api/whisper/route.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+const encCode = ts.transpileModule(readFileSync("src/lib/encryption.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+const encModule = { exports: {} };
+vm.runInNewContext(encCode, { module: encModule, exports: encModule.exports, Buffer, console, process: { env: { APP_ENCRYPTION_KEY: "test-whisper-server-encryption-key-32bytes" } }, require(m) { if (m === "crypto" || m === "node:crypto") return nodeCrypto; throw new Error(m); } });
 function fixture(options = {}) {
     const state = { notes: options.notes || [], uploads: [], removed: [], signed: [], adminCalls: 0 };
     const db = {
@@ -89,6 +93,8 @@ function fixture(options = {}) {
                 return { createAdminClient: () => { state.adminCalls++; return admin; } };
             if (name.includes("whisper/types"))
                 return { MIN_FREQUENCY: 87.6, MAX_FREQUENCY: 98.1, MOOD_TAG_LABELS: { sweet: {}, romantic: {} } };
+            if (name.includes("encryption"))
+                return encModule.exports;
             throw new Error(name);
         } };
     vm.runInNewContext(code, context);
@@ -115,7 +121,7 @@ test("another pair cannot read, upload or acknowledge a whisper", async () => {
     assert.equal(f.state.adminCalls, 0);
 });
 test("invalid identifiers and recording bounds are rejected before upload", async () => {
-    for (const change of [{ pairId: "x,or(...)" }, { frequency: 100 }, { frequency: 91.75 }, { duration: 0 }, { duration: 61 }, { duration: "2" }, { encrypted: false }, { audioData: "https://arbitrary.test/file" }, { requestId: "invalid" }, { audioMime: "text/html" }]) {
+    for (const change of [{ pairId: "x,or(...)" }, { frequency: 100 }, { frequency: 91.75 }, { duration: 0 }, { duration: 61 }, { duration: "2" }, { audioData: "data:text/html;base64,AAAA" }, { audioData: "https://arbitrary.test/file" }, { requestId: "invalid" }, { audioMime: "text/html" }]) {
         const f = fixture();
         assert.equal((await f.call("POST", { ...body, ...change })).status, 400);
         assert.equal(f.state.uploads.length, 0);
@@ -215,4 +221,27 @@ test("uncertain commits retain audio and a retry can reuse an existing upload", 
     assert.equal((await retried.call("POST")).status, 200);
     assert.equal(retried.state.notes.length, 1);
     assert.equal(retried.state.removed.length, 0);
+});
+
+test("seamless server-side upload encrypts audio with AES-256-GCM (.senc) and returns authenticated stream URL", async () => {
+    const rawAudio = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(320, 42)]);
+    const f = fixture();
+    const result = await f.call("POST", {
+        ...body,
+        encrypted: false,
+        audioMime: "audio/webm; codecs=opus",
+        audioData: "data:audio/webm;base64," + rawAudio.toString("base64"),
+    });
+    assert.equal(result.status, 200);
+    assert.equal(f.state.uploads.length, 1);
+    assert.match(f.state.uploads[0].path, /\.webm\.senc$/);
+    assert.equal(result.data.whisper.audio_url, `/api/whisper/${noteId}/audio`);
+    const uploaded = f.state.uploads[0].bytes;
+    assert.equal(encModule.exports.isServerEncryptedBuffer(uploaded), true);
+    assert.notDeepEqual(uploaded, rawAudio);
+    const decrypted = encModule.exports.decryptBuffer(uploaded);
+    assert.deepEqual(decrypted, rawAudio);
+    const tampered = Buffer.from(uploaded);
+    tampered[tampered.length - 1] ^= 0xff;
+    assert.throws(() => encModule.exports.decryptBuffer(tampered));
 });

@@ -113,3 +113,63 @@ export function decrypt(encryptedText: string, options: { strict?: boolean } = {
   console.error("[Encryption] All candidate key decryptions failed for payload.");
   return "A keepsake shared with love ♡";
 }
+
+
+const BINARY_MAGIC = Buffer.from("PFS2", "ascii"); // 4-byte Pairfect Server AES-256-GCM binary header
+const BINARY_TAG_LENGTH = 16;
+const BINARY_HEADER_LENGTH = BINARY_MAGIC.length + GCM_IV_LENGTH + BINARY_TAG_LENGTH;
+
+export function isServerEncryptedBuffer(data: Buffer): boolean {
+  return (
+    data.length > BINARY_HEADER_LENGTH &&
+    data[0] === BINARY_MAGIC[0] &&
+    data[1] === BINARY_MAGIC[1] &&
+    data[2] === BINARY_MAGIC[2] &&
+    data[3] === BINARY_MAGIC[3]
+  );
+}
+
+/**
+ * Encrypts binary media (audio, photos) at rest using authenticated AES-256-GCM.
+ * Layout: [4B "PFS2"][12B IV][16B AuthTag][Ciphertext]
+ */
+export function encryptBuffer(plain: Buffer): Buffer {
+  if (!plain.length) throw new Error("Cannot encrypt empty binary payload.");
+  if (isServerEncryptedBuffer(plain)) return plain;
+
+  const iv = crypto.randomBytes(GCM_IV_LENGTH);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getActiveKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(plain), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+
+  return Buffer.concat([BINARY_MAGIC, iv, authTag, encrypted]);
+}
+
+/**
+ * Decrypts a PFS2 AES-256-GCM binary payload.
+ */
+export function decryptBuffer(encrypted: Buffer): Buffer {
+  if (!isServerEncryptedBuffer(encrypted)) {
+    throw new Error("Invalid encrypted binary payload.");
+  }
+
+  const iv = encrypted.subarray(BINARY_MAGIC.length, BINARY_MAGIC.length + GCM_IV_LENGTH);
+  const authTag = encrypted.subarray(
+    BINARY_MAGIC.length + GCM_IV_LENGTH,
+    BINARY_HEADER_LENGTH
+  );
+  const ciphertext = encrypted.subarray(BINARY_HEADER_LENGTH);
+  const keys = getCandidateKeys();
+
+  for (const key of keys) {
+    try {
+      const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+      decipher.setAuthTag(authTag);
+      return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    } catch {
+      // Try next candidate key if rotated
+    }
+  }
+
+  throw new Error("This media could not be decrypted.");
+}
