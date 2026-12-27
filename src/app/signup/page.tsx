@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Heart, Lock, Eye, EyeOff, Mail, User, AlertCircle, Check, KeyRound, ArrowRight, Loader2, Send } from "lucide-react";
 import { OtpInput } from "@/components/otp-input";
 import { authPagePath, partnerInviteDestination } from "@/lib/partner-invite";
+import { formatAuthError } from "@/lib/auth-error";
 import { isBetaModeEnabled, isValidBetaCode, isEmailWhitelisted } from "@/lib/beta";
 import { trackSignUp, trackWaitlistJoin } from "@/lib/analytics";
 import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
@@ -164,22 +165,9 @@ function SignupFormContent() {
           window.location.assign(destination);
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Signup exception caught:", err);
-
-      const isRateLimit =
-        err.status === 429 ||
-        err.message?.toLowerCase().includes("rate limit") ||
-        err.message?.toLowerCase().includes("email limit") ||
-        err.message?.toLowerCase().includes("throttle") ||
-        err.code === "over_email_send_rate_limit" ||
-        err.message?.toLowerCase().includes("exceeded");
-
-      if (isRateLimit) {
-        setError("Too many signup emails right now. Wait a moment or continue instantly with Google below.");
-      } else {
-        setError(err.message || "Failed to create account.");
-      }
+      setError(formatAuthError(err, "signup"));
       setLoading(false);
     }
   };
@@ -200,7 +188,7 @@ function SignupFormContent() {
       setCooldown(60);
     } catch (err: any) {
       console.error("Resend error:", err);
-      setError(err.message || "Failed to resend confirmation email.");
+      setError(formatAuthError(err, "resend"));
     } finally {
       setLoading(false);
     }
@@ -247,7 +235,7 @@ function SignupFormContent() {
       },
     });
     if (oauthError) {
-      setError(oauthError.message);
+      setError(formatAuthError(oauthError, "oauth"));
       setLoading(false);
     }
   };

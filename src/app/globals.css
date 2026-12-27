@@ -368,18 +368,20 @@ em.font-display {
 /* ── Paper surfaces ── */
 
 /* The physical paper grain texture */
-.paper-grain {
-  position: relative;
-}
-.paper-grain::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: 0.015;
-  background-color: var(--burgundy);
-  mix-blend-mode: overlay;
+@layer components {
+  .paper-grain {
+    position: relative;
+  }
+  .paper-grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0.015;
+    background-color: var(--burgundy);
+    mix-blend-mode: overlay;
+  }
 }
 
 /* Lined notebook paper */

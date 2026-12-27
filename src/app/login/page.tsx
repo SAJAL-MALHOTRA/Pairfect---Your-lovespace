@@ -8,6 +8,7 @@ import { Lock, Mail, AlertCircle, Check, Loader2, Eye, EyeOff } from "lucide-rea
 import { toast } from "@/components/ui/toast";
 import { OtpInput } from "@/components/otp-input";
 import { authPagePath, partnerInviteDestination, safeAuthDestination } from "@/lib/partner-invite";
+import { formatAuthError } from "@/lib/auth-error";
 import { trackLogin } from "@/lib/analytics";
 import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
 import connection from "@/components/ui/connection.module.css";
@@ -56,7 +57,7 @@ function LoginFormContent() {
       setResetSentEmail(cleanEmail);
       toast.success("Password reset link sent — check your inbox.");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not send reset email.");
+      setError(formatAuthError(err, "reset"));
     } finally {
       setLoading(false);
     }
@@ -108,7 +109,7 @@ function LoginFormContent() {
         } else if (isRateLimit) {
           setError("Too many login attempts. Please wait a moment before trying again, or use Google Sign-In.");
         } else {
-          setError(loginError.message || "Invalid email or password.");
+          setError(formatAuthError(loginError, "login"));
         }
         setLoading(false);
       } else {
@@ -116,7 +117,7 @@ function LoginFormContent() {
         router.push(destination);
       }
     } catch (err: any) {
-      setError(err?.message || "An unexpected error occurred. Please try again.");
+      setError(formatAuthError(err, "login"));
       setLoading(false);
     }
   };
@@ -132,7 +133,7 @@ function LoginFormContent() {
       },
     });
     if (oauthError) {
-      setError(oauthError.message);
+      setError(formatAuthError(oauthError, "oauth"));
       setLoading(false);
     }
   };
@@ -154,7 +155,7 @@ function LoginFormContent() {
       setCooldown(60);
     } catch (err: any) {
       console.error("Resend error:", err);
-      setError(err.message || "Failed to resend confirmation email.");
+      setError(formatAuthError(err, "resend"));
     } finally {
       setLoading(false);
     }

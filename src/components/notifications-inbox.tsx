@@ -238,7 +238,7 @@ export function NotificationsInbox() {
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
             role="dialog"
             aria-label="Sanctuary notifications"
-            className="absolute right-0 top-11 z-50 w-[340px] rounded-2xl border border-[var(--border)] bg-[var(--paper-warm)] p-4 shadow-2xl paper-grain"
+            className="absolute right-0 top-11 z-50 w-[340px] max-h-[min(75vh,480px)] overflow-y-auto origin-top-right rounded-2xl border border-[var(--border)] bg-[var(--paper-warm)] p-4 shadow-2xl paper-grain"
           >
             <NotificationStack
               notifications={stackItems}
