@@ -44,8 +44,9 @@ export default function JournalCard() {
     }
   }, []);
 
+  const isActivePair = pair?.status === "active";
   useEffect(() => {
-    if (!user || !pair) return;
+    if (!user || !isActivePair) return;
     let cancelled = false;
     Promise.resolve().then(() => {
       if (!cancelled) void fetchJournal();
@@ -53,7 +54,7 @@ export default function JournalCard() {
     return () => {
       cancelled = true;
     };
-  }, [user, pair, fetchJournal]);
+  }, [user, isActivePair, fetchJournal]);
 
   const handleSubmit = async () => {
     if (!content.trim() || !prompt) return;
@@ -81,7 +82,7 @@ export default function JournalCard() {
     }
   };
 
-  if (authLoading || (!pair && !loading)) return null;
+  if (authLoading || !isActivePair) return null;
 
   const fadeUp = {
     initial: { opacity: 0, y: 10 },

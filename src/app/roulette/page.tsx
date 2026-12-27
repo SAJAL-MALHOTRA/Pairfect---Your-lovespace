@@ -258,6 +258,18 @@ export default function RoulettePage() {
         const state = channel.presenceState();
         setPartnerOnline(Object.keys(state).length >= 2);
       })
+      .on("broadcast", { event: "wheel-sync" }, ({ payload }: any) => {
+        if (Array.isArray(payload?.items) && payload.items.length >= 2) {
+          setItems(payload.items);
+          setIsCustomMode(Boolean(payload.isCustomMode));
+          if (typeof payload.presetId === "string") {
+            const matched = PRESETS.find((p) => p.id === payload.presetId);
+            if (matched) setActivePreset(matched);
+          }
+          setWinner(null);
+          setWinningIndex(null);
+        }
+      })
       .on("broadcast", { event: "spin-wheel" }, (payload: any) => {
         if (payload?.payload?.targetRotation !== undefined) {
           executeSpin(payload.payload.targetRotation, payload.payload.winner, payload.payload.winningIndex);
@@ -285,6 +297,11 @@ export default function RoulettePage() {
     setActivePreset(preset);
     setItems(preset.items);
     setIsCustomMode(false);
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "wheel-sync",
+      payload: { presetId: preset.id, items: preset.items, isCustomMode: false },
+    });
     setWinner(null);
     setWinningIndex(null);
     setSavedToVault(false);
@@ -300,9 +317,15 @@ export default function RoulettePage() {
       fullTitle: text,
       emoji: "✨",
     };
-    setItems([...items, newItem]);
+    const nextItems = [...items, newItem];
+    setItems(nextItems);
     setCustomInput("");
     setIsCustomMode(true);
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "wheel-sync",
+      payload: { presetId: activePreset.id, items: nextItems, isCustomMode: true },
+    });
     setWinner(null);
     setWinningIndex(null);
   };
@@ -310,8 +333,14 @@ export default function RoulettePage() {
   // Remove item
   const handleRemoveItem = (idx: number) => {
     if (items.length <= 2 || isSpinning) return;
-    setItems(items.filter((_, i) => i !== idx));
+    const nextItems = items.filter((_, i) => i !== idx);
+    setItems(nextItems);
     setIsCustomMode(true);
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "wheel-sync",
+      payload: { presetId: activePreset.id, items: nextItems, isCustomMode: true },
+    });
     setWinner(null);
     setWinningIndex(null);
   };

@@ -26,6 +26,25 @@ import {
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { MATCH_QUESTIONS, getMatchFeedback } from "@/lib/match-game/questions";
 
+const MATCH_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+function deriveLoveMatchRoomCode(pairId: string): string {
+  const seed = `pairfect-love-match-v1:${pairId}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i * 31), 0x85ebca6b) >>> 0;
+  }
+  let code = "";
+  for (let i = 0; i < 4; i++) {
+    h1 = Math.imul(h1 ^ (h2 >>> 3), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (h1 >>> 5), 0x85ebca6b) >>> 0;
+    code += MATCH_ALPHABET[((h1 ^ h2) >>> 0) % MATCH_ALPHABET.length];
+  }
+  return code;
+}
+
 function titleCaseName(raw?: string | null, fallback = "Partner"): string {
   const clean = raw?.trim();
   if (!clean) return fallback;
@@ -57,6 +76,8 @@ export default function LoveMatchGamePage() {
   const [myEffectiveId, setMyEffectiveId] = useState<string>("");
 
   const channelRef = useRef<any>(null);
+  const currentQIndexRef = useRef(currentQIndex);
+  useEffect(() => { currentQIndexRef.current = currentQIndex; }, [currentQIndex]);
   const currentQ = MATCH_QUESTIONS[currentQIndex];
 
   // ── 1. Initialize Room Code & Identity on Mount ──
@@ -91,7 +112,7 @@ export default function LoveMatchGamePage() {
         setIsGuestPromptOpen(true);
       }
     } else if (pair?.id) {
-      setRoomCode(pair.id);
+      setRoomCode(deriveLoveMatchRoomCode(pair.id));
     } else {
       setRoomCode((prev) => prev || Math.random().toString(36).substring(2, 7).toUpperCase());
     }
@@ -139,12 +160,12 @@ export default function LoveMatchGamePage() {
         setPhase("playing");
       })
       .on("broadcast", { event: "answer-locked" }, ({ payload }: any) => {
-        if (payload.userId !== myEffectiveId) {
+        if (payload.userId !== myEffectiveId && payload.qIndex === currentQIndexRef.current) {
           setPartnerLocked(true);
         }
       })
       .on("broadcast", { event: "answer-reveal" }, ({ payload }: any) => {
-        if (payload.userId !== myEffectiveId) {
+        if (payload.userId !== myEffectiveId && payload.qIndex === currentQIndexRef.current) {
           setPartnerAnswer(payload.answerId);
         }
       })
@@ -154,6 +175,9 @@ export default function LoveMatchGamePage() {
         setPartnerAnswer(null);
         setPartnerLocked(false);
         setPhase("playing");
+      })
+      .on("broadcast", { event: "game-complete" }, () => {
+        setPhase("completed");
       })
       .on("broadcast", { event: "play-again" }, () => {
         setCurrentQIndex(0);
@@ -290,6 +314,11 @@ export default function LoveMatchGamePage() {
       }
     } else {
       setPhase("completed");
+      channelRef.current?.send({
+        type: "broadcast",
+        event: "game-complete",
+        payload: {},
+      });
     }
   };
 

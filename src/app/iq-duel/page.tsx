@@ -109,7 +109,7 @@ import { useNotifications } from "@/components/providers/notification-provider";
 export default function IQDuelPage() {
   const { user, pair, partner, profile, loading } = useAuth();
   const { sendGameNotification } = useNotifications();
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
 
   type Screen = "lobby" | "questions" | "waiting" | "reveal";
   const [screen, setScreen] = useState<Screen>("lobby");
@@ -126,7 +126,11 @@ export default function IQDuelPage() {
 
   // Per-answer tracking
   const qStartRef = useRef<number>(0);
+  const duelIdRef = useRef<string | null>(null);
+  const submittedQIndexRef = useRef<number>(-1);
+  const finishedRef = useRef<boolean>(false);
   const answersRef = useRef<{ questionId: string; isCorrect: boolean; timeTaken: number }[]>([]);
+  useEffect(() => { duelIdRef.current = duelId; }, [duelId]);
   const [answers, setAnswers] = useState<{ questionId: string; isCorrect: boolean; timeTaken: number }[]>([]);
 
   // Results
@@ -148,15 +152,16 @@ export default function IQDuelPage() {
           .from("iq_duels")
           .select("id")
           .eq("pair_id", pair.id)
-          .gte("created_at", fifteenMinsAgo)
-          .order("created_at", { ascending: false })
+          .gte("started_at", fifteenMinsAgo)
+          .order("started_at", { ascending: false })
           .limit(1);
 
         if (activeDuels && activeDuels.length > 0) {
           const activeId = activeDuels[0].id;
           const { data: res } = await supabase.from("iq_duel_results").select("user_id").eq("duel_id", activeId);
           const mySub = res?.find((r: any) => r.user_id === user.id);
-          if (!mySub && (!res || res.length < 2)) {
+          const distinctUsers = new Set((res || []).map((r: any) => r.user_id)).size;
+          if (!mySub && distinctUsers < 2) {
             joinExistingDuel(activeId);
           }
         }
@@ -175,8 +180,12 @@ export default function IQDuelPage() {
         }
       })
       .on("broadcast", { event: "duel-reveal" }, ({ payload }: any) => {
-        setMyResult(payload.results.find((r: any) => r.userId === user.id) || null);
-        setPartnerResult(payload.results.find((r: any) => r.userId !== user.id) || null);
+        if (!payload?.duelId || payload.duelId !== duelIdRef.current) return;
+        const mine = payload.results?.find((r: any) => r.userId === user.id) || null;
+        const theirs = payload.results?.find((r: any) => r.userId !== user.id) || null;
+        if (!mine || !theirs) return;
+        setMyResult(mine);
+        setPartnerResult(theirs);
         setScreen("reveal");
       })
       .subscribe();
@@ -199,19 +208,17 @@ export default function IQDuelPage() {
           .select("*")
           .eq("duel_id", duelId);
 
-        if (!resErr && allResults && allResults.length >= 2) {
-          console.log("[IQDuel] Both results ready! Transitioning to reveal screen:", allResults);
-          const resultsPayload = allResults.map((r: any) => ({
+        const mineRow = allResults?.find((r: any) => r.user_id === user.id);
+        const theirRow = allResults?.find((r: any) => r.user_id !== user.id);
+        if (!resErr && mineRow && theirRow) {
+          const toPayload = (r: any) => ({
             userId: r.user_id,
             score: r.score,
             estimatedIq: r.estimated_iq,
             playfulLabel: r.playful_label,
-          }));
-
-          const mine = resultsPayload.find((r: any) => r.userId === user.id);
-          const theirs = resultsPayload.find((r: any) => r.userId !== user.id);
-          setMyResult(mine);
-          setPartnerResult(theirs);
+          });
+          setMyResult(toPayload(mineRow));
+          setPartnerResult(toPayload(theirRow));
           setScreen("reveal");
         }
       } catch (e) {
@@ -234,18 +241,18 @@ export default function IQDuelPage() {
     qStartRef.current = Date.now();
 
     const interval = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(interval);
-          handleSubmitAnswer(null); // time out → wrong
-          return 0;
-        }
-        return t - 1;
-      });
+      setTimeLeft((t) => (t <= 1 ? 0 : t - 1));
     }, 1000);
 
     return () => clearInterval(interval);
   }, [qIndex, screen, confirmed]);
+
+  useEffect(() => {
+    if (screen !== "questions" || confirmed || questions.length === 0) return;
+    if (timeLeft === 0 && submittedQIndexRef.current !== qIndex) {
+      void handleSubmitAnswer(null);
+    }
+  }, [timeLeft, screen, confirmed, questions.length, qIndex]);
 
   // ── Start a new duel ─────────────────────────────────────────────
   const handleStartDuel = async () => {
@@ -259,7 +266,7 @@ export default function IQDuelPage() {
         .from("iq_duels")
         .select("question_ids")
         .eq("pair_id", pair.id)
-        .order("created_at", { ascending: false })
+        .order("started_at", { ascending: false })
         .limit(4);
 
       const playedQuestionIds = new Set<string>();
@@ -308,6 +315,8 @@ export default function IQDuelPage() {
       setDuelId(duelRow.id);
       setQuestions(shuffled);
       setQIndex(0);
+      submittedQIndexRef.current = -1;
+      finishedRef.current = false;
       answersRef.current = [];
       setAnswers([]);
       setSelected(null);
@@ -357,6 +366,8 @@ export default function IQDuelPage() {
   // ── Submit an answer ─────────────────────────────────────────────
   const handleSubmitAnswer = useCallback(async (answer: string | null) => {
     if (!duelId || !user || !questions[qIndex]) return;
+    if (submittedQIndexRef.current === qIndex) return;
+    submittedQIndexRef.current = qIndex;
     setConfirmed(true);
 
     const q = questions[qIndex];
@@ -394,7 +405,8 @@ export default function IQDuelPage() {
 
   // ── Finish — compute results, wait for partner ───────────────────
   const finishDuel = async () => {
-    if (!duelId || !user) return;
+    if (!duelId || !user || finishedRef.current) return;
+    finishedRef.current = true;
     setScreen("waiting");
 
     const correctCount = answersRef.current.filter((a) => a.isCorrect).length;
@@ -417,14 +429,16 @@ export default function IQDuelPage() {
         .select("*")
         .eq("duel_id", duelId);
 
-      if (allResults && allResults.length >= 2) {
+      const mineRow = allResults?.find((r: any) => r.user_id === user.id);
+      const theirRow = allResults?.find((r: any) => r.user_id !== user.id);
+      if (mineRow && theirRow) {
         // Both done — mark duel complete and reveal
         await supabase
           .from("iq_duels")
           .update({ status: "completed", completed_at: new Date().toISOString() })
           .eq("id", duelId);
 
-        const resultsPayload = allResults.map((r: any) => ({
+        const resultsPayload = [mineRow, theirRow].map((r: any) => ({
           userId: r.user_id,
           score: r.score,
           estimatedIq: r.estimated_iq,

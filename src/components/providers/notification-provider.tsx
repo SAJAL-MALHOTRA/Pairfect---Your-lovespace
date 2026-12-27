@@ -272,7 +272,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     try {
       const safeRoute = sanitizeInternalRoute(gameRoute) || "/play";
       const partnerName = profile?.display_name || "Your partner";
-      await supabase.from("notifications").insert({
+      const payload = {
         pair_id: pair.id,
         recipient_id: partner.id,
         sender_id: user.id,
@@ -280,8 +280,15 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         title: `${partnerName} started playing ${gameName} — join them?`,
         body: `Tap to jump into ${gameName} together.`,
         metadata: { route: safeRoute },
-      });
-      return { success: true };
+      };
+      const { error } = await supabase.from("notifications").insert(payload);
+      if (error && error.code === "23514") {
+        const { error: fallbackErr } = await supabase
+          .from("notifications")
+          .insert({ ...payload, type: "ping_sent" });
+        return { success: !fallbackErr };
+      }
+      return { success: !error };
     } catch (e) {
       console.error("Failed to send game notification:", e);
       return { success: false };

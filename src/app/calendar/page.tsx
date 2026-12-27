@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Navigation from "@/components/navigation";
+import { UnpairedPrompt } from "@/components/unpaired-prompt";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -80,12 +81,20 @@ function formatEventDate(dateStr: string) {
   });
 }
 
+function parseLocalDate(dateStr: string): Date {
+  const parts = dateStr.slice(0, 10).split("-").map(Number);
+  if (parts.length === 3 && parts.every(Number.isFinite)) {
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  return new Date(dateStr);
+}
+
 export default function CalendarPage() {
-  const { pair, partner, user } = useAuth();
-  const supabase = createClient();
+  const { pair, partner, user, loading: authLoading } = useAuth();
+  const [supabase] = useState(() => createClient());
 
   const startedDate = pair?.started_dating_date
-    ? new Date(pair.started_dating_date)
+    ? parseLocalDate(pair.started_dating_date)
     : null;
   const partnerName = partner?.display_name || "Partner";
 
@@ -95,10 +104,10 @@ export default function CalendarPage() {
   }, []);
 
   const daysTogether =
-    pair?.started_dating_date && nowMs !== null
+    startedDate && nowMs !== null
       ? Math.max(
           1,
-          Math.floor((nowMs - new Date(pair.started_dating_date).getTime()) / 86400000) + 1
+          Math.floor((nowMs - startedDate.getTime()) / 86400000) + 1
         )
       : 1;
 
@@ -229,6 +238,25 @@ export default function CalendarPage() {
       setPendingDeleteId(null);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center sanctuary-page-pane">
+        <Navigation />
+        <Loader2 className="w-6 h-6 text-[var(--burgundy)] animate-spin" />
+      </div>
+    );
+  }
+
+  if (!pair || pair.status !== "active") {
+    return (
+      <UnpairedPrompt
+        title="Our Calendar & Milestones"
+        description="Connect with your partner to track your anniversary, milestones, and shared countdown dates."
+        icon={CalendarIcon}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] relative sanctuary-page-pane">

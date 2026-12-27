@@ -129,37 +129,51 @@ export default function RiddlePage() {
         .eq("session_id", sessionId);
 
       const mine = answers?.find((a: any) => a.user_id === user?.id);
-      const partnerAns = answers?.find((a: any) => a.user_id === partner?.id);
+      const partnerAns = answers?.find((a: any) => a.user_id !== user?.id);
 
       setMyAnswerSubmitted(mine || null);
       setPartnerAnswerSubmitted(partnerAns || null);
-      setMyAnswerInput(mine?.answer_text || "");
-
-      setActiveSession(sess);
+      setActiveSession((prev: any) => {
+        if (!prev || prev.id !== sess.id) {
+          setMyAnswerInput(mine?.answer_text || "");
+        } else if (mine?.answer_text) {
+          setMyAnswerInput(mine.answer_text);
+        }
+        return sess;
+      });
     } catch (e) {
       console.error(e);
     }
   };
 
   // 3. Realtime subscription to active session answers & status updates
+  const activeSessionId = activeSession?.id;
   useEffect(() => {
-    if (!activeSession || !user) return;
+    if (!activeSessionId || !user?.id) return;
 
     if (channelRef.current) {
       supabase.removeChannel(channelRef.current);
     }
 
-    const channel = supabase.channel(`riddle-sync-${activeSession.id}`, {
-      config: { presence: { key: user.id } },
+    const channel = supabase.channel(`riddle-sync-${activeSessionId}`, {
+      config: { broadcast: { self: false }, presence: { key: user.id } },
     });
     channelRef.current = channel;
 
     channel
-      .on("broadcast", { event: "lock-in" }, ({ payload }: any) => {
+      .on("broadcast", { event: "lock-in" }, async ({ payload }: any) => {
         if (payload.userId !== user.id) {
-          // Fetch answers to get partner's lock status (we don't broadcast raw text to prevent cheating!)
-          loadSessionDetails(activeSession.id);
+          const { data: answers } = await supabase
+            .from("riddle_answers")
+            .select("*")
+            .eq("session_id", activeSessionId);
+          const partnerAns = answers?.find((a: any) => a.user_id !== user.id);
+          if (partnerAns) setPartnerAnswerSubmitted(partnerAns);
         }
+      })
+      .on("broadcast", { event: "reveal" }, () => {
+        setActiveSession((prev: any) => (prev ? { ...prev, status: "revealed" } : prev));
+        void loadSessionDetails(activeSessionId);
       })
       .on(
         "postgres_changes",
@@ -193,9 +207,10 @@ export default function RiddlePage() {
       });
 
     return () => {
+      channelRef.current = null;
       supabase.removeChannel(channel);
     };
-  }, [activeSession, user]);
+  }, [activeSessionId, user?.id]);
 
   // 4. Reveal state transition (defined before countdown effect)
   const handleReveal = async () => {
@@ -207,6 +222,11 @@ export default function RiddlePage() {
         .update({ status: "revealed" })
         .eq("id", activeSession.id);
 
+      channelRef.current?.send({
+        type: "broadcast",
+        event: "reveal",
+        payload: { sessionId: activeSession.id },
+      });
       setActiveSession((prev: any) => (prev ? { ...prev, status: "revealed" } : prev));
       fetchLobbyData();
     } catch (e) {

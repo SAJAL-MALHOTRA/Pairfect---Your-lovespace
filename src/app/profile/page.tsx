@@ -121,11 +121,14 @@ export default function ProfilePage() {
 
     const { error: dbErr } = await supabase.from("pairs").update({ bucket_list: list }).eq("id", pair.id);
     if (dbErr) {
+      const missingCol = dbErr.code === "42703" || dbErr.code === "PGRST204" || /bucket_list/i.test(dbErr.message || "");
       console.warn("Save DB bucket_list error:", dbErr);
-      setBucketList(previous);
-      try { localStorage.setItem(`pairfect-bucketlist-${pair.id}`, JSON.stringify(previous)); } catch {}
-      toast.error("Couldn't save bucket list changes. Please try again.");
-      return;
+      if (!missingCol) {
+        setBucketList(previous);
+        try { localStorage.setItem(`pairfect-bucketlist-${pair.id}`, JSON.stringify(previous)); } catch {}
+        toast.error("Couldn't save bucket list changes. Please try again.");
+        return;
+      }
     }
 
     bucketChannelRef.current?.send({

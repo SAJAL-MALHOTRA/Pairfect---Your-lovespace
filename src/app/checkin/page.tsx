@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
+import { toast } from "@/components/ui/toast";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
 import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { PikaIcon } from "@pikaicons/react";
@@ -86,12 +87,15 @@ export default function CheckinPage() {
         note: note.trim() || null,
       });
       
-      if (!error) {
+      if (error) {
+        toast.error("Couldn't save your check-in right now. Please try again.");
+      } else {
         setSubmitted(true);
         fetchLogs();
       }
     } catch (e) {
       console.error(e);
+      toast.error("Couldn't save your check-in right now. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -106,7 +110,7 @@ export default function CheckinPage() {
     );
   }
 
-  if (!pair) {
+  if (!pair || pair.status !== "active") {
     return <UnpairedPrompt title="Daily Mood Check-in" />;
   }
 

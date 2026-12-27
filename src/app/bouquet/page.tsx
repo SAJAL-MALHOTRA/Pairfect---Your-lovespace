@@ -70,8 +70,9 @@ interface ReceivedBouquet {
 
 export default function BouquetPage() {
   const { shareMoment } = usePartnerPresence();
-  const { user, profile, pair, partner } = useAuth();
-  const supabase = createClient();
+  const { user, profile, pair, partner, loading: authLoading } = useAuth();
+  const [supabase] = useState(() => createClient());
+  const handledUnwrapRef = useRef<string | null>(null);
 
   // Primary mode: "create" (studio builder) or "received" (partner deliveries)
   const [activeTab, setActiveTab] = useState<"create" | "received">("create");
@@ -160,7 +161,7 @@ export default function BouquetPage() {
       setIsLoadingBouquets(false);
     }
     return [];
-  }, [user, partner, profile, supabase]);
+  }, [authLoading, user?.id, supabase]);
 
   useEffect(() => {
     if (user) {
@@ -170,12 +171,14 @@ export default function BouquetPage() {
 
   // Rehydrate from URL Params: ?unwrap=<id> or ?share=<data>
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || authLoading) return;
     const params = new URLSearchParams(window.location.search);
     const unwrapId = params.get("unwrap");
     const shareData = params.get("share");
 
     if (unwrapId) {
+      if (handledUnwrapRef.current === unwrapId) return;
+      handledUnwrapRef.current = unwrapId;
       setActiveTab("received");
       setActiveBouquetId(unwrapId);
 

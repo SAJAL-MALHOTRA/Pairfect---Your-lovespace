@@ -116,6 +116,7 @@ export async function GET(request: Request) {
       .from("journal_prompts")
       .select("*")
       .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(promptIndex, promptIndex)
       .limit(1);
 

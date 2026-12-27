@@ -52,11 +52,10 @@ export async function GET() {
           return y > 0 && y < currentYear && d.slice(5, 10) === `${mm}-${dd}`;
         })
         .map((m) => ({
-          id: m.id,
-          type: "moment",
-          title: m.title,
-          content: m.description,
-          media_url: m.photo_url,
+          memory_id: m.id,
+          memory_type: "moment",
+          preview_text: m.title || m.description || "A shared moment",
+          image_url: m.photo_url,
           memory_date: m.moment_date || m.created_at,
           years_ago: Math.max(1, currentYear - Number(String(m.moment_date || m.created_at).slice(0, 4))),
         }));

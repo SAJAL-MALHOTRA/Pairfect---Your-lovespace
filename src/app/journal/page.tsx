@@ -43,8 +43,9 @@ export default function JournalHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const isActivePair = pair?.status === "active";
   useEffect(() => {
-    if (!pair || authLoading) return;
+    if (!isActivePair || authLoading) return;
 
     fetch("/api/journal?history=true")
       .then((res) => {
@@ -60,7 +61,7 @@ export default function JournalHistoryPage() {
       .finally(() => {
         setLoading(false);
       });
-  }, [pair, authLoading]);
+  }, [isActivePair, authLoading]);
 
   if (authLoading) {
     return (
@@ -71,7 +72,7 @@ export default function JournalHistoryPage() {
     );
   }
 
-  if (!pair) {
+  if (!isActivePair) {
     return (
       <UnpairedPrompt
         title="Daily Journal Archive"

@@ -199,10 +199,10 @@ export default function FocusZonePage() {
     };
   }, [pair?.id, user?.id, loading]);
 
-  // Periodically clean up partner status if offline (no update for 10 seconds)
+  // Periodically clean up partner status if offline (no heartbeat for 20 seconds)
   useEffect(() => {
     const checkOffline = setInterval(() => {
-      if (partnerFocus && Date.now() - partnerFocus.updatedAt > 10000) {
+      if (partnerFocus && Date.now() - partnerFocus.updatedAt > 20000) {
         setPartnerFocus(null);
       }
     }, 5000);
@@ -227,12 +227,14 @@ export default function FocusZonePage() {
     });
   };
 
-  // Broadcast state updates on changes
+  // Broadcast immediately on status/timerActive transitions + lightweight 5s heartbeat (avoids 1 msg/sec quota burn & keeps paused partners visible)
   useEffect(() => {
-    if (timerActive) {
+    broadcastState();
+    const hb = setInterval(() => {
       broadcastState();
-    }
-  }, [timerActive, secondsRemaining, status]);
+    }, 5000);
+    return () => clearInterval(hb);
+  }, [timerActive, status]);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   useEffect(() => {
