@@ -229,12 +229,13 @@ export default function StoriesPage() {
     setIsSharedToExplore(checked);
     if (checked) {
       let anonymized = chapterBody;
+      const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const myName = profile?.display_name || user?.user_metadata?.display_name;
       if (myName) {
-        anonymized = anonymized.replace(new RegExp(myName, "gi"), "me");
+        anonymized = anonymized.replace(new RegExp(escapeRegExp(String(myName)), "gi"), "me");
       }
       if (partnerName) {
-        anonymized = anonymized.replace(new RegExp(partnerName, "gi"), "my partner");
+        anonymized = anonymized.replace(new RegExp(escapeRegExp(String(partnerName)), "gi"), "my partner");
       }
       setExploreBodyAnonymized(anonymized);
       setExploreWhatHelpedAnonymized(whatHelped);
@@ -268,6 +269,9 @@ export default function StoriesPage() {
       if (res.ok) {
         setIsEditorOpen(false);
         fetchOurChapters();
+      } else {
+        const errData = await res.json().catch(() => null);
+        console.error("Failed to save chapter:", errData?.error || res.status);
       }
     } catch (e) {
       console.error("Failed to save chapter:", e);

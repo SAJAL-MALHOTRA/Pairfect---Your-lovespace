@@ -883,7 +883,7 @@ function LoveLetterContent() {
             ? "This letter was sealed with a different Private Vault key. Tap Unlock Vault to restore your shared 12-word phrase, or ask your partner to open Love Letters once to sync."
             : msg;
           setPageError(fullMsg);
-          toast.error("Private Vault key mismatch ? tap Unlock Vault below to sync.");
+          toast.error("Private Vault key mismatch — tap Unlock Vault below to sync.");
         }
         return;
       }

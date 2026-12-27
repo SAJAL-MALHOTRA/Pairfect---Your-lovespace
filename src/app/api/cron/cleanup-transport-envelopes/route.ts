@@ -47,7 +47,24 @@ async function executeEnvelopeCleanup(request: Request) {
     const legacyPathsToDelete: string[] = [];
 
     for (const pair of [...(pendingPairs || []), ...(activePairs || [])]) {
-      transportPathsToDelete.push(`${pair.id}/transport-envelope.json`);
+      const transportPath = `${pair.id}/transport-envelope.json`;
+      let isV4CodeTransport = false;
+      if (pair.status === "active") {
+        try {
+          const dl = await supabase.storage.from("memories").download(transportPath);
+          if (dl.data) {
+            const parsed = JSON.parse(await dl.data.text());
+            if (parsed?.v === 4 && parsed?.type === "code_transport") {
+              isV4CodeTransport = true;
+            }
+          }
+        } catch {
+          // Proceed with cleanup if missing or unreadable
+        }
+      }
+      if (!isV4CodeTransport) {
+        transportPathsToDelete.push(transportPath);
+      }
       if (shouldPruneLegacy) {
         legacyPathsToDelete.push(`${pair.id}/vault-envelope.json`);
       }

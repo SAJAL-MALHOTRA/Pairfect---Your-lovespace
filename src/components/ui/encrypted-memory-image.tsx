@@ -54,10 +54,13 @@ export function EncryptedMemoryImage({
   const [decryptError, setDecryptError] = useState<boolean>(false);
   const [vaultEpoch, setVaultEpoch] = useState<number>(0);
   const mountedRef = useRef(true);
+  const decryptedReadyRef = useRef(false);
+  const suppressSelfUnlockRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
     const onVaultUnlocked = (e: Event) => {
+      if (suppressSelfUnlockRef.current || decryptedReadyRef.current) return;
       const detail = (e as CustomEvent<{ pairId?: string }>).detail;
       if (detail?.pairId && detail.pairId !== pairId) return;
       setVaultEpoch((n) => n + 1);
@@ -78,13 +81,16 @@ export function EncryptedMemoryImage({
     const cacheKey = `${pairId}:${stripId ?? ""}:${position ?? ""}:${src}`;
 
     const decryptImage = async () => {
+      decryptedReadyRef.current = false;
       setDecryptedSrc(null);
       setLoading(true);
       setKeyMissing(false);
       setDecryptError(false);
 
       try {
+        suppressSelfUnlockRef.current = true;
         const key = await resolvePairKey(pairId, inviteCode);
+        suppressSelfUnlockRef.current = false;
         if (isCancelled || !mountedRef.current) return;
         if (!key) {
           setKeyMissing(true);
@@ -128,6 +134,7 @@ export function EncryptedMemoryImage({
         }
 
         let decryptedBlob: Blob;
+        let healedWithTransport: CryptoKey | null = null;
         try {
           decryptedBlob = await decryptPhotoBuffer(buffer, key, {
             pairId,
@@ -142,14 +149,21 @@ export function EncryptedMemoryImage({
               stripId,
               position,
             });
-            await savePairKey(pairId, transportKey);
-            notifyVaultUnlocked(pairId);
+            healedWithTransport = transportKey;
           } else {
             throw decryptErr;
           }
         }
 
         setCachedDecryptedBlob(cacheKey, decryptedBlob);
+        decryptedReadyRef.current = true;
+
+        if (healedWithTransport) {
+          await savePairKey(pairId, healedWithTransport);
+          suppressSelfUnlockRef.current = true;
+          notifyVaultUnlocked(pairId);
+          suppressSelfUnlockRef.current = false;
+        }
 
         if (isCancelled || !mountedRef.current) return;
         activeObjectUrl = URL.createObjectURL(decryptedBlob);

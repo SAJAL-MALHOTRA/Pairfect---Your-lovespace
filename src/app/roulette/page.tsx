@@ -220,6 +220,17 @@ export default function RoulettePage() {
   const [partnerOnline, setPartnerOnline] = useState(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const soundEnabledRef = useRef(soundEnabled);
+  const spinTimersRef = useRef<number[]>([]);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+  useEffect(() => {
+    return () => {
+      spinTimersRef.current.forEach((id) => window.clearTimeout(id));
+      spinTimersRef.current = [];
+    };
+  }, []);
 
   // Audio context initialization on user gesture
   useEffect(() => {
@@ -323,8 +334,11 @@ export default function RoulettePage() {
     setConfettiBurst(false);
     setRotation(targetRotation);
 
+    spinTimersRef.current.forEach((id) => window.clearTimeout(id));
+    spinTimersRef.current = [];
+
     // Dynamic decelerating audio click scheduler (follows cubic deceleration curve)
-    if (soundEnabled && audioCtxRef.current) {
+    if (soundEnabledRef.current && audioCtxRef.current) {
       if (audioCtxRef.current.state === "suspended") {
         audioCtxRef.current.resume();
       }
@@ -333,27 +347,28 @@ export default function RoulettePage() {
 
       const scheduleTick = () => {
         const elapsed = Date.now() - startTime;
-        if (elapsed >= totalDuration) return;
+        if (elapsed >= totalDuration || !soundEnabledRef.current) return;
 
         playClick(audioCtxRef.current);
 
         const progress = elapsed / totalDuration;
-        // Exponential deceleration: starts crisp at 30ms, ramps to 340ms at tail end
         const nextDelay = 30 + Math.pow(progress, 2.6) * 320;
-        setTimeout(scheduleTick, nextDelay);
+        spinTimersRef.current.push(window.setTimeout(scheduleTick, nextDelay));
       };
 
       scheduleTick();
     }
 
-    setTimeout(() => {
-      setIsSpinning(false);
-      setWinner(winningOption);
-      if (winIdx !== undefined) setWinningIndex(winIdx);
-      setConfettiBurst(true);
-      if (soundEnabled) playFanfare(audioCtxRef.current);
-      setTimeout(() => setConfettiBurst(false), 3800);
-    }, 4500);
+    spinTimersRef.current.push(
+      window.setTimeout(() => {
+        setIsSpinning(false);
+        setWinner(winningOption);
+        if (winIdx !== undefined) setWinningIndex(winIdx);
+        setConfettiBurst(true);
+        if (soundEnabledRef.current) playFanfare(audioCtxRef.current);
+        spinTimersRef.current.push(window.setTimeout(() => setConfettiBurst(false), 3800));
+      }, 4500)
+    );
   };
 
   // Deterministic spin calculation: winning index aligns under top pointer (12 o'clock) every time

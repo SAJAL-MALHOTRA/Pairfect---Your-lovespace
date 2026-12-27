@@ -153,7 +153,7 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
   const [reactions, setReactions] = useState<CinemaReactionEvent[]>([]);
   const [whispers, setWhispers] = useState<CinemaActivityWhisper[]>([]);
   const [participants, setParticipants] = useState<CinemaParticipant[]>([]);
-  const [handSqueezePulse, setHandSqueezePulse] = useState<{ from: string; ts: number } | null>(null);
+  const [handSqueezePulse, setHandSqueezePulse] = useState<{ from: string; ts: number; isSelf?: boolean } | null>(null);
 
   const presenceStateRef = useRef({
     isBuffering: false,
@@ -319,39 +319,50 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
 
     channel
       .on("presence", { event: "sync" }, syncPresenceList)
-      .on("presence", { event: "join" }, ({ newPresences }: { newPresences?: unknown[] }) => {
-        syncPresenceList();
-        const joined = newPresences?.[0] as CinemaParticipant | undefined;
-        if (joined && joined.clientId !== myId) {
-          pushWhisper(`${joined.displayName} took their seat`);
-          const current = anchorRef.current;
-          if (current.source || queueRef.current.length > 0 || messagesRef.current.length > 0) {
-            void channel.send({
-              type: "broadcast",
-              event: "state-snapshot",
-              payload: {
-                targetId: joined.clientId,
-                anchor: current,
-                queue: queueRef.current,
-                messages: messagesRef.current.slice(-40),
-              },
-            });
-          } else {
-            void channel.send({
-              type: "broadcast",
-              event: "state-request",
-              payload: { requesterId: myId },
-            });
+      .on(
+        "presence",
+        { event: "join" },
+        ({ currentPresences, newPresences }: { currentPresences?: unknown[]; newPresences?: unknown[] }) => {
+          syncPresenceList();
+          // Only treat as a fresh seat arrival when the peer had no prior presence entry (not metadata re-track).
+          if (Array.isArray(currentPresences) && currentPresences.length > 0) return;
+          const joined = newPresences?.[0] as CinemaParticipant | undefined;
+          if (joined && joined.clientId !== myId) {
+            pushWhisper(`${joined.displayName} took their seat`);
+            const current = anchorRef.current;
+            if (current.source || queueRef.current.length > 0 || messagesRef.current.length > 0) {
+              void channel.send({
+                type: "broadcast",
+                event: "state-snapshot",
+                payload: {
+                  targetId: joined.clientId,
+                  anchor: current,
+                  queue: queueRef.current,
+                  messages: messagesRef.current.slice(-40),
+                },
+              });
+            } else {
+              void channel.send({
+                type: "broadcast",
+                event: "state-request",
+                payload: { requesterId: myId },
+              });
+            }
           }
         }
-      })
-      .on("presence", { event: "leave" }, ({ leftPresences }: { leftPresences?: unknown[] }) => {
-        syncPresenceList();
-        const left = leftPresences?.[0] as CinemaParticipant | undefined;
-        if (left && left.clientId !== myId) {
-          pushWhisper(`${left.displayName} stepped out`);
+      )
+      .on(
+        "presence",
+        { event: "leave" },
+        ({ currentPresences, leftPresences }: { currentPresences?: unknown[]; leftPresences?: unknown[] }) => {
+          syncPresenceList();
+          if (Array.isArray(currentPresences) && currentPresences.length > 0) return;
+          const left = leftPresences?.[0] as CinemaParticipant | undefined;
+          if (left && left.clientId !== myId) {
+            pushWhisper(`${left.displayName} stepped out`);
+          }
         }
-      })
+      )
       .on("broadcast", { event: "state-sync" }, ({ payload }: { payload?: Record<string, unknown> }) => {
         const incoming = payload?.anchor as CinemaPlaybackAnchor | undefined;
         const whisperText = typeof payload?.whisper === "string" ? payload.whisper : null;
@@ -384,16 +395,17 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
       .on("broadcast", { event: "state-snapshot" }, ({ payload }: { payload?: Record<string, unknown> }) => {
         if (payload?.targetId && payload.targetId !== myId) return;
         receivedLiveSnapshotRef.current = true;
+        const wasRestored = restoredFromStorageRef.current;
         const snapAnchor = payload?.anchor as CinemaPlaybackAnchor | undefined;
         if (
           snapAnchor &&
-          (restoredFromStorageRef.current || shouldAcceptAnchor(anchorRef.current, snapAnchor))
+          (wasRestored || shouldAcceptAnchor(anchorRef.current, snapAnchor))
         ) {
           restoredFromStorageRef.current = false;
           anchorRef.current = snapAnchor;
           setAnchor(snapAnchor);
         }
-        if (Array.isArray(payload?.queue) && (queueRef.current.length === 0 || restoredFromStorageRef.current)) {
+        if (Array.isArray(payload?.queue) && (queueRef.current.length === 0 || wasRestored)) {
           const nextQ = payload.queue as CinemaQueueItem[];
           queueRef.current = nextQ;
           setQueue(nextQ);
@@ -433,8 +445,9 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
       })
       .on("broadcast", { event: "hand-squeeze" }, ({ payload }: { payload?: Record<string, unknown> }) => {
         if (payload?.senderId === myId) return;
-        const from = typeof payload?.from === "string" ? payload.from : "Your partner";
-        setHandSqueezePulse({ from, ts: Date.now() });
+        const rawFrom = typeof payload?.from === "string" ? payload.from.trim() : "";
+        const from = !rawFrom || rawFrom === "You" ? "Your partner" : rawFrom;
+        setHandSqueezePulse({ from, ts: Date.now(), isSelf: false });
         scheduleTimeout(() => {
           setHandSqueezePulse((curr) => (curr && Date.now() - curr.ts >= 2500 ? null : curr));
         }, 2600);
@@ -743,7 +756,7 @@ export function useCinemaSync({ roomId, displayName, enabled }: UseCinemaSyncOpt
     if (now - lastSqueezeSentRef.current < 1500) return;
     lastSqueezeSentRef.current = now;
 
-    setHandSqueezePulse({ from: "You", ts: now });
+    setHandSqueezePulse({ from: "You", ts: now, isSelf: true });
     scheduleTimeout(() => {
       setHandSqueezePulse((curr) => (curr && Date.now() - curr.ts >= 2500 ? null : curr));
     }, 2600);

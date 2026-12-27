@@ -105,7 +105,7 @@ export default function VibeJudgePage() {
       if (!disp) return;
 
       const myArg = args?.find((a: any) => a.user_id === user?.id);
-      const partnerArg = args?.find((a: any) => a.user_id === partner?.id);
+      const partnerArg = args?.find((a: any) => a.user_id !== user?.id);
 
       setMyArgSubmitted(myArg || null);
       setPartnerArgSubmitted(partnerArg || null);

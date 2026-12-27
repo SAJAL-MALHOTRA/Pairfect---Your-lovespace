@@ -1076,36 +1076,51 @@ export async function syncCodeTransportEnvelope(
  * overwriting IndexedDB. Used as a self-healing fallback when a device holds a
  * stale/mismatched local key and fails to decrypt a partner's message.
  */
+const inFlightTransportFetches = new Map<string, Promise<CryptoKey | null>>();
+
 export async function fetchTransportPairKey(
   pairId: string,
   inviteCode?: string
 ): Promise<CryptoKey | null> {
   if (typeof window === "undefined" || !pairId || !inviteCode?.trim()) return null;
-  try {
-    const res = await fetch(
-      `/api/vault/envelope?pairId=${encodeURIComponent(pairId)}&type=transport`,
-      { cache: "no-store" }
-    );
-    if (!res.ok) return null;
-    const data = await res.json().catch(() => null);
-    if (!data?.success || !data.envelope) return null;
+  const cacheKey = `${pairId}:${inviteCode.trim().toUpperCase()}`;
+  const existing = inFlightTransportFetches.get(cacheKey);
+  if (existing) return existing;
 
-    const envelopeObj =
-      typeof data.envelope === "string" ? JSON.parse(data.envelope) : data.envelope;
-    if (!envelopeObj || typeof envelopeObj !== "object") return null;
-    if (
-      envelopeObj.type === "bip39_recovery_envelope" ||
-      envelopeObj.v === 2 ||
-      envelopeObj.v === 3
-    ) {
+  const task = (async () => {
+    try {
+      const res = await fetch(
+        `/api/vault/envelope?pairId=${encodeURIComponent(pairId)}&type=transport`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      if (!data?.success || !data.envelope) return null;
+
+      const envelopeObj =
+        typeof data.envelope === "string" ? JSON.parse(data.envelope) : data.envelope;
+      if (!envelopeObj || typeof envelopeObj !== "object") return null;
+      if (
+        envelopeObj.type === "bip39_recovery_envelope" ||
+        envelopeObj.v === 2 ||
+        envelopeObj.v === 3
+      ) {
+        return null;
+      }
+
+      const serialized =
+        typeof data.envelope === "string" ? data.envelope : JSON.stringify(data.envelope);
+      return await unwrapVaultKeyWithCode(serialized, inviteCode, pairId);
+    } catch (err) {
+      console.warn("[E2EE] Transport key fetch fallback failed:", err);
       return null;
     }
+  })().finally(() => {
+    if (inFlightTransportFetches.get(cacheKey) === task) {
+      inFlightTransportFetches.delete(cacheKey);
+    }
+  });
 
-    const serialized =
-      typeof data.envelope === "string" ? data.envelope : JSON.stringify(data.envelope);
-    return await unwrapVaultKeyWithCode(serialized, inviteCode, pairId);
-  } catch (err) {
-    console.warn("[E2EE] Transport key fetch fallback failed:", err);
-    return null;
-  }
+  inFlightTransportFetches.set(cacheKey, task);
+  return task;
 }

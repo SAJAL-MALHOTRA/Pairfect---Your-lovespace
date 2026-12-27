@@ -145,7 +145,7 @@ export async function POST(request: Request) {
         }
         if (body.encrypted !== true || typeof audioData !== "string" ||
             !/^data:application\/octet-stream;base64,[A-Za-z0-9+/]+={0,2}$/.test(audioData) ||
-            typeof audioMime !== "string" || !/^audio\/(webm|mp4|ogg)(;codecs=[a-z0-9., -]+)?$/i.test(audioMime)) {
+            typeof audioMime !== "string" || !/^audio\/(webm|mp4|ogg)(;\s*codecs=[a-z0-9., -]+)?$/i.test(audioMime.trim())) {
             throw new RequestError("A private audio recording is required.", 400);
         }
         const buffer = Buffer.from(audioData.slice(audioData.indexOf(",") + 1), "base64");

@@ -194,6 +194,9 @@ export async function POST(req: Request) {
     // for ack-join / cron so Partner B cannot race and miss it right after joining.
     if (isRecovery) {
       await adminSupabase.storage.from("memories").remove([`${pairId}/vault-envelope.json`]);
+    } else if (envelopeObj.v === 4 && envelopeObj.type === "code_transport") {
+      // Mark pair as v4 code-transport so ack-join and 48h transport cleanup preserve multi-device unlock.
+      await adminSupabase.from("pairs").update({ invite_verifier: null }).eq("id", pairId);
     }
 
     return NextResponse.json(

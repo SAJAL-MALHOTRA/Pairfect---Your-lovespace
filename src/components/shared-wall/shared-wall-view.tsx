@@ -457,6 +457,7 @@ export function SharedWallView({
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const remoteLayoutSupportedRef = useRef<boolean | null>(null);
   const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressVaultReloadRef = useRef(false);
 
   // Measure pinboard width responsively
   useEffect(() => {
@@ -641,8 +642,13 @@ export function SharedWallView({
       }
 
       if (lettersRes) {
+        suppressVaultReloadRef.current = true;
         const vaultKey = await resolvePairKey(pairId, pair?.invite_code).catch(() => null);
+        suppressVaultReloadRef.current = false;
         const nowMs = Date.now();
+        let healedTransportKey: CryptoKey | null = null;
+        let transportChecked = false;
+        let healedAny = false;
         const resolvedLetters = await Promise.all(
           (lettersRes as SharedWallLetter[]).map(async (l) => {
             const unsealAt = l.unseal_at;
@@ -661,12 +667,14 @@ export function SharedWallView({
                 const decrypted = await decryptText(l.content.slice(7), vaultKey);
                 return { ...l, content: decrypted };
               } catch {
-                const transportKey = await fetchTransportPairKey(pairId, pair?.invite_code);
-                if (transportKey) {
+                if (!transportChecked) {
+                  transportChecked = true;
+                  healedTransportKey = await fetchTransportPairKey(pairId, pair?.invite_code);
+                }
+                if (healedTransportKey) {
                   try {
-                    const decrypted = await decryptText(l.content.slice(7), transportKey);
-                    await savePairKey(pairId, transportKey);
-                    notifyVaultUnlocked(pairId);
+                    const decrypted = await decryptText(l.content.slice(7), healedTransportKey);
+                    healedAny = true;
                     return { ...l, content: decrypted };
                   } catch {
                     // Keep sealed fallback if transport key also doesn't match
@@ -677,6 +685,12 @@ export function SharedWallView({
             return l;
           })
         );
+        if (healedAny && healedTransportKey) {
+          await savePairKey(pairId, healedTransportKey);
+          suppressVaultReloadRef.current = true;
+          notifyVaultUnlocked(pairId);
+          suppressVaultReloadRef.current = false;
+        }
 
         resolvedLetters.forEach((l) => {
           const dateVal = l.sent_at || l.created_at || "";
@@ -736,6 +750,7 @@ export function SharedWallView({
       if (!cancelled) void loadMemories();
     });
     const onVaultUnlocked = (e: Event) => {
+      if (suppressVaultReloadRef.current) return;
       const detail = (e as CustomEvent<{ pairId?: string }>).detail;
       if (detail?.pairId && detail.pairId !== pairId) return;
       if (!cancelled) void loadMemories();

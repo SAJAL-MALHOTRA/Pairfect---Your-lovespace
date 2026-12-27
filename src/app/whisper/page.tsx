@@ -72,6 +72,7 @@ function WhisperContent() {
   const [showVaultModal, setShowVaultModal] = useState(false);
   const [audioErrorReason, setAudioErrorReason] = useState<string | null>(null);
   const syncedTransportRef = useRef<string | null>(null);
+  const suppressSelfUnlockRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fetchController = useRef<AbortController | null>(null);
   const revision = useRef(0);
@@ -148,6 +149,7 @@ function WhisperContent() {
   useEffect(() => {
     if (!pairId) return;
     const onUnlocked = (e: Event) => {
+      if (suppressSelfUnlockRef.current) return;
       const detail = (e as CustomEvent<{ pairId?: string }>).detail;
       if (detail?.pairId && detail.pairId !== pairId) return;
       setAudioErrorReason(null);
@@ -182,7 +184,9 @@ function WhisperContent() {
         const url = note.audio_url;
         if (url.startsWith("enc:v1:") || url.includes(".enc")) {
           if (!pairId) throw new Error("Missing private space");
+          suppressSelfUnlockRef.current = true;
           const key = await resolvePairKey(pairId, pair?.invite_code);
+          suppressSelfUnlockRef.current = false;
           if (!key) {
             if (!cancelled) setAudioErrorReason("vault");
             throw new Error("Missing vault key");
@@ -211,17 +215,20 @@ function WhisperContent() {
             if (transportKey) {
               decrypted = await decryptAudioBuffer(encrypted, transportKey);
               await savePairKey(pairId, transportKey);
+              suppressSelfUnlockRef.current = true;
               notifyVaultUnlocked(pairId);
+              suppressSelfUnlockRef.current = false;
             } else {
               if (!cancelled) setAudioErrorReason("vault");
               throw decryptErr;
             }
           }
           if (cancelled) return;
-          // Legacy inline payloads have no MIME metadata. Detect their original container.
+          // Detect container by raw magic bytes (avoids UTF-8 multi-byte offset shifting on MP4 box sizes).
           const header = new Uint8Array(await decrypted.slice(0, 12).arrayBuffer());
-          const text = new TextDecoder().decode(header);
-          const mime = text.slice(4, 8) === "ftyp" ? "audio/mp4" : text.startsWith("OggS") ? "audio/ogg" : "audio/webm";
+          const isMp4 = header.length >= 8 && header[4] === 0x66 && header[5] === 0x74 && header[6] === 0x79 && header[7] === 0x70; // "ftyp"
+          const isOgg = header.length >= 4 && header[0] === 0x4f && header[1] === 0x67 && header[2] === 0x67 && header[3] === 0x53; // "OggS"
+          const mime = isMp4 ? "audio/mp4" : isOgg ? "audio/ogg" : "audio/webm";
           objectUrl = URL.createObjectURL(new Blob([decrypted], { type: mime }));
           if (cancelled) { URL.revokeObjectURL(objectUrl); return; }
           audio.src = objectUrl;

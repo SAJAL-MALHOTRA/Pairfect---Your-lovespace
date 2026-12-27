@@ -255,8 +255,8 @@ export default function CozyCinemaView() {
     const fromHash = readHashRoomCode();
     const isPaired = pair?.status === "active" && Boolean(pair.id);
     const pairRoom = isPaired && pair?.id ? await deriveOpaquePairRoomCode(pair.id) : null;
-    const targetRoom = pairRoom || fromHash || generateCinemaRoomCode();
-    explicitCodeJoinRef.current = Boolean(!pairRoom && fromHash);
+    const targetRoom = fromHash || pairRoom || generateCinemaRoomCode();
+    explicitCodeJoinRef.current = Boolean(fromHash && fromHash !== pairRoom);
 
     setRoomId(targetRoom);
     setSeated(true);

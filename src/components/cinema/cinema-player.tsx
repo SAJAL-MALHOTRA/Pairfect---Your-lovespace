@@ -161,7 +161,7 @@ export interface CinemaPlayerProps {
   bufferingPartnerName: string | null;
   reactions: CinemaReactionEvent[];
   whispers: CinemaActivityWhisper[];
-  handSqueezePulse: { from: string; ts: number } | null;
+  handSqueezePulse: { from: string; ts: number; isSelf?: boolean } | null;
   localFileUrl: string | null;
   localFileName: string | null;
   localFileSize?: number | null;
@@ -450,19 +450,14 @@ export function CinemaPlayer({
                 if (e.target.isMuted?.() && !movieMutedRef.current) {
                   setNeedsAudioUnlock(true);
                 }
+                // YouTube iframe is pointer-events-none with controls=0: never let delayed seekTo/buffer
+                // transitions phantom-unpause a paused room — enforce the authoritative paused state!
                 if (anchorRef.current.status !== "playing") {
-                  if (isSuppressed()) {
-                    e.target.pauseVideo();
-                  } else {
-                    onPlayAtRef.current(e.target.getCurrentTime?.() || 0);
-                  }
+                  e.target.pauseVideo();
                 }
               } else if (e.data === YTState.PAUSED) {
                 localBufferingRef.current = false;
                 onBufferingRef.current(false);
-                if (!isSuppressed() && anchorRef.current.status === "playing") {
-                  onPauseAtRef.current(e.target.getCurrentTime?.() || 0);
-                }
               } else if (e.data === YTState.ENDED) {
                 localBufferingRef.current = false;
                 onBufferingRef.current(false);
@@ -912,7 +907,7 @@ export function CinemaPlayer({
             </h3>
             <p className="mt-1.5 text-xs sm:text-sm text-[#D6BAC7] max-w-sm">
               {ytApiFailed
-                ? "Your browser or network blocked the YouTube embed script. Try a local movie file or allow youtube-nocookie.com."
+                ? "Your browser or network blocked the YouTube embed script. Try a local movie file or allow youtube.com."
                 : ytErrorInfo?.body}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
@@ -1076,7 +1071,7 @@ export function CinemaPlayer({
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
               className="pointer-events-none absolute top-4 left-4 z-30 px-3.5 py-1.5 rounded-full bg-[#E8527D]/90 text-white text-xs font-sans font-semibold shadow-md backdrop-blur-xs"
             >
-              {handSqueezePulse.from === "You"
+              {handSqueezePulse.isSelf
                 ? "Squeezed their hand ♡"
                 : `${handSqueezePulse.from} squeezed your hand ♡`}
             </motion.div>
