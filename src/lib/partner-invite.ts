@@ -1,4 +1,4 @@
-const INVITE_CODE = /^[A-Z0-9]{6}$/;
+const INVITE_CODE = /^(?:\d{4}|[A-Z0-9]{6})$/;
 const CURRENT_SECRET = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
 const LEGACY_KEY = /^[A-Za-z0-9_-]{43}$/;
 const MAX_AGE = 48 * 60 * 60 * 1000;

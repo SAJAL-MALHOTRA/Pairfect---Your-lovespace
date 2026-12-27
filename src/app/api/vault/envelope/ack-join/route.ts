@@ -22,7 +22,7 @@ export async function POST(req: Request) {
 
     const { data: pair, error: pairErr } = await adminSupabase
       .from("pairs")
-      .select("id, user_a_id, user_b_id, status")
+      .select("id, user_a_id, user_b_id, status, invite_verifier")
       .eq("id", pairId)
       .maybeSingle();
 
@@ -32,6 +32,15 @@ export async function POST(req: Request) {
 
     if (pair.user_a_id !== user.id && pair.user_b_id !== user.id) {
       return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
+    }
+
+    // Preserve v4 code-transport envelope (invite_verifier === null) so both partners can unlock on new devices.
+    if (!pair.invite_verifier) {
+      return NextResponse.json({
+        success: true,
+        message: "Code-transport envelope preserved for multi-device unlock.",
+        deleted: [],
+      });
     }
 
     const pathsToRemove = [

@@ -339,6 +339,25 @@ export async function wrapVaultKeyWithCode(
 }
 
 /**
+ * Wrap a master vault CryptoKey using the short invite code (v4 code_transport format).
+ * Unwrapped seamlessly by unwrapVaultKeyWithCode.
+ */
+export async function wrapVaultKeyWithCodeV4(
+  vaultKey: CryptoKey,
+  inviteCode: string,
+  pairId: string
+): Promise<string> {
+  const v1Json = await wrapVaultKeyWithCode(vaultKey, inviteCode, pairId);
+  const parsed = JSON.parse(v1Json) as { iv: string; data: string };
+  return JSON.stringify({
+    v: 4,
+    type: "code_transport",
+    iv: parsed.iv,
+    data: parsed.data,
+  });
+}
+
+/**
  * Unwrap a master vault CryptoKey envelope using the 6-character invite code
  */
 export async function unwrapVaultKeyWithCode(
@@ -538,7 +557,10 @@ export function parseInvite(input: string): { code: string; secret: Uint8Array |
     }
   }
 
-  // 4. Bare code (e.g. 6 chars)
+  // 4. Bare code (4-digit PIN or legacy 6-char code)
+  if (/^\d{4}$/.test(noDashes)) {
+    return { code: noDashes, secret: null };
+  }
   if (noDashes.length === 6) {
     return { code: noDashes.toUpperCase(), secret: null };
   }

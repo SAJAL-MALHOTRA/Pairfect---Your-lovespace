@@ -127,7 +127,18 @@ export async function POST(req: Request) {
         ? parseInt(process.env.LEGACY_TRANSPORT_UNTIL, 10)
         : Date.parse("2026-11-20T00:00:00Z");
 
-      if (envelopeObj.v === 3) {
+      if (envelopeObj.v === 4) {
+        if (
+          envelopeObj.type !== "code_transport" ||
+          !isValidB64Url(envelopeObj.iv) ||
+          !isValidB64Url(envelopeObj.data)
+        ) {
+          return NextResponse.json(
+            { success: false, error: "Invalid v4 code transport envelope payload structure." },
+            { status: 400 }
+          );
+        }
+      } else if (envelopeObj.v === 3) {
         const kdf = envelopeObj.kdf as Record<string, unknown> | undefined;
         if (
           envelopeObj.type !== "transport" ||

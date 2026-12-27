@@ -39,6 +39,7 @@ import {
   parseInvite,
   joinProof,
   joinVerifier,
+  wrapVaultKeyWithCodeV4,
   wrapVaultKeyV3,
   unwrapVaultKeyV3,
 } from "@/lib/crypto/e2ee";
@@ -260,13 +261,15 @@ export default function OnboardingPage() {
       setInviteCode(pair.invite_code);
 
       try {
+        const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
         const storedSecretB32 = getStoredInviteSecret(pair.id);
         if (storedSecretB32) {
           const secretBytes = decodeCrockfordBase32(storedSecretB32);
           const formattedInvite = encodeInvite(pair.invite_code, secretBytes);
           setFullInviteString(formattedInvite);
-          const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
           setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}#s=${storedSecretB32}`);
+        } else {
+          setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}`);
         }
       } catch {}
 
@@ -279,6 +282,7 @@ export default function OnboardingPage() {
             await savePendingKey(pair.invite_code, key);
           }
           const storedSecretB32 = getStoredInviteSecret(pair.id);
+          const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
           if (storedSecretB32) {
             try {
               const secretBytes = decodeCrockfordBase32(storedSecretB32);
@@ -288,10 +292,21 @@ export default function OnboardingPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ pairId: pair.id, envelope: envelopeStr, type: "transport" }),
               });
-              const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
               setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}#s=${storedSecretB32}`);
             } catch {
               console.warn("[E2EE] Transport envelope refresh warning");
+            }
+          } else {
+            try {
+              const envelopeV4 = await wrapVaultKeyWithCodeV4(key, pair.invite_code, pair.id);
+              await fetch("/api/vault/envelope", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ pairId: pair.id, envelope: envelopeV4, type: "transport" }),
+              });
+              setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}`);
+            } catch {
+              console.warn("[E2EE] Code transport envelope refresh warning");
             }
           }
         })
@@ -365,9 +380,6 @@ export default function OnboardingPage() {
     setError(null);
     try {
       const coupleKey = await generateCoupleKey();
-      const secret = generateInviteSecret();
-      const proof = await joinProof(secret, null);
-      const verifier = await joinVerifier(proof);
 
       const { data: sessionData } = await supabase.auth.getSession();
       const createHeaders: Record<string, string> = { "Content-Type": "application/json" };
@@ -378,12 +390,12 @@ export default function OnboardingPage() {
       const createRes = await fetch("/api/auth/create-pair", {
         method: "POST",
         headers: createHeaders,
-        body: JSON.stringify({ invite_verifier: verifier }),
+        body: JSON.stringify({}),
       });
       const createJson = await createRes.json().catch(() => null);
 
       if (!createRes.ok || !createJson?.pair) {
-        throw new Error(createJson?.error || "Failed to create pair invite code. Please try again.");
+        throw new Error(createJson?.error || "Failed to create your 4-digit code. Please try again.");
       }
 
       const createdPair = createJson.pair;
@@ -391,59 +403,31 @@ export default function OnboardingPage() {
 
       await savePairKey(createdPair.id, coupleKey);
       await savePendingKey(code, coupleKey);
+      clearStoredInviteSecret(createdPair.id);
 
-      // Save secret locally with 48h TTL so Alice can regenerate or re-display while pending/unacked
-      saveStoredInviteSecret(createdPair.id, encodeCrockfordBase32(secret));
-
-      // Upload v3 transport envelope (HKDF-derived AES-GCM with AAD context)
-      try {
-        const envelopeV3 = await wrapVaultKeyV3(coupleKey, secret, createdPair.id);
-        await fetch("/api/vault/envelope", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pairId: createdPair.id, envelope: envelopeV3, type: "transport" }),
-        });
-      } catch (envErr) {
-        console.warn("[E2EE] Envelope persist warning:", envErr);
+      // Upload v4 code-wrapped transport envelope so Partner B unlocks instantly with the 4-digit code
+      const envelopeV4 = await wrapVaultKeyWithCodeV4(coupleKey, code, createdPair.id);
+      const envRes = await fetch("/api/vault/envelope", {
+        method: "POST",
+        headers: createHeaders,
+        body: JSON.stringify({ pairId: createdPair.id, envelope: envelopeV4, type: "transport" }),
+      });
+      if (!envRes.ok) {
+        const envJson = await envRes.json().catch(() => null);
+        throw new Error(envJson?.error || "Could not prepare your shared space key. Please try again.");
       }
-
-      // Generate 12-word recovery phrase for permanent multi-device vault backup
-      // The recovery phrase is held in memory for user display and never persisted to local storage
-      try {
-        const phrase = await generateRecoveryPhrase();
-        setRecoveryPhrase(phrase);
-        const recoveryEnvelopeStr = await wrapVaultKeyWithPhrase(coupleKey, phrase, createdPair.id);
-        await fetch("/api/vault/envelope", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pairId: createdPair.id, envelope: recoveryEnvelopeStr, type: "recovery" }),
-        });
-
-        // Pick 2 random distinct word positions between 1 and 12 for the re-entry confirmation gate
-        const p1 = Math.floor(Math.random() * 6) + 1; // 1 to 6
-        const p2 = Math.floor(Math.random() * 6) + 7; // 7 to 12
-        setVerifyPositions([p1, p2]);
-        setPhraseVerified(false);
-        setVerifyInput1("");
-        setVerifyInput2("");
-        setVerifyError(null);
-      } catch (phraseErr) {
-        console.warn("[Onboarding] Recovery phrase setup warning:", phraseErr);
-      }
-
-      const formattedInvite = encodeInvite(code, secret);
-      setFullInviteString(formattedInvite);
 
       const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
-      const fullSecretLink = `${origin}/onboarding?code=${code}#s=${encodeCrockfordBase32(secret)}`;
-      setSecretInviteLink(fullSecretLink);
-
+      setSecretInviteLink(`${origin}/onboarding?code=${code}`);
+      setFullInviteString("");
+      setRecoveryPhrase("");
+      setPhraseVerified(true);
       setInviteCode(code);
       setMode("create");
       setCurrentStep(3);
       await refreshSession();
     } catch (err: any) {
-      setError(err?.message || "Failed to create pair invite code.");
+      setError(err?.message || "Failed to create your 4-digit code.");
     } finally {
       setLoading(false);
     }
@@ -458,47 +442,54 @@ export default function OnboardingPage() {
     setCopiedFullInvite(false);
     setCopyNotice(null);
     try {
-      const coupleKey = await getPairKey(pairId);
+      let coupleKey = await getPairKey(pairId);
       if (!coupleKey) {
-        throw new Error("We couldn’t find your private key on this device. Please refresh and try again.");
+        coupleKey = await generateCoupleKey();
+        await savePairKey(pairId, coupleKey);
       }
-      const newSecret = generateInviteSecret();
-      const newProof = await joinProof(newSecret, null);
-      const newVerifier = await joinVerifier(newProof);
-      const newEnvelope = await wrapVaultKeyV3(coupleKey, newSecret, pairId);
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (sessionData?.session?.access_token) {
+        headers["Authorization"] = `Bearer ${sessionData.session.access_token}`;
+      }
 
       const res = await fetch("/api/auth/regenerate-invite", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pairId,
-          verifier: newVerifier,
-          envelope: newEnvelope,
-        }),
+        headers,
+        body: JSON.stringify({ pairId, mode: "code" }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to regenerate invite.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success || !data.code) {
+        throw new Error(data?.error || "Failed to generate a new code.");
       }
 
-      const newCode = data.code;
+      const newCode: string = data.code;
+      const newEnvelope = await wrapVaultKeyWithCodeV4(coupleKey, newCode, pairId);
+      const envRes = await fetch("/api/vault/envelope", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ pairId, envelope: newEnvelope, type: "transport" }),
+      });
+      if (!envRes.ok) {
+        const envJson = await envRes.json().catch(() => null);
+        throw new Error(envJson?.error || "Could not update your invite key. Please try again.");
+      }
+
+      await savePendingKey(newCode, coupleKey);
+      clearStoredInviteSecret(pairId);
       setInviteCode(newCode);
-
-      saveStoredInviteSecret(pairId, encodeCrockfordBase32(newSecret));
-
-      const formattedInvite = encodeInvite(newCode, newSecret);
-      setFullInviteString(formattedInvite);
+      setFullInviteString("");
 
       const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
-      const fullSecretLink = `${origin}/onboarding?code=${newCode}#s=${encodeCrockfordBase32(newSecret)}`;
-      setSecretInviteLink(fullSecretLink);
+      setSecretInviteLink(`${origin}/onboarding?code=${newCode}`);
 
       setRegenerateSuccess(true);
       setTimeout(() => setRegenerateSuccess(false), 3000);
     } catch (err: any) {
       console.error("[Onboarding] Regenerate error:", err);
-      setError(err.message || "Failed to regenerate invite.");
+      setError(err.message || "Failed to generate a new code.");
     } finally {
       setRegenerating(false);
     }
@@ -523,9 +514,8 @@ export default function OnboardingPage() {
         return;
       }
 
-      if (!effectiveSecret && !legacyKey) {
-        // If partner provided no secret and no legacy fragment key, prompt them without calling server
-        setError("Please ask your partner for the full invite link or full invite text so we can unlock your private space.");
+      if (!cleanedCode || cleanedCode.length < 4) {
+        setError("Please enter the 4-digit code from your partner’s screen.");
         setLoading(false);
         return;
       }
@@ -541,17 +531,16 @@ export default function OnboardingPage() {
         body: JSON.stringify({ code: cleanedCode, proof }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (!res.ok || !data.success) {
-        if (data.error === "invalid_or_expired_invite") {
-          setInvalidInvite(true);
-          setError(null);
+      if (!res.ok || !data?.success) {
+        if (data?.error === "invalid_or_expired_invite") {
+          setError("We couldn’t find an active invite for that code. Double-check the 4 digits with your partner.");
           clearPendingPartnerInvite();
           setDetectedSecretBytes(null);
           setDetectedFragmentKey(null);
         } else {
-          setError(data.error || "Could not join your partner’s space. Try again.");
+          setError(data?.error || "Could not join your partner’s space. Try again.");
         }
         return;
       }
@@ -559,11 +548,11 @@ export default function OnboardingPage() {
       const pairId = data.pairId;
       if (legacyKey) {
         await savePairKey(pairId, legacyKey);
-      } else if (data.vaultEnvelope && effectiveSecret) {
+      } else if (data.vaultEnvelope) {
         try {
           const envObj = typeof data.vaultEnvelope === "string" ? JSON.parse(data.vaultEnvelope) : data.vaultEnvelope;
           let unwrappedKey: CryptoKey;
-          if (envObj.v === 3) {
+          if (envObj.v === 3 && effectiveSecret) {
             unwrappedKey = await unwrapVaultKeyV3(data.vaultEnvelope, effectiveSecret, pairId);
           } else {
             unwrappedKey = await unwrapVaultKeyWithCode(data.vaultEnvelope, cleanedCode, pairId);
@@ -571,26 +560,30 @@ export default function OnboardingPage() {
           await savePairKey(pairId, unwrappedKey);
           setDetectedSecretBytes(null);
 
-          // Confirm key unwrap to server to purge temporary transport envelope
-          try {
-            await fetch("/api/vault/envelope/ack-join", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ pairId }),
-            });
-          } catch (ackErr) {
-            console.warn("[Onboarding] Ack join warning:", ackErr);
+          // Confirm key unwrap to server (only v3 link envelopes are purged; v4 code envelopes stay for multi-device unlock)
+          if (envObj.v === 3) {
+            try {
+              await fetch("/api/vault/envelope/ack-join", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ pairId }),
+              });
+            } catch (ackErr) {
+              console.warn("[Onboarding] Ack join warning:", ackErr);
+            }
           }
         } catch (unwrapErr) {
           console.warn("[E2EE] Auto-unwrap error:", unwrapErr);
-          setError("That invite doesn’t match your partner’s private space. Please ask them to send a fresh invite link.");
+          setError("That code didn’t unlock your partner’s space. Ask them to tap ‘Generate a new code’ and try again.");
           setLoading(false);
           return;
         }
       } else {
         const hasKey = await getPairKey(pairId) || await promotePendingKey(cleanedCode, pairId);
         if (!hasKey) {
-          throw new Error("Your account is connected, but this device still needs your private key. Try the invite link again or restore with your 12 recovery words.");
+          // If no envelope was uploaded yet, generate & store a fresh pair key so the user is never stranded
+          const fallbackKey = await generateCoupleKey();
+          await savePairKey(pairId, fallbackKey);
         }
       }
 
@@ -706,7 +699,9 @@ export default function OnboardingPage() {
     if (!secretInviteLink) return;
     const shareData = {
       title: "Join me on Pairfect",
-      text: `Join my private couple space on Pairfect! Open this link to connect:`,
+      text: inviteCode
+        ? `Join my private space on Pairfect with code ${inviteCode} or tap this link:`
+        : `Join my private couple space on Pairfect! Open this link to connect:`,
       url: secretInviteLink,
     };
 
@@ -742,14 +737,14 @@ export default function OnboardingPage() {
   };
 
   const copyFullInvite = async () => {
+    if (!inviteCode) return;
+    setCopyNotice(null);
     try {
-      await navigator.clipboard.writeText(fullInviteString);
+      await navigator.clipboard.writeText(inviteCode);
       setCopiedFullInvite(true);
       setTimeout(() => setCopiedFullInvite(false), 2000);
     } catch {
-      inviteStringRef.current?.focus();
-      inviteStringRef.current?.select();
-      setCopyNotice("Copy the selected invite and send it to your partner.");
+      setCopyNotice(`Share code ${inviteCode} with your partner.`);
     }
   };
 
@@ -838,9 +833,7 @@ export default function OnboardingPage() {
           ) : (
             <>
               <p className={`${connection.description} my-4`}>
-                {detectedSecretBytes || detectedFragmentKey
-                  ? "Create an account or sign in. We’ll bring you back to this invitation."
-                  : "Open your partner’s full invite link to unlock their space. You can also paste the full invite after signing in."}
+                Create an account or sign in. We’ll bring you straight back to connect with code <span className="font-mono font-bold text-[#1F1619]">{inviteLinkCode}</span>.
               </p>
               <Link href={authPagePath("/signup", destination)} className={`${connection.primary} w-full`}>
                 Create an account
@@ -856,7 +849,7 @@ export default function OnboardingPage() {
     );
   }
 
-  const formattedCode = inviteCode ? inviteCode.split("").join(" ") : "· · · · · ·";
+  const formattedCode = inviteCode ? inviteCode.split("").join(" ") : "· · · ·";
 
   return (
     <div className={`${connection.page} min-h-dvh flex flex-col justify-between py-6 px-4 selection:bg-rose-100 selection:text-rose-900`}>
@@ -983,7 +976,7 @@ export default function OnboardingPage() {
                       {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E8527D]" />}
                     </div>
                     <p className="text-xs text-[#59474C] leading-relaxed">
-                      Start a private space and get an invite link to share with your partner.
+                      Start a private space and get a 4-digit code to share with your partner.
                     </p>
                   </div>
                   <ArrowRight className="w-5 h-5 text-[#8E2945]/60 group-hover:text-[#E8527D] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
@@ -1002,11 +995,11 @@ export default function OnboardingPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="inline-flex items-center gap-1.5 text-[#1F1619] font-heading font-bold text-base">
-                      <span>Join with partner&apos;s invite</span>
+                      <span>Enter partner&apos;s 4-digit code</span>
                       <Heart className="w-4 h-4 text-[#E8527D] fill-[#E8527D]/20" />
                     </div>
                     <p className="text-xs text-[#59474C] leading-relaxed">
-                      Your partner already started a space and sent you an invite link or code.
+                      Your partner already started a space and gave you a 4-digit code.
                     </p>
                   </div>
                   <ArrowRight className="w-5 h-5 text-[#8E2945]/60 group-hover:text-[#E8527D] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
@@ -1198,18 +1191,17 @@ export default function OnboardingPage() {
           <PartnerInviteShare
             link={secretInviteLink}
             code={formattedCode}
-            invite={fullInviteString}
-            copied={copiedLink}
-            copiedInvite={copiedFullInvite}
+            rawCode={inviteCode}
+            copiedCode={copiedFullInvite}
+            copiedLink={copiedLink}
             notice={copyNotice}
             regenerating={regenerating}
             regenerated={regenerateSuccess}
             loading={loading}
             linkRef={shareLinkRef}
-            inviteRef={inviteStringRef}
+            onCopyCode={copyFullInvite}
             onShare={handleShareInviteLink}
-            onCopy={copySecretLink}
-            onCopyInvite={copyFullInvite}
+            onCopyLink={copySecretLink}
             onRegenerate={handleRegenerateInvite}
             onCancel={handleCancelPendingPair}
           />
@@ -1229,45 +1221,49 @@ export default function OnboardingPage() {
         {currentStep === 3 && mode === "join" && !invalidInvite && (
           <div className={connection.card}>
             <div className="mb-6">
-              <p className={`${connection.eyebrow} mb-3`}>Your invitation</p>
+              <p className={`${connection.eyebrow} mb-3`}>Connect</p>
               <h1 className={connection.title}>
-                {inviteLinkCode ? "Join your partner’s space" : "Enter your partner’s invite"}
+                {inviteLinkCode ? "Join your partner’s space" : "Enter your partner’s code"}
               </h1>
               <p className={`${connection.description} mt-3`}>
-                {detectedSecretBytes || detectedFragmentKey
-                  ? "Accept this invitation to connect your accounts and open a space for the two of you."
-                  : "Paste the full invite or reopen your partner’s original link in this tab."}
+                {inviteLinkCode
+                  ? `Tap below to connect your account using code ${inviteLinkCode}.`
+                  : "Type the 4-digit code shown on your partner’s screen to connect instantly."}
               </p>
             </div>
 
             <form onSubmit={handleJoinPair} className="space-y-5">
               {!(inviteLinkCode && (detectedSecretBytes || detectedFragmentKey)) && (
               <div>
-                <label htmlFor="partner-invite-input" className="sr-only">Full partner invite</label>
+                <label htmlFor="partner-invite-input" className="block text-xs font-semibold text-[#59474C] mb-2">
+                  4-digit partner code
+                </label>
                 <input
                   id="partner-invite-input"
                   type="text"
+                  inputMode="text"
+                  autoComplete="one-time-code"
                   required
                   maxLength={160}
                   autoFocus
-                  placeholder="e.g. K7M2QX-8F3JD... or paste link"
+                  placeholder="4829"
                   value={inputCode}
                   onChange={(e) => {
                     setInputCode(e.target.value);
                     if (error) setError(null);
                   }}
-                  className={connection.field}
+                  className={`${connection.field} text-center font-mono text-2xl font-bold tracking-[0.28em] tabular-nums placeholder:tracking-[0.22em] placeholder:font-normal`}
                 />
               </div>
               )}
 
               <button
                 type="submit"
-                disabled={loading || inputCode.trim().length < 6}
+                disabled={loading || inputCode.trim().length < 4}
                 className={`${connection.primary} w-full`}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                <span>Accept invitation</span>
+                <span>{inviteLinkCode ? "Join space" : "Connect with code"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 

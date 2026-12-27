@@ -30,8 +30,9 @@ async function executeEnvelopeCleanup(request: Request) {
 
     const { data: activePairs, error: activeErr } = await supabase
       .from("pairs")
-      .select("id, created_at, status")
+      .select("id, created_at, status, invite_verifier")
       .eq("status", "active")
+      .not("invite_verifier", "is", null)
       .lt("created_at", cutoff48h);
 
     if (activeErr) throw activeErr;

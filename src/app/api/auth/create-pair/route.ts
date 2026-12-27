@@ -14,6 +14,10 @@ const createPairLimiter = createRateLimiter({
 
 const VERIFIER_REGEX = /^[A-Za-z0-9_-]{32,128}$/;
 
+function generatePinCode(): string {
+  return String(randomInt(1000, 10000));
+}
+
 function generateLookupCode(length = 6): string {
   const chars = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   let result = "";
@@ -46,7 +50,7 @@ export async function POST(req: Request) {
         ? ((body as Record<string, unknown>).invite_verifier as string).trim()
         : "";
 
-    if (!verifier || !VERIFIER_REGEX.test(verifier)) {
+    if (verifier && !VERIFIER_REGEX.test(verifier)) {
       return NextResponse.json(
         { success: false, error: "Invalid invite verification payload." },
         { status: 400 }
@@ -99,15 +103,15 @@ export async function POST(req: Request) {
     let createdPair: Record<string, unknown> | null = null;
     let lastError: { message?: string; code?: string } | null = null;
 
-    for (let attempt = 0; attempt < 4 && !createdPair; attempt++) {
-      const code = generateLookupCode(6);
+    for (let attempt = 0; attempt < 14 && !createdPair; attempt++) {
+      const code = attempt < 12 ? generatePinCode() : generateLookupCode(6);
       const { data, error } = await admin
         .from("pairs")
         .insert({
           user_a_id: user.id,
           invite_code: code,
           status: "pending",
-          invite_verifier: verifier,
+          invite_verifier: verifier || null,
         })
         .select()
         .single();
