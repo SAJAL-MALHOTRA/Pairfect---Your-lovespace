@@ -47,11 +47,12 @@ import {
 } from "lucide-react";
 import { useLensBoothMedia } from "@/hooks/use-lens-booth-media";
 import { useAuth } from "@/components/providers/auth-provider";
+import { createClient } from "@/lib/supabase/client";
 import { BoothPrintTheater } from "./booth-print-theater";
 import { trackActivationEvent, trackPhotoboothDownload, trackRitualCompleted } from "@/lib/analytics";
 import { toast } from "@/components/ui/toast";
 import curtainStyles from "./booth-curtain.module.css";
-import { BOOTH_CODE_LENGTH, derivePairBoothCode, generateBoothCode, normalizeBoothCode } from "@/lib/booth/invite-code";
+import { BOOTH_CODE_LENGTH, generateBoothCode, normalizeBoothCode } from "@/lib/booth/invite-code";
 
 // Filter definitions matching LensBooth looks
 export type BoothFilterKey =
@@ -202,7 +203,9 @@ export default function LensBoothView({
   initialMode,
   onExit,
 }: LensBoothViewProps) {
-  const { partner, profile, pair, loading: authLoading } = useAuth();
+  const { user, partner, profile, pair, loading: authLoading } = useAuth();
+  const [supabase] = useState(createClient);
+  const [partnerLiveBooth, setPartnerLiveBooth] = useState<{ code: string; hostName: string } | null>(null);
   const [isCodeCopied, setIsCodeCopied] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const [lobbyTab, setLobbyTab] = useState<"duo" | "solo">("duo");
@@ -259,7 +262,7 @@ export default function LensBoothView({
   const [curtain, setCurtain] = useState<"closed" | "opening" | "open">("closed");
   const printIsCurrent = renderedStrip?.style === selectedStripStyle && renderedStrip.filter === resultFilter;
 
-  const [showShareModal, setShowShareModal] = useState(Boolean(initialSessionId && initialMode === "duo"));
+  const [showShareModal, setShowShareModal] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const shareDialogRef = useRef<HTMLDialogElement | null>(null);
   const copyLinkRef = useRef<HTMLButtonElement | null>(null);
@@ -273,17 +276,7 @@ export default function LensBoothView({
   const runCaptureFlowRef = useRef<(shotIndex?: number) => void>(() => {});
   const handlePartnerCapture = useCallback((shotIndex?: number) => runCaptureFlowRef.current(shotIndex), []);
 
-  const coupleRoomCode = pair?.id ? derivePairBoothCode(pair.id) : null;
-  const explicitInviteRef = useRef(Boolean(initialSessionId));
-  const activeDuoRoomId = boothMode === "duo"
-    ? (explicitInviteRef.current ? boothCode : (coupleRoomCode || boothCode))
-    : null;
-
-  useEffect(() => {
-    if (boothMode === "duo" && !explicitInviteRef.current && coupleRoomCode && boothCode !== coupleRoomCode) {
-      setBoothCode(coupleRoomCode);
-    }
-  }, [boothMode, coupleRoomCode, boothCode]);
+  const activeDuoRoomId = boothMode === "duo" ? (boothCode || null) : null;
 
   const {
     localVideoRef, remoteVideoRef, getLocalCamera, getPartnerCamera,
@@ -298,6 +291,76 @@ export default function LensBoothView({
   });
   const partnerDisplayName = partnerName || partner?.display_name || "your partner";
   const canCapture = cameraState === "ready" && (boothMode !== "duo" || (partnerCameraReady && partnerReadyToCapture));
+
+  // Broadcast our fresh random session code to our linked partner while waiting,
+  // and detect if our partner already started a live booth so we can join with 1 tap.
+  const lobbyChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const lobbySubscribedRef = useRef(false);
+  useEffect(() => {
+    if (!pair?.id || !user?.id) {
+      setPartnerLiveBooth(null);
+      return;
+    }
+    let active = true;
+    const channel = supabase.channel(`booth-pair-lobby-${pair.id}`, {
+      config: { presence: { key: user.id } },
+    });
+    lobbyChannelRef.current = channel;
+    lobbySubscribedRef.current = false;
+
+    const readPresence = () => {
+      if (!active) return;
+      const state = channel.presenceState() as Record<
+        string,
+        Array<{ activeCode?: string | null; hostName?: string }>
+      >;
+      let found: { code: string; hostName: string } | null = null;
+      for (const [key, presences] of Object.entries(state)) {
+        if (key === user.id) continue;
+        for (const p of presences) {
+          const valid = normalizeBoothCode(p.activeCode ?? null);
+          if (valid) {
+            found = { code: valid, hostName: p.hostName || partner?.display_name || "Your partner" };
+            break;
+          }
+        }
+        if (found) break;
+      }
+      setPartnerLiveBooth(found);
+    };
+
+    channel
+      .on("presence", { event: "sync" }, readPresence)
+      .on("presence", { event: "join" }, readPresence)
+      .on("presence", { event: "leave" }, readPresence)
+      .subscribe(async (status: string) => {
+        if (!active || status !== "SUBSCRIBED") return;
+        lobbySubscribedRef.current = true;
+        const waitingCode = boothMode === "duo" && boothCode && !partnerCameraReady ? boothCode : null;
+        await channel.track({
+          activeCode: waitingCode,
+          hostName: profile?.display_name || "Your partner",
+        }).catch(() => {});
+      });
+
+    return () => {
+      active = false;
+      lobbySubscribedRef.current = false;
+      lobbyChannelRef.current = null;
+      void supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pair?.id, user?.id, supabase]);
+
+  useEffect(() => {
+    const channel = lobbyChannelRef.current;
+    if (!channel || !lobbySubscribedRef.current) return;
+    const waitingCode = boothMode === "duo" && boothCode && !partnerCameraReady ? boothCode : null;
+    void channel.track({
+      activeCode: waitingCode,
+      hostName: profile?.display_name || "Your partner",
+    }).catch(() => {});
+  }, [boothMode, boothCode, partnerCameraReady, profile?.display_name]);
 
   useEffect(() => () => {
     captureRunRef.current++;
@@ -642,20 +705,17 @@ export default function LensBoothView({
     }
   };
 
+  const nextUniqueBoothCode = (exclude?: string) => {
+    let code = generateBoothCode();
+    for (let i = 0; i < 6 && exclude && code === exclude; i++) {
+      code = generateBoothCode();
+    }
+    return code;
+  };
+
   const handleStartDuoWithCode = () => {
     resetCapture();
-    explicitInviteRef.current = false;
-    if (coupleRoomCode) {
-      setBoothCode(coupleRoomCode);
-      setBoothMode("duo");
-      setScreen("capture");
-      setShowShareModal(false);
-      if (typeof window !== "undefined") {
-        window.history.replaceState(null, "", window.location.pathname + `?mode=duo#booth=${coupleRoomCode}`);
-      }
-      return;
-    }
-    const code = generateBoothCode();
+    const code = nextUniqueBoothCode(boothCode);
     setBoothCode(code);
     setBoothMode("duo");
     setScreen("capture");
@@ -665,22 +725,37 @@ export default function LensBoothView({
     }
   };
 
-  const handleJoinDuoWithCode = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const clean = normalizeBoothCode(joinCodeInput);
+  const handleRollNewBoothCode = () => {
+    const code = nextUniqueBoothCode(boothCode);
+    setBoothCode(code);
+    setIsCodeCopied(false);
+    setIsCopied(false);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", window.location.pathname + `?mode=duo#booth=${code}`);
+    }
+    toast.success(`Fresh booth code ${code} ready`);
+  };
+
+  const joinBoothByCode = (rawCode: string) => {
+    const clean = normalizeBoothCode(rawCode);
     if (!clean) {
-      setJoinError("Enter the current booth code, or open the full invitation link.");
+      setJoinError("Enter the 4-character booth code, or open the full invitation link.");
       return;
     }
     resetCapture();
-    explicitInviteRef.current = true;
     setJoinError(null);
+    setShowShareModal(false);
     setBoothCode(clean);
     setBoothMode("duo");
     setScreen("capture");
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", window.location.pathname + `#booth=${clean}`);
     }
+  };
+
+  const handleJoinDuoWithCode = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    joinBoothByCode(joinCodeInput);
   };
 
   const handleBackToLobby = () => {
@@ -1429,8 +1504,29 @@ export default function LensBoothView({
                         className="mt-5 space-y-4"
                       >
                         <p className="text-sm text-[#6B4E5D] font-sans leading-relaxed">
-                          Join from two devices and capture both camera feeds side-by-side on the same countdown.
+                          Start a fresh Duo booth with a unique 4-character code, or enter your partner&apos;s code to join.
                         </p>
+
+                        {partnerLiveBooth && (
+                          <button
+                            type="button"
+                            onClick={() => joinBoothByCode(partnerLiveBooth.code)}
+                            className="w-full p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors shadow-2xs"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 text-xs font-heading font-bold text-emerald-900">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500 motion-safe:animate-pulse shrink-0" />
+                                <span className="truncate">{partnerLiveBooth.hostName} is waiting in the booth</span>
+                              </div>
+                              <p className="text-[11px] font-mono text-emerald-700 mt-0.5 tracking-wider">
+                                Live code: <strong>{partnerLiveBooth.code}</strong>
+                              </p>
+                            </div>
+                            <span className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-heading font-bold shrink-0">
+                              Join →
+                            </span>
+                          </button>
+                        )}
 
                         <button
                           type="button"
@@ -1442,8 +1538,8 @@ export default function LensBoothView({
                           <span>
                             {authLoading
                               ? "Preparing booth…"
-                              : partner?.display_name
-                              ? `Open Duo Booth with ${partner.display_name}`
+                              : partnerLiveBooth
+                              ? "Start a New Duo Session"
                               : "Start a Duo Session"}
                           </span>
                           <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} className="text-white/90" />
@@ -2213,14 +2309,25 @@ export default function LensBoothView({
                   {displayBoothCode}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleCopyBoothCode()}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFE8F0] border border-[#F0CAD6] text-xs font-heading font-bold text-[#B8325C] inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
-              >
-                {isCodeCopied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5 text-[#E8527D]" />}
-                <span>{isCodeCopied ? "Copied" : "Copy code"}</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleRollNewBoothCode}
+                  title="Generate a fresh 4-character booth code"
+                  className="p-2 rounded-xl bg-white hover:bg-[#FFE8F0] border border-[#F0CAD6] text-[#6B4E5D] hover:text-[#B8325C] cursor-pointer transition-colors"
+                  aria-label="Generate new booth code"
+                >
+                  <RotateCcw className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyBoothCode()}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFE8F0] border border-[#F0CAD6] text-xs font-heading font-bold text-[#B8325C] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  {isCodeCopied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5 text-[#E8527D]" />}
+                  <span>{isCodeCopied ? "Copied" : "Copy code"}</span>
+                </button>
+              </div>
             </div>
           )}
 
