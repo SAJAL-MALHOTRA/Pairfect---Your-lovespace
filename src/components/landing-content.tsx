@@ -646,27 +646,126 @@ export default function LandingContent() {
       {/* Private & Encrypted Sanctuary Section */}
       <PrivateSanctuarySection />
 
-      <section aria-labelledby="free-tools" className="mx-auto w-full max-w-[1040px] px-5 py-12 sm:py-16">
-        <h2 id="free-tools" className="text-3xl sm:text-4xl font-heading font-bold tracking-tight">Make something for them</h2>
-        <p className="mt-3 text-stone-600">Free to make and download. No sign-in needed.</p>
-        <div className="mt-6 grid gap-x-8 sm:grid-cols-3">
+      <section aria-labelledby="free-tools" className="mx-auto w-full max-w-[1160px] px-4 sm:px-6 py-16 sm:py-20">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-xl">
+            <p className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.16em] text-[var(--action)]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--action)]" aria-hidden="true" />
+              <span>Try right now · No sign-in</span>
+            </p>
+            <h2 id="free-tools" className="text-3xl sm:text-4xl font-heading font-bold text-stone-900 tracking-[-0.03em]">
+              Make something for them
+            </h2>
+            <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
+              Craft a keepsake in seconds, download it for free, or open your private room to keep every memory in one place.
+            </p>
+          </div>
+          <Link
+            href="/signup"
+            prefetch={false}
+            className="self-start sm:self-auto text-xs font-heading font-bold text-[var(--action)] hover:underline underline-offset-4 py-1"
+          >
+            Or build your shared room →
+          </Link>
+        </div>
+
+        <div className="mt-8 grid gap-5 sm:grid-cols-3">
           {([
-            ["photo-booth", "Solo photo booth", "camera"],
-            ["love-letter", "Love letter maker", "letter"],
-            ["bouquet", "Virtual bouquet maker", "flowers"],
-          ] as const).map(([slug, title, image]) => (
-            <Link key={slug} prefetch={false} href={`/tools/${slug}`}
-              className="group flex items-center gap-4 border-b border-stone-200 py-4 text-base font-bold hover:text-[var(--action)] sm:flex-col sm:items-start">
-              <StudioObject name={image} animated={image === "camera"}
-                className="w-[84px] sm:w-[210px] sm:self-center motion-safe:transition-transform motion-safe:group-hover:-rotate-3" />
-              <span className="flex items-center gap-2">{title} <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} /></span>
+            [
+              "photo-booth",
+              "Solo photo booth",
+              "camera",
+              "3-shot strip PNG",
+              "Snap three poses, pick a vintage frame, and save a print-ready strip or Story card.",
+              "Open booth",
+            ],
+            [
+              "love-letter",
+              "Love letter maker",
+              "letter",
+              "Wax-sealed card",
+              "Write a handwritten-style note on warm cotton stationery ready to send or post.",
+              "Write a card",
+            ],
+            [
+              "bouquet",
+              "Virtual bouquet maker",
+              "flowers",
+              "Custom 3D blooms",
+              "Arrange original studio flowers, tuck in a short gift note, and share in one tap.",
+              "Pick flowers",
+            ],
+          ] as const).map(([slug, title, image, tag, desc, cta]) => (
+            <Link
+              key={slug}
+              prefetch={false}
+              href={`/tools/${slug}`}
+              className="group relative flex flex-col justify-between rounded-[28px] bg-[#FFF6F9] hover:bg-[#FFF0F5] border border-[#F2D9E3] hover:border-[#E5B8CA] p-5 sm:p-6 shadow-[0_14px_34px_-22px_rgba(74,24,46,0.28)] hover:shadow-[0_20px_42px_-20px_rgba(180,40,84,0.28)] transition-all duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-1 rounded-full bg-white/90 border border-[#EED6E0] text-[10px] font-mono font-bold uppercase tracking-wider text-stone-600">
+                    {tag}
+                  </span>
+                  <span className="text-[10px] font-mono font-semibold text-stone-500">
+                    Free
+                  </span>
+                </div>
+
+                {/* Framed 3D Studio Stage with soft grounded floor shadow */}
+                <div className="relative my-5 flex items-center justify-center h-[170px] sm:h-[195px]">
+                  <div
+                    aria-hidden="true"
+                    className="absolute bottom-2 w-36 h-6 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(68,24,44,0.18)_0%,rgba(68,24,44,0.05)_55%,transparent_75%)] blur-[3px] transition-transform duration-300 group-hover:scale-95"
+                  />
+                  <StudioObject
+                    name={image}
+                    animated={image === "camera"}
+                    size={196}
+                    className="relative z-10 w-[160px] sm:w-[186px] drop-shadow-[0_14px_18px_rgba(68,24,44,0.12)] motion-safe:transition-transform duration-300 motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:-rotate-2"
+                  />
+                </div>
+
+                <h3 className="font-heading font-bold text-lg text-stone-900 tracking-[-0.02em] group-hover:text-[var(--action)] transition-colors">
+                  {title}
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-[13px] font-sans text-stone-600 leading-relaxed">
+                  {desc}
+                </p>
+              </div>
+
+              <div className="mt-5 pt-4 border-t border-[#EED6E0]/80 flex items-center justify-between text-xs font-heading font-bold text-[var(--action)]">
+                <span>{cta}</span>
+                <span className="w-7 h-7 rounded-full bg-white border border-[#EED6E0] group-hover:bg-[var(--action)] group-hover:border-[var(--action)] group-hover:text-white flex items-center justify-center transition-colors">
+                  <PikaIcon icon={ArrowRightDuoStrokeIcon} size={13} />
+                </span>
+              </div>
             </Link>
           ))}
         </div>
-        <nav aria-label="Ideas for two" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-stone-700">
-          <Link className="py-3 underline underline-offset-4" href="/long-distance-relationship-activities" prefetch={false}>Long-distance date ideas</Link>
-          <Link className="py-3 underline underline-offset-4" href="/online-games-for-couples" prefetch={false}>Games for couples</Link>
-          <Link className="py-3 underline underline-offset-4" href="/best-couples-apps" prefetch={false}>Compare couples apps</Link>
+
+        {/* Curated Editorial Guides Bar */}
+        <nav
+          aria-label="Ideas for two"
+          className="mt-8 pt-6 border-t border-[#F0DCE4] flex flex-wrap items-center gap-2.5 text-xs"
+        >
+          <span className="font-mono font-bold uppercase tracking-[0.12em] text-stone-500 mr-1">
+            Guides for two
+          </span>
+          {[
+            ["/long-distance-relationship-activities", "Long-distance date ideas"],
+            ["/online-games-for-couples", "Games for couples"],
+            ["/best-couples-apps", "Compare couples apps"],
+          ].map(([href, label]) => (
+            <Link
+              key={href}
+              href={href}
+              prefetch={false}
+              className="min-h-9 px-3.5 rounded-full bg-[#FFF8FA] hover:bg-[#FFEBF2] border border-[#EED6E0] text-stone-700 hover:text-[var(--action)] font-medium inline-flex items-center transition-colors"
+            >
+              {label}
+            </Link>
+          ))}
         </nav>
       </section>
 
