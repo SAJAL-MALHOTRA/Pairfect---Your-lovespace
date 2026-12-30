@@ -103,6 +103,13 @@
 
 /* ── Color tokens ── */
 :root {
+  --action: #B42854;
+  --hairline: #EBDDE2;
+  --disabled-surface: #F1EBEF;
+  --disabled-ink: #735965;
+  --error-ink: #B42318;
+  --status-online: #146850;
+  --status-offline: #75666D;
   /* Design Tokens - Warm Cozy Sanctuary Palette with High-Contrast Typography */
   --bg:                 #FFF4F7;
   --bg-secondary:       #FFE8F0;
@@ -133,7 +140,7 @@
   --hardware-brass:     #C6A25E;
 
   color-scheme: light;
-  --primary:            #E8527D;
+  --primary:            var(--action);
   --primary-foreground: #ffffff;
   --muted:              #FFF4F7;
   --muted-foreground:   #59474C;
@@ -850,7 +857,7 @@ textarea.input-warm {
   --accent:           #E8527D;
   --background:       #FFF4F7;
   --foreground:       #1F1619;
-  --primary:          #E8527D;
+  --primary:          var(--action);
   --primary-foreground: #FFFFFF;
 
   background: #FFF4F7;
@@ -1318,4 +1325,15 @@ textarea.input-warm {
 }
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(232, 82, 125, 0.48);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sample-strip[data-printing="true"] {
+    animation: print-sample 680ms cubic-bezier(.22,.76,.29,1) both;
+  }
+}
+
+@keyframes print-sample {
+  from { transform: translateY(-100%); clip-path: inset(100% 0 0); }
+  to { transform: translateY(0); clip-path: inset(0); }
 }

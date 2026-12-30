@@ -23,7 +23,7 @@ import {
   VolumeTwoDuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { BorderBeam } from "border-beam";
-import BouquetCanvas from "@/components/bouquet/bouquet-canvas";
+import { drawCard } from "@/components/public-tools/card-maker";
 import { CassetteShell } from "@/components/mixtape/cassette-shell";
 import {
   EnvelopePreview,
@@ -688,44 +688,32 @@ export function IqDuelPreview() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   3. ACTUAL DIGIBOUQUET CANVAS PREVIEW (Botanical Floral Studio)
+   3. Public bouquet card with the same art and layout as the free maker
    ════════════════════════════════════════════════════════════════════════ */
 const BOUQUET_PRESETS = [
-  {
-    id: "romance",
-    label: "Rose",
-    flowers: ["rose", "peony", "tulip", "daisy", "ranunculus", "lily"],
-    wrappingId: "classic",
-    ribbonId: "gold",
-    greeneryId: "eucalyptus",
-    isMono: false,
-    message: "For my favorite person, forever in bloom.",
-  },
-  {
-    id: "sunlight",
-    label: "Sunlit",
-    flowers: ["sunflower", "daisy", "tulip", "zinnia", "carnation"],
-    wrappingId: "blush",
-    ribbonId: "rose",
-    greeneryId: "olive",
-    isMono: false,
-    message: "You are my favorite morning light.",
-  },
-  {
-    id: "mono",
-    label: "Ink",
-    flowers: ["anemone", "rose", "orchid", "peony", "lily"],
-    wrappingId: "classic",
-    ribbonId: "champagne",
-    greeneryId: "eucalyptus",
-    isMono: true,
-    message: "Pressed in ink so it never fades.",
-  },
+  { id: "romance", label: "Rose", flowers: ["rose", "peony", "tulip"], message: "For my favorite person, forever in bloom." },
+  { id: "sunlight", label: "Sunlit", flowers: ["sunflower", "daisy", "tulip"], message: "You are my favorite morning light." },
+  { id: "sky", label: "Sky", flowers: ["lily", "rose", "daisy"], message: "Thinking of you today." },
 ];
 
 export function RealBouquetPreview() {
   const [presetIdx, setPresetIdx] = useState(0);
   const active = BOUQUET_PRESETS[presetIdx];
+  const preview = React.useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const target = preview.current;
+    if (!target) return;
+    drawCard("bouquet", active.flowers, presetIdx, "my love", "Yours", active.message)
+      .then(card => {
+        if (!cancelled) target.getContext("2d")?.drawImage(card, 0, 0);
+      })
+      .catch(() => {
+        if (!cancelled) target.getContext("2d")?.clearRect(0, 0, target.width, target.height);
+      });
+    return () => { cancelled = true; };
+  }, [active, presetIdx]);
 
   return (
     <div className="h-full flex flex-col justify-between pt-8 pb-4 px-2.5 bg-gradient-to-b from-[#FBF7F0] via-[#FAF4EA] to-[#F3E9DB] text-[#1F1619] font-sans text-xs select-none overflow-hidden">
@@ -736,36 +724,13 @@ export function RealBouquetPreview() {
           Floral Studio
         </span>
         <span className="tabular-nums text-[8.5px] px-1.5 py-0.5 rounded-full bg-white/80 border border-amber-900/10 text-stone-600 font-bold">
-          {active.flowers.length} stems
+          {active.flowers.length} flowers
         </span>
       </div>
 
-      {/* Actual BouquetCanvas scaled cleanly into the phone viewport */}
-      <div className="my-auto mx-auto relative w-[238px] h-[298px] rounded-2xl overflow-hidden shadow-[0_14px_28px_-12px_rgba(48,30,20,0.28)] border border-amber-900/15 bg-[#FCF8F2]">
-        <div
-          className="origin-top-left"
-          style={{
-            width: 460,
-            height: 575,
-            transform: "scale(0.517)",
-          }}
-        >
-          <BouquetCanvas
-            flowers={active.flowers}
-            wrappingId={active.wrappingId}
-            ribbonId={active.ribbonId}
-            greeneryId={active.greeneryId}
-            atmosphereId="none"
-            seed={0.42 + presetIdx * 0.17}
-            isMono={active.isMono}
-            toName="My Love"
-            fromName="Always Yours"
-            message={active.message}
-            isRevealMode={false}
-            className="rounded-none shadow-none max-w-none w-[460px] h-[575px]"
-          />
-        </div>
-      </div>
+      <canvas ref={preview} width={1080} height={1350} role="img"
+        aria-label={active.label + " bouquet card"}
+        className="my-auto mx-auto w-[238px] max-w-full rounded-lg bg-[url('/keepsakes/flowers.webp')] bg-contain bg-center bg-no-repeat" />
 
       {/* Live Preset Switcher */}
       <div className="pt-1.5 flex items-center justify-between gap-1.5 px-0.5">
@@ -774,8 +739,9 @@ export function RealBouquetPreview() {
             <button
               key={preset.id}
               type="button"
+              aria-pressed={presetIdx === idx}
               onClick={() => setPresetIdx(idx)}
-              className={`py-1.5 rounded-lg font-mono text-[8.5px] font-bold border transition-all active:scale-95 cursor-pointer ${
+              className={`min-h-11 rounded-lg font-mono text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
                 presetIdx === idx
                   ? "bg-[#1F1619] text-white border-[#1F1619] shadow-xs"
                   : "bg-white/90 text-[#59474C] border-amber-900/15 hover:border-emerald-500/60"

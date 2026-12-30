@@ -32,7 +32,7 @@ export const page: SEOPage = {
     },
     {
       heading: "Real-Time Quiz Battles with Pairfect",
-      body: "Reading a quiz off a website is fun, but playing it interactively is better. Pairfect brings the excitement of a game show directly to your phones with our **IQ Duel** feature. You can challenge your partner to real-time trivia battles, testing your knowledge across various categories. \n\nIf you prefer solving problems together rather than competing, try our **Riddle Night** for brain-teasing puzzles. It's the perfect blend of digital convenience and genuine relationship building, ensuring your quiz night is always engaging."
+      body: "Try **Love Match** by sending a guest link, then make your choices separately and reveal the answers together. If you’ve linked your accounts, open **Know Me Quiz** and choose a deck. Some decks require Pairfect Plus. Start with an unmarked one to see how it works.\n\nFor a change of pace, try **IQ Duel**. Each of you answers six timed questions. If you’d prefer to talk through a problem together, pick **Riddle Night**. Both activities require connected accounts."
     }
   ],
   faqs: [
@@ -49,7 +49,8 @@ export const page: SEOPage = {
       answer: "Absolutely. Quizzes are fantastic icebreakers for new couples, providing a structured, low-pressure way to ask questions and learn about each other's backgrounds and preferences."
     }
   ],
-  callToAction: "Ready to test your knowledge? Challenge your partner to an IQ Duel on the Pairfect app and see who comes out on top!",
+  action: { url: "/play/love-match", anchorText: "Play Love Match" },
+  callToAction: "Copy a guest invitation and share it with your partner.",
   internalLinks: [
     { url: "/online-games-for-couples", anchorText: "online games for couples" },
     { url: "/riddles-for-couples", anchorText: "riddles for couples" },

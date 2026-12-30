@@ -24,7 +24,9 @@ import {
   SparkleAi01DuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { CASSETTE_PATTERNS } from "@/components/mixtape/cassette-patterns";
+import { CoverExport } from "@/components/mixtape/cover-export";
 import { CassetteShell } from "@/components/mixtape/cassette-shell";
+import { StudioObject } from "@/components/ui/studio-object";
 import { CassetteJewelCase } from "@/components/mixtape/cassette-jewel-case";
 import { NotebookNoteCard } from "@/components/mixtape/notebook-note-card";
 import { RetroAudioPlayer, RetroAudioPlayerHandle, MixtapePlayerTrack, extractYouTubeId } from "@/components/mixtape/retro-audio-player";
@@ -763,8 +765,9 @@ function MixtapeContent() {
                   <Loader2 className="w-4 h-4 animate-spin text-[#E8527D]" /> Loading your collection...
                 </div>
               ) : savedTapes.length === 0 ? (
-                <div className="text-center py-8 text-[#736065] text-sm">
-                  No mixtapes saved yet. Create your first one below.
+                <div className="text-center py-8 text-[#736065] text-sm flex flex-col items-center gap-2.5">
+                  <StudioObject name="cassette" animated size={96} className="w-20 h-20" />
+                  <p>No mixtapes saved yet. Create your first one below.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -1532,6 +1535,9 @@ function MixtapeContent() {
                     peekingNote={noteContent}
                     onPeekingNoteClick={() => setShowFullNoteModal(true)}
                   />
+
+                  <CoverExport key={activeMixtape?.id ?? "draft"} title={tapeTitle}
+                    recipient={effectiveRecipientName} pattern={selectedPattern} tracks={draftTracks.length} />
 
                   <div className="max-w-[460px] mx-auto flex flex-col sm:flex-row items-center justify-center gap-3">
                     {isRecipientView ? (

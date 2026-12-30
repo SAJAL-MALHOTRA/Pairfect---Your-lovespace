@@ -7,13 +7,13 @@ export const page: SEOPage = {
   indexable: true,
   seo: {
     title: "Deep & Fun Conversation Starters for Couples",
-    metaDescription: "Explore 50+ conversation starters for couples to build deeper connection. Learn how Pairfect's AI Vibe Judge and Mood Tracking foster communication.",
+    metaDescription: "Explore conversation starters for couples to build deeper connection. Learn how Pairfect's AI Vibe Judge and Mood Tracking foster communication.",
     canonicalUrl: "https://pairfect.site/conversation-starters-for-couples",
     primaryKeyword: "conversation starters for couples",
     secondaryKeywords: ["questions for couples", "relationship questions", "deep conversation topics"],
     searchIntent: "Informational",
     ogTitle: "Deep & Fun Conversation Starters for Couples",
-    ogDescription: "Explore 50+ conversation starters for couples to build deeper connection and communication."
+    ogDescription: "Explore conversation starters for couples to build deeper connection and communication."
   },
   h1: "The Best Conversation Starters for Couples",
   introduction: "Even the strongest couples can sometimes run out of things to talk about. When everyday discussions revolve around work, chores, and what's for dinner, it's crucial to intentionally introduce new topics to keep the spark alive. Good conversation starters can help you discover new facets of your partner, reignite old memories, and dream about the future together. In this guide, we've broken down conversation prompts into light, medium, and deep categories, giving you the perfect questions for any occasion-from a casual coffee date to a late-night heart-to-heart.",
@@ -49,7 +49,7 @@ export const page: SEOPage = {
       answer: "The light and some medium prompts are excellent for early dates, but save the deepest questions until you've established a solid emotional connection."
     }
   ],
-  callToAction: "Ready to talk? Use Pairfect's Mood Tracking to find the perfect moment for your next great conversation. Download the app today.",
+  callToAction: "Ready to talk? Use Pairfect's Mood Tracking to find the perfect moment for your next great conversation. Open Pairfect in your browser.",
   internalLinks: [
     { url: "/couples-quizzes", anchorText: "couples quizzes" },
     { url: "/glossary/relationship-check-in", anchorText: "relationship check-in" },

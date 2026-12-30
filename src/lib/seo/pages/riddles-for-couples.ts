@@ -4,13 +4,13 @@ export const page: SEOPage = {
   slug: "riddles-for-couples",
   playbook: "examples",
   seo: {
-    title: "20+ Fun and Romantic Riddles for Couples | Pairfect",
+    title: "Fun and Romantic Riddles for Couples | Pairfect",
     metaDescription: "Challenge your partner with fun, romantic, and tricky riddles for couples. Perfect for date night games and boosting communication. Play Riddle Night on Pairfect.",
     canonicalUrl: "https://pairfect.site/riddles-for-couples",
     primaryKeyword: "riddles for couples",
     secondaryKeywords: ["romantic riddles", "brain teasers for couples", "couples games", "fun riddles for adults", "date night games"],
     searchIntent: "informational",
-    ogTitle: "20+ Fun and Romantic Riddles for Couples",
+    ogTitle: "Fun and Romantic Riddles for Couples",
     ogDescription: "Challenge your partner with fun, romantic, and tricky riddles for couples. Perfect for date night games and boosting communication."
   },
   h1: "Riddles for Couples: Brain Teasers for Date Night",
@@ -47,7 +47,7 @@ export const page: SEOPage = {
       answer: "Work as a team! Instead of competing, set a timer and see how many riddles you can solve *together*. Collaborative puzzle-solving is a great relationship-building exercise."
     }
   ],
-  callToAction: "Ready to test your wits? Download Pairfect and challenge your partner to a Riddle Night or IQ Duel today!",
+  callToAction: "Ready to test your wits? Open Pairfect in your browser and challenge your partner to a Riddle Night or IQ Duel today!",
   internalLinks: [
     {
       url: "/online-games-for-couples",

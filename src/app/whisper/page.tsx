@@ -23,6 +23,7 @@ import {
   PlusDuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { RetroRadio } from "@/components/whisper/retro-radio";
+import { StudioObject } from "@/components/ui/studio-object";
 import { WhisperRecorderModal } from "@/components/whisper/whisper-recorder-modal";
 import { WhisperArchiveDrawer } from "@/components/whisper/whisper-archive-drawer";
 import { WhisperNote, DEFAULT_FREQUENCY, PRESET_STATIONS, MOOD_TAG_LABELS } from "@/lib/whisper/types";
@@ -488,6 +489,7 @@ function WhisperContent() {
             </div>
           ) : (
             <div className="p-6 sm:p-7 rounded-[26px] bg-white border border-[#F5CAD6] text-center shadow-2xs space-y-2.5">
+              <StudioObject name="radio" animated size={96} className="w-20 h-20 mx-auto" />
               <h3 className="font-heading font-bold text-base text-[#1F1619] tabular-nums">
                 {(Number(frequency) || 91.7).toFixed(1)} FM · {currentStation ? currentStation.name : "Open Airwave"}
               </h3>

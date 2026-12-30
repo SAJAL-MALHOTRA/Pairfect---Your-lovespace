@@ -3,20 +3,15 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart,
-  Copy,
-  Check,
   LogOut,
   ArrowRight,
   ArrowLeft,
   Loader2,
   Camera,
   Smartphone,
-  CheckCircle2,
-  Key,
 } from "lucide-react";
 import {
   decodeCrockfordBase32,
@@ -36,60 +31,7 @@ import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import connection from "@/components/ui/connection.module.css";
 import { PartnerInviteShare } from "@/components/partner-invite-share";
-
-function generateSecureInviteCode(length = 6): string {
-  const charset = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  const randomValues = new Uint8Array(length);
-  if (typeof window !== "undefined" && window.crypto) {
-    window.crypto.getRandomValues(randomValues);
-  } else {
-    for (let i = 0; i < length; i++) {
-      randomValues[i] = Math.floor(Math.random() * 256);
-    }
-  }
-
-  let code = "";
-  for (let i = 0; i < length; i++) {
-    code += charset[randomValues[i] % charset.length];
-  }
-  return code;
-}
-
-const INVITE_SECRET_TTL_MS = 48 * 60 * 60 * 1000; // 48 hours
-
-function saveStoredInviteSecret(pairId: string, secretB32: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    const payload = JSON.stringify({
-      secret: secretB32,
-      expiresAt: Date.now() + INVITE_SECRET_TTL_MS,
-    });
-    localStorage.setItem(`pairfect_invite_secret_${pairId}`, payload);
-  } catch {}
-}
-
-function getStoredInviteSecret(pairId: string): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(`pairfect_invite_secret_${pairId}`);
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && parsed.secret) {
-        if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
-          localStorage.removeItem(`pairfect_invite_secret_${pairId}`);
-          return null;
-        }
-        return parsed.secret;
-      }
-    } catch {
-      return raw;
-    }
-    return raw;
-  } catch {
-    return null;
-  }
-}
+import { OtpInput } from "@/components/otp-input";
 
 function clearStoredInviteSecret(pairId: string): void {
   if (typeof window === "undefined") return;
@@ -121,63 +63,46 @@ function pruneExpiredInviteSecrets(): void {
 
 export default function OnboardingPage() {
   const { user, profile, pair, pairingStatus, signOut, refreshSession, loading: authLoading } = useAuth();
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(() => {
-    if (typeof window !== "undefined") {
-      const p = new URLSearchParams(window.location.search);
-    }
-    return 1;
-  });
-  const [mode, setMode] = useState<"choice" | "create" | "join" | "restore">(() => {
-    if (typeof window !== "undefined") {
-      const p = new URLSearchParams(window.location.search);
-    }
-    return "choice";
-  });
-  const [inviteCode, setInviteCode] = useState("");
-  const [inputCode, setInputCode] = useState("");
-  const [tempDisplayName, setTempDisplayName] = useState("");
+  const [initialParams] = useState(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search));
+  const [inviteLinkCode, setInviteLinkCode] = useState(() => normalizePartnerInviteCode(initialParams.get("code")));
+  const [manualStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+  const [manualMode, setMode] = useState<"choice" | "create" | "join">("choice");
+  const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+  const [digits, setDigits] = useState<string[]>(["", "", "", ""]);
+  const [useLink, setUseLink] = useState(false);
+  const [issuedCode, setIssuedCode] = useState<{ pairId: string; code: string; previous?: string } | null>(null);
+  const [inputCode, setInputCode] = useState(inviteLinkCode ?? "");
+  const [draftName, setTempDisplayName] = useState<string | null>(null);
+  const tempDisplayName = draftName ?? profile?.display_name ?? "";
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [copiedFullInvite, setCopiedFullInvite] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [inviteLinkCode, setInviteLinkCode] = useState<string | null>(null);
-  const [inviteRead, setInviteRead] = useState(false);
-  const [welcome, setWelcome] = useState(false);
   const [invalidInvite, setInvalidInvite] = useState(false);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const shareLinkRef = useRef<HTMLInputElement>(null);
-  const inviteStringRef = useRef<HTMLTextAreaElement>(null);
   const invalidTitleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (invalidInvite) invalidTitleRef.current?.focus();
   }, [invalidInvite]);
 
-  // E2EE states
-  const [secretInviteLink, setSecretInviteLink] = useState("");
-  const [fullInviteString, setFullInviteString] = useState("");
-  const [detectedFragmentKey, setDetectedFragmentKey] = useState<CryptoKey | null>(null);
-  const [detectedSecretBytes, setDetectedSecretBytes] = useState<Uint8Array | null>(null);
-  const [recoveryPhrase, setRecoveryPhrase] = useState("");
-  const [copiedPhrase, setCopiedPhrase] = useState(false);
+  const detectedSecretBytes = useRef<Uint8Array | null>(null);
+  const hosting = pair?.status === "pending" && pair.user_a_id === user?.id
+    && (!inviteLinkCode || inviteLinkCode === pair.invite_code);
+  const connected = pair?.status === "active";
+  const currentStep = connected ? 4 : hosting || (inviteLinkCode && profile?.display_name) ? 3 : manualStep;
+  const mode = hosting ? "create" : inviteLinkCode ? "join" : manualMode;
+  // Regeneration returns before realtime delivers the updated pair row.
+  const inviteCode = hosting
+    ? issuedCode?.pairId === pair.id && issuedCode.previous === pair.invite_code ? issuedCode.code : pair.invite_code
+    : issuedCode?.code ?? "";
+  const secretInviteLink = inviteCode && typeof window !== "undefined"
+    ? window.location.origin + partnerInvitePath(inviteCode) : "";
   const [regenerating, setRegenerating] = useState(false);
   const [regenerateSuccess, setRegenerateSuccess] = useState(false);
 
-  // Recovery phrase verification gate states
-  const [phraseVerified, setPhraseVerified] = useState(false);
-  const [verifyPositions, setVerifyPositions] = useState<[number, number]>([3, 8]);
-  const [verifyInput1, setVerifyInput1] = useState("");
-  const [verifyInput2, setVerifyInput2] = useState("");
-  const [verifyError, setVerifyError] = useState<string | null>(null);
-
-  // Restore flow states
-  const [restorePhraseInput, setRestorePhraseInput] = useState("");
-  const [restoreLoading, setRestoreLoading] = useState(false);
-  const [restoreError, setRestoreError] = useState<string | null>(null);
-  const [restoreSuccess, setRestoreSuccess] = useState(false);
-
-  const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
@@ -185,56 +110,16 @@ export default function OnboardingPage() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const code = normalizePartnerInviteCode(params.get("code"));
-    if (params.get("welcome") === "1") setWelcome(true);
-    if (!code) {
-      setInviteRead(true);
-      return;
-    }
+    if (!inviteLinkCode) return;
+    const { secret, legacyKey } = readPendingPartnerInvite(inviteLinkCode);
+    if (secret) detectedSecretBytes.current = decodeCrockfordBase32(secret);
+    if (secret || legacyKey) trackActivationEvent("partner_invite_opened", inviteLinkCode);
+  }, [inviteLinkCode]);
 
-    setInviteLinkCode(code);
-    setInputCode(code);
-    setMode("join");
-    const { secret, legacyKey } = readPendingPartnerInvite(code);
-    if (secret) setDetectedSecretBytes(decodeCrockfordBase32(secret));
-
-    if (secret || legacyKey) trackActivationEvent("partner_invite_opened", code);
-
-    setInviteRead(true);
-  }, []);
-
+  // Keep the waiting screen open across a real-time pairing update.
   useEffect(() => {
-    if (inviteRead && inviteLinkCode && user && profile?.display_name) setCurrentStep(3);
-  }, [inviteRead, inviteLinkCode, user, profile?.display_name]);
-
-  useEffect(() => {
-    if (welcome && pair?.status === "active") setCurrentStep(4);
-  }, [welcome, pair?.status]);
-
-  // Sync display name input with profile
-  useEffect(() => {
-    if (profile?.display_name && !tempDisplayName) {
-      setTempDisplayName(profile.display_name);
-    }
-  }, [profile, tempDisplayName]);
-
-  // If user A is waiting for user B, set up subscription & polling fallback
-  useEffect(() => {
-    if (recoveryPhrase && !phraseVerified) return;
-    if (inviteRead && pair?.status === "pending" && pair.user_a_id === user?.id
-      && (!inviteLinkCode || inviteLinkCode === pair.invite_code)) {
+    if (hosting && pair) {
       window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
-      setWelcome(true);
-      setMode("create");
-      setCurrentStep(3);
-      setPhraseVerified(true);
-      setInviteCode(pair.invite_code);
-
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
-      setSecretInviteLink(`${origin}/onboarding?code=${pair.invite_code}`);
-      setFullInviteString("");
-
       let connected = false;
       const finish = () => {
         if (connected) return;
@@ -263,7 +148,7 @@ export default function OnboardingPage() {
         clearInterval(interval);
       };
     }
-  }, [inviteRead, inviteLinkCode, pair, user, supabase, refreshSession, recoveryPhrase, phraseVerified]);
+  }, [hosting, pair, supabase, refreshSession]);
 
   const handleNameNext = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -280,9 +165,9 @@ export default function OnboardingPage() {
 
         if (updateErr) throw updateErr;
         await refreshSession();
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(err);
-        setError(err.message || "Failed to update display name.");
+        setError(err instanceof Error ? err.message : "Failed to update display name.");
         setLoading(false);
         return;
       } finally {
@@ -290,7 +175,7 @@ export default function OnboardingPage() {
       }
     }
 
-    if (inputCode || inviteLinkCode) {
+    if (inviteLinkCode) {
       setMode("join");
       setCurrentStep(3);
     } else {
@@ -323,17 +208,12 @@ export default function OnboardingPage() {
       const code: string = createdPair.invite_code;
       clearStoredInviteSecret(createdPair.id);
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
-      setSecretInviteLink(`${origin}/onboarding?code=${code}`);
-      setFullInviteString("");
-      setRecoveryPhrase("");
-      setPhraseVerified(true);
-      setInviteCode(code);
+      setIssuedCode({ pairId: createdPair.id, code });
       setMode("create");
       setCurrentStep(3);
       await refreshSession();
-    } catch (err: any) {
-      setError(err?.message || "Failed to create your 4-digit code.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create your 4-digit code.");
     } finally {
       setLoading(false);
     }
@@ -341,7 +221,10 @@ export default function OnboardingPage() {
 
   const handleRegenerateInvite = async () => {
     const pairId = pair?.id;
-    if (!pairId) return;
+    if (!pairId || pair.status !== "pending" || regenerating) {
+      setConfirmReplaceOpen(false);
+      return;
+    }
     setRegenerating(true);
     setError(null);
     setCopiedLink(false);
@@ -367,19 +250,15 @@ export default function OnboardingPage() {
 
       const newCode: string = data.code;
       clearStoredInviteSecret(pairId);
-      setInviteCode(newCode);
-      setFullInviteString("");
-
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://pairfect.site";
-      setSecretInviteLink(`${origin}/onboarding?code=${newCode}`);
-
+      setIssuedCode({ pairId, code: newCode, previous: pair.invite_code });
       setRegenerateSuccess(true);
       setTimeout(() => setRegenerateSuccess(false), 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[Onboarding] Regenerate error:", err);
-      setError(err.message || "Failed to generate a new code.");
+      setError(err instanceof Error ? err.message : "Failed to generate a new code.");
     } finally {
       setRegenerating(false);
+      setConfirmReplaceOpen(false);
     }
   };
 
@@ -393,8 +272,7 @@ export default function OnboardingPage() {
       const parsed = parseInvite(inputCode);
       const cleanedCode = (parsed.code || inputCode).trim().toUpperCase();
       const linkMatchesInput = cleanedCode === inviteLinkCode;
-      const effectiveSecret = parsed.secret || (linkMatchesInput ? detectedSecretBytes : null);
-      const legacyKey = linkMatchesInput && !effectiveSecret ? detectedFragmentKey : null;
+      const effectiveSecret = parsed.secret || (linkMatchesInput ? detectedSecretBytes.current : null);
 
       if (cleanedCode === "PAIRFECT2026") {
         setError("PAIRFECT2026 was the early access beta code. Please enter the invite code or link from your partner's screen.");
@@ -423,70 +301,28 @@ export default function OnboardingPage() {
 
       if (!res.ok || !data?.success) {
         if (data?.error === "invalid_or_expired_invite") {
-          setError("We couldn’t find an active invite for that code. Double-check the 4 digits with your partner.");
+          setInvalidInvite(true);
           clearPendingPartnerInvite();
-          setDetectedSecretBytes(null);
-          setDetectedFragmentKey(null);
+          detectedSecretBytes.current = null;
         } else {
           setError(data?.error || "Could not join your partner’s space. Try again.");
         }
         return;
       }
 
-      void legacyKey;
-
       clearPendingPartnerInvite();
-      setDetectedSecretBytes(null);
-      setDetectedFragmentKey(null);
+      detectedSecretBytes.current = null;
       window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
-      setWelcome(true);
       if (data.newlyActivated) {
         trackActivationEvent("partner_pair_completed");
       }
       await refreshSession(false);
-      setCurrentStep(4);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message || "Could not find a pending pair with that code.");
+      setError(err instanceof Error ? err.message : "Could not find a pending pair with that code.");
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleVerifyPhraseGate = (e: React.FormEvent) => {
-    e.preventDefault();
-    setVerifyError(null);
-    if (!recoveryPhrase) {
-      setVerifyError("No recovery phrase found. Please re-create your space.");
-      return;
-    }
-    const words = recoveryPhrase.trim().toLowerCase().split(/\s+/);
-    const target1 = words[verifyPositions[0] - 1];
-    const target2 = words[verifyPositions[1] - 1];
-
-    const val1 = verifyInput1.trim().toLowerCase();
-    const val2 = verifyInput2.trim().toLowerCase();
-
-    if (!val1 || !val2) {
-      setVerifyError("Please enter both words to continue.");
-      return;
-    }
-
-    if (val1 !== target1) {
-      setVerifyError(`Word #${verifyPositions[0]} does not match. Please verify the word from your phrase above.`);
-      return;
-    }
-    if (val2 !== target2) {
-      setVerifyError(`Word #${verifyPositions[1]} does not match. Please verify the word from your phrase above.`);
-      return;
-    }
-
-    setPhraseVerified(true);
-  };
-
-  const handleRestoreLovespace = async (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push("/dashboard");
   };
 
   const handleShareInviteLink = async () => {
@@ -503,8 +339,8 @@ export default function OnboardingPage() {
       try {
         await navigator.share(shareData);
         return;
-      } catch (err: any) {
-        if (err.name !== "AbortError") {
+      } catch (err: unknown) {
+        if (!(err instanceof Error) || err.name !== "AbortError") {
           console.warn("Share sheet aborted, falling back to clipboard:", err);
         } else {
           return;
@@ -546,7 +382,11 @@ export default function OnboardingPage() {
     setInvalidInvite(false);
     setError(null);
     setInviteLinkCode(null);
+    setDigits(["", "", "", ""]);
     setInputCode("");
+    setUseLink(false);
+    detectedSecretBytes.current = null;
+    clearPendingPartnerInvite();
     setMode("join");
     setCurrentStep(3);
     window.history.replaceState(window.history.state, "", "/onboarding");
@@ -580,9 +420,7 @@ export default function OnboardingPage() {
       }
     }
     setConfirmCancelOpen(false);
-    setRecoveryPhrase("");
-    setPhraseVerified(false);
-    setWelcome(false);
+    setIssuedCode(null);
     setInviteLinkCode(null);
     window.history.replaceState(window.history.state, "", "/onboarding");
     setMode("choice");
@@ -597,12 +435,12 @@ export default function OnboardingPage() {
     void executeCancelPendingPair();
   };
 
-  if (!inviteRead || authLoading || (Boolean(user) && pairingStatus === "loading")) {
+  if (authLoading || (Boolean(user) && pairingStatus === "loading")) {
     return (
       <div className="min-h-dvh grid place-items-center bg-[#FFF4F7] text-sm font-sans text-[#59474C]" role="status">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin text-[#E8527D]" aria-hidden="true" />
-          <span>{inviteLinkCode ? "Opening your invitation…" : "Preparing your space…"}</span>
+          <span>Preparing your space…</span>
         </div>
       </div>
     );
@@ -613,7 +451,10 @@ export default function OnboardingPage() {
     return (
       <main id="main-content" tabIndex={-1} className={`${connection.page} min-h-dvh grid place-items-center px-4 py-8`}>
         <section className="w-full max-w-md text-center">
-          <div className="mb-7"><PairfectWordmark /></div>
+          <div className="mb-7 flex items-center justify-between">
+            <PairfectWordmark />
+            {!user && <Link href="/" onClick={() => clearPendingPartnerInvite()} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--action)]">Back to home</Link>}
+          </div>
           <div className={connection.card}>
           <CoupleBeansMascot className="mx-auto mb-5 h-20 w-28" />
           <p className={`${connection.eyebrow} mb-3`}>A little space for two</p>
@@ -696,7 +537,7 @@ export default function OnboardingPage() {
         )}
 
         {/* STEP 1: What's your name? */}
-        {currentStep === 1 && mode !== "restore" && (
+        {currentStep === 1 && (
           <div className={connection.card}>
             <div className="mb-6">
               <p className={`${connection.eyebrow} mb-2.5`}>Step 1 of 4 · Hello</p>
@@ -817,7 +658,7 @@ export default function OnboardingPage() {
         )}
 
         {/* The host waits here while their partner accepts the invitation. */}
-        {currentStep === 3 && mode === "create" && (phraseVerified || !recoveryPhrase) && (
+        {currentStep === 3 && mode === "create" && (
           <PartnerInviteShare
             link={secretInviteLink}
             code={formattedCode}
@@ -832,7 +673,7 @@ export default function OnboardingPage() {
             onCopyCode={copyFullInvite}
             onShare={handleShareInviteLink}
             onCopyLink={copySecretLink}
-            onRegenerate={handleRegenerateInvite}
+            onRegenerate={() => setConfirmReplaceOpen(true)}
             onCancel={handleCancelPendingPair}
           />
         )}
@@ -843,8 +684,8 @@ export default function OnboardingPage() {
             <p className={`${connection.eyebrow} mb-3`}>Let’s get you a fresh invitation</p>
             <h1 id="unavailable-invite-title" ref={invalidTitleRef} tabIndex={-1} className={connection.title}>This invitation is no longer available</h1>
             <p className={`${connection.description} mt-4`}>This invitation is invalid or has expired. Ask your partner for a fresh link.</p>
-            <p className={`${connection.description} mt-3`}>They can choose “Replace invitation link” on their invite screen, then send you the new link.</p>
-            <button type="button" onClick={useFreshInvite} className={`${connection.primary} mt-6 w-full`}>Paste a new invitation</button>
+            <p className={`${connection.description} mt-3`}>They can open More options, choose “Generate a new code” and send you the new invitation.</p>
+            <button type="button" onClick={useFreshInvite} className={`${connection.primary} mt-6 w-full`}>Enter another code</button>
           </section>
         )}
         {currentStep === 3 && mode === "join" && !invalidInvite && (
@@ -856,34 +697,66 @@ export default function OnboardingPage() {
               </h1>
               <p className={`${connection.description} mt-3`}>
                 {inviteLinkCode
-                  ? `Tap below to connect your account using code ${inviteLinkCode}.`
-                  : "Type the 4-digit code shown on your partner’s screen to connect instantly."}
+                  ? "Check this code with your partner before you join."
+                  : "Use the four digits on your partner’s screen. You can also paste an invitation link."}
               </p>
             </div>
 
             <form onSubmit={handleJoinPair} className="space-y-5">
-              {!(inviteLinkCode && (detectedSecretBytes || detectedFragmentKey)) && (
-              <div>
-                <label htmlFor="partner-invite-input" className="block text-xs font-semibold text-[#59474C] mb-2">
-                  4-digit partner code
-                </label>
-                <input
-                  id="partner-invite-input"
-                  type="text"
-                  inputMode="text"
-                  autoComplete="one-time-code"
-                  required
-                  maxLength={160}
-                  autoFocus
-                  placeholder="4829"
-                  value={inputCode}
-                  onChange={(e) => {
-                    setInputCode(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  className={`${connection.field} text-center font-mono text-2xl font-bold tracking-[0.28em] tabular-nums placeholder:tracking-[0.22em] placeholder:font-normal`}
-                />
-              </div>
+              {inviteLinkCode ? (
+                <p className="rounded-xl bg-[#FFF4F7] px-3 py-4 text-center font-mono text-3xl font-bold tracking-[0.18em] text-[var(--action)]">
+                  {inviteLinkCode}
+                </p>
+              ) : (
+                <div>
+                  {useLink ? (
+                    <>
+                      <label htmlFor="partner-invite-input" className="mb-2 block text-sm font-semibold">
+                        Invitation link or longer code
+                      </label>
+                      <input
+                        id="partner-invite-input"
+                        type="text"
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        autoFocus
+                        required
+                        disabled={loading}
+                        value={inputCode}
+                        onChange={(e) => { setInputCode(e.target.value); setError(null); }}
+                        className={connection.field}
+                      />
+                    </>
+                  ) : (
+                    <OtpInput
+                      value={digits}
+                      disabled={loading}
+                      onChange={(next) => {
+                        setDigits(next);
+                        setInputCode(next.join(""));
+                        setError(null);
+                      }}
+                      onNonNumericPaste={(text) => {
+                        setUseLink(true);
+                        setInputCode(text);
+                        setError(null);
+                      }}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => {
+                      setUseLink(!useLink);
+                      setInputCode(useLink ? digits.join("") : "");
+                      setError(null);
+                    }}
+                    className="min-h-11 w-full text-sm font-semibold text-[var(--action)] underline underline-offset-4"
+                  >
+                    {useLink ? "Use a four-digit code" : "Paste a link or longer code"}
+                  </button>
+                </div>
               )}
 
               <button
@@ -896,10 +769,15 @@ export default function OnboardingPage() {
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              {inviteLinkCode ? null : (
+              {inviteLinkCode ? (
+                <button type="button" disabled={loading} className="min-h-11 w-full text-sm text-[var(--action)]" onClick={useFreshInvite}>
+                  Use a different invitation
+                </button>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => { setMode("choice"); setCurrentStep(2); }}
+                  disabled={loading}
+                  onClick={() => { setMode("choice"); setCurrentStep(2); setError(null); }}
                   className="min-h-11 text-sm text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 cursor-pointer transition-colors"
                 >
                   Back
@@ -946,6 +824,18 @@ export default function OnboardingPage() {
           </div>
         )}
       </main>
+
+      <ConfirmDialog
+        open={confirmReplaceOpen && currentStep === 3 && mode === "create"}
+        sheet
+        title="Replace this code?"
+        description="Your current code and link will stop working. Send the new invitation to your partner."
+        confirmLabel="Generate a new code"
+        cancelLabel="Keep this code"
+        busy={regenerating}
+        onConfirm={handleRegenerateInvite}
+        onCancel={() => setConfirmReplaceOpen(false)}
+      />
 
       <ConfirmDialog
         open={confirmCancelOpen}

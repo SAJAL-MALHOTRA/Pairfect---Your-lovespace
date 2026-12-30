@@ -1847,8 +1847,9 @@ function LoveLetterContent() {
             </div>
 
             {filteredLetters.length === 0 ? (
-              <div className="rounded-3xl bg-white/75 border border-[#F5CAD6] py-10 px-6 text-center text-sm text-[#736065]">
-                No letters in this folder yet.
+              <div className="rounded-3xl bg-white/75 border border-[#F5CAD6] py-10 px-6 text-center text-sm text-[#736065] flex flex-col items-center gap-3">
+                <img src="/keepsakes/mail.webp" alt="" aria-hidden="true" className="w-20 h-20 object-contain" />
+                <p>No letters in this folder yet.</p>
               </div>
             ) : (
               <div className="space-y-3.5">

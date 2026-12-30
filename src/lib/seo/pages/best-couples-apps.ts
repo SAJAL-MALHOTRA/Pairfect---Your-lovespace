@@ -1,65 +1,63 @@
-import { SEOPage } from "@/lib/seo/types";
+import { guide, sources, tools } from "../guide";
 
-export const page: SEOPage = {
+export const page = guide({
   slug: "best-couples-apps",
-  playbook: "curation",
-  schemaType: "CollectionPage",
-  indexable: true,
-  seo: {
-    title: "The Best Couples Apps for Connection & Fun in 2024",
-    metaDescription: "Discover the best couples apps to strengthen your relationship. Explore mood tracking, games, and shared memories to keep your connection strong.",
-    canonicalUrl: "https://pairfect.site/best-couples-apps",
-    primaryKeyword: "best couples apps",
-    secondaryKeywords: ["relationship apps", "apps for couples", "couples games apps"],
-    searchIntent: "Commercial investigation",
-    ogTitle: "The Best Couples Apps for Connection & Fun",
-    ogDescription: "Discover the best couples apps to strengthen your relationship. Explore mood tracking, games, and shared memories."
-  },
-  h1: "The Best Couples Apps for Connection & Fun",
-  introduction: "Couples apps offer different ways to spend time together, from games and shared notes to photo keepsakes. Choose activities you both enjoy and check which features each app provides before subscribing.",
+  playbook: "comparisons",
+  title: "Best couples apps for dates, daily questions and gifts",
+  keyword: "best couples apps",
+  description: "Compare Pairfect, Paired, SumOne, Widgetable and Agapé by how you actually spend time together, from daily questions to long-distance photo dates.",
+  h1: "The best couples apps for how you spend time together",
+  introduction: "Want to make something together tonight? Try Pairfect. For a question you can answer over breakfast, start with Agapé or SumOne. Here’s how five couples apps fit into an ordinary week, including when we’d choose another app over our own.",
+  action: tools.play,
+  alternative: tools.solo,
   sections: [
     {
-      heading: "What Makes a Great Couples App?",
-      body: "The best couples apps go beyond simple messaging. They create a private, intimate environment designed specifically for two people. A truly great app balances emotional connection with playful interaction. It shouldn't feel like another social media feed or a demanding productivity tool. Instead, it should feel like a cozy digital living room where you can leave each other notes, share inside jokes, and check in on each other's feelings without the noise of the outside world."
+      heading: "Pairfect for a date across two screens",
+      body: "Start in a browser and open the Duo Booth. Prop up your phones, choose a frame and get three photos of yourselves in the same strip. If you rarely have a quiet room at the same time, make a virtual bouquet or write a love letter card instead. You can try the solo tools without creating an account.\n\nWe make Pairfect, so this is a guide to the differences we’d consider as a couple. We haven’t scored the apps or ranked them by popularity.",
+      link: { url: "/pricing", anchorText: "Compare Pairfect Plus passes" },
     },
     {
-      heading: "Top Categories of Apps for Couples",
-      body: "Couples apps generally fall into a few distinct categories. **Communication and Connection** apps help manage shared notes, messages, and mood updates. **Relationship Coaching** apps offer prompts and exercises based on psychological research. **Games and Play** apps focus on trivia, riddles, and drawing. The most engaging apps blend these categories, giving you tools to both manage your shared life and celebrate your romance through fun activities."
+      heading: "Paired for a mix of questions and games",
+      body: "Paired gives you a choice of guided activities such as couples quizzes, games and questions. You both install the app and link your accounts. Pick this if you like a little structure and usually have a few minutes together. If choosing from several activities is the part that stalls your evenings, consider a single daily question instead.",
+      link: sources.paired,
     },
     {
-      heading: "How Pairfect Stands Out",
-      body: "Pairfect gives couples a shared space for mood check-ins, gratitude notes, love letters, and photographs. Play IQ Duel or Riddle Night, take a photo strip in the Virtual Photobooth, or make a mixtape. Between the Lines offers an AI-generated verdict for lighthearted debates."
+      heading: "Agapé for a question to come back to",
+      body: "Agapé sends a personalized question each day. Once both of you reply, you can read each other’s answers. It suits split schedules, especially if one person likes thinking before they speak. If you want to leave a surprise that your partner can read without answering first, try sending a card.",
+      link: sources.agape,
     },
     {
-      heading: "Choosing the Right App for Your Relationship Stage",
-      body: "New couples might gravitate towards apps that focus on discovery and games, using features like quizzes to learn more about each other. Couples who have been together longer often appreciate tools that maintain daily intimacy, such as mood check-ins and shared gratitude. When evaluating an app, consider what your relationship needs right now: more deep conversations, more playful competition, or simply a better way to stay connected during busy workdays."
-    }
+      heading: "SumOne for a shared daily diary",
+      body: "In SumOne you collect answers to daily questions and watch a little character named EggMon grow. Try it if you’d enjoy flipping back through your answers months later. Imagine reading what each of you thought would happen on your first trip together, long after you know how it went.",
+      link: sources.sumone,
+    },
+    {
+      heading: "Widgetable for a glance at your phone",
+      body: "Widgetable offers shared experiences including raising pets and posting updates. It’s a good fit when you’d smile at a tiny update on your phone during a busy day. Think about what you’re both comfortable displaying when someone else can see your screen.",
+      link: sources.widgetable,
+    },
   ],
   faqs: [
     {
-      question: "Are couples apps safe and private?",
-      answer: "Yes, reputable couples apps prioritize security and encryption to ensure that your conversations, photos, and personal data remain strictly between you and your partner."
+      question: "Which couples app should we try first for long distance?",
+      answer: "Check your calendars first. If you share a free half hour, use Cozy Cinema to watch a YouTube video together. If your working hours barely overlap, try answering the same question at different times in Agapé.",
     },
     {
-      question: "Can couples apps help long-distance relationships?",
-      answer: "Absolutely. Couples apps are incredibly valuable for long-distance relationships, providing shared digital spaces, real-time games, and synchronized activities that help bridge the physical distance."
+      question: "Do we have to buy a subscription together?",
+      answer: "No. Start with a free solo tool or send a guest invitation from Love Match. One optional Pairfect Plus pass covers both linked partners and doesn’t renew automatically. Review the current passes on the pricing page before choosing.",
     },
     {
-      question: "Do we both need to download the app?",
-      answer: "Typically, yes. Couples apps require both partners to download the app and link their accounts to share features, games, and tracking tools."
-    }
+      question: "What if only one of us wants an app?",
+      answer: "Send one small thing your partner can open in your usual chat, such as a downloaded photo strip. Ask them what they’d like to try next before setting up a shared routine.",
+    },
   ],
-  callToAction: "Ready to deepen your connection and have more fun together? Download Pairfect today and start exploring your new favorite digital space for two.",
-  internalLinks: [
-    { url: "/online-games-for-couples", anchorText: "online games for couples" },
-    { url: "/long-distance-relationship-activities", anchorText: "long distance relationship activities" },
-    { url: "/gratitude-jar-ideas", anchorText: "gratitude jar ideas" },
-    { url: "/couples-quizzes", anchorText: "couples quizzes" },
-    { url: "/love-letter-ideas", anchorText: "love letter ideas" }
+  callToAction: "Pick one activity you’d both like to repeat next week.",
+  links: [
+    ["paired-alternatives", "Paired alternatives for two"],
+    ["agape-alternatives", "Agapé alternatives for daily questions"],
+    ["sumone-alternatives", "SumOne alternatives for shared memories"],
+    ["widgetable-alternatives", "Widgetable alternatives for little surprises"],
+    ["long-distance-relationship-activities", "Long-distance date ideas"],
+    ["newlywed-activities", "Things to try as newlyweds"],
   ],
-  relatedPages: [
-    "online-games-for-couples",
-    "long-distance-relationship-activities",
-    "relationship-building-activities"
-  ]
-};
+});

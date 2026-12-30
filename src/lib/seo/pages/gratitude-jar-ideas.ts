@@ -7,13 +7,13 @@ export const page: SEOPage = {
   indexable: true,
   seo: {
     title: "Gratitude Jar Ideas & Prompts for Couples",
-    metaDescription: "Learn how a gratitude jar can transform your relationship. Explore 30+ prompts and discover how Pairfect's digital Gratitude Jar makes it easy.",
+    metaDescription: "Learn how a gratitude jar can transform your relationship. Explore prompts and discover how Pairfect's digital Gratitude Jar makes it easy.",
     canonicalUrl: "https://pairfect.site/gratitude-jar-ideas",
     primaryKeyword: "gratitude jar ideas",
     secondaryKeywords: ["gratitude jar for couples", "relationship gratitude prompts", "couple appreciation ideas"],
     searchIntent: "Informational",
     ogTitle: "Gratitude Jar Ideas & Prompts for Couples",
-    ogDescription: "Learn how a gratitude jar can transform your relationship with 30+ prompts and digital ideas."
+    ogDescription: "Learn how a gratitude jar can transform your relationship with prompts and digital ideas."
   },
   h1: "Gratitude Jar Ideas to Transform Your Relationship",
   introduction: "Gratitude is one of the most heavily researched topics in relationship psychology, and the findings are clear: couples who regularly express appreciation for one another are happier, more resilient, and feel more connected. A gratitude jar is a simple, effective practice to cultivate this habit. By consistently noting the small, positive moments, you train your brain to focus on your partner's best qualities. In this guide, we'll cover how to start a gratitude jar, share prompts to get you thinking, and explain how digital alternatives can fit seamlessly into a busy lifestyle.",

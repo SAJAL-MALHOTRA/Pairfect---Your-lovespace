@@ -464,7 +464,7 @@ export default function BouquetCanvas({
                 className="w-full h-full object-contain pointer-events-none filter drop-shadow-[0_6px_12px_rgba(44,24,28,0.24)]"
                 loading="eager"
                 onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = "/bouquet/color/flowers/rose.png";
+                  (e.currentTarget as HTMLImageElement).src = "/bouquet/color/flowers/rose.webp";
                 }}
               />
             </motion.div>

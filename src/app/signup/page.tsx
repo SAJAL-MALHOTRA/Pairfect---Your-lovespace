@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useSyncExternalStore, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Heart, Lock, Eye, EyeOff, Mail, User, AlertCircle, Check, KeyRound, ArrowRight, Loader2, Send } from "lucide-react";
+import { Lock, Eye, EyeOff, Mail, User, AlertCircle, Check, KeyRound, Loader2 } from "lucide-react";
 import { OtpInput } from "@/components/otp-input";
 import { authPagePath, partnerInviteDestination } from "@/lib/partner-invite";
 import { formatAuthError, isAuthEmailDeliveryFailure } from "@/lib/auth-error";
@@ -12,6 +12,28 @@ import { isBetaModeEnabled, isValidBetaCode, isEmailWhitelisted } from "@/lib/be
 import { trackSignUp, trackWaitlistJoin } from "@/lib/analytics";
 import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
 import connection from "@/components/ui/connection.module.css";
+
+function readBetaCode() {
+  try {
+    return localStorage.getItem("pairfect_beta_code") || "";
+  } catch {
+    return "";
+  }
+}
+
+function watchBetaCode(update: () => void) {
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
+}
+
+function rememberBetaCode(code: string) {
+  try {
+    localStorage.setItem("pairfect_beta_code", code);
+  } catch {
+    // Private browsing can block persistent storage.
+  }
+  document.cookie = `pairfect_beta_code=${encodeURIComponent(code)}; path=/; max-age=1800; SameSite=Lax; Secure`;
+}
 
 function SignupFormContent() {
   const searchParams = useSearchParams();
@@ -30,8 +52,12 @@ function SignupFormContent() {
   const urlBetaCode = searchParams.get("beta") || "";
 
   // Beta gating state
-  const [betaCodeInput, setBetaCodeInput] = useState(urlBetaCode);
-  const [isBetaUnlocked, setIsBetaUnlocked] = useState(false);
+  const savedCode = useSyncExternalStore(watchBetaCode, readBetaCode, () => "");
+  const initialCode = urlBetaCode || (betaEnabled ? savedCode : "");
+  const [draftBetaCode, setBetaCodeInput] = useState<string | null>(null);
+  const [manualUnlock, setIsBetaUnlocked] = useState(false);
+  const betaCodeInput = draftBetaCode ?? initialCode.trim().toUpperCase();
+  const isBetaUnlocked = manualUnlock || (draftBetaCode === null && !!initialCode && isValidBetaCode(initialCode));
   const [betaError, setBetaError] = useState<string | null>(null);
 
   // Waitlist state
@@ -52,26 +78,9 @@ function SignupFormContent() {
   const [resendStatus, setResendStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Check URL or saved beta code on mount
   useEffect(() => {
-    if (!betaEnabled) {
-      setIsBetaUnlocked(true);
-      return;
-    }
-
-    const savedCode = typeof window !== "undefined" ? localStorage.getItem("pairfect_beta_code") : null;
-    const codeToTest = urlBetaCode || savedCode || "";
-
-    if (codeToTest && isValidBetaCode(codeToTest)) {
-      const clean = codeToTest.trim().toUpperCase();
-      setIsBetaUnlocked(true);
-      setBetaCodeInput(clean);
-      try {
-        localStorage.setItem("pairfect_beta_code", clean);
-        document.cookie = `pairfect_beta_code=${encodeURIComponent(clean)}; path=/; max-age=1800; SameSite=Lax; Secure`;
-      } catch (e) {}
-    }
-  }, [betaEnabled, urlBetaCode]);
+    if (betaEnabled && isBetaUnlocked) rememberBetaCode(betaCodeInput);
+  }, [betaCodeInput, betaEnabled, isBetaUnlocked]);
 
   useEffect(() => {
     if (cooldown > 0) {
@@ -89,10 +98,6 @@ function SignupFormContent() {
     if (isValidBetaCode(clean)) {
       setIsBetaUnlocked(true);
       setBetaCodeInput(clean);
-      try {
-        localStorage.setItem("pairfect_beta_code", clean);
-        document.cookie = `pairfect_beta_code=${encodeURIComponent(clean)}; path=/; max-age=1800; SameSite=Lax; Secure`;
-      } catch (e) {}
     } else {
       setBetaError("Invalid invite code. Check your code or join our early access waitlist below.");
     }
@@ -214,7 +219,7 @@ function SignupFormContent() {
       if (resendErr) throw resendErr;
       setResendStatus("Verification code sent! Check your inbox.");
       setCooldown(60);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Resend error:", err);
       setError(formatAuthError(err, "resend"));
     } finally {
@@ -238,7 +243,7 @@ function SignupFormContent() {
       if (verifyErr) throw verifyErr;
 
       window.location.assign(destination);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Verification error:", err);
       setError("Incorrect code, please try again.");
     } finally {
@@ -249,13 +254,7 @@ function SignupFormContent() {
   const signInWithGoogle = async () => {
     setError(null);
     setLoading(true);
-    if (betaCodeInput) {
-      const clean = betaCodeInput.trim().toUpperCase();
-      document.cookie = `pairfect_beta_code=${encodeURIComponent(clean)}; path=/; max-age=1800; SameSite=Lax; Secure`;
-      try {
-        localStorage.setItem("pairfect_beta_code", clean);
-      } catch (e) {}
-    }
+    if (betaCodeInput && isValidBetaCode(betaCodeInput)) rememberBetaCode(betaCodeInput);
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -278,7 +277,7 @@ function SignupFormContent() {
           {betaEnabled && !isBetaUnlocked ? "Private beta access" : needsVerification ? "One last step" : inviteDestination ? "Create an account to join your partner" : "Make a little space for two"}
         </h1>
         <p className={`${connection.description} mt-3`}>
-          {betaEnabled && !isBetaUnlocked ? "Enter your beta access code to get started." : inviteDestination ? "You’ll return to your invitation after your account is ready." : "Start your shared story on Pairfect."}
+          {betaEnabled && !isBetaUnlocked ? "Enter your beta access code to get started." : inviteDestination ? "After signup, you’ll confirm your partner’s invitation." : "Start your shared story on Pairfect."}
         </p>
       </div>
 
@@ -404,7 +403,7 @@ function SignupFormContent() {
               <div className="space-y-1.5">
                 <h3 className="text-2xl font-heading font-bold tracking-tight text-[var(--text)]">Confirm your email</h3>
                 <p className="text-xs text-[var(--text-soft)] max-w-xs mx-auto leading-relaxed">
-                  Enter the 6-digit verification code sent to <span className="font-bold text-[var(--text)]">{verificationEmail}</span>
+                  Use the six digits from your email to verify this account. We sent them to <span className="font-bold text-[var(--text)]">{verificationEmail}</span>
                 </p>
               </div>
 

@@ -1,64 +1,57 @@
-import { SEOPage } from "@/lib/seo/types";
+import { guide, tools } from "../guide";
 
-export const page: SEOPage = {
+export const page = guide({
   slug: "online-games-for-couples",
   playbook: "curation",
-  schemaType: "CollectionPage",
-  indexable: true,
-  seo: {
-    title: "Fun Online Games for Couples to Play Together",
-    metaDescription: "Explore the best online games for couples, from trivia to brain teasers. Discover how Pairfect's IQ Duel and Riddle Night can add fun to your relationship.",
-    canonicalUrl: "https://pairfect.site/online-games-for-couples",
-    primaryKeyword: "online games for couples",
-    secondaryKeywords: ["couple games online", "multiplayer games for couples", "games to play with partner"],
-    searchIntent: "Informational",
-    ogTitle: "Fun Online Games for Couples to Play Together",
-    ogDescription: "Explore the best online games for couples, from trivia to brain teasers. Discover how to add fun to your relationship."
-  },
-  h1: "Fun Online Games for Couples to Play Together",
-  introduction: "Playing games together is one of the most effective-and enjoyable-ways to strengthen your relationship. Whether you're sitting on the same couch or living thousands of miles apart, online games for couples offer a fantastic way to break the ice, spark friendly competition, and create shared memories. From testing your knowledge to solving complex puzzles, the digital world is full of opportunities for couples to connect. In this guide, we'll dive into the best categories of online games and how you can start playing today.",
+  title: "Online games for couples to play on two phones",
+  keyword: "online games for couples",
+  description: "Choose a quick game for two, from Love Match to IQ Duel. Play in your browser or try a simple game over text when your schedules don’t overlap.",
+  h1: "Online games for couples on two phones",
+  introduction: "For a quick round, open Love Match and see where your answers line up. If you’d rather solve a puzzle than keep score, try Riddle Night. You can start from the browser you’re reading this in.",
+  action: { url: "/play/love-match", anchorText: "Play Love Match" },
+  alternative: { url: "/riddles-for-couples", anchorText: "Read the riddles" },
   sections: [
     {
-      heading: "Quiz and Trivia Games",
-      body: "Trivia games are a classic choice for couples. They test your general knowledge and often reveal surprising facts about your partner's hidden areas of expertise. Playing quiz games together can be collaborative (teaming up against others) or competitive (going head-to-head). They are perfect for quick sessions during a commute or as the main event for a cozy date night in."
+      heading: "Love Match for a first game",
+      body: "Choose **Copy invite link** in Love Match and send it to your partner. They can join as a guest and enter a name if prompted. Wait for **Both screens synced** before starting. You each choose an answer before seeing what the other person picked. You’ll get more out of it if you resist the urge to hint, especially when you’re on a call. Once you reveal, pick the most surprising difference and ask where it came from.\n\nTry a practice round out loud. If your train got cancelled and you had a spare hour together, would you find somewhere to eat or wander around the station bookshop?",
+      link: tools.play,
     },
     {
-      heading: "Brain Teasers and Puzzles",
-      body: "For couples who love a mental challenge, brain teasers and escape-room-style puzzles offer a great way to practice communication and teamwork. Solving a difficult riddle together requires patience, active listening, and collective brainstorming. It's incredibly satisfying to crack a code or solve a mystery as a team, making these games excellent for building cooperative skills."
+      heading: "Know Me Quiz for an old inside joke",
+      body: "You probably know each other’s usual takeaway order. Do you know what your partner would order if they could only pick something new? Connect your accounts to play Know Me Quiz. Choose a deck without a Plus label to start for free. Compare your guesses and answers. Afterwards, give each other one question about a tiny detail from your last date. A wrong answer can be the start of a good story.",
+      link: { url: "/quiz", anchorText: "Start Know Me Quiz" },
     },
     {
-      heading: "Creative and Music Games",
-      body: "Not all games have to be about winning or losing; some of the best online experiences focus on creativity. Collaborative drawing games, music-sharing challenges, and interactive storytelling allow couples to express themselves in new ways. These games often result in hilarious outcomes or surprisingly beautiful creations, adding a layer of artistic connection to your digital interactions."
+      heading: "IQ Duel for a little competition",
+      body: "If your accounts are paired, either of you can start a six-round sprint. Test your memory and logic against the clock. Agree to play one duel before you start. The winner gets to choose tomorrow’s snack, and the other person picks the next game. If one of you has a slow connection, swap to a puzzle you can solve together.",
+      link: { url: "/iq-duel", anchorText: "Open IQ Duel" },
     },
     {
-      heading: "How Pairfect Delivers the Best Couple Games",
-      body: "Pairfect takes online gaming for couples to the next level by integrating play directly into your relationship space. Our **IQ Duel** feature lets you challenge your partner to real-time trivia battles, proving once and for all who knows more. If you prefer puzzles, **Riddle Night** offers brain-bending challenges to solve together.\n\nAnd when a game gets a little too competitive or you just can't agree on an answer, our **Between the Lines (AI Vibe Judge)** is there to settle the debate with a touch of humor and emotional intelligence, ensuring the fun never stops."
-    }
+      heading: "Riddle Night when you’re on the same team",
+      body: "Connect your accounts to open a shared Riddle Night session. Read the wording aloud and say your first guess before you start ruling out possibilities. Let one person look for a literal answer while the other looks for wordplay. Swap roles on the next riddle. If the timer gets in the way, pick a puzzle from our written collection and take as long as you like.",
+      link: { url: "/riddles-for-couples", anchorText: "Read the untimed riddles" },
+    },
+    {
+      heading: "A photo hunt to play over text",
+      body: "One person sends a close-up of an everyday object. The other gets three guesses and can ask for one wider photo. Try a chipped mug you both remember or the corner of a book you borrowed from them. Whoever guesses correctly sets tomorrow’s theme. This works across time zones because there’s nothing to join and no timer running.",
+    },
   ],
   faqs: [
     {
-      question: "Are online games good for relationships?",
-      answer: "Yes, playing online games together promotes teamwork, improves communication, and provides a low-stress environment to bond and share a laugh."
+      question: "How do we connect our accounts to play?",
+      answer: "Sign in separately. One person creates a partner invite in setup. The other opens the link and chooses Join space, or enters the four-digit partner code and chooses Connect with code. If the invitation has expired, ask for a fresh link. Love Match has its own guest invite if you’d like to play before pairing.",
     },
     {
-      question: "What types of games are best for long-distance couples?",
-      answer: "Turn-based games, real-time trivia, and cooperative puzzle games are ideal for long-distance couples as they require interaction and keep both partners engaged simultaneously."
+      question: "What should we play with just a few minutes?",
+      answer: "Choose Love Match and stop after your first reveal. Save your favorite disagreement for a longer conversation, or take a quick photo of each other’s reactions in the Duo Booth.",
     },
-    {
-      question: "Can playing games help resolve relationship tension?",
-      answer: "Lighthearted games can serve as a great distraction and a way to break the ice after an argument, helping to reset the mood and re-establish a positive connection."
-    }
   ],
-  callToAction: "Challenge your partner to an IQ Duel or solve a puzzle on Riddle Night. Download Pairfect and start playing together today!",
-  internalLinks: [
-    { url: "/couples-quizzes", anchorText: "couples quizzes" },
-    { url: "/riddles-for-couples", anchorText: "riddles for couples" },
-    { url: "/date-night-ideas", anchorText: "date night ideas" },
-    { url: "/long-distance-relationship-activities", anchorText: "long distance relationship activities" }
+  callToAction: "Ready to find out which answers you have in common?",
+  links: [
+    ["couples-quizzes", "More quizzes for two"],
+    ["couple-challenge-ideas", "Challenges to try together"],
+    ["riddles-for-couples", "Riddles for couples"],
+    ["long-distance-relationship-activities", "Activities for different time zones"],
+    ["online-photobooth-for-long-distance-couples", "How to share a photo strip"],
   ],
-  relatedPages: [
-    "couples-quizzes",
-    "riddles-for-couples",
-    "couple-challenge-ideas"
-  ]
-};
+});

@@ -47,6 +47,7 @@ export const page: SEOPage = {
       answer: "Tie it to a routine. Make it a [couples routine and tradition](/couples-routines-and-traditions) to take one specific type of photo every Sunday, or use Pairfect's Virtual Photobooth every time you complete a date night."
     }
   ],
+  action: { url: "/tools/photo-booth", anchorText: "Try the solo photo booth" },
   callToAction: "Ready to capture some fun, spontaneous memories? Try the Virtual Photobooth on Pairfect with your partner today.",
   internalLinks: [
     {

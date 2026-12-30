@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/providers/auth-provider";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { PikaIcon } from "@pikaicons/react";
 import {
   EnvelopeDuoStrokeIcon,
@@ -99,7 +98,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [unreadCount, setUnreadCount] = useState(0);
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
   const [loading, setLoading] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
   const supabase = createClient();
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -324,7 +322,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         aria-live="polite"
         className="fixed top-[calc(4.5rem+env(safe-area-inset-top))] lg:top-16 right-4 sm:right-6 z-50 flex flex-col gap-3 max-w-sm w-[calc(100vw-2rem)] sm:w-auto pointer-events-none"
       >
-        <AnimatePresence>
           {toasts.map((toast) => {
             const getToastRoute = (t: ToastNotice) => {
               if (t.route) return t.route;
@@ -352,12 +349,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
               : NotificationBellOnDuoStrokeIcon;
 
             return (
-              <motion.div
+              <div
                 key={toast.id}
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -8 }}
-                transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                 onMouseEnter={() => {
                   const t = toastTimersRef.current.get(toast.id);
                   if (t) {
@@ -372,7 +365,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                   }, 3500);
                   toastTimersRef.current.set(toast.id, t);
                 }}
-                className="pointer-events-auto flex items-start gap-2 p-3.5 pr-2 rounded-2xl bg-white border border-[#F5CAD6] shadow-[0_18px_40px_-14px_rgba(54,28,22,0.28)] text-[#1F1619] hover:border-[#E8527D]/60 transition-colors"
+                className="motion-safe:animate-[slide-up_180ms_ease-out] pointer-events-auto flex items-start gap-2 p-3.5 pr-2 rounded-2xl bg-white border border-[#F5CAD6] shadow-[0_18px_40px_-14px_rgba(54,28,22,0.28)] text-[#1F1619] hover:border-[#E8527D]/60 transition-colors"
               >
                 <Link
                   href={targetRoute}
@@ -392,7 +385,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                         {toast.body}
                       </p>
                     )}
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D13D68] pt-0.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--action)] pt-0.5">
                       Open →
                     </span>
                   </div>
@@ -402,14 +395,13 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                   type="button"
                   aria-label="Dismiss notification"
                   onClick={() => removeToast(toast.id)}
-                  className="min-h-10 min-w-10 flex items-center justify-center text-[#6B4E5D] hover:text-[#1F1619] rounded-full hover:bg-[#FFF4F7] transition-colors shrink-0 cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center text-[#6B4E5D] hover:text-[#1F1619] rounded-full hover:bg-[#FFF4F7] transition-colors shrink-0 cursor-pointer"
                 >
                   <PikaIcon icon={MultipleCrossCancelDuoStrokeIcon} size={14} />
                 </button>
-              </motion.div>
+              </div>
             );
           })}
-        </AnimatePresence>
       </div>
     </NotificationContext.Provider>
   );

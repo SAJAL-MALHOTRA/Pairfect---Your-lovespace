@@ -1,168 +1,171 @@
-"use client";
-
-import type { SEOPage } from "@/lib/seo/types";
+import type { InternalLink, SEOPage } from "@/lib/seo/types";
 import Link from "next/link";
-import { ChevronRight, ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 
-function renderMarkdown(text: string): string {
-  return text
-    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*(.*?)\*/g, "<em>$1</em>")
-    .replace(/^- (.*?)$/gm, "<li>$1</li>")
-    .replace(/(<li>.*<\/li>\n?)+/g, (match) => `<ul class="list-disc pl-5 space-y-1.5 my-3">${match}</ul>`)
-    .replace(/\n\n/g, "</p><p>")
-    .replace(/\n/g, "<br/>");
+// The guides only use emphasis, paragraphs, line breaks and bullet lists.
+// Rendering React nodes keeps article text escaped and lists outside paragraphs.
+function inline(text: string) {
+  return text.split(/(\[[^\]]+\]\(\/[a-z0-9/-]+\)|\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, i) => {
+    const link = part.match(/^\[([^\]]+)\]\((\/[a-z0-9/-]+)\)$/);
+    if (link) return <Link key={i} prefetch={false} href={link[2]} className="text-[var(--action)] underline underline-offset-4">{link[1]}</Link>;
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 1) return <em key={i}>{part.slice(1, -1)}</em>;
+    return part;
+  });
+}
+
+function Copy({ text }: { text: string }) {
+  const blocks = text
+    .replace(/^\* +/gm, "- ")
+    .replace(/^(?!- )(.+)\n- /gm, "$1\n\n- ")
+    .split(/\n\n+/);
+  return (
+    <div className="space-y-4 whitespace-pre-line text-pretty">
+      {blocks.map((block, i) => {
+        if (block.startsWith("### ")) {
+          const [title, ...body] = block.slice(4).split("\n");
+          return (
+            <div key={i}>
+              <h3 className="font-bold text-[var(--ink-dark)]">{inline(title)}</h3>
+              {body.length > 0 && <p>{inline(body.join("\n"))}</p>}
+            </div>
+          );
+        }
+        if (!block.startsWith("- ")) return <p key={i}>{inline(block)}</p>;
+        return (
+          <ul key={i} className="list-disc pl-5 space-y-2 marker:text-[#B42F57]">
+            {block.slice(2).split("\n- ").map((line, j) => <li key={j}>{inline(line)}</li>)}
+          </ul>
+        );
+      })}
+    </div>
+  );
+}
+
+function TextLink({ link }: { link: InternalLink }) {
+  const style = "inline-flex items-center gap-1.5 min-h-11 font-semibold text-[var(--action)] underline underline-offset-4 decoration-[#DA93AA] hover:decoration-current";
+  if (link.url.startsWith("https://")) {
+    return (
+      <a className={style} href={link.url}>
+        {link.anchorText} <ArrowUpRight aria-hidden className="size-4 shrink-0" />
+      </a>
+    );
+  }
+  return <Link prefetch={false} className={style} href={link.url}>{link.anchorText}</Link>;
+}
+
+function Action({ link }: { link: InternalLink }) {
+  return (
+    <Link prefetch={false} href={link.url} className="inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-bold bg-[var(--action)] hover:brightness-90 text-white rounded-xl">
+      {link.anchorText} <ArrowRight aria-hidden className="size-4 shrink-0" />
+    </Link>
+  );
+}
+
+function structuredData({ h1, faqs, schemaType, seo, slug }: SEOPage) {
+  const url = seo.canonicalUrl;
+  const crumbs = [
+    { name: "Pairfect", url: "https://pairfect.site/" },
+    { name: h1, url },
+  ];
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": schemaType,
+        name: h1,
+        description: seo.metaDescription,
+        url,
+        ...(schemaType === "Article" && {
+          headline: h1,
+          image: `https://pairfect.site/social/${slug}.jpg`,
+          publisher: { "@type": "Organization", name: "Pairfect", url: "https://pairfect.site/" },
+        }),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((crumb, i) => ({
+          "@type": "ListItem", position: i + 1, name: crumb.name, item: crumb.url,
+        })),
+      },
+      ...(faqs.length ? [{
+        "@type": "FAQPage",
+        "@id": `${url}#questions`,
+        mainEntity: faqs.map(({ question, answer }) => ({
+          "@type": "Question",
+          name: question,
+          acceptedAnswer: { "@type": "Answer", text: answer.replace(/\*/g, "") },
+        })),
+      }] : []),
+    ],
+  };
 }
 
 export default function SEOPageRenderer({ page }: { page: SEOPage }) {
-  const breadcrumbs = page.slug.includes("/")
-    ? [
-        { label: "Pairfect", href: "/" },
-        { label: "Glossary", href: "#" },
-        { label: page.h1, href: `/${page.slug}` },
-      ]
-    : [
-        { label: "Pairfect", href: "/" },
-        { label: page.h1, href: `/${page.slug}` },
-      ];
-
   return (
-    <article className="space-y-8">
-      {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-[var(--ink-light)]">
-        {breadcrumbs.map((crumb, i) => (
-          <span key={crumb.href} className="flex items-center gap-1.5">
-            {i > 0 && <ChevronRight className="w-3 h-3" />}
-            {i < breadcrumbs.length - 1 ? (
-              <Link href={crumb.href} className="hover:text-[var(--seal-red)] transition-colors">
-                {crumb.label}
-              </Link>
-            ) : (
-              <span className="text-[var(--ink-mid)]">{crumb.label}</span>
-            )}
-          </span>
-        ))}
-      </nav>
-
-      {/* Category label */}
-      <p className="text-[11px] font-sans font-semibold uppercase tracking-[0.14em] text-[var(--seal-red)]">
-        {page.playbook}
-      </p>
-
-      {/* H1 */}
-      <h1 className="font-display italic font-black text-3xl md:text-4xl text-[var(--ink-dark)] leading-tight">
-        {page.h1}
-      </h1>
-
-      {/* Introduction */}
-      <div
-        className="text-sm text-[var(--ink-mid)] leading-relaxed"
-        dangerouslySetInnerHTML={{ __html: `<p>${renderMarkdown(page.introduction)}</p>` }}
-      />
-
-      {/* Sections */}
-      {page.sections.map((section, i) => (
-        <section key={i} className="space-y-3">
-          <h2 className="font-display italic font-bold text-xl text-[var(--ink-dark)] border-b border-[var(--border-mid)] pb-2">
-            {section.heading}
-          </h2>
-          <div
-            className="text-sm text-[var(--ink-mid)] leading-relaxed prose-sm"
-            dangerouslySetInnerHTML={{ __html: `<p>${renderMarkdown(section.body)}</p>` }}
-          />
+    <article className="mx-auto max-w-[66ch] space-y-10 font-sans leading-[1.7] text-[var(--ink-mid)] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-[var(--action)] [&_strong]:text-[var(--ink-dark)] [&_h2]:text-[var(--ink-dark)] [&_h2]:font-bold [&_h2]:text-[1.45rem] [&_h2]:leading-tight [&_h2]:tracking-tight [&_h2]:text-balance">
+      <header className="space-y-5">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-[var(--ink-light)]">
+          <Link href="/" className="inline-flex items-center min-h-11 hover:underline">Pairfect</Link>
+          <ChevronRight aria-hidden className="size-3 shrink-0" />
+          <span aria-current="page" className="truncate">{page.h1}</span>
+        </nav>
+        <h1 className="text-balance text-[2.125rem] md:text-5xl leading-[1.12] tracking-[-0.035em] font-extrabold text-[var(--ink-dark)]">
+          {page.h1}
+        </h1>
+        <div className="text-lg leading-relaxed"><Copy text={page.introduction} /></div>
+        {page.action && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Action link={page.action} />
+            {page.alternative && <TextLink link={page.alternative} />}
+          </div>
+        )}
+      </header>
+      {page.sections.map((section) => (
+        <section key={section.heading} className="space-y-3">
+          <h2>{section.heading}</h2>
+          <Copy text={section.body} />
+          {section.link && <TextLink link={section.link} />}
         </section>
       ))}
-
-      {/* FAQs */}
       {page.faqs.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="font-display italic font-bold text-xl text-[var(--ink-dark)] border-b border-[var(--border-mid)] pb-2">
-            Frequently Asked Questions
-          </h2>
-          <div className="space-y-4">
-            {page.faqs.map((faq, i) => (
-              <details key={i} className="group rounded-2xl border border-[var(--border-mid)] overflow-hidden">
-                <summary className="cursor-pointer px-5 py-3.5 text-sm font-medium text-[var(--ink-dark)] hover:bg-[var(--bg-secondary)] transition-colors list-none flex items-center justify-between">
-                  <span>{faq.question}</span>
-                  <ChevronRight className="w-4 h-4 text-[var(--ink-light)] group-open:rotate-90 transition-transform" />
+        <section id="questions" className="space-y-4">
+          <h2>Frequently asked questions</h2>
+          <div className="divide-y divide-[var(--border-mid)] border-y border-[var(--border-mid)]">
+            {page.faqs.map((faq) => (
+              <details key={faq.question} className="group">
+                <summary className="cursor-pointer py-4 font-semibold text-[var(--ink-dark)] hover:text-[var(--action)] list-none flex items-center justify-between gap-3">
+                  {faq.question}
+                  <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
                 </summary>
-                <div className="px-5 pb-4 text-sm text-[var(--ink-mid)] leading-relaxed border-t border-[var(--border-mid)]">
-                  <div
-                    className="pt-3"
-                    dangerouslySetInnerHTML={{ __html: `<p>${renderMarkdown(faq.answer)}</p>` }}
-                  />
-                </div>
+                <div className="pb-5"><Copy text={faq.answer} /></div>
               </details>
             ))}
           </div>
         </section>
       )}
-
-      {/* CTA */}
-      <div className="rounded-2xl p-6 text-center space-y-3" style={{
-        background: "linear-gradient(135deg, rgba(232, 82, 125,0.06) 0%, rgba(255,107,149,0.04) 100%)",
-        border: "1px solid rgba(232, 82, 125,0.12)",
-      }}>
-        <p className="text-sm text-[var(--ink-mid)] leading-relaxed">{page.callToAction}</p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-mono uppercase tracking-widest bg-[var(--seal-red)] text-white hover:opacity-90 transition-opacity"
-        >
-          Try Pairfect <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+      <div className="space-y-4">
+        <p className="text-lg text-pretty font-semibold text-[var(--ink-dark)]">{page.callToAction}</p>
+        <Action link={page.action ?? { url: "/play", anchorText: "Explore Pairfect activities" }} />
       </div>
-
-      {/* Internal Links */}
       {page.internalLinks.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display italic font-bold text-lg text-[var(--ink-dark)]">
-            Related Reading
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <h2>More ideas for two</h2>
+          <ul className="divide-y divide-[var(--border-mid)]">
             {page.internalLinks.map((link) => (
-              <Link
-                key={link.url}
-                href={link.url}
-                className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[var(--border-mid)] text-xs text-[var(--ink-mid)] hover:text-[var(--seal-red)] hover:border-[var(--seal-red)]/30 transition-all group"
-              >
-                <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <span>{link.anchorText}</span>
-              </Link>
+              <li key={link.url}>
+                <Link href={link.url} prefetch={false} className="flex justify-between items-center gap-3 py-3 font-medium hover:text-[var(--action)]">
+                  <span className="first-letter:uppercase">{link.anchorText}</span>
+                  <ArrowRight aria-hidden className="size-4 shrink-0" />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
-
-      {/* Schema JSON-LD */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": page.schemaType === "DefinedTerm" ? "DefinedTerm" : "Article",
-            headline: page.h1,
-            description: page.seo.metaDescription,
-            url: page.seo.canonicalUrl,
-            publisher: {
-              "@type": "Organization",
-              name: "Pairfect",
-              url: "https://pairfect.site",
-            },
-            ...(page.faqs.length > 0
-              ? {
-                  mainEntity: page.faqs.map((faq) => ({
-                    "@type": "Question",
-                    name: faq.question,
-                    acceptedAnswer: {
-                      "@type": "Answer",
-                      text: faq.answer,
-                    },
-                  })),
-                }
-              : {}),
-          }),
-        }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{
+        __html: JSON.stringify(structuredData(page)).replace(/</g, "\\u003c"),
+      }} />
     </article>
   );
 }

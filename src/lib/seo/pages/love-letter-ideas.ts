@@ -4,13 +4,13 @@ export const page: SEOPage = {
   slug: "love-letter-ideas",
   playbook: "templates",
   seo: {
-    title: "100+ Love Letter Ideas & Templates for Couples | Pairfect",
+    title: "Love Letter Ideas & Templates for Couples | Pairfect",
     metaDescription: "Discover romantic, playful, and milestone love letter ideas. Get writing frameworks and learn how to modernize letters with GIPHY stickers on Pairfect.",
     canonicalUrl: "https://pairfect.site/love-letter-ideas",
     primaryKeyword: "love letter ideas",
     secondaryKeywords: ["how to write a love letter", "love letter templates", "romantic letters for him", "love letters for her", "digital love letters"],
     searchIntent: "informational",
-    ogTitle: "100+ Love Letter Ideas & Templates for Couples",
+    ogTitle: "Love Letter Ideas & Templates for Couples",
     ogDescription: "Discover romantic, playful, and milestone love letter ideas. Get writing frameworks and learn how to modernize letters with GIPHY stickers."
   },
   h1: "Love Letter Ideas: Frameworks, Templates, and Inspiration",
@@ -22,7 +22,7 @@ export const page: SEOPage = {
     },
     {
       heading: "Romantic & Emotional Love Letter Ideas",
-      body: "When you want to pull at their heartstrings, focus on deep emotional connection and vulnerability.\n\n*   **The \"First Time I Saw You\" Letter:** Recount your first meeting from your perspective. Detail what you felt, what they were wearing, and the moment you knew they were special.\n*   **The \"Overcoming Challenges\" Letter:** Acknowledge a difficult time you navigated together. Express pride in your shared resilience and how it strengthened your bond.\n*   **The \"What I Learn From You\" Letter:** Highlight specific qualities your partner has that inspire you to be a better person.\n\n*Pro tip: Pair these emotional letters with some thoughtful [conversation starters](/conversation-starters-for-couples) to keep the deep connection flowing after they read it.*"
+      body: "When you want to pull at their heartstrings, focus on deep emotional connection and vulnerability.\n\n*   **The \"First Time I Saw You\" Letter:** Recount your first meeting from your perspective. Detail what you felt, what they were wearing, and the moment you knew they were special.\n*   **The \"Overcoming Challenges\" Letter:** Acknowledge a difficult time you navigated together. Express pride in your shared resilience and how it strengthened your bond.\n*   **The \"What I Learn From You\" Letter:** Highlight specific qualities your partner has that inspire you to be a better person.\n\nIf you’d like to keep talking after you share the letter, choose one of these [conversation starters](/conversation-starters-for-couples) together."
     },
     {
       heading: "Playful & Lighthearted Love Letter Ideas",
@@ -33,8 +33,8 @@ export const page: SEOPage = {
       body: "Special events call for a reflective and celebratory tone.\n\n### Anniversary Letters\nFocus on the growth you've experienced together over the past year. What surprised you? What are you most proud of?\n\n### Birthday Letters\nCelebrate *them*. Focus less on the relationship and more on their individual brilliance and the joy they bring to the world.\n\n### \"Just Because\" Letters\nOften the most impactful. Write a letter on a completely ordinary day just to say, \"I appreciate you.\" These are perfect to drop into a [gratitude jar](/gratitude-jar-ideas) for them to find later."
     },
     {
-      heading: "Modernizing the Love Letter with Pairfect",
-      body: "While handwritten letters are beautiful, digital love letters offer unique ways to express yourself, especially if you're exploring [long distance relationship activities](/long-distance-relationship-activities).\n\nPairfect reimagines this tradition with our **Love Letter with GIPHY stickers** feature. \n\nInstead of just text, you can infuse your digital letters with perfect, animated reactions. Send a heartfelt message about how much you miss them, punctuated by a dramatic crying cat GIF. Or write a sweet note about your upcoming [date night](/date-night-ideas) and include a dancing sticker. It bridges the gap between deep sincerity and playful modern communication, making your letters expressive, visually engaging, and uniquely *you*."
+      heading: "Choose a card or a sealed letter",
+      body: "For a quick note, use the free love letter card maker. Write a few lines, download the image and send it through your usual chat. You don’t need an account.\n\nFor a longer letter, open [Love Letters](/love-letter) in Pairfect. You can add GIPHY stickers to a message about your next [date night](/date-night-ideas) or write something your partner can revisit while you’re apart. If you’d like to seal a letter until a future anniversary, the scheduled opening option requires Pairfect Plus. The downloadable card is a still image you can open immediately."
     }
   ],
   faqs: [
@@ -52,10 +52,11 @@ export const page: SEOPage = {
     },
     {
       question: "Are digital love letters as meaningful as handwritten ones?",
-      answer: "Absolutely. The meaning comes from the effort and the words, not the medium. Digital letters, especially those enhanced with features like Pairfect's Love Letter with GIPHY stickers, can be incredibly expressive and are instantly deliverable anywhere in the world."
+      answer: "A small detail makes a digital letter personal. Mention the route you walked home, an expression only the two of you use or a song you heard through the kitchen window. Give your partner a moment they’ll recognize."
     }
   ],
-  callToAction: "Ready to express your feelings in a whole new way? Try sending a Love Letter with GIPHY stickers on Pairfect today.",
+  action: { url: "/tools/love-letter", anchorText: "Make a free love letter card" },
+  callToAction: "Start with one memory you can picture clearly. Turn it into a card you can send today.",
   internalLinks: [
     {
       url: "/conversation-starters-for-couples",

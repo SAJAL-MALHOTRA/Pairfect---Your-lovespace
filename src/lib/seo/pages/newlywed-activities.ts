@@ -18,7 +18,7 @@ export const page: SEOPage = {
   sections: [
     {
       heading: 'Creating Your Own Couple Traditions',
-      body: "Talk about traditions you would like to build together. Choose a weekly cooking night, a walk, or a shared playlist. Add ideas to your bucket list in Pairfect and return to them when planning time together."
+      body: "Talk about traditions you would like to build together. Choose a weekly cooking night, a walk, or a shared playlist. Give your tradition a test run on an ordinary week. For example, cook the first meal you shared when you moved in, then write the recipe down with all your changes. Ask each other which parts you would repeat. If you both loved setting the table but hated the washing up, try a picnic on the floor next time. Take a picture of the two of you at the same spot each year."
     },
     {
       heading: 'Documenting the Early Days',
@@ -47,7 +47,7 @@ export const page: SEOPage = {
       answer: 'Activities that require teamwork and communication, like cooking a complicated meal together or solving puzzles (like a Riddle Night), can indirectly improve your conflict resolution skills by teaching you how to collaborate effectively.'
     }
   ],
-  callToAction: 'Start building a beautiful foundation for your marriage today. Download Pairfect to start tracking your moods and creating shared memories.',
+  callToAction: 'Start building a beautiful foundation for your marriage today. Open Pairfect in your browser to start tracking your moods and creating shared memories.',
   internalLinks: [
     { url: '/couples-routines-and-traditions', anchorText: 'couples routines and traditions' },
     { url: '/couple-challenge-ideas', anchorText: 'couple challenge ideas' },

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { formatPlanAmount, PAYMENT_PLANS } from "@/lib/plans";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
   X,
@@ -27,36 +28,39 @@ export default function PlusPaywallModal({
   featureTitle,
   featureDescription,
 }: PlusPaywallModalProps) {
-  const { user } = useAuth();
+  const { user, pair, pairingStatus, loading } = useAuth();
+  const activePairId = !loading && pairingStatus === "active" && pair?.status === "active" ? pair.id : null;
   const prefersReducedMotion = useReducedMotion();
   const reloadTimerRef = useRef<number | null>(null);
 
   const [trialLoading, setTrialLoading] = useState(false);
-  const [trialEligible, setTrialEligible] = useState<boolean | null>(null);
+  const [eligiblePairId, setEligiblePairId] = useState<string | null>(null);
+  const trialEligible = !!activePairId && eligiblePairId === activePairId;
   const [trialMessage, setTrialMessage] = useState<string | null>(null);
   const [trialError, setTrialError] = useState<string | null>(null);
 
   // Check trial eligibility on modal open with AbortController cleanup
   useEffect(() => {
-    if (!isOpen || !user) return;
+    if (!isOpen || !user || !activePairId) return;
     const controller = new AbortController();
     fetch("/api/trials/eligibility", { signal: controller.signal })
       .then((res) => res.json())
       .then((data) => {
         if (data && typeof data.eligible === "boolean") {
-          setTrialEligible(data.eligible);
+          setEligiblePairId(data.eligible ? activePairId : null);
         } else {
-          setTrialEligible(false);
+          setEligiblePairId(null);
         }
       })
       .catch((err) => {
-        if (err?.name !== "AbortError") setTrialEligible(false);
+        if (err?.name !== "AbortError") setEligiblePairId(null);
       });
 
     return () => {
       controller.abort();
+      setEligiblePairId(null);
     };
-  }, [isOpen, user]);
+  }, [isOpen, user, activePairId]);
 
   // Track paywall impressions cleanly
   useEffect(() => {
@@ -136,7 +140,7 @@ export default function PlusPaywallModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 15 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="relative z-10 w-full max-w-lg rounded-[32px] bg-[var(--card)] border border-[var(--border)] shadow-2xl p-6 sm:p-8 paper-grain overflow-hidden"
+            className="relative z-10 w-full max-w-lg rounded-[32px] bg-[var(--card)] border border-[var(--border)] shadow-2xl p-6 sm:p-8 paper-grain max-h-[90dvh] overflow-y-auto"
             style={{
               boxShadow: "0 24px 60px rgba(232, 82, 125, 0.22)",
             }}
@@ -146,14 +150,14 @@ export default function PlusPaywallModal({
               type="button"
               onClick={handleClose}
               aria-label="Close Pairfect Plus dialog"
-              className="absolute top-5 right-5 p-2 rounded-full text-[var(--text-soft)] hover:text-[var(--text)] hover:bg-[var(--muted)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)]"
+              className="absolute top-3 right-3 p-3 rounded-full text-[var(--text-soft)] hover:text-[var(--text)] hover:bg-[var(--muted)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)]"
             >
               <X className="w-5 h-5" />
             </button>
 
             {/* Header */}
             <div className="text-center space-y-2 mb-6">
-              <p className="text-xs font-semibold text-[#B42854] tracking-tight">
+              <p className="text-xs font-semibold text-[var(--action)] tracking-tight">
                 Pairfect Plus
               </p>
 
@@ -166,7 +170,7 @@ export default function PlusPaywallModal({
 
               <p className="text-xs sm:text-sm text-[var(--text-soft)] max-w-sm mx-auto leading-relaxed">
                 {featureDescription ||
-                  "One payment covers both of you. Pick a plan or try it free for 7 days."}
+                  "One payment covers both of you. Choose how long you want access."}
               </p>
             </div>
 
@@ -209,7 +213,7 @@ export default function PlusPaywallModal({
                   <Check className="w-3 h-3 stroke-[2.5]" />
                 </div>
                 <span>
-                  <strong>Unlimited bouquets &amp; mixtapes</strong> — arrange botanical blooms and Spotify tapes anytime
+                  <strong>Unlimited bouquets &amp; mixtapes</strong> — pick flowers or make a tape with YouTube links
                 </span>
               </div>
             </div>
@@ -235,8 +239,8 @@ export default function PlusPaywallModal({
                 <button
                   type="button"
                   onClick={handleStartTrial}
-                  disabled={trialLoading}
-                  className="w-full btn-journal py-3 px-6 text-xs font-mono font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer hover:scale-[1.01] transition-transform"
+                  disabled={trialLoading || !!trialMessage}
+                  className="w-full min-h-[52px] rounded-xl bg-[var(--action)] text-white py-3 px-6 text-sm font-semibold flex items-center justify-center gap-2 shadow-md cursor-pointer hover:scale-[1.01] transition-transform"
                 >
                   {trialLoading ? (
                     <>
@@ -252,20 +256,20 @@ export default function PlusPaywallModal({
               <Link
                 href="/checkout?plan=plus-quarterly"
                 onClick={handleClose}
-                className={`w-full text-center py-3 px-6 rounded-2xl text-xs font-mono font-bold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`w-full text-center py-3 px-6 rounded-2xl text-sm font-semibold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                   trialEligible === false
-                    ? "btn-journal shadow-md hover:scale-[1.01]"
+                    ? "bg-[var(--action)] text-white min-h-[52px] hover:brightness-95"
                     : "bg-white hover:bg-[var(--muted)] text-[var(--text)] border border-[var(--border)]"
                 }`}
               >
-                <span>View All Plans (from ₹129/mo or ₹249 for 3 months)</span>
+                <span>See passes from {formatPlanAmount(PAYMENT_PLANS["plus-monthly"])} for 30 days</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
             </div>
 
             {/* Fine print */}
-            <p className="text-[10px] font-mono text-center text-[var(--text-soft)] mt-4">
-              No auto-debit surprises. Single payment covers both partners.
+            <p className="text-xs text-center text-[var(--text-soft)] mt-4">
+              {user && !loading && !activePairId && pairingStatus !== "unavailable" ? "Connect with your partner before purchasing a pass." : "One payment covers both partners. No automatic renewal."}
             </p>
           </motion.div>
         </motion.div>

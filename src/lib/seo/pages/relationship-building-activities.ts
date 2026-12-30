@@ -4,13 +4,13 @@ export const page: SEOPage = {
   slug: "relationship-building-activities",
   playbook: "curation",
   seo: {
-    title: "20+ Relationship Building Activities to Strengthen Your Bond",
+    title: "Relationship Building Activities to Strengthen Your Bond",
     metaDescription: "Discover powerful relationship building activities focused on communication, trust, and playfulness. Strengthen your connection with structured, fun exercises.",
     canonicalUrl: "https://pairfect.site/relationship-building-activities",
     primaryKeyword: "relationship building activities",
     secondaryKeywords: ["activities for couples", "how to build trust in a relationship", "couples communication exercises", "relationship strengthening exercises"],
     searchIntent: "informational",
-    ogTitle: "20+ Relationship Building Activities for Couples",
+    ogTitle: "Relationship Building Activities for Couples",
     ogDescription: "Discover powerful relationship building activities focused on communication, trust, and playfulness to strengthen your connection."
   },
   h1: "Relationship Building Activities: A Framework for Deeper Connection",
@@ -47,7 +47,7 @@ export const page: SEOPage = {
       answer: "While these activities build a strong foundation and improve connection, they are not a substitute for professional couples therapy if you are facing deep, systemic issues or trauma."
     }
   ],
-  callToAction: "Build a stronger, more connected relationship today. Download Pairfect to start Mood Tracking and building your Shared Gratitude Jar.",
+  callToAction: "Build a stronger, more connected relationship today. Open Pairfect in your browser to start Mood Tracking and building your Shared Gratitude Jar.",
   internalLinks: [
     {
       url: "/conversation-starters-for-couples",

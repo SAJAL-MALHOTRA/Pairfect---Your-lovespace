@@ -37,6 +37,7 @@ const silkscreen = localFont({
     { path: "../../node_modules/@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2", weight: "700" },
   ],
   variable: "--font-pixel",
+  preload: false,
   display: "swap",
 });
 
@@ -48,6 +49,7 @@ const caveat = localFont({
     { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2", weight: "700" },
   ],
   variable: "--font-caveat",
+  preload: false,
   display: "swap",
 });
 
@@ -68,13 +70,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Pairfect",
-    url: "https://pairfect.site",
     title: "Pairfect — Private Relationship Sanctuary for Two",
     description:
       "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
     images: [
       {
-        url: "/og-image.jpg?v=1",
+        url: "/social/home.jpg",
         width: 1200,
         height: 630,
         alt: "Pairfect — Private Relationship Sanctuary for Two",
@@ -86,7 +87,7 @@ export const metadata: Metadata = {
     title: "Pairfect — Private Relationship Sanctuary for Two",
     description:
       "Handwritten love letters, gratitude jars, mixtapes, digital bouquets, and cozy rituals in one private space for two.",
-    images: ["/og-image.jpg?v=1"],
+    images: ["/social/home.jpg"],
   },
   icons: {
     icon: [
@@ -114,7 +115,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans bg-[var(--bg)] text-[var(--text)]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#E8527D] focus:text-[#FFFDFB] focus:text-xs focus:font-heading focus:font-bold focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[var(--action)] focus:text-[#FFFDFB] focus:text-xs focus:font-heading focus:font-bold focus:shadow-lg"
         >
           Skip to main content
         </a>

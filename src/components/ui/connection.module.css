@@ -42,9 +42,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: 52px;
   padding: 12px 20px;
-  border-radius: 14px;
+  border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -52,15 +52,15 @@
 }
 
 .primary {
-  background: #E8527D;
+  background: var(--action);
   color: #fff;
-  border: 1px solid #E8527D;
+  border: 1px solid var(--action);
   box-shadow: 0 8px 20px -8px rgba(232, 82, 125, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .primary:hover:not(:disabled) {
-  background: #D13D68;
-  border-color: #D13D68;
+  background: color-mix(in srgb, var(--action) 92%, black);
+  border-color: var(--action);
   transform: translateY(-1px);
 }
 
@@ -76,7 +76,7 @@
 
 .secondary:hover:not(:disabled) {
   background: #FFE8F0;
-  border-color: #E8527D;
+  border-color: var(--action);
 }
 
 .primary:disabled,
@@ -97,7 +97,7 @@
   gap: 10px;
   align-items: flex-start;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #FFE8F0;
   border: 1px solid #F5CAD6;
   color: #8E2945;
@@ -107,10 +107,10 @@
 
 .field {
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
   padding: 12px 14px;
   border: 1px solid #F5CAD6;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #FFFDFB;
   color: #1F1619;
   font-size: 16px;
@@ -124,7 +124,7 @@
 
 .field:focus {
   outline: none;
-  border-color: #E8527D;
+  border-color: var(--action);
   box-shadow: 0 0 0 3px rgba(232, 82, 125, 0.16);
 }
 
@@ -162,10 +162,11 @@
 }
 
 .authCard button[type="submit"] {
-  background: #E8527D;
+  min-height: 52px;
+  background: var(--action);
   color: #fff;
   border-radius: 12px;
-  border-color: #E8527D;
+  border-color: var(--action);
   font-family: var(--font-sans), sans-serif;
   font-size: 14px;
   font-weight: 600;
@@ -175,12 +176,22 @@
 }
 
 .authCard button[type="submit"]:hover {
-  background: #D13D68;
+  background: color-mix(in srgb, var(--action) 92%, black);
 }
 
 @media (max-width: 400px) {
   .card,
   .authCard {
     padding: 24px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary, .secondary, .field, .authCard button[type="submit"] {
+    transition: none;
+  }
+
+  .primary:hover:not(:disabled), .primary:active:not(:disabled) {
+    transform: none;
   }
 }

@@ -47,6 +47,7 @@ export const page: SEOPage = {
       answer: 'Use technology intentionally. Instead of mindless scrolling, use interactive tools like Pairfect\'s Virtual Photobooth or IQ Duel that require both of you to participate actively.'
     }
   ],
+  action: { url: "/tools/bouquet", anchorText: "Make a virtual bouquet" },
   callToAction: "Open Pairfect in your browser to try the Virtual Photobooth, Gratitude Jar, or IQ Duel together.",
   internalLinks: [
     { url: '/date-night-ideas', anchorText: 'date night ideas' },

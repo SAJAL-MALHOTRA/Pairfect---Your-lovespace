@@ -1,6 +1,8 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import { Suspense } from "react";
 import CheckoutPage from "@/app/checkout/page";
 
+export const metadata = publicMetadata("/pricing", "Pairfect Plus for couples", "Compare Plus passes for both partners and choose how long to unlock shared extras.", "plus", true);
 
 export default function PricingPage() {
   return (

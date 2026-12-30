@@ -495,6 +495,288 @@ export default function DashboardPage() {
           className="relative max-w-6xl mx-auto w-full px-5 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-8"
           style={{ zIndex: 10 }}
         >
+        {/* ═══ MOBILE HOME (Board 03 Hierarchy: Presence → Hug → Meanwhile → Ritual → Date night → Keepsakes) ═══ */}
+        <div className="lg:hidden space-y-5">
+          {/* Partner Presence + Send Hug */}
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href={isPairedActive ? "/profile" : "/onboarding"}
+              className="flex items-center gap-3 min-w-0"
+            >
+              <div className="relative shrink-0">
+                <UserAvatar
+                  avatarUrl={isPairedActive ? partner?.avatar_url : selfAvatarUrl}
+                  displayName={isPairedActive ? partnerName : selfName}
+                  portraitIdentity={isPairedActive ? partner?.id : user?.id}
+                  size="md"
+                />
+                <span className="absolute -bottom-0.5 -right-0.5 ring-2 ring-[#FFF8FA] rounded-full">
+                  <PresenceDot
+                    tone={profilePresence.dotTone}
+                    showPulse={profilePresence.showOnlinePulse}
+                  />
+                </span>
+              </div>
+              <div className="min-w-0 text-left">
+                <p className="font-heading font-bold text-[15px] text-[var(--text)] truncate leading-tight">
+                  {isPairedActive
+                    ? profilePresence.key === "partner_online"
+                      ? `${partnerName} is online`
+                      : profilePresence.key === "partner_offline"
+                      ? `${partnerName} is offline`
+                      : partnerName
+                    : `Hi, ${selfName}`}
+                </p>
+                <p className="text-xs text-[var(--text-soft)] truncate mt-0.5">
+                  {isPairedActive
+                    ? profilePresence.key === "partner_online"
+                      ? "Here with you"
+                      : profilePresence.key === "partner_offline"
+                      ? "Leave a little surprise"
+                      : profilePresence.label
+                    : "Connect your partner to start"}
+                </p>
+              </div>
+            </Link>
+
+            {isPairedActive ? (
+              <MorphPopover
+                label="Send hug"
+                icon={<PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[#B42854]" />}
+                placeholder={`Write a sweet whisper to ${partnerName}...`}
+                sentLabel="Hug sent ♡"
+                submitLabel="Send"
+                onSubmit={handleSendHugWhisper}
+                align="end"
+              />
+            ) : (
+              <Link
+                href="/onboarding"
+                className="min-h-11 px-4 rounded-xl bg-[#B42854] hover:bg-[#961F45] text-white text-xs font-heading font-bold inline-flex items-center shrink-0"
+              >
+                Pair up →
+              </Link>
+            )}
+          </div>
+
+          {/* Compact Meanwhile strip (only renders when city/weather is shared or promptable) */}
+          {isPairedActive && (
+            <MeanwhileCard
+              compact
+              userProfile={profile}
+              partnerProfile={partner}
+              onOpenCitySelector={() => setIsCityModalOpen(true)}
+            />
+          )}
+
+          {/* TODAY Single Ritual Prompt */}
+          <Link
+            href="/gratitude-jar"
+            className="block rounded-[22px] bg-[#FFF2F6] hover:bg-[#FFEBF2] border border-[#F5CAD6] p-5 transition-colors shadow-2xs"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-1.5 text-left min-w-0">
+                <p className="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[#B42854]">
+                  Today
+                </p>
+                <h2 className="font-heading font-extrabold text-[22px] leading-[1.18] tracking-tight text-[#1F1619]">
+                  {currentHour < 12
+                    ? "What made you smile this morning?"
+                    : currentHour < 18
+                    ? "What made you smile today?"
+                    : "One small thing you loved today?"}
+                </h2>
+                <p className="pt-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#B42854]">
+                  <span>{gratitudeCount === 0 ? "Drop your first jar note" : "Write a jar note"}</span>
+                  <span aria-hidden="true">→</span>
+                </p>
+              </div>
+              <img
+                src="/keepsakes/botanical/daisy.webp"
+                alt=""
+                aria-hidden="true"
+                className="w-20 h-20 object-contain shrink-0 drop-shadow-xs"
+              />
+            </div>
+          </Link>
+
+          {/* Date night (2-up photo cards + See all) */}
+          <section className="space-y-3" aria-label="Date night">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading font-extrabold text-lg text-[#1F1619] tracking-tight">
+                Date night
+              </h2>
+              <Link
+                href="/play"
+                className="text-xs font-semibold text-[#B42854] hover:underline py-1"
+              >
+                See all
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Link href="/photo-booth" className="group block text-left">
+                <div className="aspect-[16/10] rounded-2xl overflow-hidden border border-[#F0D9E2] bg-[#FAF3F6]">
+                  <img
+                    src="/booth/couple-heart.jpg"
+                    alt="Photo Booth"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                  />
+                </div>
+                <p className="mt-2 font-heading font-bold text-sm text-[#1F1619]">Photo Booth</p>
+                <p className="text-[11px] text-[#6B4E5D]">One camera or two</p>
+              </Link>
+              <Link href="/cinema" className="group block text-left">
+                <div className="aspect-[16/10] rounded-2xl overflow-hidden border border-[#F0D9E2] bg-[#FAF3F6]">
+                  <img
+                    src="/cozy-movie-night.jpg"
+                    alt="Cozy Cinema"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                  />
+                </div>
+                <p className="mt-2 font-heading font-bold text-sm text-[#1F1619]">Cinema</p>
+                <p className="text-[11px] text-[#6B4E5D]">Watch in sync</p>
+              </Link>
+            </div>
+          </section>
+
+          {/* Keepsakes (Most relevant real item + 1-tap chips) */}
+          <section className="space-y-3" aria-label="Keepsakes">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading font-extrabold text-lg text-[#1F1619] tracking-tight">
+                Keepsakes
+              </h2>
+              <Link
+                href="/moments"
+                className="text-xs font-semibold text-[#B42854] hover:underline py-1"
+              >
+                See all
+              </Link>
+            </div>
+
+            {latestLetter ? (
+              <Link
+                href="/love-letter"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+              >
+                <img
+                  src="/rituals/rose-wax.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-12 h-12 object-contain shrink-0"
+                />
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="font-heading font-bold text-sm text-[#1F1619] truncate">
+                    {latestLetter.sender_id === user?.id
+                      ? `Your letter to ${partnerName}`
+                      : `A letter from ${partnerName}`}
+                  </p>
+                  <p className="text-xs text-[#6B4E5D] mt-0.5">Open your inbox</p>
+                </div>
+                <span className="text-[#8A6D7A] text-sm" aria-hidden="true">›</span>
+              </Link>
+            ) : latestWhisper ? (
+              <Link
+                href="/whisper"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+              >
+                <img
+                  src="/keepsakes/radio.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-12 h-12 object-contain shrink-0"
+                />
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="font-heading font-bold text-sm text-[#1F1619] truncate">
+                    {latestWhisper.title || `Whisper from ${partnerName}`}
+                  </p>
+                  <p className="text-xs text-[#6B4E5D] mt-0.5">Listen on Whisper Radio</p>
+                </div>
+                <span className="text-[#8A6D7A] text-sm" aria-hidden="true">›</span>
+              </Link>
+            ) : latestMixtape ? (
+              <Link
+                href="/mixtape"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+              >
+                <img
+                  src="/keepsakes/cassette.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-12 h-12 object-contain shrink-0"
+                />
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="font-heading font-bold text-sm text-[#1F1619] truncate">
+                    {latestMixtape.title || "Our Mixtape"}
+                  </p>
+                  <p className="text-xs text-[#6B4E5D] mt-0.5">Play your shared tape</p>
+                </div>
+                <span className="text-[#8A6D7A] text-sm" aria-hidden="true">›</span>
+              </Link>
+            ) : (
+              <Link
+                href="/love-letter"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+              >
+                <img
+                  src="/keepsakes/letter.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-12 h-12 object-contain shrink-0"
+                />
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="font-heading font-bold text-sm text-[#1F1619]">
+                    Write your first love letter
+                  </p>
+                  <p className="text-xs text-[#6B4E5D] mt-0.5">
+                    Seal a note for {partnerName} to open anytime
+                  </p>
+                </div>
+                <span className="text-[#8A6D7A] text-sm" aria-hidden="true">›</span>
+              </Link>
+            )}
+
+            {/* 1-tap keepsake pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
+              {[
+                { label: "Letters", href: "/love-letter" },
+                { label: "Bouquets", href: "/bouquet" },
+                { label: "Whisper", href: "/whisper" },
+                { label: "Mixtapes", href: "/mixtape" },
+                { label: "Jar", href: "/gratitude-jar" },
+                { label: "Shared wall", href: "/moments" },
+              ].map((chip) => (
+                <Link
+                  key={chip.href}
+                  href={chip.href}
+                  className="min-h-9 px-3.5 rounded-full bg-white border border-[#ECD5DF] hover:border-[#B42854]/50 text-xs font-medium text-[#3D2432] inline-flex items-center shrink-0 transition-colors"
+                >
+                  {chip.label}
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <PushOptInBanner />
+
+          {!isPlus && (
+            <button
+              type="button"
+              onClick={() => setIsPaywallOpen(true)}
+              className="w-full p-4 rounded-2xl bg-[#FFF6F9] border border-[#F0B8C9] flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="min-w-0">
+                <p className="font-heading font-bold text-sm text-[#1F1619]">Pairfect Plus · One pass for two</p>
+                <p className="text-xs text-[#6B4E5D] mt-0.5">Time-capsule letters, all quiz packs &amp; unlimited keepsakes</p>
+              </div>
+              <span className="px-3 py-1.5 rounded-xl bg-[#B42854] text-white text-xs font-heading font-bold shrink-0">
+                View
+              </span>
+            </button>
+          )}
+        </div>
+
+        {/* ═══ DESKTOP SANCTUARY (lg+) ═══ */}
+        <div className="hidden lg:block space-y-8">
         {/* TOP GREETING + PARTNER PRESENCE HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)]/70 pb-5">
           <div className="space-y-1.5 text-left">
@@ -629,13 +911,13 @@ export default function DashboardPage() {
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="relative w-12 h-12 rounded-2xl bg-[#FBF8F3] border border-emerald-200/90 shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
                   <img
-                    src="/bouquet/color/flowers/daisy.png"
+                    src="/bouquet/color/flowers/daisy.webp"
                     alt=""
                     aria-hidden="true"
                     className="absolute -right-1 top-0.5 w-8 h-8 object-contain rotate-12 opacity-90 pointer-events-none"
                   />
                   <img
-                    src="/bouquet/color/flowers/rose.png"
+                    src="/bouquet/color/flowers/rose.webp"
                     alt="Digital Bouquet"
                     className="relative z-10 w-9 h-9 object-contain -ml-1 mt-0.5 drop-shadow-xs group-hover:scale-110 transition-transform duration-200 pointer-events-none"
                   />
@@ -804,7 +1086,7 @@ export default function DashboardPage() {
                     >
                       {/* Pressed rose bloom peeking behind */}
                       <img
-                        src="/bouquet/color/flowers/rose.png"
+                        src="/bouquet/color/flowers/rose.webp"
                         alt=""
                         className="absolute -right-2 -top-2 w-11 h-11 object-contain rotate-12 opacity-90 drop-shadow-xs pointer-events-none"
                       />
@@ -1295,6 +1577,8 @@ export default function DashboardPage() {
             <span className="typo-chapter mt-1 inline-block">{ritual.label} →</span>
           </div>
         </Link>
+
+        </div>
 
         <PlusPaywallModal
           isOpen={isPaywallOpen}

@@ -7,6 +7,12 @@ import type { SEOPage } from "./types";
 import { page as bestCouplesApps } from "./pages/best-couples-apps";
 import { page as onlineGamesForCouples } from "./pages/online-games-for-couples";
 import { page as longDistanceRelationshipActivities } from "./pages/long-distance-relationship-activities";
+import { page as pairedAlternatives } from "./pages/paired-alternatives";
+import { page as widgetableAlternatives } from "./pages/widgetable-alternatives";
+import { page as sumoneAlternatives } from "./pages/sumone-alternatives";
+import { page as agapeAlternatives } from "./pages/agape-alternatives";
+import { page as onlinePhotoboothForLongDistanceCouples } from "./pages/online-photobooth-for-long-distance-couples";
+import { page as watchYoutubeTogetherLongDistance } from "./pages/watch-youtube-together-long-distance";
 import { page as dateNightIdeas } from "./pages/date-night-ideas";
 import { page as conversationStartersForCouples } from "./pages/conversation-starters-for-couples";
 import { page as relationshipMemoryIdeas } from "./pages/relationship-memory-ideas";
@@ -33,6 +39,12 @@ const pages: SEOPage[] = [
   bestCouplesApps,
   onlineGamesForCouples,
   longDistanceRelationshipActivities,
+  pairedAlternatives,
+  widgetableAlternatives,
+  sumoneAlternatives,
+  agapeAlternatives,
+  onlinePhotoboothForLongDistanceCouples,
+  watchYoutubeTogetherLongDistance,
   dateNightIdeas,
   conversationStartersForCouples,
   relationshipMemoryIdeas,

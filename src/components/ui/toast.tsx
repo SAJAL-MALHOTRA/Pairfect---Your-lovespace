@@ -195,6 +195,7 @@ export function PairfectToaster() {
 
   return (
     <div
+      role="region"
       aria-relevant="additions text"
       aria-label="Notifications"
       className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-[120] flex flex-col gap-2.5 sm:w-[360px] pointer-events-none"

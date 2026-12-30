@@ -29,7 +29,7 @@ export function RenderFlowerIcon({
       loading="lazy"
       onError={(e) => {
         // Fallback to rose if image fails to load
-        (e.currentTarget as HTMLImageElement).src = "/bouquet/color/flowers/rose.png";
+        (e.currentTarget as HTMLImageElement).src = "/bouquet/color/flowers/rose.webp";
       }}
     />
   );

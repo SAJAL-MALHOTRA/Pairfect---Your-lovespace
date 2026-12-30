@@ -29,8 +29,8 @@ export const page: SEOPage = {
       body: "Music is deeply tied to memory. Create playlists to act as time capsules for your relationship, which is one of the best [relationship memory ideas](/relationship-memory-ideas).\n\n*   **The \"Year One\" Time Capsule:** Add the songs that defined your first year of dating. The song playing in the bar when you met, the concert you attended together, the track you couldn't stop playing that summer.\n*   **The \"Wedding Vibes\" Sandbox:** Even if you aren't engaged, having a shared playlist where you drop songs you think would be great for a future wedding, first dance, or reception can be a fun, low-pressure way to dream together.\n*   **The Travel Diaries:** Create a specific playlist for every major trip you take. (e.g., \"Italy 2024 Soundtrack\"). Only listen to those songs on the trip, and forever after, those tracks will remind you of those specific streets and sunsets."
     },
     {
-      heading: "Building Playlists Seamlessly with Pairfect",
-      body: "Building a shared playlist shouldn't feel like a chore. While collaborative playlists on streaming apps are great, discovering and sharing that music in the moment is where the magic happens.\n\nPairfect's **Spotify Song Search** integration makes this incredibly easy. \n\nWhile you are chatting in the app or planning your next [date night](/date-night-ideas), you can instantly search for and share Spotify tracks directly within Pairfect. Did a song just pop into your head that perfectly describes how you feel? Search it, send it, and let your partner experience that musical moment with you, seamlessly adding it to your ongoing relationship soundtrack."
+      heading: "Make a six-song mixtape in Pairfect",
+      body: "Pick up to six tracks and split them between Side A and Side B. Try three songs from your first few dates on Side A and three that remind you of your partner now on Side B.\n\nPaste a YouTube or YouTube Music link for each song in Pairfect’s mixtape editor. Check the title and artist, especially if different versions of the same song bring back different memories. Add a line about why you chose each track. You might write about a bus ride home or the first time you heard your partner sing along."
     }
   ],
   faqs: [
@@ -40,14 +40,15 @@ export const page: SEOPage = {
     },
     {
       question: "How many songs should be on a themed playlist?",
-      answer: "For a specific event (like cooking dinner), 15-20 songs (about an hour of music) is perfect. For ongoing time capsules, they can grow infinitely."
+      answer: "A Pairfect mixtape holds up to six songs. For a longer dinner playlist, choose a few favorites each in a music app and check the total playing time before you start cooking."
     },
     {
       question: "How do we keep playlists from getting stale?",
       answer: "Make it a monthly routine to \"prune and plant.\" Sit down once a month, delete a few songs you're tired of, and each add three new discoveries."
     }
   ],
-  callToAction: "Start building your ultimate relationship soundtrack today. Use Pairfect's Spotify Song Search to share the music that moves you.",
+  action: { url: "/mixtape", anchorText: "Make a mixtape" },
+  callToAction: "Choose the first song for Side A and tell your partner why it belongs there.",
   internalLinks: [
     {
       url: "/couples-routines-and-traditions",

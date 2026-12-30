@@ -14,6 +14,7 @@ export interface SEOMetadata {
 export interface ContentSection {
   heading: string;
   body: string;
+  link?: InternalLink;
 }
 
 export interface FAQ {
@@ -35,6 +36,8 @@ export interface SEOPage {
   sections: ContentSection[];
   faqs: FAQ[];
   callToAction: string;
+  action?: InternalLink;
+  alternative?: InternalLink;
   internalLinks: InternalLink[];
   relatedPages: string[];
   schemaType: "Article" | "FAQPage" | "DefinedTerm" | "HowTo" | "CollectionPage";

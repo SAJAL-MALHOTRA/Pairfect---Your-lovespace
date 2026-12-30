@@ -7,8 +7,8 @@ const ffmpeg = require('ffmpeg-static');
 
 const rawVideoDir = path.resolve('temp_video_raw_30s');
 const audioMixFile = path.resolve('temp_audio_30s', 'cinematic_audio_30s.aac');
-const desktopOutput = 'C:\\Users\\2006s\\Desktop\\pairfect_30s_launch_video.mp4';
-const publicOutput = path.resolve('public', 'pairfect_30s_launch_video.mp4');
+const desktopOutput = path.join(require('node:os').homedir(), 'Desktop', 'pairfect_30s_launch_video.mp4');
+const archiveOutput = path.resolve('media', 'campaign', 'pairfect_30s_launch_video.mp4');
 
 async function run() {
   if (fs.existsSync(rawVideoDir)) {
@@ -89,8 +89,9 @@ async function run() {
 
   if (res.status === 0) {
     console.log("Production 30s video created on Desktop:", desktopOutput);
-    fs.copyFileSync(desktopOutput, publicOutput);
-    console.log("Also copied to public:", publicOutput);
+    fs.mkdirSync(path.dirname(archiveOutput), { recursive: true });
+    fs.copyFileSync(desktopOutput, archiveOutput);
+    console.log("Campaign archive:", archiveOutput);
   } else {
     throw new Error(`FFmpeg assembly failed with exit code: ${res.status}`);
   }

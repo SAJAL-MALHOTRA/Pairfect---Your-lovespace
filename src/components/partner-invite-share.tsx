@@ -16,7 +16,7 @@ interface PartnerInviteShareProps {
   onCopyCode: () => Promise<void>;
   onShare: () => Promise<void>;
   onCopyLink: () => Promise<void>;
-  onRegenerate: () => Promise<void>;
+  onRegenerate: () => void;
   onCancel: () => Promise<void>;
 }
 
@@ -47,7 +47,7 @@ export function PartnerInviteShare({
         Share your code
       </h1>
       <p className={`${connection.description} mt-2.5`}>
-        Give your partner this 4-digit code to connect instantly on their phone.
+        Give this code only to your partner so they can join your space.
       </p>
 
       {/* Primary Hero 4-Digit Code Box */}
@@ -68,7 +68,7 @@ export function PartnerInviteShare({
         <button
           type="button"
           onClick={onCopyCode}
-          disabled={!rawCode}
+          disabled={!rawCode || regenerating}
           className={`${connection.primary} w-full`}
         >
           {copiedCode ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
@@ -79,6 +79,7 @@ export function PartnerInviteShare({
           <button
             type="button"
             onClick={onShare}
+            disabled={regenerating}
             className={`${connection.secondary} w-full`}
           >
             <Share2 className="size-4" aria-hidden="true" />
@@ -124,7 +125,7 @@ export function PartnerInviteShare({
               className={connection.field}
               onFocus={(event) => event.currentTarget.select()}
             />
-            <button type="button" onClick={onCopyLink} className={`${connection.secondary} w-full text-xs`}>
+            <button type="button" onClick={onCopyLink} disabled={regenerating} className={`${connection.secondary} w-full text-xs`}>
               {copiedLink ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
               <span>{copiedLink ? "Link copied!" : "Copy direct link"}</span>
             </button>
@@ -150,7 +151,7 @@ export function PartnerInviteShare({
       <button
         type="button"
         onClick={onCancel}
-        disabled={loading}
+        disabled={loading || regenerating}
         className="mt-3 min-h-11 rounded-lg px-3 text-xs text-[#59474C] hover:text-[#8E2945] underline underline-offset-4 cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8527D]"
       >
         Cancel invite

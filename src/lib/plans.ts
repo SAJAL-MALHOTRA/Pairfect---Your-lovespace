@@ -18,7 +18,7 @@ export const PAYMENT_PLANS: Record<string, PaymentPlan> = {
   "plus-monthly": {
     id: "plus-monthly",
     name: "Plus Monthly",
-    amount: 129.0, // ₹129/mo (₹65/partner)
+    amount: 129.0,
     currency: "INR",
     tier: "plus",
     durationDays: 30,
@@ -28,7 +28,7 @@ export const PAYMENT_PLANS: Record<string, PaymentPlan> = {
       "Unlimited Botanical Bouquets & Wax-Sealed Letters",
       "Seal time-capsule letters for future anniversaries and dates",
       "Play all 14 quiz packs",
-      "Create unlimited Spotify mixtapes",
+      "Make mixtapes with YouTube links",
     ],
   },
   "plus-quarterly": {
@@ -60,7 +60,7 @@ export const PAYMENT_PLANS: Record<string, PaymentPlan> = {
     features: [
       "Everything in 3-Month Pass",
       "Covers every anniversary, birthday, and holiday across the entire year",
-      "Saves 48% compared to month-to-month renewals (₹66/month total)",
+      "Saves 48% compared to 12 monthly passes",
       "One payment covers 365 days of Plus",
     ],
   },
@@ -113,6 +113,14 @@ const PLAN_ALIASES: Record<string, string> = {
 export function getPlan(planId: string): PaymentPlan | null {
   if (!planId || typeof planId !== "string") return null;
   const normalized = planId.trim().toLowerCase();
-  const targetId = PLAN_ALIASES[normalized] || normalized;
-  return PAYMENT_PLANS[targetId] || null;
+  const targetId = Object.hasOwn(PLAN_ALIASES, normalized) ? PLAN_ALIASES[normalized] : normalized;
+  return Object.hasOwn(PAYMENT_PLANS, targetId) ? PAYMENT_PLANS[targetId] : null;
+}
+
+export function formatPlanAmount(plan: PaymentPlan): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: plan.currency,
+    minimumFractionDigits: 0,
+  }).format(plan.amount);
 }

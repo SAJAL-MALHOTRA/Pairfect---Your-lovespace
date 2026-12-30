@@ -1,11 +1,9 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
-export const metadata = {
-  title: "Privacy Policy",
-  description: "Pairfect Privacy Policy. A transparent, privacy-first commitment to how we protect your couple space and personal memories.",
-};
+export const metadata = publicMetadata("/privacy", "Privacy policy", "How Pairfect handles your account, shared memories and personal data.", "home", true);
 
 export default function PrivacyPolicyPage() {
   return (
@@ -35,7 +33,7 @@ export default function PrivacyPolicyPage() {
               Pairfect Privacy Policy
             </h1>
             <p className="font-quote italic text-base text-[var(--ink-mid)]">
-              "Pairfect exists to give couples a quiet, private place to preserve their memories. Your relationship is personal, and we believe your data should be treated the exact same way."
+              &quot;Pairfect exists to give couples a quiet, private place to preserve their memories. Your relationship is personal, and we believe your data should be treated the exact same way.&quot;
             </p>
           </div>
 
@@ -81,7 +79,7 @@ export default function PrivacyPolicyPage() {
               We collect only the information necessary to provide you and your partner with a seamless, private companion experience:
             </p>
             <ul className="list-disc list-inside space-y-2 text-xs text-[var(--ink-mid)] font-sans pl-2">
-              <li><strong>Account Information:</strong> Your email address, encrypted password hash (managed by Supabase Auth), and display name.</li>
+              <li><strong>Account Information:</strong> Your email address, sign-in credentials (managed by Supabase Auth), and display name.</li>
               <li><strong>Couple Space &amp; Pair Association:</strong> Unique pair IDs and invite codes that link you strictly to your partner.</li>
               <li><strong>Content You Create:</strong> Love letters, gratitude notes, daily mood check-ins, scrapbook memories, photobooth keepsakes, and dispute arguments. Sensitive content like Love Letters, Gratitude Notes, and Dispute Arguments are encrypted with AES-256-GCM before storage.</li>
               <li><strong>Technical &amp; Device Information:</strong> Standard browser type, IP address, operating system, and log metadata required for system stability and security.</li>
@@ -134,8 +132,8 @@ export default function PrivacyPolicyPage() {
               We enforce multi-layered security protections:
             </p>
             <ul className="list-disc list-inside space-y-2 text-xs text-[var(--ink-mid)] pl-2">
-              <li><strong>Encryption in Transit:</strong> All HTTP traffic between your browser and our servers is encrypted using modern TLS 1.3 / HTTPS.</li>
-              <li><strong>End-to-End Encryption:</strong> Private keepsakes (including Love Letters, Gratitude Jar notes, Voice Whispers, and Shared Photos) are encrypted directly on your device using <strong>AES-256-GCM</strong> with your couple&apos;s private key before leaving your browser.</li>
+              <li><strong>Encryption in Transit:</strong> All HTTP traffic between your browser and our servers is encrypted using HTTPS.</li>
+              <li><strong>Encryption at rest:</strong> Pairfect uses <strong>AES-256-GCM</strong> on the server to encrypt new love letters and voice whispers before storage. The server can decrypt them for authorized playback and reading.</li>
               <li><strong>Row Level Security (RLS):</strong> Database tables enforce Row Level Security policies, restricting read/write access strictly to authenticated pair members.</li>
               <li><strong>Private Storage Buckets:</strong> Shared memory files are stored in access-restricted storage buckets.</li>
             </ul>
@@ -164,7 +162,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc list-inside space-y-2 text-xs text-[var(--ink-mid)] pl-2">
               <li><strong>Supabase:</strong> For authentication, PostgreSQL database, storage, and Realtime WebSocket subscriptions.</li>
-              <li><strong>YouTube iFrame API:</strong> Powers the Watch Together synchronized player feature. YouTube's terms and privacy policies apply when interacting with embedded video streams.</li>
+              <li><strong>YouTube iFrame API:</strong> Powers the Watch Together synchronized player feature. YouTube&apos;s terms and privacy policies apply when interacting with embedded video streams.</li>
               <li><strong>Groq AI:</strong> Powers the playful AI Vibe Judge arbitration feature. Dispute arguments are sent securely to generate verdicts.</li>
               <li><strong>GIPHY API:</strong> Powers sticker searching inside the webcam photobooth.</li>
             </ul>
@@ -198,7 +196,7 @@ export default function PrivacyPolicyPage() {
           {/* 10. Children's Privacy */}
           <section className="space-y-4">
             <h2 className="text-xl font-heading font-bold italic text-[var(--ink-dark)] border-b border-[var(--border-mid)] pb-2">
-              10. Children's Privacy
+              10. Children&apos;s Privacy
             </h2>
             <p className="text-sm text-[var(--ink-mid)]">
               Pairfect is intended for individuals aged <strong>13 and older</strong> (or the applicable legal age of digital consent in your jurisdiction). We do not knowingly collect or solicit personal information from children under 13.
@@ -221,7 +219,7 @@ export default function PrivacyPolicyPage() {
               12. Changes to This Privacy Policy
             </h2>
             <p className="text-sm text-[var(--ink-mid)]">
-              We may update this Privacy Policy periodically to reflect improvements in our security infrastructure or legal requirements. When updates occur, we will refresh the "Last Updated" date at the bottom of this page.
+              We may update this Privacy Policy periodically to reflect improvements in our security infrastructure or legal requirements. When updates occur, we will refresh the &quot;Last Updated&quot; date at the bottom of this page.
             </p>
           </section>
 

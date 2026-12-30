@@ -67,6 +67,7 @@ interface MeanwhileCardProps {
   userProfile: MeanwhileProfileShape | null;
   partnerProfile: MeanwhileProfileShape | null;
   onOpenCitySelector: () => void;
+  compact?: boolean;
 }
 
 const MICROCOPY_QUOTES = [
@@ -135,6 +136,7 @@ export default function MeanwhileCard({
   userProfile,
   partnerProfile,
   onOpenCitySelector,
+  compact = false,
 }: MeanwhileCardProps) {
   const [data, setData] = useState<MeanwhileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -197,6 +199,56 @@ export default function MeanwhileCard({
 
   const partnerName = partnerProfile?.display_name || data?.partnerName || "Partner";
   const myName = userProfile?.display_name || "You";
+
+  // COMPACT MODE (Board 03 Mobile Home): show local time & weather strip only when shared
+  if (compact) {
+    if (loading || !data || data.state === "no_pair" || data.state === "waiting_partner") {
+      return null;
+    }
+    if (data.state === "no_city") {
+      return (
+        <button
+          type="button"
+          onClick={onOpenCitySelector}
+          className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#FAF3F6] hover:bg-[#FFF0F5] border border-[#F1DFE6] text-xs text-[#5A424E] transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2 font-medium">
+            <PikaIcon icon={MapPinDuoStrokeIcon} size={14} className="text-[var(--action,#B42854)] shrink-0" />
+            <span>Share cities to see {partnerName}&apos;s local time &amp; weather</span>
+          </span>
+          <span className="text-[var(--action,#B42854)] font-semibold shrink-0">Set →</span>
+        </button>
+      );
+    }
+    if (data.state === "complete" && data.partner) {
+      const isNight = data.partnerWeather ? !data.partnerWeather.isDay : false;
+      return (
+        <button
+          type="button"
+          onClick={onOpenCitySelector}
+          className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#EEF5FC] hover:bg-[#E4EFFB] border border-[#D8E7F6] text-xs text-[#1F2D3D] transition-colors cursor-pointer text-left"
+        >
+          <span className="flex items-center gap-2 min-w-0 font-medium">
+            <PikaIcon
+              icon={isNight ? MoonDuoStrokeIcon : CloudSunDuoStrokeIcon}
+              size={15}
+              className="text-[#3A6594] shrink-0"
+            />
+            <span className="truncate">
+              {data.partner.city}
+              {partnerTime ? ` · ${partnerTime.toLowerCase()}` : ""}
+            </span>
+          </span>
+          {data.partnerWeather && (
+            <span className="text-[#3A536E] shrink-0 tabular-nums font-medium">
+              {data.partnerWeather.description} · {Math.round(data.partnerWeather.temperature)}°C
+            </span>
+          )}
+        </button>
+      );
+    }
+    return null;
+  }
 
   // STATE 1: Loading
   if (loading && !data) {

@@ -47,7 +47,7 @@ export const page: SEOPage = {
       answer: "Give yourselves grace. The goal is connection, not perfection. Acknowledge that you missed it and simply pick it back up the next day."
     }
   ],
-  callToAction: "Start building healthier daily habits today. Download Pairfect to establish your Mood Tracking and Gratitude Jar routines.",
+  callToAction: "Start building healthier daily habits today. Open Pairfect in your browser to establish your Mood Tracking and Gratitude Jar routines.",
   internalLinks: [
     {
       url: "/relationship-building-activities",

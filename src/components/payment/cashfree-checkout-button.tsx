@@ -21,7 +21,6 @@ interface CashfreeCheckoutButtonProps {
 
 export function CashfreeCheckoutButton({
   planId,
-  planName,
   displayAmount,
   phone,
   customerName,
@@ -53,7 +52,7 @@ export function CashfreeCheckoutButton({
       }
 
       if (!session) {
-        router.push(`/login?redirect=${encodeURIComponent("/checkout")}`);
+        router.push(`/login?redirect=${encodeURIComponent("/checkout?plan=" + planId)}`);
         return;
       }
 
@@ -172,7 +171,7 @@ export function CashfreeCheckoutButton({
       </button>
 
       {error && (
-        <p className="mt-2 text-xs text-rose-500 text-center font-medium">
+        <p className="mt-2 text-sm text-[var(--action)] text-center font-medium" role="alert">
           {error}
         </p>
       )}

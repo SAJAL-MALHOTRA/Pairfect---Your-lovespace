@@ -7,9 +7,9 @@ const rawFiles = fs.readdirSync('temp_video_raw');
 const rawFile = path.resolve('temp_video_raw', rawFiles[0]);
 const audioFile = path.resolve('temp_audio', 'cinematic_audio.aac');
 
-const desktopDir = 'C:\\Users\\2006s\\Desktop';
+const desktopDir = path.join(require('node:os').homedir(), 'Desktop');
 const desktopOutput = path.join(desktopDir, 'pairfect_cinematic_launch_video.mp4');
-const publicOutput = path.resolve('public', 'pairfect_launch_video.mp4');
+const archiveOutput = path.resolve('media', 'campaign', 'pairfect_launch_video.mp4');
 
 console.log('Input video:', rawFile);
 console.log('Input audio:', audioFile);
@@ -47,8 +47,9 @@ const res = spawnSync(ffmpeg, args, { stdio: 'inherit' });
 if (res.status === 0) {
   console.log('Launch video successfully created on Desktop:', desktopOutput);
   // Copy to public folder as well
-  fs.copyFileSync(desktopOutput, publicOutput);
-  console.log('Also mirrored to public folder:', publicOutput);
+  fs.mkdirSync(path.dirname(archiveOutput), { recursive: true });
+  fs.copyFileSync(desktopOutput, archiveOutput);
+  console.log('Campaign archive:', archiveOutput);
 } else {
   console.error('Assembly failed with code:', res.status);
   process.exit(1);

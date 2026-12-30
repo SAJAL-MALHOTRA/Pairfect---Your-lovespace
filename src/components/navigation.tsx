@@ -708,46 +708,48 @@ export default function Navigation() {
             <Link
               href="/dashboard"
               aria-current={isHomeActive ? "page" : undefined}
-              className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
-                isHomeActive ? "text-[#8E2945] font-bold" : "text-[#49323B]/75 hover:text-[#8E2945]"
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
+                isHomeActive ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
               }`}
             >
               <Home className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px] font-medium tracking-tight">Home</span>
+              <span className="text-[11px] font-medium tracking-tight">Home</span>
             </Link>
 
             <Link
               href="/play"
-              aria-current={isActivitiesActive ? "page" : undefined}
-              className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
-                isActivitiesActive ? "text-[#8E2945] font-bold" : "text-[#49323B]/75 hover:text-[#8E2945]"
-              }`}
-            >
-              <Gamepad2 className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px] font-medium tracking-tight">Activities</span>
-            </Link>
-
-            <Link
-              href="/cinema"
-              aria-current={pathname.startsWith("/cinema") ? "page" : undefined}
-              className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
-                pathname.startsWith("/cinema") ? "text-[#8E2945] font-bold" : "text-[#49323B]/75 hover:text-[#8E2945]"
+              aria-current={isActivitiesActive || pathname.startsWith("/cinema") ? "page" : undefined}
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
+                isActivitiesActive || pathname.startsWith("/cinema") ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
               }`}
             >
               <Film className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px] font-medium tracking-tight">Cinema</span>
+              <span className="text-[11px] font-medium tracking-tight">Date night</span>
             </Link>
 
             <Link
               href="/moments"
               aria-current={isMemoriesActive ? "page" : undefined}
-              className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
-                isMemoriesActive ? "text-[#8E2945] font-bold" : "text-[#49323B]/75 hover:text-[#8E2945]"
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
+                isMemoriesActive ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
               }`}
             >
               <BookOpen className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px] font-medium tracking-tight">Wall</span>
+              <span className="text-[11px] font-medium tracking-tight">Keepsakes</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="pairfect-mobile-menu"
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
+                isMobileMenuOpen ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
+              }`}
+            >
+              <Menu className="w-5 h-5 mb-0.5" />
+              <span className="text-[11px] font-medium tracking-tight">More</span>
+            </button>
           </div>
         </nav>
       )}
