@@ -17,10 +17,11 @@ import dynamic from "next/dynamic";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
 import { StudioObject } from "@/components/ui/studio-object";
 
+const DayInPairfectRoom = dynamic(() => import("./landing/day-in-pairfect").then(m => m.DayInPairfectRoom), { ssr: false });
 const ActivitiesCarousel = dynamic(() => import("./landing/activity-sections").then(m => m.ActivitiesCarousel), { ssr: false });
 const Clothesline = dynamic(() => import("./landing/activity-sections").then(m => m.FreshOutOfTheBoothClothesline), { ssr: false });
 
-function DeferredSection({ id, children }: { id?: string; children: React.ReactNode }) {
+function DeferredSection({ id, minHeightClass, children }: { id?: string; minHeightClass?: string; children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -35,12 +36,12 @@ function DeferredSection({ id, children }: { id?: string; children: React.ReactN
         setVisible(true);
         observer.disconnect();
       }
-    }, { rootMargin: "100px" });
+    }, { rootMargin: "150px" });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
   return (
-    <div id={id} ref={root} className={id ? "min-h-[1170px] sm:min-h-[1097px] scroll-mt-20" : "min-h-[680px]"}>
+    <div id={id} ref={root} className={minHeightClass ?? (id ? "min-h-[1170px] sm:min-h-[1097px] scroll-mt-20" : "min-h-[680px]")}>
       {visible ? children : id && (
         <div className="mx-auto max-w-6xl px-5 pt-20">
           <Link href="/play" prefetch={false} className="text-[var(--action)] underline">Explore all activities</Link>
@@ -394,7 +395,7 @@ function PrivateSanctuarySection() {
                 .
               </h2>
               <p className="text-xs sm:text-sm font-sans text-stone-600 leading-relaxed">
-                Your room is invite-only. Pairfect encrypts private letters and whispers with AES-256. No public feed or ads.
+                Your room is invite-only — no public feed, no followers, and no ads. Just a quiet space shared between the two of you.
               </p>
             </div>
           </div>
@@ -640,6 +641,7 @@ export default function LandingContent() {
         </div>
       </section>
 
+      <DeferredSection minHeightClass="min-h-[640px] sm:min-h-[620px]"><DayInPairfectRoom /></DeferredSection>
       <DeferredSection id="activities"><ActivitiesCarousel /></DeferredSection>
       <DeferredSection><Clothesline /></DeferredSection>
 
