@@ -103,7 +103,8 @@
 
 /* ── Color tokens ── */
 :root {
-  --action: #B42854;
+  --action: #CE2D62;
+  --rose-display: #E8527D;
   --hairline: #EBDDE2;
   --disabled-surface: #F1EBEF;
   --disabled-ink: #735965;

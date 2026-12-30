@@ -542,7 +542,7 @@ export default function DashboardPage() {
             {isPairedActive ? (
               <MorphPopover
                 label="Send hug"
-                icon={<PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[#B42854]" />}
+                icon={<PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[var(--action)]" />}
                 placeholder={`Write a sweet whisper to ${partnerName}...`}
                 sentLabel="Hug sent ♡"
                 submitLabel="Send"
@@ -552,7 +552,7 @@ export default function DashboardPage() {
             ) : (
               <Link
                 href="/onboarding"
-                className="min-h-11 px-4 rounded-xl bg-[#B42854] hover:bg-[#961F45] text-white text-xs font-heading font-bold inline-flex items-center shrink-0"
+                className="min-h-11 px-4 rounded-xl bg-[var(--action)] hover:bg-[#961F45] text-white text-xs font-heading font-bold inline-flex items-center shrink-0"
               >
                 Pair up →
               </Link>
@@ -576,7 +576,7 @@ export default function DashboardPage() {
           >
             <div className="flex items-center justify-between gap-4">
               <div className="space-y-1.5 text-left min-w-0">
-                <p className="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[#B42854]">
+                <p className="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[var(--action)]">
                   Today
                 </p>
                 <h2 className="font-heading font-extrabold text-[22px] leading-[1.18] tracking-tight text-[#1F1619]">
@@ -586,7 +586,7 @@ export default function DashboardPage() {
                     ? "What made you smile today?"
                     : "One small thing you loved today?"}
                 </h2>
-                <p className="pt-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#B42854]">
+                <p className="pt-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--action)]">
                   <span>{gratitudeCount === 0 ? "Drop your first jar note" : "Write a jar note"}</span>
                   <span aria-hidden="true">→</span>
                 </p>
@@ -608,7 +608,7 @@ export default function DashboardPage() {
               </h2>
               <Link
                 href="/play"
-                className="text-xs font-semibold text-[#B42854] hover:underline py-1"
+                className="text-xs font-semibold text-[var(--action)] hover:underline py-1"
               >
                 See all
               </Link>
@@ -647,7 +647,7 @@ export default function DashboardPage() {
               </h2>
               <Link
                 href="/moments"
-                className="text-xs font-semibold text-[#B42854] hover:underline py-1"
+                className="text-xs font-semibold text-[var(--action)] hover:underline py-1"
               >
                 See all
               </Link>
@@ -656,7 +656,7 @@ export default function DashboardPage() {
             {latestLetter ? (
               <Link
                 href="/love-letter"
-                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[var(--action)]/40 transition-colors shadow-2xs"
               >
                 <img
                   src="/rituals/rose-wax.webp"
@@ -677,7 +677,7 @@ export default function DashboardPage() {
             ) : latestWhisper ? (
               <Link
                 href="/whisper"
-                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[var(--action)]/40 transition-colors shadow-2xs"
               >
                 <img
                   src="/keepsakes/radio.webp"
@@ -696,7 +696,7 @@ export default function DashboardPage() {
             ) : latestMixtape ? (
               <Link
                 href="/mixtape"
-                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[var(--action)]/40 transition-colors shadow-2xs"
               >
                 <img
                   src="/keepsakes/cassette.webp"
@@ -715,7 +715,7 @@ export default function DashboardPage() {
             ) : (
               <Link
                 href="/love-letter"
-                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[#B42854]/40 transition-colors shadow-2xs"
+                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-[#F0D9E2] hover:border-[var(--action)]/40 transition-colors shadow-2xs"
               >
                 <img
                   src="/keepsakes/letter.webp"
@@ -748,7 +748,7 @@ export default function DashboardPage() {
                 <Link
                   key={chip.href}
                   href={chip.href}
-                  className="min-h-9 px-3.5 rounded-full bg-white border border-[#ECD5DF] hover:border-[#B42854]/50 text-xs font-medium text-[#3D2432] inline-flex items-center shrink-0 transition-colors"
+                  className="min-h-9 px-3.5 rounded-full bg-white border border-[#ECD5DF] hover:border-[var(--action)]/50 text-xs font-medium text-[#3D2432] inline-flex items-center shrink-0 transition-colors"
                 >
                   {chip.label}
                 </Link>
@@ -768,7 +768,7 @@ export default function DashboardPage() {
                 <p className="font-heading font-bold text-sm text-[#1F1619]">Pairfect Plus · One pass for two</p>
                 <p className="text-xs text-[#6B4E5D] mt-0.5">Time-capsule letters, all quiz packs &amp; unlimited keepsakes</p>
               </div>
-              <span className="px-3 py-1.5 rounded-xl bg-[#B42854] text-white text-xs font-heading font-bold shrink-0">
+              <span className="px-3 py-1.5 rounded-xl bg-[var(--action)] text-white text-xs font-heading font-bold shrink-0">
                 View
               </span>
             </button>

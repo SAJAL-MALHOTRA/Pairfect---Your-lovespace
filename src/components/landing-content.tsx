@@ -388,7 +388,7 @@ function PrivateSanctuarySection() {
             <div className="space-y-2.5">
               <h2 className="text-2xl sm:text-4xl font-heading font-bold text-stone-900 tracking-[-0.03em] leading-tight">
                 Just the two of you,{" "}
-                <span className="text-[var(--action)]">
+                <span className="text-[var(--rose-display)]">
                   no third wheels
                 </span>
                 .
@@ -593,7 +593,7 @@ export default function LandingContent() {
               <div className="relative">
                 <h1 className="text-4xl sm:text-6xl md:text-[4.25rem] font-heading font-bold text-stone-900 tracking-[-0.035em] leading-[1.04]">
                   A Private Sanctuary for{" "}
-                  <span className="text-[var(--action)]">
+                  <span className="text-[var(--rose-display)]">
                     Two Hearts
                   </span>
                 </h1>

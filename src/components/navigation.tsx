@@ -708,8 +708,8 @@ export default function Navigation() {
             <Link
               href="/dashboard"
               aria-current={isHomeActive ? "page" : undefined}
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
-                isHomeActive ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+                isHomeActive ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
               }`}
             >
               <Home className="w-5 h-5 mb-0.5" />
@@ -719,8 +719,8 @@ export default function Navigation() {
             <Link
               href="/play"
               aria-current={isActivitiesActive || pathname.startsWith("/cinema") ? "page" : undefined}
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
-                isActivitiesActive || pathname.startsWith("/cinema") ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+                isActivitiesActive || pathname.startsWith("/cinema") ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
               }`}
             >
               <Film className="w-5 h-5 mb-0.5" />
@@ -730,8 +730,8 @@ export default function Navigation() {
             <Link
               href="/moments"
               aria-current={isMemoriesActive ? "page" : undefined}
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
-                isMemoriesActive ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+                isMemoriesActive ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
               }`}
             >
               <BookOpen className="w-5 h-5 mb-0.5" />
@@ -743,8 +743,8 @@ export default function Navigation() {
               onClick={() => setIsMobileMenuOpen(true)}
               aria-expanded={isMobileMenuOpen}
               aria-controls="pairfect-mobile-menu"
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42854] ${
-                isMobileMenuOpen ? "text-[#B42854] font-bold" : "text-[#49323B]/75 hover:text-[#B42854]"
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+                isMobileMenuOpen ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
               }`}
             >
               <Menu className="w-5 h-5 mb-0.5" />
