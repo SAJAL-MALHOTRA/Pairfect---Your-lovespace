@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Heart, Mail, Image as ImageIcon, Gift, Music, Smile, Camera, Flower2 } from "lucide-react";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import { Sparkles, Heart, Mail, Image as ImageIcon, Music, Smile, Camera, Flower2 } from "lucide-react";
 import Link from "next/link";
 
 interface OnThisDayMemory {
@@ -114,110 +114,111 @@ export default function MemoryResurfacingCard({ pairId }: { pairId?: string }) {
   });
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-gradient-to-br from-[var(--paper-warm)] via-[var(--card)] to-[var(--bg-secondary)] shadow-sm"
-      >
-        {/* Subtle sparkle grain overlay */}
-        <div className="absolute inset-0 paper-grain opacity-40 pointer-events-none" />
-
-        <div className="relative p-5 space-y-4">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[var(--rose)]/15 flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-[var(--burgundy)]" />
-              </div>
-              <div>
-                <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-soft)]">
-                  On This Day
-                </p>
-                <p className="font-heading font-bold text-sm text-[var(--burgundy)] leading-tight">
-                  {yearsLabel} ♥
-                </p>
-              </div>
-            </div>
-            <span className="text-[9px] font-mono text-[var(--text-soft)]">
-              {dateStr}
-            </span>
-          </div>
-
-          {/* Primary Memory Card */}
-          <Link
-            href={config.href}
-            className="block p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xs transition-all hover:shadow-md hover:translate-y-[-1px] cursor-pointer"
-          >
-            <div className="flex items-start gap-3">
-              <div className={`w-9 h-9 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center flex-shrink-0 ${config.color}`}>
-                <Icon className="w-4.5 h-4.5" />
-              </div>
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[var(--rose)]/10 text-[var(--burgundy)]">
-                    {config.label}
-                  </span>
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          className="relative overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--paper-warm)] shadow-[0_2px_10px_rgba(36,20,18,0.04)]"
+        >
+          <div className="relative p-5 space-y-4">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-[#FFF2F6] border border-[var(--border)] flex items-center justify-center shrink-0">
+                  <Sparkles aria-hidden="true" className="w-4 h-4 text-[var(--action)]" />
                 </div>
-                <p className="font-sans font-medium text-xs text-[var(--text)] line-clamp-2 leading-relaxed">
-                  {topMemory.preview_text ? `“${topMemory.preview_text}”` : <span className="italic text-[var(--text-soft)]">A special moment between you two</span>}
-                </p>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-[0.1em] text-[var(--text-soft)]">
+                    On This Day
+                  </p>
+                  <p className="font-heading font-bold text-sm text-[var(--action)] leading-tight truncate">
+                    {yearsLabel} ♥
+                  </p>
+                </div>
               </div>
+              <span className="text-xs font-mono text-[var(--text-soft)] shrink-0">
+                {dateStr}
+              </span>
             </div>
-          </Link>
 
-          {/* "View more" — only if multiple matches */}
-          {hasMore && (
-            <div className="space-y-2">
-              <button
-                onClick={() => setExpanded(!expanded)}
-                className="w-full text-center text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--burgundy)] hover:text-[var(--rose)] transition-colors cursor-pointer py-1"
-              >
-                {expanded ? "Show less" : `+ ${memories.length - 1} more from this day`}
-              </button>
+            {/* Primary Memory Card */}
+            <Link
+              href={config.href}
+              className="block p-4 rounded-2xl bg-white border border-[var(--hairline)] hover:border-[var(--border)] transition-colors duration-150 cursor-pointer"
+            >
+              <div className="flex items-start gap-3">
+                <div className={`w-9 h-9 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center flex-shrink-0 ${config.color}`}>
+                  <Icon aria-hidden="true" className="w-4.5 h-4.5" />
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#FFF2F6] text-[var(--action)]">
+                      {config.label}
+                    </span>
+                  </div>
+                  <p className="font-sans font-medium text-[13px] text-[var(--text)] line-clamp-2 leading-relaxed">
+                    {topMemory.preview_text ? `“${topMemory.preview_text}”` : <span className="italic text-[var(--text-soft)]">A special moment between you two</span>}
+                  </p>
+                </div>
+              </div>
+            </Link>
 
-              <AnimatePresence>
-                {expanded && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="space-y-2 overflow-hidden"
-                  >
-                    {memories.slice(1).map((mem) => {
-                      const mc = MEMORY_CONFIG[mem.memory_type] || MEMORY_CONFIG.moment;
-                      const MIcon = mc.icon;
-                      const yLabel = mem.years_ago === 1 ? "1 yr ago" : `${mem.years_ago} yrs ago`;
-                      return (
-                        <Link
-                          key={mem.memory_id}
-                          href={mc.href}
-                          className="block p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)] flex items-center gap-3 transition-all hover:shadow-xs cursor-pointer"
-                        >
-                          <div className={`w-7 h-7 rounded-full bg-[var(--card)] flex items-center justify-center flex-shrink-0 ${mc.color}`}>
-                            <MIcon className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-sans font-medium text-[11px] text-[var(--text)] truncate">
-                              {mem.preview_text ? `“${mem.preview_text}”` : <span className="italic text-[var(--text-soft)]">A special moment</span>}
-                            </p>
-                          </div>
-                          <span className="text-[8px] font-mono text-[var(--text-soft)] flex-shrink-0">
-                            {yLabel}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
-        </div>
-      </motion.div>
-    </AnimatePresence>
+            {/* "View more" — only if multiple matches */}
+            {hasMore && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                  className="w-full min-h-11 inline-flex items-center justify-center rounded-xl text-xs font-mono font-bold uppercase tracking-wider text-[var(--action)] hover:text-[#B42555] hover:bg-[#FFF2F6] transition-colors cursor-pointer px-3"
+                >
+                  {expanded ? "Show less" : `+ ${memories.length - 1} more from this day`}
+                </button>
+
+                <AnimatePresence>
+                  {expanded && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-2"
+                    >
+                      {memories.slice(1).map((mem) => {
+                        const mc = MEMORY_CONFIG[mem.memory_type] || MEMORY_CONFIG.moment;
+                        const MIcon = mc.icon;
+                        const yLabel = mem.years_ago === 1 ? "1 yr ago" : `${mem.years_ago} yrs ago`;
+                        return (
+                          <Link
+                            key={mem.memory_id}
+                            href={mc.href}
+                            className="min-h-11 p-3 rounded-xl bg-white border border-[var(--hairline)] hover:border-[var(--border)] flex items-center gap-3 transition-colors cursor-pointer"
+                          >
+                            <div className={`w-7 h-7 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center flex-shrink-0 ${mc.color}`}>
+                              <MIcon aria-hidden="true" className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-sans font-medium text-xs text-[var(--text)] truncate">
+                                {mem.preview_text ? `“${mem.preview_text}”` : <span className="italic text-[var(--text-soft)]">A special moment</span>}
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-mono text-[var(--text-soft)] flex-shrink-0">
+                              {yLabel}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

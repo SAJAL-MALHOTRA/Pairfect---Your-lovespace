@@ -79,6 +79,52 @@ const PREF_EVENT = "pairfect-nav-pref";
 const SHOW_ALL_KEY = "pairfect_nav_show_all";
 const COLLAPSED_KEY = "pairfect_nav_collapsed";
 
+export const DATE_NIGHT_ROUTES = [
+  "/play",
+  "/photo-booth",
+  "/cinema",
+  "/roulette",
+  "/quiz",
+  "/iq-duel",
+  "/riddle",
+  "/vibe-judge",
+  "/focus",
+] as const;
+
+export const KEEPSAKES_ROUTES = [
+  "/moments",
+  "/fridge",
+  "/love-letter",
+  "/bouquet",
+  "/gratitude-jar",
+  "/whisper",
+  "/mixtape",
+] as const;
+
+export function matchesRoute(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+export function isHomeRoute(pathname: string): boolean {
+  return matchesRoute(pathname, "/dashboard") || matchesRoute(pathname, "/home");
+}
+
+export function isDateNightRoute(pathname: string): boolean {
+  return DATE_NIGHT_ROUTES.some((route) => matchesRoute(pathname, route));
+}
+
+export function isKeepsakesRoute(pathname: string): boolean {
+  return KEEPSAKES_ROUTES.some((route) => matchesRoute(pathname, route));
+}
+
+export function isDesktopActivitiesRoute(pathname: string): boolean {
+  return matchesRoute(pathname, "/play");
+}
+
+export function isDesktopSharedWallRoute(pathname: string): boolean {
+  return matchesRoute(pathname, "/moments") || matchesRoute(pathname, "/fridge");
+}
+
 function subscribeNavPref(callback: () => void) {
   if (typeof window === "undefined") return () => {};
   window.addEventListener(PREF_EVENT, callback);
@@ -212,17 +258,11 @@ export default function Navigation() {
   const isSignedOut = authStatus === "signed_out";
   const isPairedActive = authStatus === "authenticated" && pairingStatus === "active";
 
-  const isHomeActive = pathname === "/dashboard" || pathname === "/home";
-  const isActivitiesActive =
-    pathname === "/play" ||
-    pathname.startsWith("/play/") ||
-    pathname.startsWith("/roulette") ||
-    pathname.startsWith("/quiz") ||
-    pathname.startsWith("/iq-duel") ||
-    pathname.startsWith("/riddle") ||
-    pathname.startsWith("/vibe-judge") ||
-    pathname.startsWith("/focus");
-  const isMemoriesActive = pathname.startsWith("/moments") || pathname.startsWith("/fridge");
+  const isHomeActive = isHomeRoute(pathname);
+  const isMobileDateNightActive = isDateNightRoute(pathname);
+  const isMobileKeepsakesActive = isKeepsakesRoute(pathname);
+  const isDesktopActivitiesActive = isDesktopActivitiesRoute(pathname);
+  const isDesktopSharedWallActive = isDesktopSharedWallRoute(pathname);
 
   const visibleJumpIn = showAllJumpIn ? JUMP_IN_ACTIVITIES : JUMP_IN_ACTIVITIES.slice(0, 5);
 
@@ -309,8 +349,8 @@ export default function Navigation() {
 
   const primaryNavLinks = [
     { href: "/dashboard", label: "Home", icon: Home, active: isHomeActive },
-    { href: "/play", label: "Activities", icon: Gamepad2, active: isActivitiesActive },
-    { href: "/moments", label: "Shared Wall", icon: BookOpen, active: isMemoriesActive },
+    { href: "/play", label: "Activities", icon: Gamepad2, active: isDesktopActivitiesActive },
+    { href: "/moments", label: "Shared Wall", icon: BookOpen, active: isDesktopSharedWallActive },
   ];
 
   const renderSidebarBody = (profileTestId: string, onNavigate?: () => void) => (
@@ -446,12 +486,12 @@ export default function Navigation() {
              (Desktop: Send hug + Bell + Account | Mobile: Bell inside top bar)
           ══════════════════════════════════════════════════ */}
       {visible && (
-        <div className="fixed top-[calc(0.625rem+env(safe-area-inset-top))] right-[100px] lg:top-4 lg:right-5 z-[51] flex items-center gap-2 pointer-events-auto select-none">
-          {isPairedActive && (
+        <div className="fixed top-[calc(0.625rem+env(safe-area-inset-top))] right-[120px] lg:top-4 lg:right-5 z-[51] flex items-center gap-2 pointer-events-auto select-none">
+          {isPairedActive && !isHomeActive && (
             <div className="hidden lg:block">
               <MorphPopover
                 label="Send hug"
-                icon={<PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[var(--burgundy)]" />}
+                icon={<PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[var(--action)]" />}
                 placeholder={`Write a sweet whisper to ${partner?.display_name || "your partner"}...`}
                 sentLabel="Hug sent ♡"
                 submitLabel="Send"
@@ -622,28 +662,32 @@ export default function Navigation() {
 
           <div className="flex items-center gap-2">
             {isAuthLoading ? (
-              <div className="w-8 h-8 rounded-full bg-[#E8DFD2] animate-pulse border border-[var(--border)]" />
+              <div className="min-w-11 min-h-11 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full bg-[#E8DFD2] animate-pulse border border-[var(--border)]" />
+              </div>
             ) : (
               <Link
                 href={isSignedOut ? "/login" : "/profile"}
                 data-testid="mobile-header-avatar"
                 aria-label={`Open profile: ${profileTitleName} (${profilePresence.accessibleStatus})`}
-                className="relative inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 transition-transform hover:scale-105"
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 transition-transform hover:scale-105"
               >
-                <UserAvatar
-                  avatarUrl={isSignedOut ? null : selfAvatarUrl}
-                  displayName={profileTitleName}
-                  portraitIdentity={user?.id}
-                  size="sm"
-                />
-                {!isSignedOut && (
-                  <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-white p-[1.5px] border border-[#F5CAD6] shadow-2xs">
-                    <PresenceDot
-                      tone={profilePresence.dotTone}
-                      showPulse={profilePresence.showOnlinePulse}
-                    />
-                  </span>
-                )}
+                <span className="relative inline-flex items-center justify-center">
+                  <UserAvatar
+                    avatarUrl={isSignedOut ? null : selfAvatarUrl}
+                    displayName={profileTitleName}
+                    portraitIdentity={user?.id}
+                    size="sm"
+                  />
+                  {!isSignedOut && (
+                    <span className="absolute -bottom-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-white p-[1.5px] border border-[#F5CAD6] shadow-2xs">
+                      <PresenceDot
+                        tone={profilePresence.dotTone}
+                        showPulse={profilePresence.showOnlinePulse}
+                      />
+                    </span>
+                  )}
+                </span>
               </Link>
             )}
 
@@ -651,7 +695,7 @@ export default function Navigation() {
               type="button"
               ref={mobileMenuButtonRef}
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              className="w-9 h-9 rounded-xl border border-[#EADBD9] bg-white flex items-center justify-center text-[#49323B] active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+              className="min-w-11 min-h-11 w-11 h-11 rounded-xl border border-[#EADBD9] bg-white flex items-center justify-center text-[#49323B] active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               aria-label="Toggle navigation"
               aria-expanded={isMobileMenuOpen}
               aria-controls="pairfect-mobile-menu"
@@ -684,7 +728,7 @@ export default function Navigation() {
                   type="button"
                   onClick={() => setIsMobileMenuOpen(false)}
                   aria-label="Close navigation menu"
-                  className="w-9 h-9 rounded-xl border border-[#EADBD9] bg-white flex items-center justify-center text-[#49323B] hover:text-[#8E2945] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  className="min-w-11 min-h-11 w-11 h-11 rounded-xl border border-[#EADBD9] bg-white flex items-center justify-center text-[#49323B] hover:text-[#8E2945] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -704,38 +748,50 @@ export default function Navigation() {
           aria-label="Mobile Navigation"
           className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFCF9]/95 backdrop-blur-md border-t border-[#EADBD9] pb-[env(safe-area-inset-bottom)] select-none"
         >
-          <div className="grid grid-cols-4 h-16 items-center px-2 max-w-md mx-auto">
+          <div className="grid grid-cols-4 h-16 items-center gap-1 px-2 max-w-md mx-auto">
             <Link
               href="/dashboard"
               aria-current={isHomeActive ? "page" : undefined}
               className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
-                isHomeActive ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
+                isHomeActive
+                  ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
+                  : "text-[#644C56] hover:text-[var(--action)]"
               }`}
             >
-              <Home className="w-5 h-5 mb-0.5" />
-              <span className="text-[11px] font-medium tracking-tight">Home</span>
+              <Home aria-hidden="true" className="w-5 h-5 mb-0.5" />
+              <span className={`text-[11px] leading-tight tracking-[-0.01em] ${isHomeActive ? "font-bold" : "font-medium"}`}>
+                Home
+              </span>
             </Link>
 
             <Link
               href="/play"
-              aria-current={isActivitiesActive || pathname.startsWith("/cinema") ? "page" : undefined}
+              aria-current={isMobileDateNightActive ? "page" : undefined}
               className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
-                isActivitiesActive || pathname.startsWith("/cinema") ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
+                isMobileDateNightActive
+                  ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
+                  : "text-[#644C56] hover:text-[var(--action)]"
               }`}
             >
-              <Film className="w-5 h-5 mb-0.5" />
-              <span className="text-[11px] font-medium tracking-tight">Date night</span>
+              <Film aria-hidden="true" className="w-5 h-5 mb-0.5" />
+              <span className={`text-[11px] leading-tight tracking-[-0.01em] ${isMobileDateNightActive ? "font-bold" : "font-medium"}`}>
+                Date night
+              </span>
             </Link>
 
             <Link
               href="/moments"
-              aria-current={isMemoriesActive ? "page" : undefined}
+              aria-current={isMobileKeepsakesActive ? "page" : undefined}
               className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
-                isMemoriesActive ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
+                isMobileKeepsakesActive
+                  ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
+                  : "text-[#644C56] hover:text-[var(--action)]"
               }`}
             >
-              <BookOpen className="w-5 h-5 mb-0.5" />
-              <span className="text-[11px] font-medium tracking-tight">Keepsakes</span>
+              <BookOpen aria-hidden="true" className="w-5 h-5 mb-0.5" />
+              <span className={`text-[11px] leading-tight tracking-[-0.01em] ${isMobileKeepsakesActive ? "font-bold" : "font-medium"}`}>
+                Keepsakes
+              </span>
             </Link>
 
             <button
@@ -744,11 +800,15 @@ export default function Navigation() {
               aria-expanded={isMobileMenuOpen}
               aria-controls="pairfect-mobile-menu"
               className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
-                isMobileMenuOpen ? "text-[var(--action)] font-bold" : "text-[#49323B]/75 hover:text-[var(--action)]"
+                isMobileMenuOpen
+                  ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
+                  : "text-[#644C56] hover:text-[var(--action)]"
               }`}
             >
-              <Menu className="w-5 h-5 mb-0.5" />
-              <span className="text-[11px] font-medium tracking-tight">More</span>
+              <Menu aria-hidden="true" className="w-5 h-5 mb-0.5" />
+              <span className={`text-[11px] leading-tight tracking-[-0.01em] ${isMobileMenuOpen ? "font-bold" : "font-medium"}`}>
+                More
+              </span>
             </button>
           </div>
         </nav>

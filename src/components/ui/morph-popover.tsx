@@ -45,7 +45,7 @@ type Phase = "idle" | "open" | "sending" | "sent";
 const MORPH: Transition = { type: "spring", duration: 0.4, bounce: 0.14 };
 const FADE: Transition = { duration: 0.18, ease: [0.23, 1, 0.32, 1] };
 const SENT_FOR = 1800;
-const BUTTON_HEIGHT = 38;
+const BUTTON_HEIGHT = 44;
 
 const emptySubscribe = () => () => {};
 const getIsApple = () =>
@@ -53,7 +53,7 @@ const getIsApple = () =>
 
 export function MorphPopover({
   label = "Send hug",
-  icon = <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-rose-500" />,
+  icon = <PikaIcon icon={HeartDuoStrokeIcon} size={15} className="text-[var(--action)]" />,
   placeholder = "Write a quick whisper for your partner...",
   sentLabel = "Sent",
   submitLabel = "Send",
@@ -68,9 +68,10 @@ export function MorphPopover({
   const [hasInteracted, setHasInteracted] = useState(false);
   const [value, setValue] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [expandedWidth, setExpandedWidth] = useState<number>(width);
   const [size, setSize] = useState<{ idle: number; sent: number }>({
-    idle: 112,
-    sent: 96,
+    idle: 116,
+    sent: 100,
   });
 
   const isApple = useSyncExternalStore(emptySubscribe, getIsApple, () => false);
@@ -174,7 +175,7 @@ export function MorphPopover({
 
   let target: { width: number | string; height: number | string };
   if (expanded) {
-    target = { width, height: "auto" };
+    target = { width: expandedWidth, height: "auto" };
   } else if (phase === "sent") {
     target = { width: size.sent, height: BUTTON_HEIGHT };
   } else {
@@ -191,7 +192,7 @@ export function MorphPopover({
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none invisible absolute flex items-center gap-2 whitespace-nowrap border border-transparent px-3.5 font-heading font-bold text-xs"
+            className="pointer-events-none invisible absolute flex items-center gap-2 whitespace-nowrap px-4 font-heading font-bold text-xs"
             ref={idleSizer}
           >
             <span className="size-3.5 shrink-0" />
@@ -199,7 +200,7 @@ export function MorphPopover({
           </span>
           <span
             aria-hidden="true"
-            className="pointer-events-none invisible absolute flex items-center gap-2 whitespace-nowrap border border-transparent px-3.5 font-heading font-bold text-xs"
+            className="pointer-events-none invisible absolute flex items-center gap-2 whitespace-nowrap px-4 font-heading font-bold text-xs"
             ref={sentSizer}
           >
             <span className="size-3.5 shrink-0" />
@@ -216,11 +217,11 @@ export function MorphPopover({
               borderRadius: expanded ? 18 : BUTTON_HEIGHT / 2,
             }}
             className={cn(
-              "absolute top-0 z-30 overflow-hidden border border-[var(--border)] bg-[var(--paper-warm)] text-[var(--text)] max-w-[calc(100vw-2rem)]",
+              "absolute top-0 z-30 overflow-hidden ring-1 ring-inset ring-[var(--border)] bg-[var(--paper-warm)] text-[var(--text)] max-w-[calc(100vw-2rem)]",
               align === "start" ? "left-0" : "right-0",
               expanded ? "shadow-2xl" : "shadow-xs",
               phase === "idle" &&
-                "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--burgundy)] has-[:focus-visible]:ring-offset-2"
+                "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)] has-[:focus-visible]:outline-offset-2"
             )}
             initial={false}
             onKeyDown={handleKeyDown}
@@ -233,13 +234,18 @@ export function MorphPopover({
                   aria-expanded={false}
                   aria-haspopup="dialog"
                   className={cn(
-                    "flex h-[36px] items-center gap-2 whitespace-nowrap px-3.5 font-heading font-bold text-xs text-[var(--text)] transition-colors duration-150 hover:bg-[var(--bg-secondary)] hover:text-[var(--burgundy)] focus-visible:outline-none cursor-pointer",
+                    "flex min-h-11 h-11 items-center gap-2 whitespace-nowrap px-4 font-heading font-bold text-xs text-[var(--text)] transition-colors duration-150 hover:bg-[var(--bg-secondary)] hover:text-[var(--action)] focus-visible:outline-none cursor-pointer",
                     triggerClassName
                   )}
                   exit={{ opacity: 0, transition: { duration: 0.1 } }}
                   initial={hasInteracted ? { opacity: 0 } : false}
                   key="idle"
                   onClick={() => {
+                    const maxAvailable =
+                      typeof window !== "undefined"
+                        ? Math.max(240, window.innerWidth - 32)
+                        : width;
+                    setExpandedWidth(Math.min(width, maxAvailable));
                     setHasInteracted(true);
                     setPhase("open");
                   }}
@@ -255,12 +261,12 @@ export function MorphPopover({
                 <motion.form
                   animate={{ opacity: 1 }}
                   aria-label={label}
-                  className="flex flex-col"
+                  className="flex flex-col w-full"
                   exit={{ opacity: 0, transition: { duration: 0.1 } }}
                   initial={{ opacity: 0 }}
                   key="open"
                   onSubmit={submit}
-                  style={{ width: Math.max(220, width - 2), maxWidth: "calc(100vw - 2.25rem)" }}
+                  style={{ width: expandedWidth, maxWidth: "calc(100vw - 2rem)" }}
                   transition={FADE}
                 >
                   <div className="flex items-center gap-2 px-3.5 pt-3 font-heading font-bold text-xs text-[var(--text)]">
@@ -277,7 +283,7 @@ export function MorphPopover({
                       {placeholder}
                     </label>
                     <textarea
-                      className="h-24 w-full resize-none bg-transparent px-3.5 pt-2 text-xs text-[var(--text)] leading-relaxed outline-none placeholder:text-[var(--text-soft)]/70 disabled:opacity-60"
+                      className="h-24 w-full resize-none bg-transparent px-3.5 pt-2 text-[13px] text-[var(--text)] leading-relaxed outline-none placeholder:text-[var(--text-soft)]/70 disabled:opacity-60"
                       disabled={phase === "sending"}
                       id={`${id}-text`}
                       maxLength={220}
@@ -287,7 +293,7 @@ export function MorphPopover({
                       value={value}
                     />
                     {errorMsg && (
-                      <p className="px-3.5 pb-1 text-[11px] font-mono text-[var(--burgundy)]">
+                      <p role="status" className="px-3.5 pb-1.5 text-xs font-medium text-[var(--error-ink)]">
                         {errorMsg}
                       </p>
                     )}
@@ -307,17 +313,17 @@ export function MorphPopover({
                             setPhase("idle");
                             setErrorMsg(null);
                           }}
-                          className="h-7 rounded-lg px-2 text-[11px] font-mono text-[var(--text-soft)] hover:bg-white/80 transition-colors cursor-pointer"
+                          className="min-h-11 lg:min-h-9 rounded-xl px-3 text-xs font-heading font-semibold text-[var(--text-soft)] hover:bg-white/80 hover:text-[var(--text)] transition-colors cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
-                          className="flex h-7 items-center gap-1.5 rounded-full bg-[var(--burgundy)] px-3.5 font-mono font-bold text-white text-[11px] uppercase tracking-wider transition-colors hover:bg-[var(--seal-red-hover)] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                          className="flex min-h-11 lg:min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--action)] hover:bg-[#B42555] active:bg-[#AD2250] px-4 font-heading font-bold text-white text-xs transition-colors disabled:bg-[var(--disabled-surface)] disabled:text-[var(--disabled-ink)] disabled:cursor-not-allowed cursor-pointer"
                           disabled={!value.trim() || phase === "sending"}
                           type="submit"
                         >
                           {phase === "sending" ? (
-                            <Loader2 className="size-3 animate-spin" />
+                            <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
                           ) : null}
                           {phase === "sending" ? "Sending" : submitLabel}
                         </button>
@@ -330,7 +336,7 @@ export function MorphPopover({
               {phase === "sent" ? (
                 <motion.div
                   animate={{ opacity: 1 }}
-                  className="flex h-[36px] items-center gap-2 whitespace-nowrap px-3.5 font-heading font-bold text-xs text-[var(--text)]"
+                  className="flex min-h-11 h-11 items-center gap-2 whitespace-nowrap px-4 font-heading font-bold text-xs text-[var(--text)]"
                   exit={{ opacity: 0, transition: { duration: 0.1 } }}
                   initial={{ opacity: 0 }}
                   key="sent"
@@ -339,7 +345,7 @@ export function MorphPopover({
                 >
                   <svg
                     aria-hidden="true"
-                    className="size-3.5 text-emerald-600"
+                    className="size-3.5 text-[var(--status-online)]"
                     fill="none"
                     viewBox="0 0 16 16"
                   >

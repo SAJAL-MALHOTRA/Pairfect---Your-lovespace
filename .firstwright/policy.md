@@ -18,7 +18,7 @@ Never let the implementing agent be the sole judge of its own diff.
 - **Deployment / git:** explicit user approval required before commit, push, PR merge, production SQL, or deploy
 
 ## Privacy & Claims Guardrails
-- Never pass PII, user IDs, email addresses, invite codes, note text, or encrypted payloads into analytics events.
+- Never pass PII, user IDs, email addresses, invite codes, note text, or encrypted payloads into analytics events; scrub query strings/hashes (`?code=`, `?redirect=`, `#s=`) across Vercel `beforeSend`, GA4 `config`/`set`/`page_view`, and all custom events.
 - Never advertise blanket E2EE or permanent-storage guarantees unless the implementation actually enforces them.
 - Keep secrets/keys strictly out of git, docs, and client bundles.
 

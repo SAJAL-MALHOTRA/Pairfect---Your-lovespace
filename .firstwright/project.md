@@ -10,8 +10,9 @@ Stack: Next.js 16.2.10 App Router (`next build --webpack`), React 19, Tailwind v
 ## Invariants
 - Native Windows PowerShell 5.1: chain with `;` + `$LASTEXITCODE`, never `&&`.
 - Routing proxy in `src/proxy.ts`: bare `/onboarding` redirects signed-out visitors to `/login`; `/onboarding?code=XXXX` bypasses redirect to preserve invites and OG previews.
+- Keep server/proxy helpers (e.g. `src/lib/partner-invite.ts`) free of browser-only imports (`analytics.ts`); read `sessionStorage`/`localStorage` lazily in `try/catch`.
 - Truthful copy: never advertise blanket E2EE or permanent-storage guarantees beyond real behavior.
-- Never commit secrets. Keep caps: `project.md <= 2,000`, `taste.md <= 1,500`, `handoff.md <= 2,000` chars.
+- Never commit secrets. Caps: `project <= 2k`, `taste <= 1.5k`, `policy <= 4k`, `handoff <= 2k`.
 
 ## Checks
 - `npx tsc --noEmit`
