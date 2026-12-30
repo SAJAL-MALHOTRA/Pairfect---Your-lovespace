@@ -11,7 +11,6 @@ import {
   MoonDuoStrokeIcon,
   MultipleCrossCancelDuoStrokeIcon,
   PlusDuoStrokeIcon,
-  SunDuoStrokeIcon,
 } from "@pikaicons/core-free";
 import dynamic from "next/dynamic";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
@@ -231,7 +230,7 @@ function HeroBlushGlobe() {
             ))}
           </g>
 
-          {/* Connecting rose flight arc across the globe (Jakarta <-> Calgary) */}
+          {/* Connecting rose arc across the globe (Jalandhar <-> Delhi) */}
           <path
             d="M 78 186 Q 140 112 204 128"
             stroke="url(#globeLoveArc)"
@@ -241,11 +240,11 @@ function HeroBlushGlobe() {
             opacity="0.9"
           />
 
-          {/* City Pin 1: Jakarta */}
+          {/* City Pin 1: Jalandhar */}
           <circle cx="78" cy="186" r="7" fill="#CE2D62" opacity="0.2" />
           <circle cx="78" cy="186" r="3.5" fill="#CE2D62" stroke="#FFFFFF" strokeWidth="1.5" />
 
-          {/* City Pin 2: Calgary */}
+          {/* City Pin 2: Delhi */}
           <circle cx="204" cy="128" r="7" fill="#E8527D" opacity="0.22" />
           <circle cx="204" cy="128" r="3.5" fill="#E8527D" stroke="#FFFFFF" strokeWidth="1.5" />
 
@@ -313,13 +312,13 @@ function HeroSanctuaryStage() {
         >
           <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Jakarta 11:24p
+            Jalandhar 9:24p
             <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
           </span>
           <span className="text-stone-300 text-[10px]" aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
-            Calgary 9:24a
-            <PikaIcon icon={SunDuoStrokeIcon} size={10} className="text-amber-500" />
+            Delhi 9:24p
+            <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
           </span>
         </div>
 
