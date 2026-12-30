@@ -7,10 +7,11 @@ import Image from "next/image";
 import { PikaIcon } from "@pikaicons/react";
 import {
   ArrowRightDuoStrokeIcon,
+  CloudSunDuoStrokeIcon,
   LockCloseDuoStrokeIcon,
-  MoonDuoStrokeIcon,
   MultipleCrossCancelDuoStrokeIcon,
   PlusDuoStrokeIcon,
+  SunDuoStrokeIcon,
 } from "@pikaicons/core-free";
 import dynamic from "next/dynamic";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
@@ -294,16 +295,16 @@ function HeroSanctuaryStage() {
       style={{ perspective: 1200 }}
     >
       {/* Mobile (< sm): Centered city pill cleanly above the globe (zero overlap) */}
-      <div className="sm:hidden mb-3 flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-[#EED6E0] shadow-[0_8px_20px_-12px_rgba(48,20,34,0.24)]">
-        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          Jalandhar 9:24p
-          <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
+      <div className="sm:hidden mb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3.5 py-1.5 rounded-full bg-white/95 border border-[#EED6E0] shadow-[0_8px_20px_-12px_rgba(48,20,34,0.24)] max-w-full">
+        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-stone-800 whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+          Jalandhar · Daylight
+          <PikaIcon icon={SunDuoStrokeIcon} size={11} className="text-amber-500 shrink-0" />
         </span>
         <span className="text-stone-300 text-[10px]" aria-hidden="true">·</span>
-        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
-          Delhi 9:24p
-          <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
+        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-stone-800 whitespace-nowrap">
+          Delhi · Cloudy afternoon
+          <PikaIcon icon={CloudSunDuoStrokeIcon} size={11} className="text-sky-500 shrink-0" />
         </span>
       </div>
 
@@ -319,20 +320,20 @@ function HeroSanctuaryStage() {
           className="absolute w-72 sm:w-[440px] h-72 sm:h-[440px] rounded-full bg-[radial-gradient(circle,rgba(255,214,229,0.72)_0%,rgba(255,244,247,0.26)_55%,transparent_75%)] blur-2xl pointer-events-none"
         />
 
-        {/* Desktop (sm+): Top-Right Compact Distance & Timezone Pill */}
+        {/* Desktop (sm+): Top-Right Compact Distance & Weather Pill */}
         <div
           style={{ transform: "translateZ(26px)" }}
           className="hidden sm:flex absolute top-1 right-2 z-30 items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-xs border border-[#EED6E0] shadow-[0_10px_24px_-14px_rgba(48,20,34,0.28)]"
         >
-          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Jalandhar 9:24p
-            <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
+            Jalandhar · Daylight
+            <PikaIcon icon={SunDuoStrokeIcon} size={11} className="text-amber-500" />
           </span>
           <span className="text-stone-300 text-[10px]" aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
-            Delhi 9:24p
-            <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800">
+            Delhi · Cloudy afternoon
+            <PikaIcon icon={CloudSunDuoStrokeIcon} size={11} className="text-sky-500" />
           </span>
         </div>
 
