@@ -1,19 +1,19 @@
-Extends `DESIGN.md` and `PRODUCT.md` with Pairfect's visual and interaction taste.
+Extends `DESIGN.md` and `PRODUCT.md` with Pairfect's locked visual and interaction taste.
 
 ## Brand Palette (Blush Sanctuary)
-- Stay unmistakably warm blush, ivory, and rose-burgundy — never drift into generic beige SaaS.
-- Tokens (`src/app/globals.css`): `--bg: #FFF4F7`, `--bg-secondary: #FFE8F0`, `--paper-warm: #FFFDFB`, `--action: #CE2D62` (WCAG AA 5.03:1 on white / 4.71:1 on `#FFF5F8`), `--rose-display: #E8527D`, `--text: #1F1619`, `--text-soft: #59474C`.
-- Keep rose for creator, sky for partner; Silkscreen pixel accents only on existing brand marks.
+- Stay unmistakably soft blush, warm ivory, and rose-burgundy — never generic beige SaaS.
+- Locked tokens (`src/app/globals.css`): `--bg: #FFF4F7`, `--bg-secondary: #FFE8F0`, `--paper-warm: #FFFDFB`, `--action: #CE2D62` (accessible primary CTA, WCAG AA 5.03:1 on white), `--rose-display: #E8527D` (decorative rose accents), `--text: #1F1619`, `--text-soft: #59474C`.
+- Keep crisp white surfaces, rose for creator, sky for partner; Silkscreen pixel accents on existing marks only.
 
-## Typography & Copy
-- Roobert with bundled Plus Jakarta Sans fallback (`--font-sans`), Caveat (`--font-handwriting`) for notes/letters.
-- Warm, plain copy — no SaaS hype or overclaimed privacy/storage guarantees.
+## Typography, Honesty & Personality
+- Roobert with Plus Jakarta Sans fallback (`--font-sans`), Caveat (`--font-handwriting`) for warm notes/letters.
+- Preserve product personality. Zero fake testimonials, placeholder UI, dead actions, or decorative bloat.
+- Plain, intimate copy without unverified privacy or storage promises.
 
-## 3D Studio & Composition
-- Frame Pairfect as one private room two people inhabit across the day, not a grid of isolated tools.
-- Reuse Blender 3D objects (Couple Beans, camera, envelope, bouquet, radio, cassette, jar) with shared upper-left lighting and soft contact shadows — never flat stickers.
-- Render animated studio loops via `StudioObject` (`src/components/ui/studio-object.tsx`) for Safari and reduced-motion safety.
+## 3D Studio & Interactive Hardware
+- Frame Pairfect as one private room two people inhabit across the day, not isolated widgets.
+- Keep Blender 3D upper-left lighting and materials consistent across UI and OG previews. Render loops via `StudioObject` (`src/components/ui/studio-object.tsx`) for Safari/reduced-motion safety.
+- Interactive hardware (dials, cassette controls, camera shutters) must stay genuinely functional.
 
-## Mobile & Motion Restraint
-- 4-tab bottom nav (`Home`, `Date night`, `Keepsakes`, `More`), 44px touch targets, 16px coarse-pointer input floor (iOS anti-zoom), no account prompt over finished free keepsakes.
-- Use shared CSS motion tokens (`--duration-*`, `--ease-smooth-out`).
+## Mobile & Motion
+- `320–430px` clean, 4-tab nav, `>=44px` tap targets, 16px iOS anti-zoom floor, shared CSS motion tokens.

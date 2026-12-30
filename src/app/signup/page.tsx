@@ -181,13 +181,13 @@ function SignupFormContent() {
             throw signInErr;
           }
 
-          trackSignUp("email", true);
+          trackSignUp("email", betaEnabled);
           window.location.assign(destination);
           return;
         }
         throw signupError;
       } else {
-        trackSignUp("email", true);
+        trackSignUp("email", betaEnabled);
         if (data.user && !data.session) {
           // Email confirmation is enabled
           setVerificationEmail(cleanEmail);
@@ -255,6 +255,7 @@ function SignupFormContent() {
     setError(null);
     setLoading(true);
     if (betaCodeInput && isValidBetaCode(betaCodeInput)) rememberBetaCode(betaCodeInput);
+    trackSignUp("google", betaEnabled);
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {

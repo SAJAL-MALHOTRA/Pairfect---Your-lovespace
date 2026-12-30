@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
@@ -26,7 +27,7 @@ import {
   partnerInvitePath,
   readPendingPartnerInvite,
 } from "@/lib/partner-invite";
-import { trackActivationEvent } from "@/lib/analytics";
+import { clearAnalyticsDedupeState, trackActivationEvent } from "@/lib/analytics";
 import { PairfectWordmark } from "@/components/ui/pairfect-wordmark";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import connection from "@/components/ui/connection.module.css";
@@ -61,17 +62,55 @@ function pruneExpiredInviteSecrets(): void {
   } catch {}
 }
 
-export default function OnboardingPage() {
+type OnboardingStep = 1 | 2 | 3 | 4;
+
+interface ResolveOnboardingStepInput {
+  connected: boolean;
+  hosting: boolean;
+  hasDisplayName: boolean;
+  hasInviteLinkCode: boolean;
+  manualStep: OnboardingStep | null;
+}
+
+function resolveOnboardingStep({
+  connected,
+  hosting,
+  hasDisplayName,
+  hasInviteLinkCode,
+  manualStep,
+}: ResolveOnboardingStepInput): OnboardingStep {
+  if (connected) return 4;
+  if (hosting) return 3;
+  if (manualStep !== null) return manualStep;
+  if (hasDisplayName) return hasInviteLinkCode ? 3 : 2;
+  return 1;
+}
+
+function OnboardingLoadingFallback() {
+  return (
+    <div className="min-h-dvh grid place-items-center bg-[#FFF4F7] text-sm font-sans text-[#59474C]" role="status">
+      <div className="flex flex-col items-center gap-3">
+        <Loader2 className="w-5 h-5 animate-spin text-[#E8527D]" aria-hidden="true" />
+        <span>Preparing your space…</span>
+      </div>
+    </div>
+  );
+}
+
+function OnboardingPageContent() {
   const { user, profile, pair, pairingStatus, signOut, refreshSession, loading: authLoading } = useAuth();
-  const [initialParams] = useState(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search));
-  const [inviteLinkCode, setInviteLinkCode] = useState(() => normalizePartnerInviteCode(initialParams.get("code")));
-  const [manualStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+  const searchParams = useSearchParams();
+  const urlInviteCode = normalizePartnerInviteCode(searchParams.get("code"));
+  const [dismissedInviteCode, setDismissedInviteCode] = useState<string | null>(null);
+  const inviteLinkCode = urlInviteCode && urlInviteCode !== dismissedInviteCode ? urlInviteCode : null;
+  const [manualStep, setCurrentStep] = useState<OnboardingStep | null>(null);
   const [manualMode, setMode] = useState<"choice" | "create" | "join">("choice");
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
   const [digits, setDigits] = useState<string[]>(["", "", "", ""]);
   const [useLink, setUseLink] = useState(false);
   const [issuedCode, setIssuedCode] = useState<{ pairId: string; code: string; previous?: string } | null>(null);
-  const [inputCode, setInputCode] = useState(inviteLinkCode ?? "");
+  const [manualInputCode, setInputCode] = useState("");
+  const inputCode = inviteLinkCode ?? manualInputCode;
   const [draftName, setTempDisplayName] = useState<string | null>(null);
   const tempDisplayName = draftName ?? profile?.display_name ?? "";
   const [copiedLink, setCopiedLink] = useState(false);
@@ -92,7 +131,14 @@ export default function OnboardingPage() {
   const hosting = pair?.status === "pending" && pair.user_a_id === user?.id
     && (!inviteLinkCode || inviteLinkCode === pair.invite_code);
   const connected = pair?.status === "active";
-  const currentStep = connected ? 4 : hosting || (inviteLinkCode && profile?.display_name) ? 3 : manualStep;
+  const hasDisplayName = Boolean(user && profile?.display_name?.trim());
+  const currentStep = resolveOnboardingStep({
+    connected,
+    hosting,
+    hasDisplayName,
+    hasInviteLinkCode: Boolean(inviteLinkCode),
+    manualStep,
+  });
   const mode = hosting ? "create" : inviteLinkCode ? "join" : manualMode;
   // Regeneration returns before realtime delivers the updated pair row.
   const inviteCode = hosting
@@ -110,10 +156,13 @@ export default function OnboardingPage() {
   }, []);
 
   useEffect(() => {
-    if (!inviteLinkCode) return;
-    const { secret, legacyKey } = readPendingPartnerInvite(inviteLinkCode);
-    if (secret) detectedSecretBytes.current = decodeCrockfordBase32(secret);
-    if (secret || legacyKey) trackActivationEvent("partner_invite_opened", inviteLinkCode);
+    if (!inviteLinkCode) {
+      detectedSecretBytes.current = null;
+      return;
+    }
+    const { secret } = readPendingPartnerInvite(inviteLinkCode);
+    detectedSecretBytes.current = secret ? decodeCrockfordBase32(secret) : null;
+    trackActivationEvent("partner_invite_opened", inviteLinkCode);
   }, [inviteLinkCode]);
 
   // Keep the waiting screen open across a real-time pairing update.
@@ -207,6 +256,7 @@ export default function OnboardingPage() {
       const createdPair = createJson.pair;
       const code: string = createdPair.invite_code;
       clearStoredInviteSecret(createdPair.id);
+      trackActivationEvent("partner_invite_created", createdPair.id);
 
       setIssuedCode({ pairId: createdPair.id, code });
       setMode("create");
@@ -303,6 +353,7 @@ export default function OnboardingPage() {
         if (data?.error === "invalid_or_expired_invite") {
           setInvalidInvite(true);
           clearPendingPartnerInvite();
+          clearAnalyticsDedupeState({ onlyEvent: "partner_invite_opened" });
           detectedSecretBytes.current = null;
         } else {
           setError(data?.error || "Could not join your partner’s space. Try again.");
@@ -311,12 +362,19 @@ export default function OnboardingPage() {
       }
 
       clearPendingPartnerInvite();
+      clearAnalyticsDedupeState({ onlyEvent: "partner_invite_opened" });
       detectedSecretBytes.current = null;
-      window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
       if (data.newlyActivated) {
-        trackActivationEvent("partner_pair_completed");
+        trackActivationEvent("partner_pair_completed", data.pairId);
+      }
+      if (!urlInviteCode) {
+        window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
       }
       await refreshSession(false);
+      if (urlInviteCode) {
+        setDismissedInviteCode(urlInviteCode);
+        window.history.replaceState(window.history.state, "", "/onboarding?welcome=1");
+      }
     } catch (err: unknown) {
       console.error(err);
       setError(err instanceof Error ? err.message : "Could not find a pending pair with that code.");
@@ -324,6 +382,8 @@ export default function OnboardingPage() {
       setLoading(false);
     }
   };
+
+  const inviteShareOnceKey = pair?.id ?? issuedCode?.pairId ?? inviteCode;
 
   const handleShareInviteLink = async () => {
     if (!secretInviteLink) return;
@@ -338,6 +398,7 @@ export default function OnboardingPage() {
     if (typeof navigator !== "undefined" && navigator.share && navigator.canShare && navigator.canShare(shareData)) {
       try {
         await navigator.share(shareData);
+        trackActivationEvent("partner_invite_shared", inviteShareOnceKey);
         return;
       } catch (err: unknown) {
         if (!(err instanceof Error) || err.name !== "AbortError") {
@@ -357,6 +418,7 @@ export default function OnboardingPage() {
     setCopyNotice(null);
     try {
       await navigator.clipboard.writeText(secretInviteLink);
+      trackActivationEvent("partner_invite_shared", inviteShareOnceKey);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
@@ -371,6 +433,7 @@ export default function OnboardingPage() {
     setCopyNotice(null);
     try {
       await navigator.clipboard.writeText(inviteCode);
+      trackActivationEvent("partner_invite_shared", inviteShareOnceKey);
       setCopiedFullInvite(true);
       setTimeout(() => setCopiedFullInvite(false), 2000);
     } catch {
@@ -381,12 +444,13 @@ export default function OnboardingPage() {
   const useFreshInvite = () => {
     setInvalidInvite(false);
     setError(null);
-    setInviteLinkCode(null);
+    setDismissedInviteCode(urlInviteCode);
     setDigits(["", "", "", ""]);
     setInputCode("");
     setUseLink(false);
     detectedSecretBytes.current = null;
     clearPendingPartnerInvite();
+    clearAnalyticsDedupeState({ onlyEvent: "partner_invite_opened" });
     setMode("join");
     setCurrentStep(3);
     window.history.replaceState(window.history.state, "", "/onboarding");
@@ -421,7 +485,7 @@ export default function OnboardingPage() {
     }
     setConfirmCancelOpen(false);
     setIssuedCode(null);
-    setInviteLinkCode(null);
+    setDismissedInviteCode(urlInviteCode);
     window.history.replaceState(window.history.state, "", "/onboarding");
     setMode("choice");
     setCurrentStep(2);
@@ -436,14 +500,7 @@ export default function OnboardingPage() {
   };
 
   if (authLoading || (Boolean(user) && pairingStatus === "loading")) {
-    return (
-      <div className="min-h-dvh grid place-items-center bg-[#FFF4F7] text-sm font-sans text-[#59474C]" role="status">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-5 h-5 animate-spin text-[#E8527D]" aria-hidden="true" />
-          <span>Preparing your space…</span>
-        </div>
-      </div>
-    );
+    return <OnboardingLoadingFallback />;
   }
 
   if (inviteLinkCode && (!user || (pair?.status === "active" && pair.invite_code !== inviteLinkCode))) {
@@ -453,7 +510,7 @@ export default function OnboardingPage() {
         <section className="w-full max-w-md text-center">
           <div className="mb-7 flex items-center justify-between">
             <PairfectWordmark />
-            {!user && <Link href="/" onClick={() => clearPendingPartnerInvite()} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--action)]">Back to home</Link>}
+            {!user && <Link href="/" onClick={() => { clearPendingPartnerInvite(); clearAnalyticsDedupeState({ onlyEvent: "partner_invite_opened" }); }} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--action)]">Back to home</Link>}
           </div>
           <div className={connection.card}>
           <CoupleBeansMascot className="mx-auto mb-5 h-20 w-28" />
@@ -854,5 +911,13 @@ export default function OnboardingPage() {
         Pairfect &middot; A little space for two
       </footer>
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<OnboardingLoadingFallback />}>
+      <OnboardingPageContent />
+    </Suspense>
   );
 }

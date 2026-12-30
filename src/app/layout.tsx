@@ -10,9 +10,12 @@ import AmbientHearts from "@/components/ambient-hearts";
 import { DevAgentation } from "@/components/dev-agentation";
 import { PairfectToaster } from "@/components/ui/toast";
 import { CommandPalette } from "@/components/command-palette";
-import { GoogleAnalytics } from "@next/third-parties/google";
-import { Analytics } from "@vercel/analytics/next";
+import { PrivacySafeAnalytics } from "@/components/privacy-safe-analytics";
 import "./globals.css";
+
+const GA_ID_PATTERN = /^G-[A-Z0-9]+$/;
+const RAW_GA_ID = (process.env.NEXT_PUBLIC_GA_ID || "G-NPQ65ZKZ0T").trim();
+const GA_MEASUREMENT_ID = GA_ID_PATTERN.test(RAW_GA_ID) ? RAW_GA_ID : "G-NPQ65ZKZ0T";
 
 const SIDEBAR_PREF_HYDRATE_SCRIPT = `try{if(localStorage.getItem("pairfect_nav_collapsed")==="true"){document.documentElement.dataset.sidebarCollapsed="true";}}catch(e){}`;
 
@@ -140,8 +143,14 @@ export default function RootLayout({
         </ThemeProvider>
         {process.env.NODE_ENV === "production" && (
           <>
-            <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || "G-NPQ65ZKZ0T"} />
-            <Analytics />
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-privacy-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} window.gtag = gtag; gtag('js', new Date()); gtag('config', '${GA_MEASUREMENT_ID}', { send_page_view: false, page_location: window.location.origin + window.location.pathname, page_referrer: '' });`}
+            </Script>
+            <PrivacySafeAnalytics gaId={GA_MEASUREMENT_ID} />
           </>
         )}
       </body>

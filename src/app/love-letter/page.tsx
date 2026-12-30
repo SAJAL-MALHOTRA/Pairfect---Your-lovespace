@@ -58,6 +58,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import PlusPaywallModal from "@/components/plus-paywall-modal";
 import { normalizeLetterBlocks, type LetterBlock } from "@/lib/love-letter/content";
 import { exportLetterToPNG } from "@/lib/love-letter/export-letter";
+import { trackRitualCompleted } from "@/lib/analytics";
 import {
   decryptText,
   fetchTransportPairKey,
@@ -733,6 +734,10 @@ function LoveLetterContent() {
       const d = await r.json();
       if (!sessionAlive.current) return;
       if (!r.ok || !d.success || !d.letter?.id) throw new Error(d.error || "This letter was not saved. Try sending again.");
+      trackRitualCompleted("letter_sent", {
+        scheduled: Boolean(scheduleUnseal && unsealDate),
+        style,
+      });
 
       // A notification failure must not turn a saved letter into a failed send.
       const partnerId = pair.user_a_id === user.id ? pair.user_b_id : pair.user_a_id;
@@ -1585,7 +1590,7 @@ function LoveLetterContent() {
               }
             }}
             onRead={async () => {
-              if (activeLetter.isShared || !user?.id || user.id === activeLetter.sender_id) return;
+              if (activeLetter.isShared || activeLetter.is_opened || !user?.id || user.id === activeLetter.sender_id) return;
               try {
                 const response = await fetch("/api/love-letters", {
                   method: "PATCH",
@@ -1597,7 +1602,10 @@ function LoveLetterContent() {
                 if (sessionAlive.current) {
                   setLettersList(previous => previous.map(letter =>
                     letter.id === activeLetter.id ? { ...letter, ...result.letter } : letter));
+                  setActiveLetter((prev: typeof activeLetter) =>
+                    prev && prev.id === activeLetter.id ? { ...prev, ...result.letter } : prev);
                 }
+                trackRitualCompleted("letter_opened");
               } catch (error) {
                 if (sessionAlive.current) setPageError(error instanceof Error ? error.message : "Could not save the opening receipt.");
               }

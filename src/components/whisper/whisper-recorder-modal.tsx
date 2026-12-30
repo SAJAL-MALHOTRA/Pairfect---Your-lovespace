@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { X, Mic, Square, Play, Pause, RotateCcw, Send, Radio, AlertCircle } from "lucide-react";
 import { PRESET_STATIONS, WhisperMoodTag, WhisperNote, MOOD_TAG_LABELS } from "@/lib/whisper/types";
 import { playRadioClick } from "@/lib/whisper/audio-fx";
+import { trackRitualCompleted } from "@/lib/analytics";
 
 interface WhisperRecorderModalProps {
   isOpen: boolean;
@@ -378,6 +379,7 @@ export function WhisperRecorderModal({
       const data = await response.json();
       if (version !== recordingVersion.current) return;
       if (response.ok && data.success && data.whisper) {
+        trackRitualCompleted("whisper_sent", { mood: moodTag });
         onBroadcastSuccess(data.whisper);
         onClose();
       } else {

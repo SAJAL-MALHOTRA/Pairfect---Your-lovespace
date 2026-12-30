@@ -13,7 +13,8 @@ import { createClient } from "@/lib/supabase/client";
 import { isAuthSessionMissingError, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { useRouter, usePathname } from "next/navigation";
 import { clearDecryptedBlobCache } from "@/lib/crypto/e2ee";
-import { normalizePartnerInviteCode, safeAuthDestination } from "@/lib/partner-invite";
+import { clearPendingPartnerInvite, normalizePartnerInviteCode, safeAuthDestination } from "@/lib/partner-invite";
+import { clearAnalyticsDedupeState } from "@/lib/analytics";
 import { waitForSignal } from "@/lib/request-signal";
 import {
   AuthStatus,
@@ -735,6 +736,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     stopSessionLoad();
     clearDecryptedBlobCache();
+    clearPendingPartnerInvite();
+    clearAnalyticsDedupeState();
     await supabase.auth.signOut();
     clearAccount();
     setSessionFailed(false);
