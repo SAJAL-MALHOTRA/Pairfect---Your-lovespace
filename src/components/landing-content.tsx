@@ -657,7 +657,7 @@ export default function LandingContent() {
           ] as const).map(([slug, title, image]) => (
             <Link key={slug} prefetch={false} href={`/tools/${slug}`}
               className="group flex items-center gap-4 border-b border-stone-200 py-4 text-base font-bold hover:text-[var(--action)] sm:flex-col sm:items-start">
-              <StudioObject name={image} animated={image !== "flowers"}
+              <StudioObject name={image} animated={image === "camera"}
                 className="w-[84px] sm:w-[210px] sm:self-center motion-safe:transition-transform motion-safe:group-hover:-rotate-3" />
               <span className="flex items-center gap-2">{title} <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} /></span>
             </Link>

@@ -53,7 +53,7 @@ export function StudioObject({ name, animated = false, size = 210, className = "
         className={ready && playing ? "invisible" : "block"} />
       {playing && animated && name !== "flowers" && (
         <video key={name} className="absolute inset-0 size-full object-contain" autoPlay muted playsInline
-          loop={name !== "letter"} onPlaying={() => setReady(true)} onError={() => setReady(false)}
+          loop={name !== "letter"} onPlaying={() => setReady(true)} onEnded={() => { if (name === "letter") setReady(false); }} onError={() => setReady(false)}
           src={`/keepsakes/${name}.webm`} />
       )}
     </span>
