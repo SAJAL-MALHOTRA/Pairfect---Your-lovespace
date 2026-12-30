@@ -184,7 +184,7 @@ export function DayInPairfectRoom() {
         <div
           role="tablist"
           aria-label="Moments in a couple's day on Pairfect"
-          className="inline-grid grid-cols-2 sm:flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#FFF3F7] border border-[#F2D5E0] self-start lg:self-end"
+          className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#FFF3F7] border border-[#F2D5E0] self-stretch sm:self-start lg:self-end"
         >
           {MOMENTS.map((m) => {
             const selected = m.id === activeId;
@@ -294,7 +294,7 @@ export function DayInPairfectRoom() {
           <div className="lg:col-span-7 flex flex-col items-center justify-end pt-2 sm:pt-4">
             <div className="relative w-full max-w-[540px] flex flex-col items-center">
               <div
-                className={`self-end mb-2 px-3 py-1 rounded-full text-[10px] font-mono font-semibold border ${
+                className={`self-center sm:self-end mb-2 px-3 py-1 rounded-full text-[10px] font-mono font-semibold border ${
                   isDark
                     ? "bg-white/10 border-white/15 text-[#FFE2EC]"
                     : "bg-white/90 border-[#EED6E0] text-[#6B4A58]"
@@ -304,7 +304,7 @@ export function DayInPairfectRoom() {
               </div>
 
               {/* Objects standing together on the exact same shelf plane */}
-              <div className="relative z-20 flex items-end justify-center w-full px-2 sm:px-6 min-h-[205px] sm:min-h-[245px]">
+              <div className="relative z-20 flex items-end justify-center w-full px-1 sm:px-6 min-h-[175px] sm:min-h-[245px]">
                 {/* Secondary companion object resting on left of shelf */}
                 <div className="hidden sm:flex flex-col items-center mr-3 translate-y-2">
                   <Image

@@ -290,45 +290,59 @@ function HeroSanctuaryStage() {
 
   return (
     <div
-      className="relative w-full max-w-[560px] mx-auto flex flex-col items-center justify-center py-3 sm:py-5 select-none"
+      className="relative w-full max-w-[560px] mx-auto flex flex-col items-center justify-center py-2 sm:py-5 select-none"
       style={{ perspective: 1200 }}
     >
+      {/* Mobile (< sm): Centered city pill cleanly above the globe (zero overlap) */}
+      <div className="sm:hidden mb-3 flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-[#EED6E0] shadow-[0_8px_20px_-12px_rgba(48,20,34,0.24)]">
+        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          Jalandhar 9:24p
+          <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
+        </span>
+        <span className="text-stone-300 text-[10px]" aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
+          Delhi 9:24p
+          <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
+        </span>
+      </div>
+
       <div
         onPointerMove={tilt}
         onPointerLeave={(e) => { e.currentTarget.style.transform = ""; }}
         style={{ transformStyle: "preserve-3d" }}
-        className="relative w-full h-[390px] sm:h-[470px] flex items-center justify-center motion-safe:transition-transform duration-300 ease-out"
+        className="relative w-full h-[310px] sm:h-[470px] flex items-center justify-center motion-safe:transition-transform duration-300 ease-out"
       >
         {/* Soft Studio Key-Light Halo */}
         <div
           aria-hidden="true"
-          className="absolute w-80 sm:w-[440px] h-80 sm:h-[440px] rounded-full bg-[radial-gradient(circle,rgba(255,214,229,0.72)_0%,rgba(255,244,247,0.26)_55%,transparent_75%)] blur-2xl pointer-events-none"
+          className="absolute w-72 sm:w-[440px] h-72 sm:h-[440px] rounded-full bg-[radial-gradient(circle,rgba(255,214,229,0.72)_0%,rgba(255,244,247,0.26)_55%,transparent_75%)] blur-2xl pointer-events-none"
         />
 
-        {/* Top-Right Compact Distance & Timezone Pill */}
+        {/* Desktop (sm+): Top-Right Compact Distance & Timezone Pill */}
         <div
           style={{ transform: "translateZ(26px)" }}
-          className="absolute top-0 right-1 sm:top-1 sm:right-2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-xs border border-[#EED6E0] shadow-[0_10px_24px_-14px_rgba(48,20,34,0.28)]"
+          className="hidden sm:flex absolute top-1 right-2 z-30 items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-xs border border-[#EED6E0] shadow-[0_10px_24px_-14px_rgba(48,20,34,0.28)]"
         >
-          <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             Jalandhar 9:24p
             <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
           </span>
           <span className="text-stone-300 text-[10px]" aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
             Delhi 9:24p
             <PikaIcon icon={MoonDuoStrokeIcon} size={10} className="text-indigo-500" />
           </span>
         </div>
 
-        {/* Back-Left: Tilted 4-Cut Photobooth Preview Card (4 distinct storytelling frames) */}
+        {/* Desktop (sm+): Back-Left Tilted 4-Cut Photobooth Preview Card */}
         <button
           type="button"
           onClick={snapStrip}
           aria-label="Preview photobooth strip with four poses"
           style={{ transform: "translateZ(10px) rotate(-8deg)" }}
-          className="absolute left-0 sm:left-2 top-8 sm:top-10 z-10 w-[104px] sm:w-[122px] rounded-2xl bg-white p-1.5 sm:p-2 border border-[#ECD6DF] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.34)] cursor-pointer transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-[var(--action)]"
+          className="hidden sm:block absolute left-2 top-10 z-10 w-[122px] rounded-2xl bg-white p-2 border border-[#ECD6DF] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.34)] cursor-pointer transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-[var(--action)]"
         >
           <div
             key={stripTake}
@@ -338,7 +352,7 @@ function HeroSanctuaryStage() {
             {STORY_FRAMES.map((f) => (
               <div
                 key={f.pose}
-                className={`relative h-9 sm:h-11 rounded-lg overflow-hidden ${f.tint} border border-stone-200/70`}
+                className={`relative h-11 rounded-lg overflow-hidden ${f.tint} border border-stone-200/70`}
               >
                 <Image
                   src={`/keepsakes/${f.pose}.webp`}
@@ -346,7 +360,7 @@ function HeroSanctuaryStage() {
                   height={90}
                   unoptimized
                   alt=""
-                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[54px] sm:w-[64px] h-auto object-contain"
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[64px] h-auto object-contain"
                 />
                 <span className="absolute top-0.5 left-1 text-[7px] font-mono font-bold text-stone-500">
                   {f.num}
@@ -360,12 +374,12 @@ function HeroSanctuaryStage() {
           </div>
         </button>
 
-        {/* Back-Right: Sealed Love Letter Keepsake Card */}
+        {/* Desktop (sm+): Back-Right Sealed Love Letter Keepsake Card */}
         <Link
           href="/love-letter"
           prefetch={false}
           style={{ transform: "translateZ(14px) rotate(7deg)" }}
-          className="absolute right-0 sm:right-1 top-14 sm:top-16 z-10 w-[138px] sm:w-[160px] rounded-2xl bg-[#FFFBF4] p-2.5 sm:p-3 border border-[#EED9C8] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.3)] text-left transition-transform duration-200 hover:scale-[1.03]"
+          className="hidden sm:block absolute right-1 top-16 z-10 w-[160px] rounded-2xl bg-[#FFFBF4] p-3 border border-[#EED9C8] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.3)] text-left transition-transform duration-200 hover:scale-[1.03]"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -390,14 +404,14 @@ function HeroSanctuaryStage() {
           </p>
         </Link>
 
-        {/* Lower-Left: Vintage Mid-Century Whisper Radio Activity Card */}
+        {/* Desktop (sm+): Lower-Left Vintage Mid-Century Whisper Radio Activity Card */}
         <Link
           href="/whisper"
           prefetch={false}
           style={{ transform: "translateZ(34px) rotate(-2deg)" }}
-          className="absolute bottom-2 left-0 sm:bottom-4 sm:left-1 z-30 flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#ECD6DF] shadow-[0_16px_30px_-14px_rgba(48,20,34,0.32)] transition-transform duration-200 hover:scale-[1.03]"
+          className="hidden sm:flex absolute bottom-4 left-1 z-30 items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#ECD6DF] shadow-[0_16px_30px_-14px_rgba(48,20,34,0.32)] transition-transform duration-200 hover:scale-[1.03]"
         >
-          <div className="w-10 h-8 sm:w-11 sm:h-9 rounded-xl overflow-hidden bg-[#3B1019] shrink-0 border border-[#5B1D2A]">
+          <div className="w-11 h-9 rounded-xl overflow-hidden bg-[#3B1019] shrink-0 border border-[#5B1D2A]">
             <Image
               src="/whisper/retro-radio-plate.webp"
               width={88}
@@ -418,7 +432,7 @@ function HeroSanctuaryStage() {
           </div>
         </Link>
 
-        {/* Lower-Right: Small Activity / Gratitude Pill */}
+        {/* Desktop (sm+): Lower-Right Small Activity / Gratitude Pill */}
         <Link
           href="/gratitude-jar"
           prefetch={false}
@@ -446,7 +460,7 @@ function HeroSanctuaryStage() {
         {/* CENTERPIECE: Couple Beans Standing Together on Their Shared Blush Porcelain Globe */}
         <div
           style={{ transform: "translateZ(42px)" }}
-          className="relative z-20 flex flex-col items-center translate-y-1 sm:translate-y-2"
+          className="relative z-20 flex flex-col items-center sm:translate-y-2"
         >
           <button
             type="button"
@@ -462,25 +476,75 @@ function HeroSanctuaryStage() {
               priority
               unoptimized
               alt="Pairfect 3D Couple Beans standing together on a shared blush globe"
-              className="relative z-30 w-[195px] h-[195px] sm:w-[245px] sm:h-[245px] object-contain drop-shadow-[0_14px_18px_rgba(68,24,44,0.16)] motion-safe:transition-transform duration-300 group-hover:-translate-y-1.5 group-active:scale-[0.97]"
+              className="relative z-30 w-[180px] h-[180px] sm:w-[245px] sm:h-[245px] object-contain drop-shadow-[0_14px_18px_rgba(68,24,44,0.16)] motion-safe:transition-transform duration-300 group-hover:-translate-y-1.5 group-active:scale-[0.97]"
             />
 
             {/* Shared Blush Porcelain Globe directly beneath them */}
-            <div className="-mt-[68px] sm:-mt-[86px] relative z-10">
+            <div className="-mt-[62px] sm:-mt-[86px] relative z-10">
               <HeroBlushGlobe />
             </div>
           </button>
         </div>
       </div>
 
-      {/* Pose Indicator Pill cleanly below stage in document flow — zero overlap with bottom cards */}
+      {/* Pose Indicator Pill cleanly centered below stage */}
       <button
         type="button"
         onClick={cyclePose}
-        className="mt-1 px-3 py-1 rounded-full bg-white/90 hover:bg-[#FFF4F7] border border-[#ECD6DF] text-[11px] font-mono text-stone-600 shadow-2xs cursor-pointer transition-colors"
+        className="mt-2 sm:mt-1 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-[#FFF4F7] border border-[#ECD6DF] text-[11px] font-mono text-stone-600 shadow-2xs cursor-pointer transition-colors"
       >
         {activePose.label} · tap to switch pose
       </button>
+
+      {/* Mobile (< sm): Clean 2x2 Sanctuary Quick-Cards aligned neatly below the globe (zero overlap) */}
+      <div className="sm:hidden mt-4 grid grid-cols-2 gap-2.5 w-full max-w-[360px]">
+        <Link
+          href="/photo-booth"
+          prefetch={false}
+          className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/95 border border-[#ECD6DF] shadow-2xs text-left"
+        >
+          <Image src="/keepsakes/camera.webp" width={38} height={38} unoptimized alt="" className="w-9 h-9 object-contain shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <p className="text-[9px] font-mono uppercase tracking-wider text-[var(--action)] font-bold">Duo Booth</p>
+            <p className="text-xs font-heading font-bold text-stone-900 truncate mt-0.5">3-Shot Strip</p>
+          </div>
+        </Link>
+        <Link
+          href="/love-letter"
+          prefetch={false}
+          className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#FFFBF4] border border-[#EED9C8] shadow-2xs text-left"
+        >
+          <Image src="/rituals/rose-wax.webp" width={34} height={34} unoptimized alt="" className="w-8 h-8 object-contain shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <p className="text-[9px] font-mono uppercase tracking-wider text-[var(--action)] font-bold">Time Capsule</p>
+            <p className="text-xs font-heading font-bold text-stone-900 truncate mt-0.5">Open 14 Feb</p>
+          </div>
+        </Link>
+        <Link
+          href="/whisper"
+          prefetch={false}
+          className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/95 border border-[#ECD6DF] shadow-2xs text-left"
+        >
+          <div className="w-9 h-8 rounded-lg overflow-hidden bg-[#3B1019] shrink-0 border border-[#5B1D2A]">
+            <Image src="/whisper/retro-radio-plate.webp" width={72} height={64} unoptimized alt="" className="w-full h-full object-cover scale-110" />
+          </div>
+          <div className="min-w-0 leading-tight">
+            <p className="text-[9px] font-mono uppercase tracking-wider text-[var(--action)] font-bold">91.7 FM</p>
+            <p className="text-xs font-heading font-bold text-stone-900 truncate mt-0.5">Whisper</p>
+          </div>
+        </Link>
+        <Link
+          href="/gratitude-jar"
+          prefetch={false}
+          className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/95 border border-[#ECD6DF] shadow-2xs text-left"
+        >
+          <Image src="/keepsakes/jar.webp" width={38} height={38} unoptimized alt="" className="w-9 h-9 object-contain shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <p className="text-[9px] font-mono uppercase tracking-wider text-stone-500 font-bold">Daily Ritual</p>
+            <p className="text-xs font-heading font-bold text-stone-900 truncate mt-0.5">Gratitude Jar</p>
+          </div>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -718,14 +782,14 @@ export default function LandingContent() {
                 <div className="flex flex-wrap items-center gap-3">
                   <a
                     href="#activities"
-                    className="min-h-[52px] px-6 sm:px-7 py-3.5 rounded-xl bg-[var(--action)] hover:brightness-90 active:scale-[0.97] text-white font-heading text-sm font-bold shadow-[0_10px_24px_-8px_rgba(180,40,84,0.45)] transition-all flex items-center gap-2 cursor-pointer"
+                    className="flex-1 sm:flex-none justify-center min-h-[52px] px-5 sm:px-7 py-3.5 rounded-xl bg-[var(--action)] hover:brightness-90 active:scale-[0.97] text-white font-heading text-sm font-bold shadow-[0_10px_24px_-8px_rgba(180,40,84,0.45)] transition-all flex items-center gap-2 cursor-pointer"
                   >
                     <span>Pick an activity</span>
                     <PikaIcon icon={ArrowRightDuoStrokeIcon} size={15} />
                   </a>
                   <a
                     href="#free-tools"
-                    className="min-h-[52px] px-6 sm:px-7 py-3.5 rounded-xl border border-[#DFC6D0] bg-white hover:bg-[#FFF7FA] active:scale-[0.97] text-stone-900 font-heading text-sm font-bold transition-all cursor-pointer inline-flex items-center gap-2 shadow-2xs"
+                    className="flex-1 sm:flex-none justify-center min-h-[52px] px-5 sm:px-7 py-3.5 rounded-xl border border-[#DFC6D0] bg-white hover:bg-[#FFF7FA] active:scale-[0.97] text-stone-900 font-heading text-sm font-bold transition-all cursor-pointer inline-flex items-center gap-2 shadow-2xs"
                   >
                     <span>Explore Pairfect</span>
                   </a>
