@@ -1332,9 +1332,17 @@ textarea.input-warm {
   .sample-strip[data-printing="true"] {
     animation: print-sample 680ms cubic-bezier(.22,.76,.29,1) both;
   }
+  .hero-globe-land {
+    animation: globe-drift 38s linear infinite;
+  }
 }
 
 @keyframes print-sample {
   from { transform: translateY(-100%); clip-path: inset(100% 0 0); }
   to { transform: translateY(0); clip-path: inset(0); }
+}
+
+@keyframes globe-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-220px); }
 }

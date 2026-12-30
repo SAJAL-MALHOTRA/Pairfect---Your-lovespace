@@ -158,6 +158,114 @@ const STORY_FRAMES = [
   { pose: "mail", num: "04", tint: "bg-[#F4F7FF]" },
 ] as const;
 
+function HeroBlushGlobe() {
+  return (
+    <div aria-hidden="true" className="relative flex flex-col items-center justify-center">
+      <svg
+        viewBox="0 0 280 280"
+        className="w-[220px] h-[220px] sm:w-[274px] sm:h-[274px] drop-shadow-[0_26px_38px_rgba(140,42,84,0.22)]"
+        fill="none"
+      >
+        <defs>
+          {/* Warm porcelain-blush sphere lighting */}
+          <radialGradient id="blushGlobeBody" cx="35%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#FFFDFB" />
+            <stop offset="46%" stopColor="#FDEBF2" />
+            <stop offset="82%" stopColor="#F1C3D5" />
+            <stop offset="100%" stopColor="#DF9DB8" />
+          </radialGradient>
+
+          {/* Soft atmospheric rim highlight */}
+          <radialGradient id="blushGlobeRim" cx="50%" cy="50%" r="50%">
+            <stop offset="76%" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset="94%" stopColor="#FFFFFF" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#E8527D" stopOpacity="0.18" />
+          </radialGradient>
+
+          {/* Top shadow where the Couple Beans rest on the globe */}
+          <radialGradient id="beansGlobeContact" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#5A1C37" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#5A1C37" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#5A1C37" stopOpacity="0" />
+          </radialGradient>
+
+          {/* Glowing flight arc between two cities */}
+          <linearGradient id="globeLoveArc" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#CE2D62" />
+            <stop offset="50%" stopColor="#E8527D" />
+            <stop offset="100%" stopColor="#CE2D62" />
+          </linearGradient>
+
+          <clipPath id="blushGlobeClip">
+            <circle cx="140" cy="140" r="124" />
+          </clipPath>
+        </defs>
+
+        {/* Outer soft blush aura ring */}
+        <circle cx="140" cy="140" r="132" stroke="#F4CADB" strokeWidth="1" strokeDasharray="3 5" opacity="0.7" />
+
+        {/* Main porcelain-blush sphere */}
+        <circle cx="140" cy="140" r="124" fill="url(#blushGlobeBody)" />
+
+        {/* Clipped interior: drifting blush continents + meridians + love arc */}
+        <g clipPath="url(#blushGlobeClip)">
+          {/* Soft rose latitude & longitude lines */}
+          <g stroke="#D994B0" strokeWidth="0.9" opacity="0.32">
+            <ellipse cx="140" cy="140" rx="124" ry="38" />
+            <ellipse cx="140" cy="140" rx="124" ry="78" />
+            <ellipse cx="140" cy="140" rx="52" ry="124" />
+            <ellipse cx="140" cy="140" rx="96" ry="124" />
+            <line x1="16" y1="140" x2="264" y2="140" />
+            <line x1="140" y1="16" x2="140" y2="264" />
+          </g>
+
+          {/* Gently drifting minimalist rose-blush continents (duplicated at +220px for seamless loop) */}
+          <g className="hero-globe-land" fill="#EBAEC6" opacity="0.52">
+            {[0, 220].map((dx) => (
+              <g key={dx} transform={`translate(${dx}, 0)`}>
+                <path d="M46 92 C60 74, 96 72, 110 90 C118 102, 108 124, 92 128 C76 132, 66 146, 54 140 C40 132, 34 108, 46 92 Z" />
+                <path d="M138 78 C158 64, 198 68, 210 92 C218 108, 206 130, 186 134 C170 138, 152 126, 144 114 C134 100, 128 86, 138 78 Z" />
+                <path d="M88 156 C106 148, 134 156, 142 174 C148 188, 134 212, 114 214 C96 216, 78 198, 76 180 C74 168, 78 160, 88 156 Z" />
+                <path d="M174 164 C190 156, 216 164, 220 182 C224 196, 208 210, 190 206 C174 202, 162 174, 174 164 Z" />
+              </g>
+            ))}
+          </g>
+
+          {/* Connecting rose flight arc across the globe (Jakarta <-> Calgary) */}
+          <path
+            d="M 78 186 Q 140 112 204 128"
+            stroke="url(#globeLoveArc)"
+            strokeWidth="2.2"
+            strokeDasharray="5 4"
+            strokeLinecap="round"
+            opacity="0.9"
+          />
+
+          {/* City Pin 1: Jakarta */}
+          <circle cx="78" cy="186" r="7" fill="#CE2D62" opacity="0.2" />
+          <circle cx="78" cy="186" r="3.5" fill="#CE2D62" stroke="#FFFFFF" strokeWidth="1.5" />
+
+          {/* City Pin 2: Calgary */}
+          <circle cx="204" cy="128" r="7" fill="#E8527D" opacity="0.22" />
+          <circle cx="204" cy="128" r="3.5" fill="#E8527D" stroke="#FFFFFF" strokeWidth="1.5" />
+
+          {/* Grounded contact shadow on top dome right where Couple Beans sit */}
+          <ellipse cx="140" cy="60" rx="64" ry="18" fill="url(#beansGlobeContact)" />
+
+          {/* Subtle porcelain specular sheen + rim */}
+          <circle cx="140" cy="140" r="124" fill="url(#blushGlobeRim)" />
+        </g>
+
+        {/* Crisp delicate sphere rim */}
+        <circle cx="140" cy="140" r="124" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="1.5" />
+      </svg>
+
+      {/* Soft grounded studio floor shadow beneath the globe */}
+      <div className="-mt-4 w-44 sm:w-56 h-5 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(88,26,52,0.22)_0%,rgba(88,26,52,0.06)_55%,transparent_75%)] blur-[4px]" />
+    </div>
+  );
+}
+
 function HeroSanctuaryStage() {
   const [poseIdx, setPoseIdx] = useState(0);
   const [stripTake, setStripTake] = useState(0);
@@ -183,25 +291,25 @@ function HeroSanctuaryStage() {
 
   return (
     <div
-      className="relative w-full max-w-[540px] min-h-[380px] sm:min-h-[470px] mx-auto flex flex-col items-center justify-center py-4 sm:py-6 select-none"
+      className="relative w-full max-w-[560px] mx-auto flex flex-col items-center justify-center py-3 sm:py-5 select-none"
       style={{ perspective: 1200 }}
     >
       <div
         onPointerMove={tilt}
         onPointerLeave={(e) => { e.currentTarget.style.transform = ""; }}
         style={{ transformStyle: "preserve-3d" }}
-        className="relative w-full h-[370px] sm:h-[455px] flex items-center justify-center motion-safe:transition-transform duration-300 ease-out"
+        className="relative w-full h-[390px] sm:h-[470px] flex items-center justify-center motion-safe:transition-transform duration-300 ease-out"
       >
         {/* Soft Studio Key-Light Halo */}
         <div
           aria-hidden="true"
-          className="absolute w-80 sm:w-[430px] h-80 sm:h-[430px] rounded-full bg-[radial-gradient(circle,rgba(255,214,229,0.72)_0%,rgba(255,244,247,0.28)_55%,transparent_75%)] blur-2xl pointer-events-none"
+          className="absolute w-80 sm:w-[440px] h-80 sm:h-[440px] rounded-full bg-[radial-gradient(circle,rgba(255,214,229,0.72)_0%,rgba(255,244,247,0.26)_55%,transparent_75%)] blur-2xl pointer-events-none"
         />
 
-        {/* Top-Right Compact Distance & Timezone Pill (No duplicated mascot circles) */}
+        {/* Top-Right Compact Distance & Timezone Pill */}
         <div
           style={{ transform: "translateZ(26px)" }}
-          className="absolute top-1 right-1 sm:top-2 sm:right-2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-xs border border-[#EED6E0] shadow-[0_10px_24px_-14px_rgba(48,20,34,0.28)]"
+          className="absolute top-0 right-1 sm:top-1 sm:right-2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-xs border border-[#EED6E0] shadow-[0_10px_24px_-14px_rgba(48,20,34,0.28)]"
         >
           <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-mono font-semibold text-stone-800 tabular-nums">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -221,7 +329,7 @@ function HeroSanctuaryStage() {
           onClick={snapStrip}
           aria-label="Preview photobooth strip with four poses"
           style={{ transform: "translateZ(10px) rotate(-8deg)" }}
-          className="absolute left-1 sm:left-3 top-8 sm:top-10 z-10 w-[108px] sm:w-[126px] rounded-2xl bg-white p-1.5 sm:p-2 border border-[#ECD6DF] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.34)] cursor-pointer transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-[var(--action)]"
+          className="absolute left-0 sm:left-2 top-8 sm:top-10 z-10 w-[104px] sm:w-[122px] rounded-2xl bg-white p-1.5 sm:p-2 border border-[#ECD6DF] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.34)] cursor-pointer transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-[var(--action)]"
         >
           <div
             key={stripTake}
@@ -231,7 +339,7 @@ function HeroSanctuaryStage() {
             {STORY_FRAMES.map((f) => (
               <div
                 key={f.pose}
-                className={`relative h-10 sm:h-12 rounded-lg overflow-hidden ${f.tint} border border-stone-200/70`}
+                className={`relative h-9 sm:h-11 rounded-lg overflow-hidden ${f.tint} border border-stone-200/70`}
               >
                 <Image
                   src={`/keepsakes/${f.pose}.webp`}
@@ -239,7 +347,7 @@ function HeroSanctuaryStage() {
                   height={90}
                   unoptimized
                   alt=""
-                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[56px] sm:w-[66px] h-auto object-contain"
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[54px] sm:w-[64px] h-auto object-contain"
                 />
                 <span className="absolute top-0.5 left-1 text-[7px] font-mono font-bold text-stone-500">
                   {f.num}
@@ -258,7 +366,7 @@ function HeroSanctuaryStage() {
           href="/love-letter"
           prefetch={false}
           style={{ transform: "translateZ(14px) rotate(7deg)" }}
-          className="absolute right-0 sm:right-2 top-14 sm:top-16 z-10 w-[142px] sm:w-[164px] rounded-2xl bg-[#FFFBF4] p-3 border border-[#EED9C8] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.3)] text-left transition-transform duration-200 hover:scale-[1.03]"
+          className="absolute right-0 sm:right-1 top-14 sm:top-16 z-10 w-[138px] sm:w-[160px] rounded-2xl bg-[#FFFBF4] p-2.5 sm:p-3 border border-[#EED9C8] shadow-[0_18px_36px_-18px_rgba(48,20,34,0.3)] text-left transition-transform duration-200 hover:scale-[1.03]"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -288,9 +396,9 @@ function HeroSanctuaryStage() {
           href="/whisper"
           prefetch={false}
           style={{ transform: "translateZ(34px) rotate(-2deg)" }}
-          className="absolute bottom-3 left-1 sm:bottom-5 sm:left-4 z-30 flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#ECD6DF] shadow-[0_16px_30px_-14px_rgba(48,20,34,0.32)] transition-transform duration-200 hover:scale-[1.03]"
+          className="absolute bottom-2 left-0 sm:bottom-4 sm:left-1 z-30 flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#ECD6DF] shadow-[0_16px_30px_-14px_rgba(48,20,34,0.32)] transition-transform duration-200 hover:scale-[1.03]"
         >
-          <div className="w-11 h-9 rounded-xl overflow-hidden bg-[#3B1019] shrink-0 border border-[#5B1D2A]">
+          <div className="w-10 h-8 sm:w-11 sm:h-9 rounded-xl overflow-hidden bg-[#3B1019] shrink-0 border border-[#5B1D2A]">
             <Image
               src="/whisper/retro-radio-plate.webp"
               width={88}
@@ -316,7 +424,7 @@ function HeroSanctuaryStage() {
           href="/gratitude-jar"
           prefetch={false}
           style={{ transform: "translateZ(32px) rotate(3deg)" }}
-          className="hidden sm:flex absolute bottom-7 right-3 z-30 items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#ECD6DF] shadow-[0_14px_28px_-14px_rgba(48,20,34,0.28)] transition-transform duration-200 hover:scale-[1.03]"
+          className="hidden sm:flex absolute bottom-5 right-1 z-30 items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#ECD6DF] shadow-[0_14px_28px_-14px_rgba(48,20,34,0.28)] transition-transform duration-200 hover:scale-[1.03]"
         >
           <Image
             src="/keepsakes/jar.webp"
@@ -336,43 +444,44 @@ function HeroSanctuaryStage() {
           </div>
         </Link>
 
-        {/* CENTERPIECE: Grounded 3D Ceramic Platform + Larger Blender Couple Beans */}
+        {/* CENTERPIECE: Couple Beans Standing Together on Their Shared Blush Porcelain Globe */}
         <div
           style={{ transform: "translateZ(42px)" }}
-          className="relative z-20 flex flex-col items-center translate-y-2 sm:translate-y-4"
+          className="relative z-20 flex flex-col items-center translate-y-1 sm:translate-y-2"
         >
           <button
             type="button"
             onClick={cyclePose}
             aria-label={`Couple Beans pose: ${activePose.label}. Click to switch pose.`}
-            className="group relative flex flex-col items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--action)] rounded-3xl"
+            className="group relative flex flex-col items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--action)] rounded-full"
           >
+            {/* Large 3D Blender Couple Beans perched atop the sunlit globe dome */}
             <Image
               src={`/keepsakes/${activePose.id}.webp`}
-              width={320}
-              height={320}
+              width={290}
+              height={290}
               priority
               unoptimized
-              alt="Pairfect 3D Couple Beans"
-              className="relative z-20 w-[235px] h-[235px] sm:w-[300px] sm:h-[300px] object-contain drop-shadow-[0_18px_22px_rgba(68,24,44,0.16)] motion-safe:transition-transform duration-300 group-hover:-translate-y-1.5 group-active:scale-[0.97]"
+              alt="Pairfect 3D Couple Beans standing together on a shared blush globe"
+              className="relative z-30 w-[195px] h-[195px] sm:w-[245px] sm:h-[245px] object-contain drop-shadow-[0_14px_18px_rgba(68,24,44,0.16)] motion-safe:transition-transform duration-300 group-hover:-translate-y-1.5 group-active:scale-[0.97]"
             />
 
-            {/* Sculpted 3D Ceramic Sanctuary Platform + Multi-layer Contact Shadows */}
-            <div aria-hidden="true" className="relative -mt-12 sm:-mt-16 z-10 flex items-center justify-center">
-              {/* Deep contact shadow right beneath their feet */}
-              <div className="absolute -top-1.5 w-[150px] sm:w-[196px] h-7 sm:h-8 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,22,38,0.28)_0%,rgba(56,22,38,0.08)_55%,transparent_75%)] blur-[3px] z-20" />
-              {/* Top sunlit ceramic disc */}
-              <div className="relative w-[225px] sm:w-[286px] h-[54px] sm:h-[66px] rounded-[50%] bg-gradient-to-b from-[#FFFDFB] via-[#FCEFF4] to-[#F3DCE5] border border-white/90 shadow-[0_18px_32px_-12px_rgba(74,28,48,0.24),inset_0_2px_6px_rgba(255,255,255,0.95),inset_0_-6px_12px_rgba(180,40,84,0.1)] z-10" />
-              {/* Subtle lower rim depth */}
-              <div className="absolute top-2 w-[223px] sm:w-[284px] h-[52px] sm:h-[64px] rounded-[50%] bg-gradient-to-b from-[#EAD0DB] to-[#DCBAC8] -z-10" />
+            {/* Shared Blush Porcelain Globe directly beneath them */}
+            <div className="-mt-[68px] sm:-mt-[86px] relative z-10">
+              <HeroBlushGlobe />
             </div>
-
-            <span className="mt-3 px-2.5 py-0.5 rounded-full bg-white/85 border border-[#ECD6DF] text-[10px] font-mono text-stone-600 shadow-2xs">
-              {activePose.label} · tap to switch
-            </span>
           </button>
         </div>
       </div>
+
+      {/* Pose Indicator Pill cleanly below stage in document flow — zero overlap with bottom cards */}
+      <button
+        type="button"
+        onClick={cyclePose}
+        className="mt-1 px-3 py-1 rounded-full bg-white/90 hover:bg-[#FFF4F7] border border-[#ECD6DF] text-[11px] font-mono text-stone-600 shadow-2xs cursor-pointer transition-colors"
+      >
+        {activePose.label} · tap to switch pose
+      </button>
     </div>
   );
 }
