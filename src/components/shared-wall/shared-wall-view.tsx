@@ -2,19 +2,26 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useSearchParams } from "next/navigation";
+import { useReducedMotion } from "framer-motion";
+import Image from "next/image";
+import RoomLink from "@/components/ui/room-link";
+import { showPress } from "@/components/ui/press-feedback";
+import { WallPiece } from "./wall-piece";
+import styles from "./wall-controls.module.css";
 import {
   Camera,
   LayoutGrid,
   Loader2,
   Pencil,
-  Pin,
+  Magnet,
   Plus,
-  RefreshCw,
+  Coffee,
+  Cherry,
+  Heart,
+  Send,
   Search,
   Shuffle,
-  Sparkles,
   Trash2,
   Volume2,
   VolumeX,
@@ -22,17 +29,13 @@ import {
 } from "lucide-react";
 import { PikaIcon } from "@pikaicons/react";
 import {
-  ArrowRightDuoStrokeIcon,
   CameraDuoStrokeIcon,
-  EnvelopeDuoStrokeIcon,
   HeartDuoStrokeIcon,
-  SparkleAi01DuoStrokeIcon,
 } from "@pikaicons/core-free";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
 import Navigation from "@/components/navigation";
 import { UnpairedPrompt } from "@/components/unpaired-prompt";
-import { CoupleBeansMascot } from "@/components/couple-mascot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { EncryptedMemoryImage } from "@/components/ui/encrypted-memory-image";
@@ -114,7 +117,7 @@ function createNewMagnet(kind: WallMagnetKind, w: number): WallMagnetItem {
   return {
     id: `mag_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     kind,
-    x: Math.max(18, Math.min(w - 84, Math.round(w / 2 - 32 + (Math.random() * 120 - 60)))),
+    x: Math.max(18, Math.min(w - 124, Math.round(w / 2 - 32 + (Math.random() * 120 - 60)))),
     y: 78 + Math.round(Math.random() * 120),
     rotate: Number((Math.random() * 14 - 7).toFixed(1)),
   };
@@ -122,9 +125,9 @@ function createNewMagnet(kind: WallMagnetKind, w: number): WallMagnetItem {
 const VIEW_PREF_KEY = "pairfect_shared_wall_view";
 
 const CARD_APPROX_HEIGHT: Record<UnifiedWallItem["type"], number> = {
-  photo: 280,
-  letter: 215,
-  moment: 225,
+  photo: 328,
+  letter: 250,
+  moment: 306,
 };
 
 function parseBoardStatePayload(raw: unknown): WallBoardState | null {
@@ -217,13 +220,33 @@ function writeBoardState(pairId: string, state: WallBoardState): void {
   }
 }
 
+// Allow for the grip, tilt and wrapped previews without giving a two-line
+// note the same row height as a full photo strip.
+function rowTops(items: UnifiedWallItem[], columns: number, gap: number) {
+  const tops: number[] = [];
+  let bottom = 0;
+  items.forEach((item, index) => {
+    const row = Math.floor(index / columns);
+    if (index % columns === 0) tops.push(bottom);
+    let height = CARD_APPROX_HEIGHT[item.type];
+    if (item.type === "moment" && !isValidPhotoUrl(item.data.photo_url)) {
+      const lines = Math.min(6, Math.ceil((item.data.description?.length ?? 0) / 21));
+      const titleLines = Math.min(3, Math.ceil((item.data.title?.length ?? 0) / 11));
+      height = 124 + lines * 23 + Math.max(0, titleLines - 2) * 21;
+    }
+    bottom = Math.max(bottom, tops[row] + height + gap);
+  });
+  return tops;
+}
+
 function computeTidyPositions(
   items: UnifiedWallItem[],
   existing: Record<string, PinPosition>,
   boardW: number
 ): Record<string, PinPosition> {
   const safeW = Math.max(280, boardW);
-  const cols = safeW >= 960 ? 4 : safeW >= 680 ? 3 : safeW >= 460 ? 2 : 1;
+  const cols = Math.max(1, Math.min(4, Math.floor((safeW - 32) / 228)));
+  const rows = rowTops(items, cols, 60);
   const paddingX = 20;
   const colW = Math.floor((safeW - paddingX * 2) / cols);
   const next: Record<string, PinPosition> = { ...existing };
@@ -236,7 +259,7 @@ function computeTidyPositions(
     const prev = existing[item.id];
     next[item.id] = {
       x: Math.max(12, paddingX + col * colW + centeredOffset),
-      y: 64 + row * 292,
+      y: 58 + rows[row],
       rotate: 0,
       paper: prev?.paper,
       charm: prev?.charm,
@@ -252,6 +275,7 @@ function computeScatteredPositions(
 ): Record<string, PinPosition> {
   const safeW = Math.max(280, boardW);
   const cols = safeW >= 900 ? 3 : safeW >= 540 ? 2 : 1;
+  const rows = rowTops(items, cols, 78);
   const paddingX = 18;
   const colW = Math.floor((safeW - paddingX * 2) / cols);
   const next: Record<string, PinPosition> = { ...existing };
@@ -262,13 +286,13 @@ function computeScatteredPositions(
     const cardW = 216;
     const maxX = Math.max(12, safeW - cardW - 14);
     const jitterX = Math.round(((index * 37) % 34) - 17);
-    const jitterY = Math.round(((index * 53) % 28) - 10);
+    const jitterY = ((index * 53) % 12) - 5;
     const tilt = Number((((index * 19) % 9) - 4).toFixed(1));
     const baseX = paddingX + col * colW + Math.max(0, Math.floor((colW - cardW) / 2));
     const prev = existing[item.id];
     next[item.id] = {
       x: Math.max(12, Math.min(maxX, baseX + jitterX)),
-      y: Math.max(58, 66 + row * 288 + jitterY),
+      y: Math.max(58, 66 + rows[row] + jitterY),
       rotate: tilt,
       paper: prev?.paper,
       charm: prev?.charm,
@@ -277,113 +301,52 @@ function computeScatteredPositions(
   return next;
 }
 
-/** Delicate warm string-light garland across the top of the Shared Wall. */
-function FairyLightGarland({ reducedMotion }: { reducedMotion: boolean }) {
-  const bulbs = [
-    { x: 60, y: 24, color: "#FFD166" },
-    { x: 165, y: 31, color: "#FF8FAB" },
-    { x: 270, y: 21, color: "#FFE599" },
-    { x: 380, y: 29, color: "#FBCFE8" },
-    { x: 495, y: 22, color: "#FFD166" },
-    { x: 610, y: 31, color: "#FF8FAB" },
-    { x: 725, y: 22, color: "#FFE599" },
-    { x: 840, y: 30, color: "#FBCFE8" },
-    { x: 955, y: 22, color: "#FFD166" },
-    { x: 1070, y: 30, color: "#FF8FAB" },
-    { x: 1180, y: 23, color: "#FFE599" },
-  ];
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 1240 44"
-      preserveAspectRatio="none"
-      className="w-full h-9 sm:h-11 pointer-events-none select-none overflow-visible"
-    >
-      <path
-        d="M 0 10 Q 155 40 310 14 T 620 14 T 930 14 T 1240 12"
-        fill="none"
-        stroke="#D9B7C2"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      {bulbs.map((b, idx) => (
-        <g key={idx}>
-          <circle
-            cx={b.x}
-            cy={b.y}
-            r="9"
-            fill={b.color}
-            opacity={reducedMotion ? 0.2 : 0.25}
-          />
-          <circle
-            cx={b.x}
-            cy={b.y}
-            r="3.8"
-            fill={b.color}
-            stroke="#FFFDF9"
-            strokeWidth="1"
-            className={reducedMotion ? "" : idx % 2 === 0 ? "animate-pulse" : ""}
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 function MagnetArtwork({ kind }: { kind: WallMagnetKind }) {
-  if (kind === "mascot") {
+  if (kind === "mascot" || kind === "cassette") {
     return (
-      <div className="px-2 py-1.5 rounded-2xl bg-white border-2 border-[#F5CAD6] shadow-md">
-        <CoupleBeansMascot className="w-12 h-9" interactive={false} />
-      </div>
+      <Image alt="" draggable={false} width={64} height={56} unoptimized
+        src={kind === "mascot" ? "/keepsakes/hug.webp" : "/keepsakes/cassette.webp"}
+        className="w-16 h-14 object-contain" />
     );
   }
-  if (kind === "strawberry") {
-    return (
-      <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#E11D48] to-[#FB7185] border-2 border-white shadow-md flex items-center justify-center text-xl">
-        🍓
-      </div>
-    );
-  }
-  if (kind === "cassette") {
-    return (
-      <div className="w-16 h-10 rounded-lg bg-[#2D1B24] border-2 border-[#F5CAD6] shadow-md flex items-center justify-around px-1.5">
-        <div className="w-3.5 h-3.5 rounded-full border border-white/80" />
-        <span className="font-mono text-[7px] text-[#FFD166] font-bold tracking-wider">
-          SIDE A
-        </span>
-        <div className="w-3.5 h-3.5 rounded-full border border-white/80" />
-      </div>
-    );
-  }
-  if (kind === "plane") {
-    return (
-      <div className="w-12 h-12 rounded-2xl bg-[#E0F2FE] border-2 border-white shadow-md flex items-center justify-center text-lg text-[#0369A1]">
-        ✈
-      </div>
-    );
-  }
-  if (kind === "matcha") {
-    return (
-      <div className="w-12 h-12 rounded-full bg-[#DCFCE7] border-2 border-white shadow-md flex items-center justify-center text-xl">
-        🍵
-      </div>
-    );
-  }
+  const Icon = { plane: Send, strawberry: Cherry, matcha: Coffee, wax: Heart }[kind];
   return (
-    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E8527D] to-[#9F1239] border-2 border-[#FFE8F0] shadow-md flex items-center justify-center text-white text-base">
-      ✦
-    </div>
+    <span className={styles.magnet} data-kind={kind}>
+      <Icon size={21} aria-hidden="true" />
+    </span>
   );
 }
 
-export function SharedWallView({
+function OpenMemory({ item, inspect }: {
+  item: UnifiedWallItem;
+  inspect: (item: UnifiedWallItem) => void;
+}) {
+  if (item.type === "letter") {
+    return (
+      <Link data-open draggable={false} className={styles.open}
+        href={`/love-letter?id=${encodeURIComponent(item.data.id)}`}
+        aria-label={`Open letter from ${formatWallDate(item.data.sent_at || item.data.created_at)}`}
+        onPointerDownCapture={showPress} />
+    );
+  }
+  const name = item.type === "photo" ? item.data.caption || "photo strip" : item.data.title;
+  return (
+    <button data-open type="button" className={styles.open} aria-label={`Open ${name}`}
+      onPointerDownCapture={showPress} onClick={() => inspect(item)} />
+  );
+}
+
+export function SharedWallView(props: { initialView?: WallViewMode }) {
+  const { user, pair } = useAuth();
+  // Discard open previews, draft controls and pending reads on an identity change.
+  return <PairWall key={`${user?.id}:${pair?.id}`} {...props} />;
+}
+
+function PairWall({
   initialView,
 }: {
   initialView?: WallViewMode;
 }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const { user, pair, partner, profile, loading } = useAuth();
@@ -394,20 +357,16 @@ export function SharedWallView({
   const [items, setItems] = useState<UnifiedWallItem[]>([]);
   const [fetching, setFetching] = useState(true);
   const qpView = searchParams.get("view");
-  const [viewOverride, setViewOverride] = useState<WallViewMode | null>(() => {
-    if (initialView) return initialView;
-    if (qpView === "archive" || qpView === "board") return qpView;
+  const [preferredView, setPreferredView] = useState<WallViewMode>(() => {
     if (typeof window !== "undefined") {
       try {
         const saved = window.localStorage.getItem(VIEW_PREF_KEY);
         if (saved === "archive" || saved === "board") return saved;
       } catch {}
     }
-    return null;
+    return "board";
   });
-  const viewMode: WallViewMode =
-    viewOverride ??
-    (qpView === "archive" || qpView === "board" ? qpView : initialView ?? "board");
+  const viewMode = qpView === "archive" || qpView === "board" ? qpView : initialView ?? preferredView;
 
   const [activeFilter, setActiveFilter] = useState<WallFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -446,8 +405,7 @@ export function SharedWallView({
   );
   const [deletingItem, setDeletingItem] = useState(false);
 
-  // Track drag distance so dragging a letter card doesn't trigger link navigation
-  const draggedItemIdRef = useRef<string | null>(null);
+  const magnetButtonRef = useRef<HTMLButtonElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const remoteLayoutSupportedRef = useRef<boolean | null>(null);
   const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -456,7 +414,7 @@ export function SharedWallView({
   useEffect(() => {
     const el = boardRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const update = () => setBoardWidth(Math.max(280, el.clientWidth));
+    const update = () => setBoardWidth(el.clientWidth);
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -475,7 +433,10 @@ export function SharedWallView({
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsMagnetMenuOpen(false);
+      if (e.key === "Escape") {
+        setIsMagnetMenuOpen(false);
+        magnetButtonRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKey);
@@ -584,6 +545,7 @@ export function SharedWallView({
   );
 
   const [wallError, setWallError] = useState(false);
+  const inviteCode = pair?.invite_code;
   const loadMemories = useCallback(async () => {
     if (!pairId) return;
     try {
@@ -648,7 +610,7 @@ export function SharedWallView({
           (l) => typeof l.content === "string" && l.content.startsWith("enc:v1:")
         );
         const vaultKey = hasLegacyEncrypted
-          ? await resolvePairKey(pairId, pair?.invite_code).catch(() => null)
+          ? await resolvePairKey(pairId, inviteCode).catch(() => null)
           : null;
         const nowMs = Date.now();
         let healedTransportKey: CryptoKey | null = null;
@@ -673,7 +635,7 @@ export function SharedWallView({
               }
               if (!transportChecked) {
                 transportChecked = true;
-                healedTransportKey = await fetchTransportPairKey(pairId, pair?.invite_code).catch(() => null);
+                healedTransportKey = await fetchTransportPairKey(pairId, inviteCode).catch(() => null);
               }
               if (healedTransportKey) {
                 try {
@@ -711,7 +673,7 @@ export function SharedWallView({
       const { merged: saved, shouldPushLocal } = mergeBoardStates(localSaved, remoteLayout);
       const missingItems = unified.filter((u) => !saved.positions[u.id]);
       if (missingItems.length > 0) {
-        const w = boardRef.current?.clientWidth || 860;
+        const w = boardRef.current?.clientWidth || Math.min(860, window.innerWidth - 66);
         const seeded = computeScatteredPositions(unified, saved.positions, w);
         const mergedPositions: Record<string, PinPosition> = {
           ...seeded,
@@ -737,7 +699,7 @@ export function SharedWallView({
     } finally {
       setFetching(false);
     }
-  }, [pairId, pair?.invite_code, supabase, userId, fetchRemoteWallLayout, scheduleRemoteLayoutSave]);
+  }, [pairId, inviteCode, supabase, userId, fetchRemoteWallLayout, scheduleRemoteLayoutSave]);
 
   useEffect(() => {
     if (!pairId || loading) return;
@@ -806,40 +768,60 @@ export function SharedWallView({
     });
   }, [items, activeFilter, searchQuery]);
 
-  // Dynamic pinboard canvas height so zero items EVER clip or disappear below the fold
+  // Search and narrow screens use a temporary layout. Neither can rewrite the
+  // couple's board just because someone opened it on a different device.
+  const filtering = activeFilter !== "all" || Boolean(searchQuery.trim());
+  const needsFit = items.some(item => {
+    const width = item.type === "photo" ? 208
+      : item.type === "moment" && !isValidPhotoUrl(item.data.photo_url) ? 214 : 216;
+    return (boardState.positions[item.id]?.x ?? 0) + width + 12 > boardWidth;
+  });
+  const displayPositions = useMemo(() => (
+    filtering || needsFit
+      ? computeTidyPositions(filteredItems, boardState.positions, boardWidth)
+      : boardState.positions
+  ), [filtering, needsFit, filteredItems, boardState.positions, boardWidth]);
+
   const dynamicBoardHeight = useMemo(() => {
-    let maxBottom = 620;
-    filteredItems.forEach((item) => {
-      const pos = boardState.positions[item.id];
-      if (pos) {
-        const approxH = CARD_APPROX_HEIGHT[item.type];
-        maxBottom = Math.max(maxBottom, pos.y + approxH + 90);
-      }
-    });
-    boardState.magnets.forEach((m) => {
-      maxBottom = Math.max(maxBottom, m.y + 110);
-    });
-    return Math.min(3600, maxBottom);
-  }, [filteredItems, boardState]);
+    let bottom = filteredItems.length ? 460 : 310;
+    for (const item of filteredItems) {
+      const pos = displayPositions[item.id];
+      if (pos) bottom = Math.max(bottom, pos.y + CARD_APPROX_HEIGHT[item.type] + 72);
+    }
+    if (!filtering) {
+      for (const magnet of boardState.magnets) bottom = Math.max(bottom, magnet.y + 110);
+    }
+    return bottom;
+  }, [filteredItems, displayPositions, filtering, boardState.magnets]);
 
   const handleSwitchView = (next: WallViewMode) => {
-    setViewOverride(next);
+    setIsMagnetMenuOpen(false);
+    setPreferredView(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", next);
+    window.history.replaceState(null, "", url);
     try {
       window.localStorage.setItem(VIEW_PREF_KEY, next);
     } catch {}
   };
 
+  const finishArrangement = () => {
+    if (boardRef.current) delete boardRef.current.dataset.arranging;
+  };
+
   const handleTidyWall = () => {
+    if (boardRef.current && !prefersReducedMotion) boardRef.current.dataset.arranging = "";
     playWallSound("chime", soundEnabled);
     const w = boardRef.current?.clientWidth || boardWidth;
     persistBoardState((prev) => ({
       ...prev,
       positions: computeTidyPositions(filteredItems, prev.positions, w),
     }));
-    toast.info("Shared Wall tidied up!");
+    // The pins moving into place provide the confirmation.
   };
 
   const handleScatterWall = () => {
+    if (boardRef.current && !prefersReducedMotion) boardRef.current.dataset.arranging = "";
     playWallSound("chime", soundEnabled);
     const w = boardRef.current?.clientWidth || boardWidth;
     persistBoardState((prev) => ({
@@ -857,7 +839,7 @@ export function SharedWallView({
       magnets: [...prev.magnets, newMagnet],
     }));
     setIsMagnetMenuOpen(false);
-    toast.success("Magnet stuck to your Shared Wall!");
+    magnetButtonRef.current?.focus();
   };
 
   const handleRemoveMagnet = (id: string) => {
@@ -1010,7 +992,9 @@ export function SharedWallView({
           };
         });
       } else {
-        const w = boardRef.current?.clientWidth || boardWidth;
+        setActiveFilter("all");
+        setSearchQuery("");
+        const w = boardRef.current?.clientWidth || Math.min(boardWidth, window.innerWidth - 66);
         const spawnX = Math.max(
           16,
           Math.min(
@@ -1192,7 +1176,27 @@ export function SharedWallView({
     );
   }
 
-  const partnerName = partner?.display_name || "your partner";
+  const partnerName = partner?.display_name || "Your partner";
+  const clearFilters = () => {
+    setSearchQuery("");
+    setActiveFilter("all");
+  };
+  const emptyWall = (
+    <div className={styles.empty}>
+      <h2>{filtering ? "No matches" : "Your first memory"}</h2>
+      <p>{filtering ? "Try a different search or show everything." : "Pin a note, a photo or a moment you want to remember."}</p>
+      {filtering ? (
+        <button type="button" onClick={clearFilters} onPointerDownCapture={showPress}>Clear filters</button>
+      ) : (
+        <div>
+          <button type="button" onClick={openCreateMemoryModal} onPointerDownCapture={showPress}>Add your first memory</button>
+          <RoomLink href={viewMode === "board" ? "/photo-booth" : "/love-letter"}>
+            {viewMode === "board" ? "Take a photo strip" : "Write a letter"}
+          </RoomLink>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="min-h-dvh bg-[var(--bg)] flex flex-col items-center sanctuary-page-pane">
@@ -1201,198 +1205,80 @@ export function SharedWallView({
       <main
         id="main-content"
         tabIndex={-1}
-        className="w-full max-w-7xl mx-auto px-4 sm:px-8 pt-20 pb-28 lg:pb-16 space-y-7"
+        className={styles.main}
       >
-        {/* Whimsical Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-4 border-b border-[#F5CAD6]">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <CoupleBeansMascot
-              className="w-20 h-14 shrink-0"
-              interactive={false}
-            />
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFE8F0] border border-[#F5CAD6] text-[11px] font-mono font-bold uppercase tracking-wider text-[#8E2945]">
-                  <Pin className="w-3 h-3" />
-                  Shared Wall
-                </span>
-                {partnerOnWall && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E2F7EC] border border-[#A7E3C3] text-[11px] font-sans font-semibold text-[#17593B]">
-                    <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-                    {partnerName} is peeking at the wall
-                  </span>
-                )}
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-heading font-bold tracking-tight text-[#2D1B24]">
-                Your little wall of{" "}
-                <span className="text-[#E8527D]">everything</span>.
-              </h1>
-              <p className="text-xs sm:text-sm text-[#6B4E5D] max-w-xl font-sans leading-relaxed">
-                Pin notes, drag photostrips &amp; love letters, stick magnets, and arrange your living keepsakes together.
-              </p>
-            </div>
+        <header className={styles.header}>
+          <div>
+            <h1>Shared Wall</h1>
+            {partnerOnWall && <p role="status">{partnerName} is here</p>}
           </div>
-
-          {/* Segmented Pinboard / Archive Toggle + Primary Pin Action */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div
-              role="tablist"
-              aria-label="Shared Wall view mode"
-              className="inline-flex p-1 rounded-full bg-[#FFFDFB] border border-[#F5CAD6] shadow-xs"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={viewMode === "board"}
-                onClick={() => handleSwitchView("board")}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
-                  viewMode === "board"
-                    ? "bg-[#E8527D] text-white shadow-xs"
-                    : "text-[#6B4E5D] hover:text-[#2D1B24]"
-                }`}
-              >
-                <Pin className="w-3.5 h-3.5" />
-                <span>Pinboard</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={viewMode === "archive"}
-                onClick={() => handleSwitchView("archive")}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
-                  viewMode === "archive"
-                    ? "bg-[#E8527D] text-white shadow-xs"
-                    : "text-[#6B4E5D] hover:text-[#2D1B24]"
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Archive</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={openCreateMemoryModal}
-              className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 rounded-full bg-[#E8527D] hover:bg-[#D13D68] text-white font-heading text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Memory</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Filters, Search & Pinboard Tools */}
-        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="flex items-center gap-1.5 p-1 bg-[#FFFDFB] border border-[#F5CAD6] rounded-full shadow-2xs overflow-x-auto scrollbar-hide">
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "photos", label: "Photos" },
-                { id: "letters", label: "Letters" },
-                { id: "moments", label: "Notes & Moments" },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setActiveFilter(f.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-sans whitespace-nowrap transition-colors cursor-pointer ${
-                  activeFilter === f.id
-                    ? "bg-[#FFE8F0] text-[#8E2945] font-bold"
-                    : "text-[#6B4E5D] font-medium hover:bg-[#FFF5F8]"
-                }`}
-              >
-                {f.label}
+          <button type="button" className={styles.add} onPointerDownCapture={showPress} onClick={openCreateMemoryModal}>
+            <Plus size={18} aria-hidden /> Add memory
+          </button>
+        </header>
+        <div className={styles.controls}>
+          <div role="group" aria-label="Wall view" className={styles.views}>
+            {(["board", "archive"] as const).map(mode => (
+              <button key={mode} type="button" aria-pressed={viewMode === mode}
+                onPointerDownCapture={showPress} onClick={() => handleSwitchView(mode)}>
+                {mode === "board" ? "Pinboard" : "Archive"}
               </button>
             ))}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {viewMode === "board" && (
-              <>
-                {/* Collectible Magnet Picker */}
-                <div className="relative" ref={magnetMenuRef}>
-                  <button
-                    type="button"
-                    onClick={() => setIsMagnetMenuOpen((v) => !v)}
-                    aria-expanded={isMagnetMenuOpen}
-                    className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-[#E8527D]" />
-                    <span>Magnet</span>
-                  </button>
-                  {isMagnetMenuOpen && (
-                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6] shadow-xl p-2 grid grid-cols-2 gap-1.5 z-40">
-                      {MAGNET_CATALOG.map((m) => (
-                        <button
-                          key={m.kind}
-                          type="button"
-                          onClick={() => handleAddMagnet(m.kind)}
-                          className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-[#FFE8F0] text-left text-xs font-heading font-semibold text-[#2D1B24] transition-colors cursor-pointer"
-                        >
-                          <span className="text-base leading-none">{m.preview}</span>
-                          <span className="truncate">{m.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleTidyWall}
-                  title="Snap keepsakes into a neat grid"
-                  className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 text-[#8E2945]" />
-                  <span>Tidy</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleScatterWall}
-                  title="Scatter keepsakes whimsically"
-                  className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors cursor-pointer"
-                >
-                  <Shuffle className="w-3.5 h-3.5 text-[#8E2945]" />
-                  <span className="hidden sm:inline">Scatter</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSoundEnabled((s) => !s)}
-                  aria-label={soundEnabled ? "Mute wall clacks" : "Unmute wall clacks"}
-                  title={soundEnabled ? "Mute wall clacks" : "Enable wall clacks"}
-                  className="min-h-10 min-w-10 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-[#59474C] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
-                >
-                  {soundEnabled ? (
-                    <Volume2 className="w-4 h-4" />
-                  ) : (
-                    <VolumeX className="w-4 h-4" />
-                  )}
-                </button>
-              </>
-            )}
-
-            <Link
-              href="/photo-booth"
-              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-2 rounded-full bg-[#FFFDFB] hover:bg-[#FFF4F7] border border-[#F5CAD6] text-xs font-heading font-bold text-[#59474C] shadow-2xs transition-colors"
-            >
-              <Camera className="w-3.5 h-3.5 text-[#E8527D]" />
-              <span>Booth</span>
-            </Link>
-
-            <div className="relative flex-1 sm:flex-initial sm:w-52">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B4E5D]" />
-              <input
-                type="text"
-                placeholder="Search wall…"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-[#FFFDFB] border border-[#F5CAD6] rounded-full text-sm font-sans focus:outline-none focus:ring-2 focus:ring-[#E8527D]/40 placeholder:text-[#6B4E5D] text-[#2D1B24]"
-              />
-            </div>
+          <div className={styles.find}>
+            <label>
+              <Search size={17} aria-hidden />
+              <input type="search" placeholder="Search wall" aria-label="Search wall"
+                value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+            </label>
+            <select aria-label="Memory type" value={activeFilter}
+              onChange={e => setActiveFilter(e.target.value as WallFilter)}>
+              <option value="all">All types</option>
+              <option value="photos">Photo strips</option>
+              <option value="letters">Letters</option>
+              <option value="moments">Notes &amp; moments</option>
+            </select>
           </div>
+        </div>
+        <div className={styles.tools}>
+          {viewMode === "board" && !filtering ? (
+            <>
+              <div className="relative" ref={magnetMenuRef}>
+                <button type="button" onPointerDownCapture={showPress} ref={magnetButtonRef}
+                  aria-expanded={isMagnetMenuOpen} onClick={() => setIsMagnetMenuOpen(open => !open)}>
+                  <Magnet size={17} aria-hidden /> Magnets
+                </button>
+                {isMagnetMenuOpen && (
+                  <div className={styles.tray} role="group" aria-label="Choose a magnet">
+                    {MAGNET_CATALOG.map(m => (
+                      <button type="button" key={m.kind} aria-label={m.label} title={m.label}
+                        onPointerDownCapture={showPress} onClick={() => handleAddMagnet(m.kind)}>
+                        <MagnetArtwork kind={m.kind} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button type="button" onClick={handleTidyWall} disabled={!items.length} onPointerDownCapture={showPress}>
+                <LayoutGrid size={16} aria-hidden /> Tidy
+              </button>
+              <button type="button" onClick={handleScatterWall} disabled={!items.length} onPointerDownCapture={showPress}>
+                <Shuffle size={16} aria-hidden /> Scatter
+              </button>
+              <button type="button" onClick={() => setSoundEnabled(value => !value)} onPointerDownCapture={showPress}
+                aria-label={soundEnabled ? "Mute wall sounds" : "Enable wall sounds"}>
+                {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              </button>
+            </>
+          ) : (
+            <>
+              <span role="status">{filteredItems.length} {filteredItems.length === 1 ? "memory" : "memories"}</span>
+              {filtering && filteredItems.length > 0 && (
+                <button type="button" onClick={clearFilters} onPointerDownCapture={showPress}>Clear filters</button>
+              )}
+            </>
+          )}
+          <RoomLink href="/photo-booth" aria-label="Photo Booth"><Camera size={18} /><span>Photo Booth</span></RoomLink>
         </div>
 
         {/* Main Content Area */}
@@ -1411,7 +1297,7 @@ export function SharedWallView({
             </button>
           </div>
         )}
-        {fetching ? (
+        {wallError && !items.length ? null : fetching ? (
           <div className="py-24 flex flex-col items-center gap-3">
             <Loader2 className="w-6 h-6 text-[#E8527D] animate-spin" />
             <p className="text-xs font-mono text-[#6B4E5D]">
@@ -1419,86 +1305,20 @@ export function SharedWallView({
             </p>
           </div>
         ) : viewMode === "board" ? (
-          /* ═══════════════════════════════════════════════════
-             PINBOARD VIEW — THE WHIMSICAL LIVING COUPLE WALL
-             ═══════════════════════════════════════════════════ */
-          <section
-            aria-label="Interactive Shared Wall Pinboard"
-            className="relative w-full rounded-[32px] bg-gradient-to-b from-[#FFFDF9] via-[#FFF7F1] to-[#FFE8F0] border-2 border-[#F5CAD6] shadow-[0_24px_60px_-24px_rgba(142,41,69,0.22)] overflow-hidden"
-          >
-            {/* Delicate Fairy Lights String Garland */}
-            <div className="relative z-10 px-2 pt-1">
-              <FairyLightGarland reducedMotion={prefersReducedMotion} />
-            </div>
-
-            {/* Subtle Studio Wall Status Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-3 border-b border-[#F5CAD6]/70 text-[11px] font-mono text-[#6B4E5D]">
-              <span>
-                Drag notes, photos &amp; magnets anywhere · synced with {partnerName}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#F5CAD6] text-[#8E2945] font-bold tabular-nums">
-                {filteredItems.length} pinned{" "}
-                {filteredItems.length === 1 ? "keepsake" : "keepsakes"}
-              </span>
-            </div>
-
-            {/* Interactive Dot-Grid Canvas */}
-            <div
-              ref={boardRef}
-              style={{ minHeight: `${dynamicBoardHeight}px` }}
-              className="relative w-full bg-[radial-gradient(#DFB7C0_1.15px,transparent_1.15px)] [background-size:24px_24px] p-4 transition-[min-height] duration-300"
-            >
-              {filteredItems.length === 0 && boardState.magnets.length === 0 && (
-                <div className="max-w-md mx-auto my-14 p-7 rounded-3xl bg-[#FFFDFB]/95 border border-[#F5CAD6] shadow-md text-center space-y-4">
-                  <div className="w-14 h-14 rounded-2xl bg-[#FFE8F0] text-[#E8527D] flex items-center justify-center mx-auto">
-                    <Pin className="w-6 h-6" />
-                  </div>
-                  <h2 className="text-xl font-heading font-bold text-[#2D1B24]">
-                    {activeFilter !== "all" || searchQuery.trim()
-                      ? "Nothing matches that filter"
-                      : "Your Shared Wall is waiting for its first pin"}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#6B4E5D] leading-relaxed">
-                    {activeFilter !== "all" || searchQuery.trim()
-                      ? "Clear your filter or search to see all your pinned keepsakes."
-                      : "Stick a handwritten note, snap a photo strip in the Photobooth, or drop a cute magnet to make this wall yours."}
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-2.5 pt-1">
-                    {activeFilter !== "all" || searchQuery.trim() ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveFilter("all");
-                          setSearchQuery("");
-                        }}
-                        className="btn-journal py-2 px-5 text-xs cursor-pointer"
-                      >
-                        Clear filters
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={openCreateMemoryModal}
-                          className="btn-journal py-2 px-5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Add your first memory
-                        </button>
-                        <Link
-                          href="/photo-booth"
-                          className="btn-journal-ghost py-2 px-4 text-xs inline-flex items-center gap-1.5"
-                        >
-                          <PikaIcon icon={CameraDuoStrokeIcon} size={14} /> Snap a strip
-                        </Link>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Pinned Keepsakes */}
+          <section aria-label="Shared Wall pinboard" className={styles.board}>
+            {filteredItems.length > 0 && (
+              <p className={styles.hint}>
+                {filtering ? "Clear filters to rearrange pins." : needsFit
+                  ? "Fitted to this screen. Choose Tidy to save this layout for both of you."
+                  : <><span>Drag a pin or use the arrow keys to move it.</span><span>Drag the grip above a pin to move it.</span></>}
+              </p>
+            )}
+            <div ref={boardRef} style={{ minHeight: dynamicBoardHeight }} className="relative w-full"
+              onPointerDownCapture={finishArrangement} onKeyDownCapture={finishArrangement}
+              onTransitionEnd={e => { if (e.propertyName === "transform") finishArrangement(); }}>
+              {!filteredItems.length && (filtering || !boardState.magnets.length) ? emptyWall : null}
               {filteredItems.map((item) => {
-                const pos = boardState.positions[item.id] ?? {
+                const pos = displayPositions[item.id] ?? {
                   x: 24,
                   y: 64,
                   rotate: 0,
@@ -1506,67 +1326,21 @@ export function SharedWallView({
                 const noteStyle = defaultNoteStyle(item.id);
                 const paperKey = pos.paper ?? noteStyle.paper;
                 const charmKey = pos.charm ?? noteStyle.charm;
-                const paper = PAPER_STOCKS[paperKey];
-                const charm = PIN_CHARMS[charmKey];
+                const paper = PAPER_STOCKS[paperKey] ?? PAPER_STOCKS[noteStyle.paper];
+                const charm = PIN_CHARMS[charmKey] ?? PIN_CHARMS[noteStyle.charm];
 
                 return (
-                  <motion.div
-                    key={item.id}
-                    drag
-                    dragConstraints={boardRef}
-                    dragElastic={0.08}
-                    dragMomentum={false}
-                    onDragStart={() => {
-                      draggedItemIdRef.current = item.id;
-                      playWallSound("peel", soundEnabled);
-                    }}
-                    onDragEnd={(event) => {
-                      playWallSound("snap", soundEnabled);
-                      const boardRect = boardRef.current?.getBoundingClientRect();
-                      const targetEl = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-                        "[data-wall-card]"
-                      );
-                      if (boardRect && targetEl) {
-                        const cardRect = targetEl.getBoundingClientRect();
-                        const rawX = Math.round(cardRect.left - boardRect.left);
-                        const rawY = Math.round(cardRect.top - boardRect.top);
-                        const maxX = Math.max(12, Math.round(boardRect.width - cardRect.width - 12));
-                        const maxY = Math.max(52, Math.round(boardRect.height - cardRect.height - 16));
-                        const clampedX = Math.max(12, Math.min(maxX, rawX));
-                        const clampedY = Math.max(48, Math.min(maxY, rawY));
-                        persistBoardState((prev) => ({
-                          ...prev,
-                          positions: {
-                            ...prev.positions,
-                            [item.id]: {
-                              ...pos,
-                              x: clampedX,
-                              y: clampedY,
-                            },
-                          },
-                        }));
-                      }
-                      setTimeout(() => {
-                        if (draggedItemIdRef.current === item.id) {
-                          draggedItemIdRef.current = null;
-                        }
-                      }, 120);
-                    }}
-                    whileDrag={
-                      prefersReducedMotion
-                        ? { zIndex: 60 }
-                        : { scale: 1.05, zIndex: 60, cursor: "grabbing" }
-                    }
-                    initial={false}
-                    animate={{ x: pos.x, y: pos.y, rotate: pos.rotate }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.01 }
-                        : { type: "spring", stiffness: 320, damping: 28 }
-                    }
-                    data-wall-card={item.id}
-                    className="absolute top-0 left-0 cursor-grab select-none z-20 group"
-                  >
+                  <WallPiece key={item.id} id={item.id} pos={pos} sound={soundEnabled}
+                    onMove={filtering || needsFit ? undefined : (x, y) => {
+                      persistBoardState(prev => ({
+                        ...prev,
+                        positions: {
+                          ...prev.positions,
+                          [item.id]: { ...(prev.positions[item.id] ?? pos), x, y },
+                        },
+                      }));
+                    }}>
+                    <OpenMemory item={item} inspect={setInspectingItem} />
                     {/* PHOTO STRIP PIN */}
                     {item.type === "photo" && (() => {
                       const imgs = [...(item.data.photo_strip_images || [])].sort(
@@ -1575,10 +1349,6 @@ export function SharedWallView({
                       const firstImg = imgs[0];
                       return (
                         <div
-                          onClick={() => {
-                            if (draggedItemIdRef.current === item.id) return;
-                            setInspectingItem(item);
-                          }}
                           className="w-[208px] p-2.5 pb-4 rounded-sm border border-[#E7D3DC] shadow-[0_14px_26px_-10px_rgba(45,27,36,0.22)] space-y-2 relative cursor-pointer"
                           style={{
                             backgroundColor: item.data.frame_color || "#FFFFFF",
@@ -1625,7 +1395,7 @@ export function SharedWallView({
                                   openEditItem(item);
                                 }}
                                 aria-label="Edit photo strip"
-                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 relative z-20 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-all cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
@@ -1637,7 +1407,7 @@ export function SharedWallView({
                                   setPendingDelete(item);
                                 }}
                                 aria-label="Remove photo strip"
-                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 relative z-20 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1650,22 +1420,6 @@ export function SharedWallView({
                     {/* LOVE LETTER ENVELOPE PIN */}
                     {item.type === "letter" && (
                       <div
-                        onClick={() => {
-                          if (draggedItemIdRef.current === item.id) return;
-                          router.push(
-                            `/love-letter?id=${encodeURIComponent(item.data.id)}`
-                          );
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            router.push(
-                              `/love-letter?id=${encodeURIComponent(item.data.id)}`
-                            );
-                          }
-                        }}
                         className="w-[216px] rounded-2xl bg-[#FFFDF8] border border-[#F5CAD6] p-4 shadow-[0_14px_26px_-10px_rgba(45,27,36,0.18)] space-y-2.5 relative cursor-pointer hover:border-[#E8527D]/60 transition-colors"
                       >
                         <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#E8527D] border-2 border-white shadow-sm flex items-center justify-center text-white text-[9px]">
@@ -1717,10 +1471,6 @@ export function SharedWallView({
                     {item.type === "moment" && (
                       isValidPhotoUrl(item.data.photo_url) ? (
                         <div
-                          onClick={() => {
-                            if (draggedItemIdRef.current === item.id) return;
-                            setInspectingItem(item);
-                          }}
                           className="w-[216px] bg-white border border-[#E7D3DC] p-2.5 pb-3.5 rounded-sm shadow-[0_14px_26px_-10px_rgba(45,27,36,0.2)] space-y-2 relative cursor-pointer"
                         >
                           <div
@@ -1764,7 +1514,7 @@ export function SharedWallView({
                                   openEditItem(item);
                                 }}
                                 aria-label="Edit moment"
-                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 relative z-20 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-all cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
@@ -1776,7 +1526,7 @@ export function SharedWallView({
                                   setPendingDelete(item);
                                 }}
                                 aria-label="Remove moment"
-                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-8 min-w-8 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 relative z-20 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-all cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1785,10 +1535,6 @@ export function SharedWallView({
                         </div>
                       ) : (
                         <div
-                          onClick={() => {
-                            if (draggedItemIdRef.current === item.id) return;
-                            setInspectingItem(item);
-                          }}
                           className={`w-[214px] p-4 pt-5 rounded-sm border shadow-[0_12px_24px_-10px_rgba(45,27,36,0.2)] space-y-2 relative cursor-pointer ${paper.cardClass}`}
                         >
                           <div
@@ -1797,7 +1543,7 @@ export function SharedWallView({
                             {charm.glyph}
                           </div>
                           <div className="flex items-start justify-between gap-1 border-b border-black/10 pb-1.5">
-                            <p className="font-heading text-xs font-bold leading-snug break-words">
+                            <p className="font-heading min-w-0 text-[15px] font-bold leading-snug [overflow-wrap:anywhere] line-clamp-3">
                               {item.data.title}
                             </p>
                             <div className="flex items-center gap-0.5 -mt-1 -mr-1.5 shrink-0">
@@ -1809,7 +1555,7 @@ export function SharedWallView({
                                   openEditItem(item);
                                 }}
                                 aria-label="Edit note"
-                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-7 min-w-7 flex items-center justify-center rounded-lg hover:bg-black/10 transition-all cursor-pointer"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 relative z-20 min-h-11 min-w-11 flex items-center justify-center rounded-lg hover:bg-black/10 transition-all cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
@@ -1821,14 +1567,14 @@ export function SharedWallView({
                                   setPendingDelete(item);
                                 }}
                                 aria-label="Remove note"
-                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 min-h-7 min-w-7 flex items-center justify-center rounded-lg hover:bg-black/10 transition-all cursor-pointer"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 relative z-20 min-h-11 min-w-11 flex items-center justify-center rounded-lg hover:bg-black/10 transition-all cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
                           {item.data.description && (
-                            <p className="font-sans text-xs leading-relaxed break-words">
+                            <p className="font-sans text-sm leading-relaxed [overflow-wrap:anywhere] line-clamp-6">
                               {item.data.description}
                             </p>
                           )}
@@ -1840,56 +1586,18 @@ export function SharedWallView({
                         </div>
                       )
                     )}
-                  </motion.div>
+                  </WallPiece>
                 );
               })}
 
-              {/* Collectible Whimsical Magnets */}
-              {boardState.magnets.map((mag) => (
-                <motion.div
-                  key={mag.id}
-                  drag
-                  dragConstraints={boardRef}
-                  dragElastic={0.1}
-                  dragMomentum={false}
-                  onDragStart={() => playWallSound("peel", soundEnabled)}
-                  onDragEnd={(event) => {
-                    playWallSound("snap", soundEnabled);
-                    const boardRect = boardRef.current?.getBoundingClientRect();
-                    const el = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-                      "[data-wall-magnet]"
-                    );
-                    if (boardRect && el) {
-                      const r = el.getBoundingClientRect();
-                      const clampedX = Math.max(
-                        12,
-                        Math.min(
-                          Math.max(12, Math.round(boardRect.width - r.width - 12)),
-                          Math.round(r.left - boardRect.left)
-                        )
-                      );
-                      const clampedY = Math.max(
-                        44,
-                        Math.min(
-                          Math.max(44, Math.round(boardRect.height - r.height - 12)),
-                          Math.round(r.top - boardRect.top)
-                        )
-                      );
-                      persistBoardState((prev) => ({
-                        ...prev,
-                        magnets: prev.magnets.map((m) =>
-                          m.id === mag.id ? { ...m, x: clampedX, y: clampedY } : m
-                        ),
-                      }));
-                    }
-                  }}
-                  whileDrag={prefersReducedMotion ? { zIndex: 70 } : { scale: 1.12, zIndex: 70 }}
-                  initial={false}
-                  animate={{ x: mag.x, y: mag.y, rotate: mag.rotate }}
-                  data-wall-magnet={mag.id}
-                  className="absolute top-0 left-0 cursor-grab select-none z-30 group"
-                >
-                  <div className="relative">
+              {!filtering && boardState.magnets.map(mag => (
+                <WallPiece key={mag.id} id={mag.id} magnet sound={soundEnabled}
+                  pos={{ ...mag, x: Math.min(mag.x, Math.max(12, boardWidth - 124)) }}
+                  onMove={(x, y) => persistBoardState(prev => ({
+                    ...prev,
+                    magnets: prev.magnets.map(m => m.id === mag.id ? { ...m, x, y } : m),
+                  }))}>
+                  <div className="flex items-center gap-1">
                     <MagnetArtwork kind={mag.kind} />
                     <button
                       type="button"
@@ -1899,66 +1607,17 @@ export function SharedWallView({
                         handleRemoveMagnet(mag.id);
                       }}
                       aria-label="Remove magnet"
-                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-[#F5CAD6] shadow-xs flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] transition-all cursor-pointer"
+                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 w-11 h-11 rounded-full flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] transition-all cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
                   </div>
-                </motion.div>
+                </WallPiece>
               ))}
             </div>
           </section>
         ) : (
-          /* ═══════════════════════════════════════════════════
-             ARCHIVE GRID VIEW — CLEAN SEARCHABLE MASONRY
-             ═══════════════════════════════════════════════════ */
-          filteredItems.length === 0 ? (
-            <div className="text-center py-20 px-4 bg-[#FFFDFB] border border-[#F5CAD6] rounded-3xl shadow-xs max-w-2xl mx-auto space-y-5">
-              <div className="w-16 h-16 rounded-full bg-[#FFE8F0] flex items-center justify-center mx-auto text-[#E8527D]">
-                <PikaIcon icon={SparkleAi01DuoStrokeIcon} size={28} />
-              </div>
-              <h2 className="text-2xl font-heading font-bold tracking-tight text-[#2D1B24]">
-                {activeFilter !== "all" || searchQuery.trim()
-                  ? "No matching keepsakes"
-                  : "Your Shared Wall archive is empty."}
-              </h2>
-              <p className="text-sm text-[#6B4E5D] font-sans max-w-md mx-auto">
-                {activeFilter !== "all" || searchQuery.trim()
-                  ? "Try another keyword or clear your filters to browse everything."
-                  : "Pin a note, write a love letter, or snap a photo strip to begin your shared keepsake archive."}
-              </p>
-              <div className="flex flex-wrap gap-3 justify-center pt-2">
-                {activeFilter !== "all" || searchQuery.trim() ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveFilter("all");
-                      setSearchQuery("");
-                    }}
-                    className="btn-journal py-2 px-6 shadow-sm cursor-pointer"
-                  >
-                    Clear filters
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={openCreateMemoryModal}
-                      className="btn-journal py-2 px-5 shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" /> Add Memory
-                    </button>
-                    <Link
-                      href="/love-letter"
-                      className="btn-journal-ghost py-2 px-5 inline-flex items-center gap-2"
-                    >
-                      <PikaIcon icon={EnvelopeDuoStrokeIcon} size={16} /> Write a Letter
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
+          filteredItems.length === 0 ? emptyWall : (
             <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6">
               {filteredItems.map((item) => {
                 if (item.type === "photo") {
@@ -1974,9 +1633,9 @@ export function SharedWallView({
                         backgroundColor: item.data.frame_color || "#FFFFFF",
                       }}
                     >
+                      <OpenMemory item={item} inspect={setInspectingItem} />
                       {firstImg ? (
                         <div
-                          onClick={() => setInspectingItem(item)}
                           className="w-full aspect-[3/4] relative bg-black/5 overflow-hidden rounded-xl cursor-pointer"
                         >
                           <EncryptedMemoryImage
@@ -2008,7 +1667,7 @@ export function SharedWallView({
                             type="button"
                             onClick={() => openEditItem(item)}
                             aria-label="Edit photo strip"
-                            className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
+                            className="relative z-20 min-h-11 min-w-11 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#8E2945] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -2016,7 +1675,7 @@ export function SharedWallView({
                             type="button"
                             onClick={() => setPendingDelete(item)}
                             aria-label="Delete photo strip"
-                            className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
+                            className="relative z-20 min-h-11 min-w-11 rounded-xl flex items-center justify-center text-[#6B4E5D] hover:text-[#E11D48] hover:bg-[#FFE8F0] transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -2076,20 +1735,20 @@ export function SharedWallView({
                 // Moment / Pinned Note card
                 const style = defaultNoteStyle(item.id);
                 const pos = boardState.positions[item.id];
-                const paper = PAPER_STOCKS[pos?.paper ?? style.paper];
+                const paper = PAPER_STOCKS[pos?.paper ?? style.paper] ?? PAPER_STOCKS[style.paper];
 
                 return (
                   <article
                     key={item.id}
-                    className={`break-inside-avoid rounded-3xl border overflow-hidden shadow-sm ${
+                    className={`relative break-inside-avoid rounded-3xl border overflow-hidden shadow-sm ${
                       isValidPhotoUrl(item.data.photo_url)
                         ? "bg-[#FFFDFB] border-[#F5CAD6]"
                         : paper.cardClass
                     }`}
                   >
+                    <OpenMemory item={item} inspect={setInspectingItem} />
                     {isValidPhotoUrl(item.data.photo_url) && (
                       <div
-                        onClick={() => setInspectingItem(item)}
                         className="w-full aspect-[4/3] relative overflow-hidden cursor-pointer"
                       >
                         <EncryptedMemoryImage
@@ -2120,7 +1779,7 @@ export function SharedWallView({
                             type="button"
                             onClick={() => openEditItem(item)}
                             aria-label="Edit memory"
-                            className="min-h-9 min-w-9 rounded-xl flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-black/5 hover:text-[#8E2945] transition-colors cursor-pointer"
+                            className="relative z-20 min-h-11 min-w-11 rounded-xl flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-black/5 hover:text-[#8E2945] transition-colors cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -2128,7 +1787,7 @@ export function SharedWallView({
                             type="button"
                             onClick={() => setPendingDelete(item)}
                             aria-label="Remove keepsake"
-                            className="min-h-9 min-w-9 rounded-xl flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-black/5 hover:text-[#E11D48] transition-colors cursor-pointer"
+                            className="relative z-20 min-h-11 min-w-11 rounded-xl flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-black/5 hover:text-[#E11D48] transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

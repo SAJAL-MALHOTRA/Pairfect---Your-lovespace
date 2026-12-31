@@ -5,7 +5,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient } from "@/lib/supabase/client";
-import { CoupleBeansMascot } from "@/components/couple-mascot";
+import { Turntable } from "@/components/mixtape/turntable";
+import { showPress } from "@/components/ui/press-feedback";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
@@ -25,7 +26,7 @@ import {
 } from "@pikaicons/core-free";
 import { CASSETTE_PATTERNS } from "@/components/mixtape/cassette-patterns";
 import { CoverExport } from "@/components/mixtape/cover-export";
-import { CassetteShell } from "@/components/mixtape/cassette-shell";
+import { CassetteShell, PatternBackground } from "@/components/mixtape/cassette-shell";
 import { StudioObject } from "@/components/ui/studio-object";
 import { CassetteJewelCase } from "@/components/mixtape/cassette-jewel-case";
 import { NotebookNoteCard } from "@/components/mixtape/notebook-note-card";
@@ -89,11 +90,11 @@ function MixtapeContent() {
   const [pendingDeleteTapeId, setPendingDeleteTapeId] = useState<string | null>(null);
 
   // Wizard state
-  const [selectedPatternId, setSelectedPatternId] = useState<string>("clover");
-  const [tapeTitle, setTapeTitle] = useState<string>("Late Night Drives");
+  const [selectedPatternId, setSelectedPatternId] = useState("gingham-red");
+  const [tapeTitle, setTapeTitle] = useState("");
   const [recipientName, setRecipientName] = useState<string>("");
   const [draftTracks, setDraftTracks] = useState<DraftTrack[]>([]);
-  const [noteContent, setNoteContent] = useState<string>("Made with all my love, just for you.");
+  const [noteContent, setNoteContent] = useState("");
 
   // Track input state
   const [youtubeInput, setYoutubeInput] = useState("");
@@ -107,7 +108,7 @@ function MixtapeContent() {
   // Playback & gift-unwrap state
   const [activeSongIndex, setActiveSongIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [deckMode, setDeckMode] = useState<"pocket" | "cassette">("pocket");
+  const [deckMode, setDeckMode] = useState<"vinyl" | "pocket" | "cassette">("vinyl");
   const [partnerListening, setPartnerListening] = useState(false);
   const audioControlRef = useRef<RetroAudioPlayerHandle | null>(null);
   const [isCaseOpened, setIsCaseOpened] = useState(true);
@@ -189,6 +190,10 @@ function MixtapeContent() {
     (tape: SavedMixtape, isIncomingGift: boolean) => {
       setActiveMixtape(tape);
       setTapeTitle(tape.title);
+      setNoteContent("");
+      setRecipientName("");
+      setRecipientTouched(true);
+      setSelectedPatternId("clover");
       try {
         const parsed = JSON.parse(tape.cover_theme);
         if (parsed.patternId) setSelectedPatternId(parsed.patternId);
@@ -505,6 +510,7 @@ function MixtapeContent() {
       const sound = beginMaterialSound();
       sound("wax");
 
+      setTapeTitle(tapeTitle.trim() || "Our Mixtape");
       lastSavedTapeIdRef.current = tapeId ?? null;
       router.replace(`/mixtape?id=${tapeId}`);
       setActiveSongIndex(0);
@@ -579,8 +585,8 @@ function MixtapeContent() {
     lastFetchedUrlRef.current = "";
     setActiveMixtape(null);
     setDraftTracks([]);
-    setTapeTitle("Late Night Drives");
-    setNoteContent("Made with all my love, just for you.");
+    setTapeTitle("");
+    setNoteContent("");
     setRecipientName("");
     setRecipientTouched(false);
     setYoutubeInput("");
@@ -588,7 +594,8 @@ function MixtapeContent() {
     setManualArtist("");
     setManualDedication("");
     setMetaError(null);
-    setSelectedPatternId("clover");
+    setSelectedPatternId("gingham-red");
+    setDeckMode("vinyl");
     setActiveSongIndex(0);
     setIsPlaying(false);
     setIsCaseOpened(true);
@@ -655,7 +662,7 @@ function MixtapeContent() {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
             <Link
               href="/dashboard"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FFF4F7] border border-[#F5CAD6] hover:border-[#E8527D]/60 text-[#59474C] hover:text-[#1F1619] flex items-center justify-center transition-colors shrink-0"
+              className="w-11 h-11 rounded-full bg-[#FFF4F7] border border-[#F5CAD6] hover:border-[#E8527D]/60 text-[#59474C] hover:text-[#1F1619] flex items-center justify-center transition-colors shrink-0"
               title="Back to Dashboard"
               aria-label="Back to Dashboard"
             >
@@ -675,7 +682,7 @@ function MixtapeContent() {
             <button
               type="button"
               onClick={() => setShowCollection(!showCollection)}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white hover:bg-[#FFF4F7] text-[11px] sm:text-xs font-semibold text-[#1F1619] border border-[#F5CAD6] hover:border-[#E8527D]/60 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center min-h-11 gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white hover:bg-[#FFF4F7] text-[11px] sm:text-xs font-semibold text-[#1F1619] border border-[#F5CAD6] hover:border-[#E8527D]/60 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             >
               <PikaIcon icon={BookmarkDuoStrokeIcon} size={13} className="text-[#E8527D] shrink-0" />
               <span className="sm:hidden">Tapes ({savedTapes.length})</span>
@@ -858,9 +865,9 @@ function MixtapeContent() {
                         setCurrentStep(step.num as 1 | 2 | 3 | 4);
                       }
                     }}
-                    className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${
+                    className={`flex items-center justify-center gap-1 sm:gap-1.5 min-h-11 px-1.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${
                       isActive
-                        ? "bg-[#E8527D] text-white shadow-xs"
+                        ? "bg-[#b42555] text-white shadow-xs"
                         : isPassed
                         ? "bg-[#FFE8F0] text-[#D13D68] hover:bg-[#FFE0E9]"
                         : "text-[#736065] hover:text-[#1F1619]"
@@ -881,14 +888,14 @@ function MixtapeContent() {
         {/* Step Heading */}
         <div className="text-center mb-7 space-y-1.5">
           <div className="flex items-center justify-center gap-2.5">
-            <CoupleBeansMascot className="w-12 h-9 mx-0 shrink-0 hidden sm:flex" interactive={false} />
+
             <motion.h2
               key={`${currentStep}-${isRecipientView}-${isCaseOpened}`}
               initial={prefersReducedMotion ? false : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               className="font-heading font-bold text-2xl sm:text-3xl tracking-[-0.03em] text-[#1F1619]"
             >
-              {currentStep === 1 && "Design your cassette"}
+              {currentStep === 1 && "Make a mixtape"}
               {currentStep === 2 && "Build your tracklist"}
               {currentStep === 3 && "Write a liner note"}
               {currentStep === 4 &&
@@ -898,7 +905,7 @@ function MixtapeContent() {
             </motion.h2>
           </div>
           <p className="text-xs sm:text-sm text-[#59474C]">
-            {currentStep === 1 && "Choose a vintage shell pattern and label it for your favorite person."}
+            {currentStep === 1 && "Give it a name, then pick up to six songs."}
             {currentStep === 2 && "Paste YouTube or YouTube Music links for up to 6 songs across Side A & Side B."}
             {currentStep === 3 && "Tuck a personal liner note inside the jewel case."}
             {currentStep === 4 &&
@@ -906,11 +913,11 @@ function MixtapeContent() {
                 ? `Made with love by ${partnerFormattedName || "your partner"} · ${draftTracks.length} songs inside`
                 : deliveredNotice
                 ? `Sent to ${partnerFormattedName || "your partner"} — press play to listen now.`
-                : "Press play to spin the tape, flip sides, or share the link.")}
+                 : "Press play or choose a song below.")}
           </p>
         </div>
 
-        {/* ── STEP 1: DESIGN YOUR CASSETTE ── */}
+        {/* Step 1 — label the record */}
         {currentStep === 1 && (
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
@@ -918,201 +925,61 @@ function MixtapeContent() {
             transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
             className="space-y-6"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-7 space-y-5">
-                <div className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#F5CAD6] shadow-2xs grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label htmlFor="tape-title" className="text-xs font-semibold text-[#59474C] block mb-1.5">
-                      Mixtape title
-                    </label>
-                    <input
-                      id="tape-title"
-                      type="text"
-                      value={tapeTitle}
-                      onChange={(e) => setTapeTitle(e.target.value)}
-                      placeholder="e.g. Late Night Drives"
-                      maxLength={40}
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#FFF5F8] border border-[#DFD3C3] text-sm font-medium text-[#1F1619] outline-none focus:border-[#E8527D] transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="tape-recipient" className="text-xs font-semibold text-[#59474C] block mb-1.5">
-                      Made for
-                    </label>
-                    <input
-                      id="tape-recipient"
-                      type="text"
-                      value={effectiveRecipientName}
-                      onChange={(e) => {
-                        setRecipientTouched(true);
-                        setRecipientName(e.target.value);
-                      }}
-                      placeholder="e.g. My Favorite Person"
-                      maxLength={30}
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#FFF5F8] border border-[#DFD3C3] text-sm font-medium text-[#1F1619] outline-none focus:border-[#E8527D] transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div className="py-2 flex justify-center">
-                  <CassetteShell
-                    patternId={selectedPatternId}
-                    tapeTitle={tapeTitle}
-                    recipientName={effectiveRecipientName}
-                    isPlaying={false}
-                    size="md"
-                  />
-                </div>
-
-                {/* 18 Pattern Swatches */}
-                <div className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#F5CAD6] shadow-2xs space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#736065]">
-                      Pattern:{" "}
-                      <span className="font-bold text-[#1F1619]">{selectedPattern.name}</span>
-                    </span>
-                    <span className="text-xs font-medium text-[#857276] tabular-nums">
-                      {CASSETTE_PATTERNS.length} styles
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-6 sm:grid-cols-9 gap-2.5 place-items-center">
-                    {CASSETTE_PATTERNS.map((pattern) => {
-                      const isSelected = pattern.id === selectedPatternId;
+            <div className="grid items-center gap-6 md:grid-cols-2 md:gap-12">
+              <div className="mx-auto w-full max-w-[320px] md:max-w-[480px]">
+                <Turntable title={tapeTitle} recipient={effectiveRecipientName}
+                  paper={selectedPattern.labelBg}
+                  pattern={<PatternBackground patternType={selectedPattern.patternType} />} />
+              </div>
+              <div className="min-w-0 space-y-5">
+                <label className="block font-semibold text-sm" htmlFor="tape-title">
+                  Mixtape title
+                  <input id="tape-title" type="text" value={tapeTitle}
+                    onChange={e => setTapeTitle(e.target.value)} maxLength={40}
+                    placeholder="Name your mix"
+                    className="block w-full mt-1.5 rounded-xl border border-[#decfd2] bg-white text-base font-normal px-3.5 py-3 focus:outline-[#b42555]" />
+                </label>
+                <label className="block font-semibold text-sm" htmlFor="tape-recipient">
+                  Made for
+                  <input id="tape-recipient" type="text" value={effectiveRecipientName}
+                    onChange={e => {
+                      setRecipientTouched(true);
+                      setRecipientName(e.target.value);
+                    }}
+                    placeholder="Their name" maxLength={30}
+                    className="block w-full mt-1.5 rounded-xl border border-[#decfd2] bg-white text-base font-normal px-3.5 py-3 focus:outline-[#b42555]" />
+                </label>
+                <fieldset>
+                  <legend className="font-semibold text-sm">Record label
+                    <span className="ml-2 font-normal text-[var(--text-soft)]">{selectedPattern.name}</span>
+                  </legend>
+                  <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))]">
+                    {CASSETTE_PATTERNS.map(pattern => {
+                      const selected = selectedPatternId === pattern.id;
                       return (
-                        <button
-                          type="button"
-                          key={pattern.id}
+                        <button key={pattern.id} type="button" title={pattern.name} aria-label={pattern.name}
+                          aria-pressed={selected} onPointerDownCapture={showPress}
                           onClick={() => setSelectedPatternId(pattern.id)}
-                          title={pattern.name}
-                          aria-label={pattern.name}
-                          style={{
-                            backgroundColor: pattern.swatchBg,
-                            borderColor: isSelected ? "#E8527D" : pattern.swatchBorder,
-                            backgroundImage: `radial-gradient(${pattern.textColor}33 1.4px, transparent 1.4px)`,
-                            backgroundSize: "7px 7px",
-                          }}
-                          className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-transform shadow-2xs hover:scale-110 active:scale-95 cursor-pointer flex items-center justify-center ${
-                            isSelected ? "ring-2 ring-[#E8527D] ring-offset-2 scale-110 shadow-sm" : ""
-                          }`}
-                        >
-                          <span
-                            className="w-2.5 h-2.5 rounded-full transition-transform"
-                            style={{
-                              backgroundColor: isSelected ? "#E8527D" : pattern.textColor,
-                              opacity: isSelected ? 1 : 0.72,
-                            }}
-                          />
+                          className="grid place-items-center min-h-11 min-w-11 cursor-pointer focus-visible:outline-[#b42555] active:opacity-70">
+                          <span className={`relative w-8 h-8 overflow-hidden rounded-full border ${selected ? "ring-2 ring-[#b42555] ring-offset-2" : ""}`}
+                            style={{ backgroundColor: pattern.labelBg, borderColor: pattern.swatchBorder }}>
+                            <PatternBackground patternType={pattern.patternType} />
+                          </span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                </fieldset>
+                <button type="button" onClick={() => setCurrentStep(2)} onPointerDownCapture={showPress}
+                  className="min-h-12 w-full inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-[#b42555] hover:bg-[#961d48] text-white font-semibold cursor-pointer active:opacity-80">
+                  {draftTracks.length ? `Edit tracklist (${draftTracks.length})` : "Add songs"}
+                  <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} />
+                </button>
+                {draftTracks.length > 0 && (
+                  <button className="min-h-11 text-[#b42555] font-semibold cursor-pointer" type="button"
+                    onClick={() => setCurrentStep(3)}>{noteContent.trim() ? "Edit note" : "Add a note"}</button>
+                )}
               </div>
-
-              {/* Right Column: J-Card Tracklist Preview & Liner Note */}
-              <div className="lg:col-span-5 space-y-4">
-                <div className="relative rounded-[24px] bg-[#FFFDF7] border border-[#E6D6BE] shadow-[0_14px_34px_-16px_rgba(92,56,34,0.16)] p-5 overflow-hidden">
-                  <div className="absolute top-0 bottom-0 left-2.5 w-4 flex flex-col justify-around py-5 pointer-events-none">
-                    {[0, 1, 2, 3].map((idx) => (
-                      <div
-                        key={idx}
-                        className="w-2.5 h-2.5 rounded-full bg-[#EFE4D2] border border-[#DBCBB2]"
-                      />
-                    ))}
-                  </div>
-                  <div className="absolute top-0 bottom-0 left-8 w-px bg-[#E8527D]/25 pointer-events-none" />
-
-                  <div className="pl-6">
-                    <div className="flex items-center justify-between pb-2.5 border-b border-[#EFE3D0]">
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-medium text-[#8C6D56]">Tracklist J-Card</p>
-                        <h4 className="font-heading font-bold text-base text-[#1F1619] truncate">
-                          {tapeTitle || "Late Night Drives"}
-                        </h4>
-                      </div>
-                      <span className="text-xs font-semibold text-[#D13D68] tabular-nums shrink-0">
-                        {draftTracks.length} / {MAX_TRACKS}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 space-y-2 text-xs">
-                      {draftTracks.length > 0 ? (
-                        draftTracks.map((tr, i) => (
-                          <div
-                            key={i}
-                            className="flex items-center justify-between py-1.5 border-b border-dashed border-[#E8DACA]"
-                          >
-                            <div className="flex items-center gap-2 truncate pr-2">
-                              <span className="font-mono font-bold text-[#E8527D]">
-                                {i < 3 ? `A${i + 1}` : `B${i - 2}`}
-                              </span>
-                              <span className="font-semibold text-[#1F1619] truncate">{tr.title}</span>
-                            </div>
-                            <span className="text-[11px] text-[#8C6D56] shrink-0">
-                              {tr.artist || "Track"}
-                            </span>
-                          </div>
-                        ))
-                      ) : (
-                        ["A1", "A2", "A3", "B1", "B2", "B3"].map((slot, i) => (
-                          <div
-                            key={slot}
-                            className="flex items-center justify-between py-1.5 border-b border-dashed border-[#E8DACA] text-[#9A7E68]"
-                          >
-                            <span className="font-mono font-semibold text-[#C2A48B]">{slot}</span>
-                            <span className="font-medium">
-                              {i < 3 ? `Side A · Song ${i + 1}` : `Side B · Song ${i - 2}`}
-                            </span>
-                            <span className="font-mono text-[10px] text-[#C2A48B]">--:--</span>
-                          </div>
-                        ))
-                      )}
-                    </div>
-
-                    <div className="mt-4 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setCurrentStep(2)}
-                        className="w-full py-2.5 rounded-full bg-white hover:bg-[#FFF4F7] border border-[#E5D2B8] hover:border-[#E8527D]/55 text-[#1F1619] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                      >
-                        <PikaIcon icon={PlusDuoStrokeIcon} size={14} className="text-[#E8527D]" />
-                        <span>{draftTracks.length > 0 ? "Edit tracklist" : "Add songs to tracklist"}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-[22px] bg-white border border-[#F5CAD6] flex items-center justify-between gap-3 shadow-2xs">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-[#857276]">Attached liner note</p>
-                    <p className="text-sm font-medium text-[#1F1619] truncate mt-0.5">
-                      &ldquo;{noteContent}&rdquo;
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(3)}
-                    className="text-xs font-semibold text-[#E8527D] hover:underline shrink-0 cursor-pointer"
-                  >
-                    Edit note
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-center pt-2">
-              <motion.button
-                type="button"
-                whileHover={prefersReducedMotion ? undefined : { scale: 1.02, y: -1 }}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                onClick={() => setCurrentStep(2)}
-                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-b from-[#F0628C] to-[#D13D68] text-white font-semibold text-sm tracking-tight shadow-[0_12px_26px_-8px_rgba(209,61,104,0.48)] cursor-pointer"
-              >
-                <span>Next: Add songs</span>
-                <PikaIcon icon={ArrowRightDuoStrokeIcon} size={16} />
-              </motion.button>
             </div>
           </motion.div>
         )}
@@ -1404,37 +1271,14 @@ function MixtapeContent() {
                 <div className="lg:col-span-6 space-y-4">
                   {/* Tactile Deck View Switcher + Side Flip */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div
-                      role="tablist"
-                      aria-label="Listening deck style"
-                      className="inline-flex p-1 rounded-full bg-white border border-[#F5CAD6] shadow-2xs"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={deckMode === "pocket"}
-                        onClick={() => setDeckMode("pocket")}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
-                          deckMode === "pocket"
-                            ? "bg-[#E8527D] text-white shadow-2xs"
-                            : "text-[#736065] hover:text-[#1F1619]"
-                        }`}
-                      >
-                        Shared Player
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={deckMode === "cassette"}
-                        onClick={() => setDeckMode("cassette")}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-heading font-bold transition-colors cursor-pointer ${
-                          deckMode === "cassette"
-                            ? "bg-[#E8527D] text-white shadow-2xs"
-                            : "text-[#736065] hover:text-[#1F1619]"
-                        }`}
-                      >
-                        Cassette
-                      </button>
+                    <div role="group" aria-label="Listening deck style" className="flex flex-wrap gap-1">
+                      {(["vinyl", "pocket", "cassette"] as const).map(mode => (
+                        <button type="button" key={mode} aria-pressed={deckMode === mode}
+                          onClick={() => setDeckMode(mode)}
+                          className="min-h-11 px-3 rounded-lg text-sm font-semibold cursor-pointer aria-pressed:bg-[#b42555] aria-pressed:text-white">
+                          {{ vinyl: "Vinyl", pocket: "Shared Player", cassette: "Cassette" }[mode]}
+                        </button>
+                      ))}
                     </div>
 
                     {hasSideB && (
@@ -1449,7 +1293,18 @@ function MixtapeContent() {
                     )}
                   </div>
 
-                  {deckMode === "pocket" ? (
+                  {deckMode === "vinyl" ? (
+                    <div>
+                      <button type="button" disabled={!playerTracks.length} aria-label={isPlaying ? "Pause record" : "Play record"}
+                        className="block max-w-md w-full mx-auto cursor-pointer rounded-xl focus-visible:outline-[#b42555]"
+                        onClick={() => audioControlRef.current?.togglePlay()}>
+                        <Turntable playing={isPlaying} side={activeSide} title={tapeTitle} recipient={effectiveRecipientName}
+                          paper={selectedPattern.labelBg} pattern={<PatternBackground patternType={selectedPattern.patternType} />} />
+                      </button>
+                      {partnerListening && <p className="text-center text-sm">{partner?.display_name || "Your partner"} is in Mixtape</p>}
+                      {activeTrack?.dedication && <p className="text-center break-words mt-2">{activeTrack.dedication}</p>}
+                    </div>
+                  ) : deckMode === "pocket" ? (
                     <PocketListeningDeck
                       tapeTitle={tapeTitle || "Mixtape for you"}
                       trackTitle={activeTrack?.title || tapeTitle || "Your Mixtape"}
@@ -1492,7 +1347,7 @@ function MixtapeContent() {
                         </span>
                         <span className="text-[11px] font-mono text-[#857276]">
                           {partnerListening
-                            ? `${partner?.display_name || "Partner"} is listening`
+                            ? `${partner?.display_name || "Partner"} is in Mixtape`
                             : "Stereo · Pairfect Deck"}
                         </span>
                       </div>

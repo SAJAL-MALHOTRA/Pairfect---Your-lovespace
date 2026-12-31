@@ -70,7 +70,7 @@ export default function PushOptInBanner() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 6 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="p-4 sm:p-5 rounded-[22px] bg-[var(--paper-warm)] border border-[var(--border)] shadow-[0_2px_10px_rgba(36,20,18,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="p-4 rounded-2xl my-4 bg-[var(--paper-warm)] border border-[var(--border)] shadow-[0_2px_10px_rgba(36,20,18,0.04)] flex flex-col justify-between gap-4"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-[#FFF2F6] border border-[var(--border)] flex items-center justify-center text-[var(--action)] shrink-0">

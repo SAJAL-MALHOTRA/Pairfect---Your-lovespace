@@ -186,7 +186,7 @@ export function NotificationsInbox() {
       }
       aria-expanded={isMobile ? mobileOpen : desktopOpen}
       data-testid="notifications-bell-button"
-      className="relative w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--paper-warm)] hover:bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-soft)] hover:text-[var(--burgundy)] shadow-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)] focus-visible:ring-offset-2"
+      className="relative w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--paper-warm)] hover:bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-soft)] hover:text-[var(--burgundy)] shadow-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--burgundy)] focus-visible:ring-offset-2"
     >
       <Bell className="w-4 h-4" />
       {unreadCount > 0 && (

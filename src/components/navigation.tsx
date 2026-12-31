@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/room-link";
+import { showPress } from "@/components/ui/press-feedback";
 import { PairfectLogo } from "@/components/ui/pairfect-logo";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,6 +19,7 @@ import {
 } from "@pikaicons/core-free";
 import { NotificationsInbox } from "@/components/notifications-inbox";
 import {
+  CalendarDays,
   Home,
   Compass,
   Settings,
@@ -57,7 +59,7 @@ interface JumpInItem {
 }
 
 const JUMP_IN_ACTIVITIES: JumpInItem[] = [
-  { id: "booth", name: "Photobooth", href: "/photo-booth", icon: Camera },
+  { id: "booth", name: "Photo Booth", href: "/photo-booth", icon: Camera },
   { id: "cinema", name: "Cozy Cinema", href: "/cinema", icon: Film },
   { id: "letters", name: "Love Letters", href: "/love-letter", icon: Mail },
   { id: "bouquet", name: "Floral Studio", href: "/bouquet", icon: Flower2 },
@@ -153,7 +155,20 @@ function writeBoolPref(key: string, next: boolean) {
   } catch {}
 }
 
-export default function Navigation() {
+interface NavigationProps {
+  keepsakesView?: boolean;
+  onActivityView?: (view: "all" | "keepsakes") => void;
+}
+
+export default function Navigation({ keepsakesView = false, onActivityView }: NavigationProps) {
+  // Within the catalog these are local view changes. Keep native new-tab behavior.
+  const switchView = (view: "all" | "keepsakes") => onActivityView
+    ? (event: { preventDefault: () => void }) => {
+        event.preventDefault();
+        onActivityView(view);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    : undefined;
   const pathname = usePathname() || "";
   const {
     user,
@@ -177,6 +192,9 @@ export default function Navigation() {
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) setIsMobileMenuOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
     const previousOverflow = document.body.style.overflow;
     const menuButton = mobileMenuButtonRef.current;
     document.body.style.overflow = "hidden";
@@ -205,6 +223,7 @@ export default function Navigation() {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       cancelAnimationFrame(frame);
+      desktop.removeEventListener("change", closeOnDesktop);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
       menuButton?.focus();
@@ -259,8 +278,9 @@ export default function Navigation() {
   const isPairedActive = authStatus === "authenticated" && pairingStatus === "active";
 
   const isHomeActive = isHomeRoute(pathname);
-  const isMobileDateNightActive = isDateNightRoute(pathname);
-  const isMobileKeepsakesActive = isKeepsakesRoute(pathname);
+  const compactNav = isHomeActive || pathname === "/play" || pathname === "/moments";
+  const isMobileDateNightActive = !keepsakesView && isDateNightRoute(pathname);
+  const isMobileKeepsakesActive = keepsakesView || isKeepsakesRoute(pathname);
   const isDesktopActivitiesActive = isDesktopActivitiesRoute(pathname);
   const isDesktopSharedWallActive = isDesktopSharedWallRoute(pathname);
 
@@ -284,6 +304,7 @@ export default function Navigation() {
   };
 
   const renderProfileCard = (testId: string, onNavigate?: () => void) => {
+    const inFooter = compactNav && !onNavigate;
     if (isAuthLoading) {
       return (
         <div
@@ -313,7 +334,7 @@ export default function Navigation() {
         data-presence-status={presenceStatus}
         data-profile-state={profilePresence.key}
         aria-label={`${profileTitleName} - ${profilePresence.accessibleStatus}`}
-        className="group p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/80 hover:bg-[#FFF4F7] hover:border-rose-300 hover:-translate-y-0.5 active:translate-y-0 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+        className={inFooter ? "flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-[var(--bg)]" : "group p-2.5 rounded-2xl bg-[#FFFDFB] border border-[#F5CAD6]/80 hover:bg-[#FFF4F7] hover:border-rose-300 hover:-translate-y-0.5 active:translate-y-0 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <UserAvatar
@@ -326,7 +347,7 @@ export default function Navigation() {
             <p className="font-heading font-bold text-xs text-[#1F1619] truncate">
               {profileTitleName}
             </p>
-            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#59474C] truncate">
+            <div className={inFooter ? "sr-only" : "flex items-center gap-1.5 text-[11px] font-mono text-[#59474C] truncate"}>
               <PresenceDot
                 tone={profilePresence.dotTone}
                 showPulse={profilePresence.showOnlinePulse}
@@ -347,17 +368,19 @@ export default function Navigation() {
     );
   };
 
+  const activeShortcut = visibleJumpIn.some(item => matchesRoute(pathname, item.href));
   const primaryNavLinks = [
     { href: "/dashboard", label: "Home", icon: Home, active: isHomeActive },
-    { href: "/play", label: "Activities", icon: Gamepad2, active: isDesktopActivitiesActive },
+    { href: "/play", label: "Activities", icon: Gamepad2, active: isDesktopActivitiesActive && !activeShortcut },
     { href: "/moments", label: "Shared Wall", icon: BookOpen, active: isDesktopSharedWallActive },
+    { href: "/calendar", label: "Dates", icon: CalendarDays, active: matchesRoute(pathname, "/calendar") },
   ];
 
   const renderSidebarBody = (profileTestId: string, onNavigate?: () => void) => (
     <>
-      <div className="space-y-4">
+      <div className="space-y-4 grow">
         {/* User Profile Card (Separated Auth / Pairing / Presence contract) */}
-        {renderProfileCard(profileTestId, onNavigate)}
+        {(!compactNav || onNavigate) && renderProfileCard(profileTestId, onNavigate)}
 
         {/* Instant Quick Jump (Cmd+K / Ctrl+K) */}
         <button
@@ -366,14 +389,14 @@ export default function Navigation() {
             onNavigate?.();
             window.dispatchEvent(new Event(COMMAND_PALETTE_EVENT));
           }}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#EADBD9] hover:border-[#E8527D]/50 text-xs font-sans text-[#79616A] hover:text-[#1F1619] transition-colors cursor-pointer"
+          className="min-h-11 w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#EADBD9] hover:border-[#E8527D]/50 text-xs font-sans text-[#79616A] hover:text-[#1F1619] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-[#A35168]" />
             <span>Quick jump…</span>
           </span>
           <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-[#FAF0EF] border border-[#EADBD9] font-mono text-[10px] text-[#79616A]">
-            ⌘K
+            Ctrl / ⌘ K
           </kbd>
         </button>
 
@@ -385,8 +408,9 @@ export default function Navigation() {
                 <Link
                   href={item.href}
                   onClick={onNavigate}
+                  onNavigate={item.href === "/play" ? switchView("all") : undefined}
                   aria-current={item.active ? "page" : undefined}
-                  className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-[13px] font-heading transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+                  className={`min-h-11 flex items-center gap-3 px-3.5 py-3 rounded-xl text-[13px] font-heading transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
                     item.active
                       ? "bg-[#FBE8EB] text-[#8E2945] font-bold"
                       : "text-[#49323B] font-semibold hover:bg-[#FAF0EF] hover:text-[#8E2945]"
@@ -403,7 +427,7 @@ export default function Navigation() {
         </nav>
 
         <div className="pt-4 border-t border-[#F1E4E2]">
-          <p className="text-[10px] font-semibold tracking-[0.17em] text-[#79616A] uppercase px-3 mb-2">
+          <p className="text-xs font-semibold text-[var(--text-soft)] px-3 mb-2">
             Make together
           </p>
           <div className="space-y-0.5">
@@ -416,7 +440,7 @@ export default function Navigation() {
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={isItemActive ? "page" : undefined}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-[13px] font-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+                    className={`min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-[13px] font-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
                       isItemActive
                         ? "bg-[#FBE8EB] text-[#8E2945] font-bold"
                         : "text-[#49323B] font-medium hover:bg-[#FAF0EF] hover:text-[#8E2945]"
@@ -434,23 +458,24 @@ export default function Navigation() {
             type="button"
             onClick={toggleShowAllJumpIn}
             aria-expanded={showAllJumpIn}
-            className="mt-2 w-full flex items-center justify-between gap-2 py-2 px-3 text-xs font-semibold text-[#8E2945] hover:bg-[#FAF0EF] rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+            className="min-h-11 mt-2 w-full flex items-center justify-between gap-2 py-2 px-3 text-xs font-semibold text-[#8E2945] hover:bg-[#FAF0EF] rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
             <span>{showAllJumpIn ? "Show fewer experiences" : `More experiences (${JUMP_IN_ACTIVITIES.length - 5})`}</span>
             <ChevronDown className={`w-4 h-4 transition-transform ${showAllJumpIn ? "rotate-180" : ""}`} />
           </button>
-          <Link href="/play" onClick={onNavigate} className="mt-1 flex items-center justify-between gap-2 px-3 py-2 text-xs text-[#79616A] hover:text-[#8E2945] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
+          {!compactNav && <Link href="/play" onClick={onNavigate} className="min-h-11 mt-1 flex items-center justify-between gap-2 px-3 py-2 text-xs text-[#79616A] hover:text-[#8E2945] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
             <span>Browse all activities</span><ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </Link>}
         </div>
       </div>
 
       <div className="pt-4 mt-4 border-t border-[#F1E4E2]">
+        {compactNav && !onNavigate && renderProfileCard(profileTestId)}
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/settings"
             onClick={onNavigate}
-            className={`flex-1 flex items-center gap-2.5 px-3 py-2 text-xs font-mono font-bold rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+            className={`min-h-11 flex-1 flex items-center gap-2.5 px-3 py-2 text-xs font-heading font-semibold rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
               pathname.startsWith("/settings")
                 ? "bg-[#FBE8EB] text-[#8E2945]"
                 : "text-[#49323B] hover:text-[#8E2945] hover:bg-[#FAF0EF]"
@@ -469,7 +494,7 @@ export default function Navigation() {
               }}
               aria-label="Log out"
               title="Log out"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#59474C] hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+              className="w-11 h-11 rounded-xl flex items-center justify-center text-[#59474C] hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -486,7 +511,7 @@ export default function Navigation() {
              (Desktop: Send hug + Bell + Account | Mobile: Bell inside top bar)
           ══════════════════════════════════════════════════ */}
       {visible && (
-        <div className="fixed top-[calc(0.625rem+env(safe-area-inset-top))] right-[120px] lg:top-4 lg:right-5 z-[51] flex items-center gap-2 pointer-events-auto select-none">
+        <div className={`fixed top-[calc(0.375rem+env(safe-area-inset-top))] ${compactNav ? "right-[68px]" : "right-[120px]"} lg:top-4 lg:right-5 z-[51] flex items-center gap-2 pointer-events-auto select-none`}>
           {isPairedActive && !isHomeActive && (
             <div className="hidden lg:block">
               <MorphPopover
@@ -504,14 +529,14 @@ export default function Navigation() {
           {authStatus === "authenticated" && <NotificationsInbox />}
 
           {!isSignedOut && (
-            <div className="hidden lg:block relative" ref={userMenuRef}>
+            <div className={compactNav && !isSidebarCollapsed ? "hidden" : "hidden lg:block relative"} ref={userMenuRef}>
               <motion.button
                 type="button"
                 onClick={() => setShowUserMenu((prev) => !prev)}
                 whileHover={{ scale: 1.08, y: -1 }}
                 whileTap={{ scale: 0.92 }}
                 transition={{ type: "spring", stiffness: 460, damping: 24 }}
-                className={`relative rounded-full cursor-pointer bg-white/95 p-0.5 border shadow-xs transition-shadow ${
+                className={`relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-full cursor-pointer bg-white/95 p-0.5 border shadow-xs transition-shadow ${
                   showUserMenu
                     ? "border-[var(--burgundy)] ring-4 ring-[var(--burgundy)]/18 shadow-md"
                     : "border-[var(--border)] hover:border-[var(--burgundy)]/60 hover:shadow-sm"
@@ -617,7 +642,7 @@ export default function Navigation() {
           onClick={toggleSidebarCollapsed}
           aria-label="Expand sidebar"
           title="Expand sidebar"
-          className="hidden lg:inline-flex fixed top-4 left-4 z-40 items-center gap-2 px-3 py-2 rounded-full bg-[#FFFCF9] border border-[#EADBD9] text-[#49323B] hover:text-[#8E2945] shadow-sm text-xs font-semibold cursor-pointer transition-colors"
+          className="hidden min-h-11 lg:inline-flex fixed top-4 left-4 z-40 items-center gap-2 px-3 py-2 rounded-full bg-[#FFFCF9] border border-[#EADBD9] text-[#49323B] hover:text-[#8E2945] shadow-sm text-xs font-semibold cursor-pointer transition-colors"
         >
           <PanelLeftOpen className="w-4 h-4" />
           <span>Menu</span>
@@ -629,10 +654,10 @@ export default function Navigation() {
           aria-label="Main Navigation"
           className="hidden lg:flex fixed top-0 left-0 bottom-0 w-60 xl:w-64 bg-[#FFFCF9] border-r border-[#EADBD9] z-40 flex-col justify-between p-4 xl:p-5 select-none overflow-y-auto sidebar-scroll"
         >
-          <div>
+          <div className="flex flex-col grow">
             {/* Top Brand Logo + Collapse Button */}
             <div className="flex items-center justify-between px-1 pt-0.5 mb-4">
-              <Link href="/dashboard" className="inline-flex items-center group" aria-label="Pairfect Home">
+              <Link href="/dashboard" className="inline-flex min-h-11 items-center group" aria-label="Pairfect Home">
                 <PairfectLogo size="md" />
               </Link>
               <button
@@ -640,7 +665,7 @@ export default function Navigation() {
                 onClick={toggleSidebarCollapsed}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="w-8 h-8 rounded-xl border border-[#EADBD9] flex items-center justify-center text-[#79616A] hover:text-[#8E2945] hover:bg-[#FAF0EF] transition-colors cursor-pointer"
+                className="w-11 h-11 rounded-xl flex items-center justify-center text-[#79616A] hover:text-[#8E2945] hover:bg-[#FAF0EF] transition-colors cursor-pointer"
               >
                 <PanelLeftClose className="w-4 h-4" />
               </button>
@@ -656,7 +681,7 @@ export default function Navigation() {
           ══════════════════════════════════════════════════ */}
       {visible && (
         <div className="lg:hidden fixed top-0 left-0 right-0 min-h-14 pt-[env(safe-area-inset-top)] bg-[#FFFCF9]/95 backdrop-blur-md border-b border-[#EADBD9] z-50 px-4 flex items-center justify-between select-none">
-          <Link href="/dashboard" className="inline-flex items-center group" aria-label="Pairfect Home">
+          <Link href="/dashboard" className="inline-flex min-h-11 items-center group" aria-label="Pairfect Home">
             <PairfectLogo size="sm" />
           </Link>
 
@@ -691,7 +716,7 @@ export default function Navigation() {
               </Link>
             )}
 
-            <button
+            {!compactNav && <button
               type="button"
               ref={mobileMenuButtonRef}
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
@@ -701,7 +726,7 @@ export default function Navigation() {
               aria-controls="pairfect-mobile-menu"
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+            </button>}
           </div>
         </div>
       )}
@@ -752,7 +777,7 @@ export default function Navigation() {
             <Link
               href="/dashboard"
               aria-current={isHomeActive ? "page" : undefined}
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl active:bg-[#FFE8F0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
                 isHomeActive
                   ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
                   : "text-[#644C56] hover:text-[var(--action)]"
@@ -766,8 +791,9 @@ export default function Navigation() {
 
             <Link
               href="/play"
+              onNavigate={switchView("all")}
               aria-current={isMobileDateNightActive ? "page" : undefined}
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl active:bg-[#FFE8F0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
                 isMobileDateNightActive
                   ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
                   : "text-[#644C56] hover:text-[var(--action)]"
@@ -775,14 +801,15 @@ export default function Navigation() {
             >
               <Film aria-hidden="true" className="w-5 h-5 mb-0.5" />
               <span className={`text-[11px] leading-tight tracking-[-0.01em] ${isMobileDateNightActive ? "font-bold" : "font-medium"}`}>
-                Date night
+                Activities
               </span>
             </Link>
 
             <Link
-              href="/moments"
+              href="/play?show=keepsakes"
+              onNavigate={switchView("keepsakes")}
               aria-current={isMobileKeepsakesActive ? "page" : undefined}
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl active:bg-[#FFE8F0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
                 isMobileKeepsakesActive
                   ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
                   : "text-[#644C56] hover:text-[var(--action)]"
@@ -796,10 +823,12 @@ export default function Navigation() {
 
             <button
               type="button"
+              ref={compactNav ? mobileMenuButtonRef : undefined}
+              onPointerDownCapture={showPress}
               onClick={() => setIsMobileMenuOpen(true)}
               aria-expanded={isMobileMenuOpen}
               aria-controls="pairfect-mobile-menu"
-              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
+              className={`min-h-11 flex flex-col items-center justify-center py-1 rounded-xl active:bg-[#FFE8F0] data-pressed:bg-[#FFE8F0] data-pressed:duration-0 motion-safe:data-pressed:scale-[.97] transition-[background-color,scale] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] ${
                 isMobileMenuOpen
                   ? "text-[var(--action)] font-bold bg-[#FFF2F6]"
                   : "text-[#644C56] hover:text-[var(--action)]"

@@ -1,0 +1,189 @@
+.main {
+  --rule: #eadde0;
+  --accent: #b42555;
+  max-width: 72rem;
+  width: 100%;
+  margin-inline: auto;
+  padding: calc(4.6rem + env(safe-area-inset-top)) clamp(1rem, 4vw, 2rem) calc(6rem + env(safe-area-inset-bottom));
+  color: var(--text);
+  container-type: inline-size;
+}
+.main :is(button, a, input, select) { scroll-margin-block: 5rem; }
+.main :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.main button:enabled { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.main button:disabled { opacity: .46; }
+.main button:not(.open) { transition: background-color 140ms, opacity 140ms; }
+.main button:enabled:not(.open):is(:active,[data-pressed]) { opacity: .74; transition-duration: 0s; }
+.header, .controls, .find, .tools, .views, .empty > div {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.header, .controls { justify-content: space-between; }
+.header h1, .empty h2 {
+  font: 700 clamp(1.5rem, 5vw, 2rem)/1.2 var(--font-sans);
+  letter-spacing: -.03em;
+}
+.header p, .tools, .empty p { font-size: .9375rem; color: var(--text-soft); overflow-wrap: anywhere; }
+.header button, .controls button, .tools :is(button,a), .empty :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  gap: .35rem;
+  font-weight: 600;
+  font-size: .9375rem;
+  border-radius: .65rem;
+}
+.header .add {
+  white-space: nowrap;
+  padding: 0 .95rem;
+  color: white;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.controls { margin-top: .9rem; padding-bottom: .6rem; border-bottom: 1px solid var(--rule); }
+.views { gap: 1.5rem; }
+.views button {
+  color: var(--text-soft);
+  font-size: 1rem;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.views button[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
+.find label { position: relative; flex: 1; min-width: 0; }
+.find svg { position: absolute; left: .7rem; top: 50%; translate: 0 -50%; color: var(--text-soft); pointer-events: none; }
+.find input, .find select {
+  height: 44px;
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--rule);
+  border-radius: .65rem;
+  font-size: 1rem;
+}
+.find input { width: 100%; padding: 0 .55rem 0 2.1rem; }
+.find input::placeholder { color: var(--text-soft); }
+.find select { max-width: 44%; padding: 0 .4rem; text-overflow: ellipsis; cursor: pointer; }
+.tools { gap: .25rem; margin-block: .35rem; }
+.tools :is(button,a) { padding-inline: .6rem; }
+.tools a { margin-left: auto; color: var(--accent); }
+.tray {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  padding: .5rem;
+  top: calc(100% + 3px);
+  width: 16rem;
+  z-index: 45;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: white;
+  box-shadow: 0 10px 25px #5921391a;
+}
+.tools .tray button { height: 68px; padding: 0; }
+.magnet {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 3px 5px #54273926;
+}
+.magnet[data-kind="plane"] { background: #e0f2fe; color: #03669d; }
+.magnet[data-kind="matcha"] { background: #dfefe2; color: #357446; }
+.magnet[data-kind="strawberry"] { background: #ffe1ea; color: var(--accent); }
+.board {
+  background: #fffbf3;
+  border: 1px solid #eaddce;
+  overflow: hidden;
+  border-radius: 1rem;
+  isolation: isolate;
+}
+.hint {
+  padding: .9rem 1rem 0;
+  color: var(--text-soft);
+  font-size: .875rem;
+  text-align: center;
+}
+.hint span + span { display: none; }
+.piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.piece[data-wall-magnet] { z-index: 30; cursor: grab; touch-action: none; }
+.piece:focus-within { z-index: 35; }
+.board .piece[data-moving] { cursor: grabbing; z-index: 40; }
+.board .piece[data-moving] * { cursor: grabbing; }
+.main .open {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  cursor: pointer;
+  border-radius: inherit;
+  background-color: transparent;
+  transition: background-color 140ms;
+  -webkit-tap-highlight-color: transparent;
+}
+.main .open:is(:active,[data-pressed]) { background-color: #6e143310; transition-duration: 0s; }
+.main .open:focus-visible { outline-offset: -3px; }
+.grip {
+  position: absolute;
+  width: 54px;
+  height: 44px;
+  top: -46px;
+  left: 50%;
+  translate: -50%;
+  display: none;
+  place-items: center;
+  z-index: 25;
+  cursor: grab;
+  touch-action: none;
+  color: #6c575e;
+}
+.empty { padding: 3.5rem 1rem; text-align: center; }
+.empty h2 { font-size: 1.375rem; }
+.empty p { margin: .5rem auto 1rem; max-width: 34ch; }
+.empty > div { justify-content: center; flex-wrap: wrap; }
+.empty :is(a, button) { color: var(--accent); padding-inline: .75rem; }
+@media (hover: hover) {
+  .header .add:hover { background: #9e1e49; }
+  .tools :is(button:enabled,a):hover, .empty :is(button,a):hover, .tools button[aria-expanded=true] { background: #fbe9ee; }
+  .views button:hover { color: var(--accent); }
+}
+@media (any-pointer: coarse) {
+  .grip { display: grid; }
+  .hint span:first-child { display: none; }
+  .hint span + span { display: inline; }
+  .piece button:not(.open) { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-arranging] > .piece[data-wall-card] { transition: transform 210ms var(--ease-smooth-out); }
+  .main :is(.header,.controls,.tools,.empty) button:enabled { transition: background-color 140ms, opacity 140ms, scale 150ms var(--ease-smooth-out); }
+  .main :is(.header,.controls,.tools,.empty) button:enabled:is(:active,[data-pressed]) { scale: .985; transition-duration: 0s; }
+}
+@container (width < 42rem) {
+  .controls { flex-direction: column; align-items: stretch; padding: 0; border-bottom: 0; margin-top: .5rem; }
+  .views { border-bottom: 1px solid var(--rule); }
+  .tools { gap: 0; justify-content: space-between; }
+  .tools :is(button,a) { padding-inline: .35rem; font-size: .875rem; }
+  .tools a { margin-left: 0; }
+  .tools a span { display: none; }
+}
+@container (width < 22rem) {
+  .find select { max-width: 39%; }
+  .tools button:not([aria-label]) svg { display: none; }
+  .tools :is(button,a) { padding-inline: .2rem; }
+  .header .add { padding-inline: .6rem; font-size: .875rem; }
+}

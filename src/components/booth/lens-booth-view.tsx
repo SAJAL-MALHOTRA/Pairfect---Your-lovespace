@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useEffectEvent, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { PairfectMark } from "@/components/ui/pairfect-logo";
-import { CoupleBeansMascot } from "@/components/couple-mascot";
+
 import {
   STRIP_STYLE_OPTIONS,
   renderPairfectStripCanvas,
@@ -192,11 +192,7 @@ const BACKGROUND_SWATCHES: Record<BackgroundTheme, string> = {
   pastel: "bg-[#FFF0F4] border-[#F5CAD6]",
 };
 
-const PEEK_STRIP_PHOTOS_ALT = [
-  { src: "/booth/couple-reunion.jpg", alt: "", frame: "01" },
-  { src: "/booth/couple-heart.jpg", alt: "", frame: "02" },
-  { src: "/booth/couple-cozy.jpg", alt: "", frame: "03" },
-];
+
 
 export default function LensBoothView({
   initialSessionId,
@@ -205,11 +201,13 @@ export default function LensBoothView({
 }: LensBoothViewProps) {
   const { user, partner, profile, pair, loading: authLoading } = useAuth();
   const [supabase] = useState(createClient);
-  const [partnerLiveBooth, setPartnerLiveBooth] = useState<{ code: string; hostName: string } | null>(null);
+  const [liveInvite, setLiveInvite] = useState<{ code: string; hostName: string; pairId: string; viewerId: string } | null>(null);
+  const partnerLiveBooth = liveInvite && liveInvite.pairId === pair?.id && liveInvite.viewerId === user?.id
+    ? liveInvite : null;
   const [isCodeCopied, setIsCodeCopied] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const [lobbyTab, setLobbyTab] = useState<"duo" | "solo">("duo");
-  const [lobbyDeckTab, setLobbyDeckTab] = useState<"frame" | "film">("frame");
+
 
   // Mode: "lobby" | "solo" | "duo"
   const [boothMode, setBoothMode] = useState<"lobby" | "solo" | "duo">(() => {
@@ -236,7 +234,7 @@ export default function LensBoothView({
   const [flashEnabled, setFlashEnabled] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [activeFilter, setActiveFilter] = useState<BoothFilterKey>("none");
-  const [selectedBackground, setSelectedBackground] = useState<BackgroundTheme>("grid");
+  const [selectedBackground, setSelectedBackground] = useState<BackgroundTheme>("parchment");
 
   // Popovers
   const [showBgTray, setShowBgTray] = useState(false);
@@ -251,7 +249,7 @@ export default function LensBoothView({
   const [captureError, setCaptureError] = useState<string | null>(null);
 
   // Result strip state
-  const [selectedStripStyle, setSelectedStripStyle] = useState<StripStyleKey>("strawberry_cafe");
+  const [selectedStripStyle, setSelectedStripStyle] = useState<StripStyleKey>("classic");
   const [resultFilter, setResultFilter] = useState<BoothFilterKey>("none");
   const [renderedStrip, setRenderedStrip] = useState<{ url: string; style: StripStyleKey; filter: BoothFilterKey } | null>(null);
   const [printError, setPrintError] = useState(false);
@@ -294,13 +292,14 @@ export default function LensBoothView({
 
   // Broadcast our fresh random session code to our linked partner while waiting,
   // and detect if our partner already started a live booth so we can join with 1 tap.
+  const currentLobbyState = useEffectEvent(() => ({
+    activeCode: boothMode === "duo" && boothCode && !partnerCameraReady ? boothCode : null,
+    hostName: profile?.display_name || "Your partner",
+  }));
   const lobbyChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lobbySubscribedRef = useRef(false);
   useEffect(() => {
-    if (!pair?.id || !user?.id) {
-      setPartnerLiveBooth(null);
-      return;
-    }
+    if (!pair?.id || !user?.id) return;
     let active = true;
     const channel = supabase.channel(`booth-pair-lobby-${pair.id}`, {
       config: { presence: { key: user.id } },
@@ -326,7 +325,7 @@ export default function LensBoothView({
         }
         if (found) break;
       }
-      setPartnerLiveBooth(found);
+      setLiveInvite(found && { ...found, pairId: pair.id, viewerId: user.id });
     };
 
     channel
@@ -336,11 +335,7 @@ export default function LensBoothView({
       .subscribe(async (status: string) => {
         if (!active || status !== "SUBSCRIBED") return;
         lobbySubscribedRef.current = true;
-        const waitingCode = boothMode === "duo" && boothCode && !partnerCameraReady ? boothCode : null;
-        await channel.track({
-          activeCode: waitingCode,
-          hostName: profile?.display_name || "Your partner",
-        }).catch(() => {});
+        await channel.track(currentLobbyState()).catch(() => {});
       });
 
     return () => {
@@ -355,11 +350,7 @@ export default function LensBoothView({
   useEffect(() => {
     const channel = lobbyChannelRef.current;
     if (!channel || !lobbySubscribedRef.current) return;
-    const waitingCode = boothMode === "duo" && boothCode && !partnerCameraReady ? boothCode : null;
-    void channel.track({
-      activeCode: waitingCode,
-      hostName: profile?.display_name || "Your partner",
-    }).catch(() => {});
+    void channel.track(currentLobbyState()).catch(() => {});
   }, [boothMode, boothCode, partnerCameraReady, profile?.display_name]);
 
   useEffect(() => () => {
@@ -1032,10 +1023,8 @@ export default function LensBoothView({
           </div>
         </div>
       </header>
+      {/* Booth lobby */}
 
-      {/* ════════════════════════════════════════════════════════════════════════
-          SCREEN 1: CUTESY PAIRFECT BOUTIQUE PHOTO BOOTH LOBBY
-          ════════════════════════════════════════════════════════════════════════ */}
       {screen === "capture" && boothMode === "lobby" && (() => {
         const activeStyleIdx = STRIP_STYLE_OPTIONS.findIndex((opt) => opt.key === selectedStripStyle);
         const safeStyleIdx = activeStyleIdx === -1 ? 0 : activeStyleIdx;
@@ -1051,8 +1040,7 @@ export default function LensBoothView({
             tabIndex={-1}
             className="flex-1 flex items-center justify-center px-4 py-5 sm:py-8 max-w-5xl mx-auto w-full focus:outline-none"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center w-full">
-              {/* LEFT COLUMN: Cutesy Pairfect Photo Booth Cabinet + Interactive Strip Fan */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-center w-full">
               <motion.section
                 aria-label="Pairfect photo booth strip customizer"
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
@@ -1060,369 +1048,55 @@ export default function LensBoothView({
                 transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
                 className="lg:col-span-6 w-full max-w-[468px] mx-auto"
               >
-                <div className="relative rounded-[32px] bg-[#FFFDFB] border border-[#ECCAD5] shadow-[0_24px_60px_-20px_rgba(61,28,44,0.16),0_4px_14px_rgba(61,28,44,0.05)] p-3.5 sm:p-4 overflow-hidden">
-                  {/* Cutesy Striped Strawberry-Cream Café Awning Crown */}
-                  <div
-                    aria-hidden="true"
-                    className="-mx-3.5 sm:-mx-4 -mt-3.5 sm:-mt-4 mb-3 flex h-4 overflow-hidden"
-                  >
-                    {Array.from({ length: 11 }).map((_, idx) => (
-                      <div
-                        key={idx}
-                        className={`flex-1 h-full rounded-b-full border-b border-[#F2A7BE] ${
-                          idx % 2 === 0 ? "bg-[#FF759B]" : "bg-[#FFF7FA]"
-                        }`}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Illuminated Boutique Marquee Sign */}
-                  <div className="rounded-[20px] bg-[#1E171C] px-4 py-2.5 flex items-center justify-between border border-white/10 shadow-inner">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-2 h-2 rounded-full bg-[#FFD9A8] shadow-[0_0_8px_rgba(255,217,168,0.85)]" />
-                      <span className="font-heading text-[11px] font-bold tracking-[0.22em] text-[#FFF5F8] uppercase">
-                        Photo Booth
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] tracking-[0.14em] text-[#F4B8CB] uppercase">
-                        {currentStyleOpt.label}
-                      </span>
-                      <span className="w-2 h-2 rounded-full bg-[#FFD9A8] shadow-[0_0_8px_rgba(255,217,168,0.85)]" />
-                    </div>
-                  </div>
-
-                  {/* Recessed Velvet Booth Chamber with Interactive Collectible Strip Fan */}
-                  <div className="relative mt-2.5 rounded-[22px] bg-gradient-to-b from-[#2A1D24] via-[#20161C] to-[#161014] border border-[#3B2933] shadow-[inset_0_14px_30px_rgba(0,0,0,0.48)] px-4 pt-4 pb-5 overflow-hidden">
-                    {/* Velvet curtain pleats framing the chamber */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 w-9 sm:w-11 opacity-90"
-                      style={{
-                        backgroundImage:
-                          "repeating-linear-gradient(90deg, #7A1E43 0px, #A6335E 6px, #581230 12px)",
-                        boxShadow: "inset -10px 0 18px rgba(0,0,0,0.5)",
-                      }}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 right-0 w-9 sm:w-11 opacity-90"
-                      style={{
-                        backgroundImage:
-                          "repeating-linear-gradient(90deg, #581230 0px, #A6335E 6px, #7A1E43 12px)",
-                        boxShadow: "inset 10px 0 18px rgba(0,0,0,0.5)",
-                      }}
-                    />
-                    {/* Flash bar + camera lens */}
-                    <div className="relative z-10 flex items-center justify-center mb-3.5">
-                      <div className="flex items-center gap-2.5 px-3 py-1 rounded-full bg-black/35 border border-white/10">
-                        <span className="w-2 h-2 rounded-full bg-[#E8527D] shadow-[0_0_8px_#E8527D]" />
-                        <div className="w-12 h-1.5 rounded-full bg-gradient-to-r from-[#FFF3E4]/35 via-[#FFFDF9]/95 to-[#FFF3E4]/35 shadow-[0_0_14px_rgba(255,244,228,0.65)]" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#141013] border border-white/25 shadow-inner" />
-                      </div>
-                    </div>
-
-                    {/* Interactive 3-Strip Collectible Fan (fixed height prevents layout shift!) */}
-                    <div className="relative z-10 flex items-center justify-center h-[396px] sm:h-[404px]">
-                      {/* Mobile quick-flip arrows */}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedStripStyle(prevStyleOpt.key)}
-                        aria-label={`Previous strip frame: ${prevStyleOpt.label}`}
-                        className="sm:hidden absolute left-1 z-30 w-9 h-9 rounded-full bg-black/45 border border-white/20 text-white flex items-center justify-center active:scale-95 cursor-pointer"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedStripStyle(nextStyleOpt.key)}
-                        aria-label={`Next strip frame: ${nextStyleOpt.label}`}
-                        className="sm:hidden absolute right-1 z-30 w-9 h-9 rounded-full bg-black/45 border border-white/20 text-white flex items-center justify-center active:scale-95 cursor-pointer"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-
-                      {/* Left peeking collectible strip */}
-                      <motion.button
-                        type="button"
-                        onClick={() => setSelectedStripStyle(prevStyleOpt.key)}
-                        aria-label={`Preview ${prevStyleOpt.label} strip`}
-                        whileHover={prefersReducedMotion ? undefined : { x: -6, rotate: -11, scale: 1.02 }}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                        transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                        className="hidden sm:block absolute left-3 sm:left-5 top-7 -rotate-[9deg] opacity-80 hover:opacity-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-[10px]"
-                      >
-                        <BoothStripPreview
-                          styleKey={prevStyleOpt.key}
-                          filterCss={currentFilterObj.css}
-                          filterLabel={activeFilterLabel}
-                          photos={PEEK_STRIP_PHOTOS_ALT}
-                          reducedMotion
-                          compact
-                        />
-                      </motion.button>
-
-                      {/* Right peeking collectible strip */}
-                      <motion.button
-                        type="button"
-                        onClick={() => setSelectedStripStyle(nextStyleOpt.key)}
-                        aria-label={`Preview ${nextStyleOpt.label} strip`}
-                        whileHover={prefersReducedMotion ? undefined : { x: 6, rotate: 11, scale: 1.02 }}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                        transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                        className="hidden sm:block absolute right-3 sm:right-5 top-7 rotate-[9deg] opacity-80 hover:opacity-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-[10px]"
-                      >
-                        <BoothStripPreview
-                          styleKey={nextStyleOpt.key}
-                          filterCss={currentFilterObj.css}
-                          filterLabel={activeFilterLabel}
-                          photos={PEEK_STRIP_PHOTOS_ALT}
-                          reducedMotion
-                          compact
-                        />
-                      </motion.button>
-
-                      {/* Front Active Collectible Strip with Instant Zero-Gap Spring Deal */}
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        <motion.div
-                          key={selectedStripStyle}
-                          initial={
-                            prefersReducedMotion
-                              ? { opacity: 0 }
-                              : { opacity: 0, y: 14, scale: 0.93, rotate: -4 }
-                          }
-                          animate={{
-                            opacity: 1,
-                            y: 0,
-                            scale: 1,
-                            rotate: -1.5,
-                            transition: prefersReducedMotion
-                              ? { duration: 0.1 }
-                              : { type: "spring", stiffness: 400, damping: 28 },
-                          }}
-                          exit={
-                            prefersReducedMotion
-                              ? { opacity: 0, transition: { duration: 0.08 } }
-                              : {
-                                  opacity: 0,
-                                  y: -8,
-                                  scale: 0.94,
-                                  rotate: 2.5,
-                                  transition: { duration: 0.14, ease: [0.23, 1, 0.32, 1] },
-                                }
-                          }
-                          whileHover={prefersReducedMotion ? undefined : { rotate: 0, y: -4 }}
-                          className="relative z-20"
-                        >
-                          <BoothStripPreview
-                            styleKey={selectedStripStyle}
-                            filterCss={currentFilterObj.css}
-                            filterLabel={activeFilterLabel}
-                            reducedMotion={Boolean(prefersReducedMotion)}
-                          />
-                        </motion.div>
-                      </AnimatePresence>
-                    </div>
-                  </div>
-
-                  {/* Recessed Photo Print Slot */}
-                  <div className="mt-3 rounded-[16px] bg-[#F8EFF2] border border-[#ECD6DE] px-3.5 py-2 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <span className="text-[11px] font-sans font-medium text-[#7B5D6B] shrink-0">
-                        Print slot
-                      </span>
-                      <div
-                        aria-hidden="true"
-                        className="h-2 flex-1 max-w-[140px] rounded-full bg-[#241B20] shadow-[inset_0_2px_5px_rgba(0,0,0,0.7)] border-b border-white/60"
-                      />
-                    </div>
-                    <span className="text-[11px] font-sans font-medium text-[#6B4E5D] shrink-0 hidden sm:inline">
-                      Tap side strips to flip
-                    </span>
-                    <span className="text-[11px] font-sans font-medium text-[#6B4E5D] shrink-0 sm:hidden">
-                      Tap arrows or pick below
-                    </span>
-                  </div>
-
-                  {/* Compact Customizer Deck: Strip Frames | Film Stocks */}
-                  <div className="mt-3 pt-3 border-t border-[#F4E3E9]">
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <div
-                        role="tablist"
-                        aria-label="Customize strip preview"
-                        onKeyDown={(e) => {
-                          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                            e.preventDefault();
-                            setLobbyDeckTab((prev) => (prev === "frame" ? "film" : "frame"));
-                          }
-                        }}
-                        className="inline-flex p-0.5 rounded-xl bg-[#F8ECF0] border border-[#F0D6DF]"
-                      >
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={lobbyDeckTab === "frame"}
-                          onClick={() => setLobbyDeckTab("frame")}
-                          className={`relative px-3.5 py-2 min-h-9 rounded-[10px] text-xs font-sans font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
-                            lobbyDeckTab === "frame" ? "text-[#26161F]" : "text-[#806070] hover:text-[#3D2432]"
-                          }`}
-                        >
-                          {lobbyDeckTab === "frame" && (
-                            <motion.span
-                              layoutId="lobbyDeckSwitch"
-                              transition={
-                                prefersReducedMotion
-                                  ? { duration: 0 }
-                                  : { duration: 0.18, ease: [0.23, 1, 0.32, 1] }
-                              }
-                              className="absolute inset-0 rounded-[10px] bg-white shadow-2xs border border-[#F2DCE4]"
-                            />
-                          )}
-                          <span className="relative z-10">Strip frame</span>
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={lobbyDeckTab === "film"}
-                          onClick={() => setLobbyDeckTab("film")}
-                          className={`relative px-3.5 py-2 min-h-9 rounded-[10px] text-xs font-sans font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8527D] ${
-                            lobbyDeckTab === "film" ? "text-[#26161F]" : "text-[#806070] hover:text-[#3D2432]"
-                          }`}
-                        >
-                          {lobbyDeckTab === "film" && (
-                            <motion.span
-                              layoutId="lobbyDeckSwitch"
-                              transition={
-                                prefersReducedMotion
-                                  ? { duration: 0 }
-                                  : { duration: 0.18, ease: [0.23, 1, 0.32, 1] }
-                              }
-                              className="absolute inset-0 rounded-[10px] bg-white shadow-2xs border border-[#F2DCE4]"
-                            />
-                          )}
-                          <span className="relative z-10">Film stock</span>
-                        </button>
-                      </div>
-
-                      <span className="text-[11px] font-sans font-medium text-[#6B4E5D]">
-                        {lobbyDeckTab === "frame" ? currentStyleOpt.label : activeFilterLabel}
-                      </span>
-                    </div>
-
-                    {lobbyDeckTab === "frame" ? (
-                      <div
-                        role="radiogroup"
-                        aria-label="Choose collectible strip frame"
-                        onKeyDown={(e) => {
-                          if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-                            e.preventDefault();
-                            setSelectedStripStyle(nextStyleOpt.key);
-                          } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-                            e.preventDefault();
-                            setSelectedStripStyle(prevStyleOpt.key);
-                          }
-                        }}
-                        className="grid grid-cols-2 sm:grid-cols-3 gap-1.5"
-                      >
-                        {STRIP_STYLE_OPTIONS.map((opt) => {
-                          const isSelected = selectedStripStyle === opt.key;
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              role="radio"
-                              aria-checked={isSelected}
-                              onClick={() => setSelectedStripStyle(opt.key)}
-                              className={`flex items-center gap-2 px-2 py-1.5 rounded-xl border text-left cursor-pointer transition-[transform,border-color,background-color] duration-150 active:scale-[0.97] ${
-                                isSelected
-                                  ? "bg-[#FFF2F6] border-[#E8527D] text-[#26161F] shadow-2xs"
-                                  : "bg-[#FAF4F6] border-transparent hover:border-[#ECCAD5] text-[#5C3D4C]"
-                              }`}
-                            >
-                              <StripThemeMiniThumb styleKey={opt.key} />
-                              <span className="text-[11px] font-sans font-semibold leading-tight truncate">
-                                {opt.shortLabel}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div
-                        role="radiogroup"
-                        aria-label="Preview film stock"
-                        onKeyDown={(e) => {
-                          const idx = BOOTH_FILTERS.findIndex((item) => item.key === activeFilter);
-                          if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-                            e.preventDefault();
-                            setActiveFilter(BOOTH_FILTERS[(idx + 1) % BOOTH_FILTERS.length].key);
-                          } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-                            e.preventDefault();
-                            setActiveFilter(BOOTH_FILTERS[(idx - 1 + BOOTH_FILTERS.length) % BOOTH_FILTERS.length].key);
-                          }
-                        }}
-                        className="grid grid-cols-3 gap-1.5"
-                      >
-                        {BOOTH_FILTERS.map((f) => {
-                          const isSelected = activeFilter === f.key;
-                          const displayLabel = f.key === "none" ? "Natural" : f.label;
-                          return (
-                            <button
-                              key={f.key}
-                              type="button"
-                              role="radio"
-                              aria-checked={isSelected}
-                              onClick={() => setActiveFilter(f.key)}
-                              className={`relative px-2 py-2 rounded-xl text-xs font-sans font-medium text-center cursor-pointer transition-colors ${
-                                isSelected
-                                  ? "text-white"
-                                  : "text-[#5C3D4C] bg-[#FAF2F5] hover:bg-[#F5E3EA]"
-                              }`}
-                            >
-                              {isSelected && (
-                                <motion.span
-                                  layoutId="lobbyFilmPill"
-                                  transition={
-                                    prefersReducedMotion
-                                      ? { duration: 0 }
-                                      : { duration: 0.2, ease: [0.23, 1, 0.32, 1] }
-                                  }
-                                  className="absolute inset-0 rounded-xl bg-[#1E171C] shadow-xs"
-                                />
-                              )}
-                              <span className="relative z-10">{displayLabel}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                <div className="flex items-center justify-center gap-6 sm:gap-10 py-4 sm:py-6">
+                  <button type="button" aria-label={`Previous frame, ${prevStyleOpt.label}`}
+                    onClick={() => setSelectedStripStyle(prevStyleOpt.key)}
+                    className="grid size-11 place-items-center rounded-full border border-[#efd6df] bg-white cursor-pointer active:bg-[#ffe8f0]">
+                    <ChevronLeft size={19} />
+                  </button>
+                  <BoothStripPreview styleKey={selectedStripStyle} dateLabel={captureDateStr}
+                    filterCss={currentFilterObj.css} filterLabel={activeFilterLabel} />
+                  <button type="button" aria-label={`Next frame, ${nextStyleOpt.label}`}
+                    onClick={() => setSelectedStripStyle(nextStyleOpt.key)}
+                    className="grid size-11 place-items-center rounded-full border border-[#efd6df] bg-white cursor-pointer active:bg-[#ffe8f0]">
+                    <ChevronRight size={19} />
+                  </button>
                 </div>
+                <div className="grid grid-cols-2 gap-3 mt-2">
+                  <label className="font-semibold text-sm">
+                    Frame
+                    <select value={selectedStripStyle} onChange={e => setSelectedStripStyle(e.target.value as StripStyleKey)}
+                      className="w-full block mt-1.5 px-2 bg-white min-h-11 text-base font-normal border border-[#dfcdd2] rounded-xl">
+                      {STRIP_STYLE_OPTIONS.map(style => <option key={style.key} value={style.key}>{style.label}</option>)}
+                    </select>
+                  </label>
+                  <label className="font-semibold text-sm">
+                    Film
+                    <select value={activeFilter} onChange={e => {
+                      const choice = BOOTH_FILTERS.find(f => f.key === e.target.value);
+                      if (choice) setActiveFilter(choice.key);
+                    }} className="w-full block mt-1.5 px-2 bg-white min-h-11 text-base font-normal border border-[#dfcdd2] rounded-xl">
+                      {BOOTH_FILTERS.map(f => <option key={f.key} value={f.key}>{f.key === "none" ? "Natural" : f.label}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <span className="sr-only" aria-live="polite">{currentStyleOpt.label}, {activeFilterLabel}</span>
               </motion.section>
 
-              {/* RIGHT COLUMN: Playful Couple Beans Greeter + Tactile Session Controls */}
+              {/* Session controls */}
               <motion.section
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.36, delay: 0.05, ease: [0.23, 1, 0.32, 1] }}
                 className="lg:col-span-6 w-full max-w-[480px] mx-auto lg:mx-0"
               >
-                <div className="mb-5 flex items-end justify-between gap-3">
-                  <div>
-                    <h2 className="text-3xl sm:text-[42px] font-heading font-extrabold text-[#26161F] tracking-tight leading-[1.08]">
-                      Step inside the booth.
-                    </h2>
-                    <p className="mt-2.5 text-[15px] text-[#6B4E5D] font-sans leading-relaxed">
-                      Pick a cute Pairfect frame, snap three timed poses, and keep your strip — solo or side-by-side.
-                    </p>
-                  </div>
-                  <div className="shrink-0 hidden sm:block -mb-2">
-                    <CoupleBeansMascot interactive={false} className="w-24 h-20" />
-                  </div>
+                <div className="mb-4">
+                  <h2 className="text-2xl sm:text-4xl font-bold tracking-tight">Who’s in the booth?</h2>
+                  <p className="mt-1.5 text-[15px] text-[var(--text-soft)]">
+                    Take three photos. Retake any shot before you print.
+                  </p>
                 </div>
-
-                {/* Booth Control Console */}
-                <div className="rounded-[28px] bg-white/95 border border-[#F0D5DF] shadow-[0_18px_46px_-22px_rgba(61,28,44,0.14)] p-5 sm:p-6">
+                <div>
                   {/* Segmented Mode Switch */}
                   <div
                     role="tablist"
@@ -1430,7 +1104,9 @@ export default function LensBoothView({
                     onKeyDown={(e) => {
                       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                         e.preventDefault();
-                        setLobbyTab((prev) => (prev === "duo" ? "solo" : "duo"));
+                        const next = lobbyTab === "duo" ? "solo" : "duo";
+                        setLobbyTab(next);
+                        e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next === "duo" ? 0 : 1]?.focus();
                       }
                     }}
                     className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[#F9EEF2] border border-[#F1D8E1]"
@@ -1440,7 +1116,7 @@ export default function LensBoothView({
                       role="tab"
                       aria-selected={lobbyTab === "duo"}
                       onClick={() => setLobbyTab("duo")}
-                      className={`relative flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-bold cursor-pointer transition-colors ${
+                      className={`relative min-h-11 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-bold cursor-pointer transition-colors ${
                         lobbyTab === "duo" ? "text-[#26161F]" : "text-[#7A5B6B] hover:text-[#3D2432]"
                       }`}
                     >
@@ -1468,7 +1144,7 @@ export default function LensBoothView({
                       role="tab"
                       aria-selected={lobbyTab === "solo"}
                       onClick={() => setLobbyTab("solo")}
-                      className={`relative flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-bold cursor-pointer transition-colors ${
+                      className={`relative min-h-11 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-heading font-bold cursor-pointer transition-colors ${
                         lobbyTab === "solo" ? "text-[#26161F]" : "text-[#7A5B6B] hover:text-[#3D2432]"
                       }`}
                     >
@@ -1504,7 +1180,7 @@ export default function LensBoothView({
                         className="mt-5 space-y-4"
                       >
                         <p className="text-sm text-[#6B4E5D] font-sans leading-relaxed">
-                          Start a fresh Duo booth with a unique 4-character code, or enter your partner&apos;s code to join.
+                          Start a booth and share the code, or join your partner’s booth.
                         </p>
 
                         {partnerLiveBooth && (
@@ -1532,7 +1208,7 @@ export default function LensBoothView({
                           type="button"
                           disabled={authLoading}
                           onClick={handleStartDuoWithCode}
-                          className="w-full py-3.5 px-5 rounded-2xl bg-[#E8527D] hover:bg-[#D13D68] disabled:opacity-65 text-white text-[15px] font-heading font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_10px_24px_-8px_rgba(232,82,125,0.6)] transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          className="w-full py-3.5 px-4 rounded-xl bg-[#B42555] hover:bg-[#9d2049] disabled:opacity-65 text-white text-[15px] font-bold flex items-center justify-center gap-2 cursor-pointer active:opacity-80"
                         >
                           <PikaIcon icon={CameraDuoStrokeIcon} size={18} className="text-white" />
                           <span>
@@ -1572,13 +1248,13 @@ export default function LensBoothView({
                                 setJoinCodeInput(e.target.value.toUpperCase());
                                 setJoinError(null);
                               }}
-                              placeholder="Enter 4-character code (e.g. K7M9)"
+                              placeholder="Booth code"
                               className="min-w-0 flex-1 bg-transparent text-base sm:text-sm font-mono font-semibold uppercase tracking-wider text-[#26161F] placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-[#6B4E5D]/80 focus:outline-none"
                             />
                             <button
                               type="submit"
                               disabled={!normalizeBoothCode(joinCodeInput)}
-                              className="px-4 py-2 rounded-xl bg-[#1E171C] hover:bg-[#32262E] text-white text-xs font-sans font-semibold disabled:opacity-35 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#E8527D]"
+                              className="min-h-11 px-4 py-2 rounded-xl bg-[#1E171C] hover:bg-[#32262E] text-white text-xs font-sans font-semibold disabled:opacity-35 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#E8527D]"
                             >
                               Join
                             </button>
@@ -1605,30 +1281,8 @@ export default function LensBoothView({
                         className="mt-5 space-y-4"
                       >
                         <p className="text-sm text-[#6B4E5D] font-sans leading-relaxed">
-                          Take three portraits on your camera with your chosen frame and film stock, then print right away.
+                          Use one camera, on your own or sitting together.
                         </p>
-
-                        {/* Live Session Spec Row */}
-                        <div className="grid grid-cols-3 divide-x divide-[#F1DFE6] rounded-2xl bg-[#FAF3F6] border border-[#F0DCE4] py-3">
-                          <div className="px-3 text-center">
-                            <p className="text-[11px] font-sans text-[#6B4E5D]">Frame</p>
-                            <p className="text-xs font-heading font-bold text-[#26161F] mt-0.5 truncate">
-                              {currentStyleOpt.shortLabel}
-                            </p>
-                          </div>
-                          <div className="px-3 text-center">
-                            <p className="text-[11px] font-sans text-[#6B4E5D]">Film stock</p>
-                            <p className="text-xs font-heading font-bold text-[#26161F] mt-0.5 truncate">
-                              {activeFilterLabel}
-                            </p>
-                          </div>
-                          <div className="px-3 text-center">
-                            <p className="text-[11px] font-sans text-[#6B4E5D]">Shots</p>
-                            <p className="text-xs font-heading font-bold text-[#26161F] mt-0.5">
-                              3 poses
-                            </p>
-                          </div>
-                        </div>
 
                         <button
                           type="button"
@@ -1644,10 +1298,7 @@ export default function LensBoothView({
                   </AnimatePresence>
                 </div>
 
-                {/* Clean Factual Caption */}
-                <p className="mt-4 text-center lg:text-left text-xs font-sans text-[#6B4E5D]">
-                  6 collectible Pairfect frames · 6 vintage film looks · Instant download
-                </p>
+
               </motion.section>
             </div>
           </main>

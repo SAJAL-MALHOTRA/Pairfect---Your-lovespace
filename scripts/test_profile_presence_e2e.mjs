@@ -316,10 +316,9 @@ async function run() {
 
     const aliceOnlineSidebar = await alicePage.locator('[data-testid="desktop-profile-card"]').innerText();
     const aliceOnlineDash = await alicePage.locator('[data-testid="dashboard-partner-presence"]').innerText();
-    const aliceOnlineHero = await alicePage.locator('[data-testid="dashboard-hero-presence"]').innerText();
     assert.ok(aliceOnlineSidebar.includes("Partner online"), aliceOnlineSidebar);
-    assert.ok(aliceOnlineDash.includes("Partner online"), aliceOnlineDash);
-    assert.ok(aliceOnlineHero.includes("Live"), aliceOnlineHero);
+    assert.match(aliceOnlineDash, /\bOnline\b/);
+    assert.equal(await alicePage.locator('[data-testid="dashboard-partner-presence"] .animate-ping').count(), 1);
     assert.ok(
       (await alicePage.locator('[data-testid="desktop-profile-card"] .animate-ping').count()) >= 1,
       "Confirmed online partner must render emerald pulse"
@@ -341,7 +340,7 @@ async function run() {
       (await mobileHeaderAvatar.locator(".animate-ping").count()) >= 1,
       "Mobile header avatar shows live online dot when partner online"
     );
-    await bobPage.locator('[data-testid="mobile-header-avatar"] + button').click();
+    await bobPage.getByRole("button", { name: "More", exact: true }).click();
     await bobPage.waitForSelector(
       '[data-testid="mobile-profile-card"][data-profile-state="partner_online"]',
       { timeout: 10000 }

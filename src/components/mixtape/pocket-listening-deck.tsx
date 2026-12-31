@@ -269,9 +269,9 @@ export function PocketListeningDeck({
             {partnerListening && (
               <span
                 className="pld-live"
-                title={`${partnerName} is listening`}
+                title={`${partnerName} is in Mixtape`}
               >
-                Listening
+                Here
               </span>
             )}
           </div>

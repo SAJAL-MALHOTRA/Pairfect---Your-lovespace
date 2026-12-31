@@ -254,6 +254,6 @@ export function defaultNoteStyle(id: string): {
   }
   return {
     paper: papers[hash % papers.length],
-    charm: charms[(hash >> 3) % charms.length],
+    charm: charms[(hash >>> 3) % charms.length],
   };
 }

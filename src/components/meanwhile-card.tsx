@@ -154,22 +154,10 @@ export default function MeanwhileCard({
       <button
         type="button"
         onClick={onOpenCitySelector}
-        className="w-full min-h-12 px-4 py-3 rounded-2xl bg-[#FFFDFB] hover:bg-[#FFF6F9] border border-[var(--border)] flex items-center justify-between gap-3 text-left transition-colors duration-150 cursor-pointer"
+        className="flex min-h-11 items-center gap-1.5 text-left text-xs sm:text-[13px] text-[var(--text-soft)] hover:underline cursor-pointer"
       >
-        <span className="flex items-center gap-2 min-w-0 text-xs sm:text-[13px] font-medium text-[var(--text)]">
-          <PikaIcon
-            icon={MapPinDuoStrokeIcon}
-            size={16}
-            aria-hidden="true"
-            className="text-[var(--action)] shrink-0"
-          />
-          <span className="leading-snug">
-            Share cities to see {partnerName}&apos;s time &amp; weather
-          </span>
-        </span>
-        <span className="text-xs font-heading font-bold text-[var(--action)] shrink-0 whitespace-nowrap">
-          Set city →
-        </span>
+        <PikaIcon icon={MapPinDuoStrokeIcon} size={15} aria-hidden="true" className="text-[var(--action)] shrink-0" />
+        <span><strong className="font-semibold text-[var(--action)]">Set your city</strong> to share time &amp; weather</span>
       </button>
     );
   }
@@ -222,21 +210,21 @@ export default function MeanwhileCard({
               aria-hidden="true"
               className="text-[#2B5B8C] shrink-0"
             />
-            <span className="font-heading font-bold text-xs sm:text-[13px] text-[#1F2D3D] truncate tabular-nums">
+            <span className="font-heading font-bold text-xs sm:text-[13px] text-[#1F2D3D] tabular-nums">
               {data.partner.city}
               {partnerTime ? ` · ${partnerTime}` : ""}
             </span>
           </span>
 
           {data.partnerWeather && (
-            <span className="text-xs font-medium text-[#2D4E6E] tabular-nums shrink-0">
+            <span className="text-xs font-medium text-[#2D4E6E] tabular-nums">
               {data.partnerWeather.description} · {Math.round(data.partnerWeather.temperature)}°C
             </span>
           )}
         </div>
 
         <div className="hidden sm:flex items-center justify-between gap-3 pt-2 mt-2 border-t border-[#D4E4F5] text-xs text-[#2D4E6E]">
-          <span className="truncate tabular-nums">
+          <span className="min-w-0 tabular-nums">
             {distanceLabel ? distanceLabel : "Connected across the map"}
             {youCity && yWeather
               ? ` · Your sky (${youCity}): ${Math.round(yWeather.temperature)}°C · ${yWeather.description}`

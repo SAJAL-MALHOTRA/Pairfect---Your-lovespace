@@ -180,8 +180,8 @@ function drawImageCover(
   filterCss: string,
   hasNativeFilter: boolean
 ) {
-  const imgW = (img as HTMLImageElement).naturalWidth;
-  const imgH = (img as HTMLImageElement).naturalHeight;
+  const imgW = img instanceof HTMLCanvasElement ? img.width : (img as HTMLImageElement).naturalWidth;
+  const imgH = img instanceof HTMLCanvasElement ? img.height : (img as HTMLImageElement).naturalHeight;
   if (!imgW || !imgH) return;
   const imgRatio = imgW / imgH;
   const targetRatio = w / h;
@@ -341,7 +341,7 @@ function drawBeanSticker(
 }
 
 export function renderPairfectStripCanvas(
-  loadedImages: HTMLImageElement[],
+  loadedImages: (HTMLImageElement | HTMLCanvasElement)[],
   style: StripStyleKey,
   filterCss: string,
   dateStr: string

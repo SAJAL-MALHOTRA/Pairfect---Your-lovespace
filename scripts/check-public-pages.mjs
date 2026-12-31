@@ -38,7 +38,8 @@ try {
   const images = new Set();
   for (const path of [...paths, ...shares]) {
     const share = shares.includes(path);
-    const res = await context.request.get(base + path + (share ? "?share=PRIVATE_PREVIEW_CHECK" : ""), {
+    const preview = path === "/onboarding" ? "?code=7813" : share ? "?share=PRIVATE_PREVIEW_CHECK" : "";
+    const res = await context.request.get(base + path + preview, {
       headers: { "User-Agent": "Googlebot" },
     });
     check(res.status() === 200, path + " status " + res.status());
@@ -66,7 +67,10 @@ try {
     check(Boolean(meta.robots?.includes("noindex")) === share, path + " robots " + meta.robots);
     check(!meta.title.includes("Pairfect | Pairfect"), path + " duplicated branding");
     check(meta.image?.startsWith(site + "/social/") && meta.twitter === meta.image, path + " social image mismatch");
-    if (share) check(!JSON.stringify(meta).includes("PRIVATE_PREVIEW_CHECK"), path + " private preview");
+    if (share) {
+      const marker = path === "/onboarding" ? "7813" : "PRIVATE_PREVIEW_CHECK";
+      check(!JSON.stringify(meta).includes(marker), path + " private preview");
+    }
     else if (!["/pricing", "/privacy"].includes(path)) {
       check(meta.headings === 1, path + " H1 count " + meta.headings);
       check(meta.types.includes(path === "/" ? "SoftwareApplication" : "BreadcrumbList"), path + " missing schema");
@@ -97,11 +101,16 @@ try {
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "/");
-  const print = page.getByRole("button", { name: /Studio 4-cut Snap & Print/i });
-  check(await print.count() === 1, "Missing print control label");
+  const booth = page.getByRole("link", { name: /Solo photo booth.*Open booth/i });
+  check(await booth.isVisible() && await booth.getAttribute("href") === "/tools/photo-booth", "Missing mobile booth link");
   check(!/end.to.end encrypt/i.test(await page.locator("body").innerText()), "Outdated encryption claim");
   await page.locator("#free-tools").scrollIntoViewIfNeeded();
   check(await page.locator('section[aria-labelledby="free-tools"] video').count() === 0, "Unexpected autoplay in reduced motion");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const print = page.getByRole("button", { name: "Preview photobooth strip with four poses" });
+  await print.click({ timeout: 5000 });
+  await print.locator('[data-printing="true"]').waitFor({ timeout: 5000 });
 
   const seen = new Set(["/"]);
   for (const path of seen) for (const next of graph.get(path) ?? []) seen.add(next);

@@ -1,0 +1,44 @@
+.link {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  scroll-margin-block: 5rem;
+  transition: background-color var(--duration-quick), color var(--duration-quick), opacity var(--duration-quick);
+}
+.link:is(:active,[data-pressed]) {
+  opacity: .79;
+  transition-duration: 0s;
+}
+.link:focus-visible {
+  outline: 2px solid #b42555;
+  outline-offset: 2px;
+}
+.link > .pending {
+  position: absolute;
+  inset: auto 10% 2px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  pointer-events: none;
+  opacity: 0;
+  animation: reveal 1ms 140ms forwards;
+}
+.pending::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #b42555;
+}
+@keyframes reveal { to { opacity: 1; } }
+@keyframes opening { to { transform: translateX(200%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .link {
+    transition: scale var(--duration-quick) var(--ease-smooth-out), opacity var(--duration-quick),
+      background-color var(--duration-quick), color var(--duration-quick);
+  }
+  .link:is(:active,[data-pressed]) { scale: .985; transition-duration: 0s; }
+  .pending::after { width: 33.33%; animation: opening .7s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link > .pending { opacity: 1; animation: none; }
+}

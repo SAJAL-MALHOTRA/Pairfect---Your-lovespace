@@ -107,16 +107,26 @@ try {
     },
   });
   await waitForNext(origin);
-  browser = await chromium.launch();
-  const context = await browser.newContext();
+  browser = await chromium.launch(process.env.PAIRFECT_BROWSER_CHANNEL ? { channel: process.env.PAIRFECT_BROWSER_CHANNEL } : {});
+  const context = await browser.newContext({ hasTouch: true });
   const localOrigins = new Set([origin, "http://127.0.0.1:" + fixturePort]);
-  await context.route("**/*", route => {
+  await context.route("**/*", async route => {
     const requestOrigin = new URL(route.request().url()).origin;
-    return localOrigins.has(requestOrigin) ? route.continue() : route.abort();
+    if (!localOrigins.has(requestOrigin)) return route.abort();
+    // Only this browser fixture needs to reach the loopback Supabase stub.
+    if (requestOrigin === origin && route.request().resourceType() === "document") {
+      const response = await route.fetch({ maxRedirects: 0 });
+      const headers = response.headers();
+      const csp = headers["content-security-policy"];
+      if (csp) headers["content-security-policy"] = csp.replace("connect-src ", "connect-src http://127.0.0.1:" + fixturePort + " ");
+      return route.fulfill({ response, headers });
+    }
+    if (requestOrigin !== origin) return route.fulfill({ response: await route.fetch({ maxRedirects: 0 }) });
+    return route.continue();
   });
   await context.addCookies([{ name: "sb-127-auth-token", value: sessionCookie(), url: origin }]);
   const page = await context.newPage();
-  const heading = page.getByRole("heading", { name: "Ash", exact: true });
+  const heading = page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Ash$/ });
   const activity = page.getByText("Lark sent you a letter", { exact: true });
   const retry = page.getByRole("button", { name: "Try again", exact: true });
   const summaryStatus = (status) => page.waitForResponse((response) =>
@@ -130,6 +140,33 @@ try {
   await expect(activity.or(retry)).toBeVisible({ timeout: 60_000 });
   if (await retry.isVisible()) await retry.click();
   await expect(activity).toBeVisible({ timeout: 60_000 });
+
+  const rooms = page.locator("main [data-object]");
+  await expect(rooms).toHaveCount(2);
+  await expect(rooms.first()).toHaveAttribute("href", "/photo-booth");
+  await expect(rooms.last()).toHaveAttribute("href", "/cinema");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await rooms.first().hover();
+  await expect(rooms.locator("video")).toHaveCount(0);
+  for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1536]) {
+    await page.setViewportSize({ width, height: width < 500 ? 844 : 960 });
+    await expect(page.locator("main h1")).toHaveCount(1);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    for (const room of await rooms.all()) {
+      await expect(room).toBeVisible();
+      assert.ok(await room.locator("img").evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    }
+  }
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.mouse.move(0, 0);
+  for (const room of await rooms.all()) {
+    await room.hover();
+    await expect(room.locator("video")).toHaveCount(1);
+    await expect(room.locator("img")).toBeHidden();
+    await page.mouse.move(0, 0);
+    await expect(room.locator("img")).toBeVisible();
+  }
 
   for (const [fault, status] of [["error", 502], ["hang", 504]]) {
     activityFault = fault;
@@ -149,6 +186,104 @@ try {
   }
   assert.equal(page.url(), origin + "/dashboard");
   console.log("Dashboard stayed usable and recovered from Supabase errors and stalls.");
+  // Keep Home and the catalog navigable with touch, keyboard and Back.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const main = page.locator("main");
+  const gamesLink = main.getByRole("link", { name: /^Games\b/ });
+  await expect(gamesLink).toHaveAttribute("href", "/play?show=games");
+  await expect(main.getByRole("link", { name: "See all games" })).toHaveAttribute("href", "/play?show=games");
+  const mobile = page.getByRole("navigation", { name: "Mobile Navigation" });
+  const filter = name => main.getByRole("button", { name, exact: true });
+  const touch = await context.newCDPSession(page);
+  await gamesLink.scrollIntoViewIfNeeded();
+  const box = await gamesLink.boundingBox();
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+  await expect(gamesLink).toHaveAttribute("data-pressed", "");
+  await touch.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+  await expect(gamesLink).not.toHaveAttribute("data-pressed");
+  await expect(page).toHaveURL(origin + "/dashboard");
+  await gamesLink.tap();
+  await expect(filter("Games")).toHaveAttribute("aria-pressed", "true");
+  await expect(rooms).toHaveCount(0);
+  await expect(main.locator("section li a")).toHaveCount(6);
+  await filter("All").tap();
+  await expect(rooms).toHaveCount(2);
+  await expect(main.locator("section li a")).toHaveCount(14);
+  const mood = main.getByLabel("Browse by mood");
+  for (const value of ["quick", "romantic", "coop", "debate"]) {
+    await mood.selectOption(value);
+    await expect(mood).toHaveValue(value);
+    await expect(page).toHaveURL(origin + "/play?show=" + value);
+  }
+  await filter("Games").click();
+  await page.reload();
+  await expect(filter("Games")).toHaveAttribute("aria-pressed", "true");
+  await main.locator('a[href="/play/love-match"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(origin + "/play/love-match");
+  await page.goBack();
+  await expect(filter("Games")).toHaveAttribute("aria-pressed", "true");
+  await mobile.getByRole("link", { name: "Keepsakes" }).tap();
+  await expect(main.locator('a[href="/moments"]')).toBeVisible();
+  await expect(mobile.locator('[aria-current="page"]')).toHaveText("Keepsakes");
+  await mobile.getByRole("link", { name: "Activities" }).tap();
+  await expect(rooms).toHaveCount(2);
+  await expect(mobile.locator('[aria-current="page"]')).toHaveText("Activities");
+  await mobile.getByRole("link", { name: "Home" }).tap();
+  await expect(gamesLink).toBeVisible();
+  console.log("Touch cancellation, filters, history, keyboard activation and navigation passed.");
+
+  await mobile.getByRole("link", { name: "Keepsakes" }).tap();
+  const wallRows = Array.from({ length: 16 }, (_, index) => ({
+    id: "demo" + index, pair_id: pairId, created_by: userId, title: "Note " + index,
+    description: "A short memory", created_at: new Date(2026, 11, 27 - index).toISOString(),
+    moment_date: null, photo_url: null,
+  }));
+  await page.route("**/api/love-letters?*", route => route.fulfill({ json: [] }));
+  await page.route("**/rest/v1/shared_moments?*", route => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "*" }, json: wallRows,
+  }));
+  await page.route("**/rest/v1/photo_strips?*", route => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "*" }, json: [],
+  }));
+  await main.locator('a[href="/moments"]').tap();
+  const pins = main.locator("[data-wall-card]");
+  await expect(pins).toHaveCount(wallRows.length);
+  const firstPin = pins.first();
+  const grip = firstPin.locator("[data-grip]");
+  await expect(grip).toBeVisible();
+  const savedPosition = () => page.evaluate(id =>
+    JSON.parse(localStorage.getItem("pairfect_shared_wall_v1_" + id)).positions.m_demo0, pairId);
+  const initial = await savedPosition();
+  const handle = await grip.boundingBox();
+  const x = handle.x + handle.width / 2;
+  const y = handle.y + handle.height / 2;
+  const drag = async end => {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 36 }] });
+    await touch.send("Input.dispatchTouchEvent", { type: end, touchPoints: [] });
+  };
+  await drag("touchCancel");
+  assert.deepEqual(await savedPosition(), initial);
+  await drag("touchEnd");
+  await expect.poll(async () => (await savedPosition()).y).toBe(initial.y + 36);
+  const preview = page.getByRole("dialog", { name: "Inspect memory" });
+  await expect(preview).toBeHidden();
+  await filter("Open Note 0").press("ArrowDown");
+  await expect.poll(async () => (await savedPosition()).y).toBe(initial.y + 48);
+  await main.getByRole("searchbox").fill("Note 15");
+  await expect(pins).toHaveCount(1);
+  await expect(pins.first()).toBeInViewport();
+  await filter("Clear filters").tap();
+  await expect(pins).toHaveCount(wallRows.length);
+  await filter("Archive").tap();
+  await expect(page).toHaveURL(/view=archive/);
+  await filter("Open Note 0").tap();
+  await expect(preview).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  console.log("Shared Wall drag, cancel, keyboard, search and Archive preview passed.");
 } finally {
   await browser?.close();
   app?.kill();
